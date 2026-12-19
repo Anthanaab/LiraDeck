@@ -1,0 +1,120 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { decode } from '../src/main/starcitizen/stream.js'
+import { createSession } from '../src/main/starcitizen/session.js'
+import { createTablet } from '../src/main/starcitizen/tablet.js'
+
+test('projection protobuf indépendante, présence des champs et séquence 64 bits', () => {
+  const absent = decode(Buffer.from('0a001a0442021a00', 'hex')).vehicle.flight.instruments
+  assert.equal(absent.hydrogen_fuel, 0)
+  assert.equal(absent.quantum_fuel, null)
+  assert.equal(absent.altitude, null)
+  const frame = decode(Buffer.from('0a0a088180808080808080011a0942071a051d00000000', 'hex'))
+  assert.equal(frame.header.sequence, '72057594037927937')
+  assert.equal(frame.vehicle.flight.instruments.quantum_fuel, 0)
+  assert.throws(() => decode(Buffer.from([0])))
+})
+
+test('mesures effacées en cas de gel, perte du véhicule et déconnexion', () => {
+  let time = 0,
+    push,
+    close
+  const session = createSession(
+    (_, data, end) => {
+      push = data
+      close = end
+      return () => {}
+    },
+    () => time
+  )
+  session.start()
+  const frame = {
+    header: { sequence: 1 },
+    vehicle: {
+      flight: {
+        instruments: {
+          hydrogen_fuel: 0.5,
+          quantum_fuel: 0,
+          speed: 500,
+          heading: 120,
+          altitude: -1,
+          boost: { reserves: 0.2 }
+        }
+      }
+    }
+  }
+  push(frame)
+  assert.equal(session.snapshot().altitude, -1)
+  assert.equal(session.snapshot().boost, 0.2)
+  time += 2100
+  push(frame)
+  assert.equal(session.snapshot().speed, null)
+  assert.equal(session.snapshot().status, 'Données périmées')
+  push({ header: { sequence: 2 } })
+  assert.equal(session.snapshot().status, 'Sans données')
+  close('Déconnecté')
+  assert.equal(session.snapshot().active, false)
+  assert.equal(session.snapshot().heading, null)
+})
+
+test('USB local, code obligatoire, aucune commande ni accès aux autres fichiers', async (t) => {
+  const tablet = createTablet('src/renderer/public/cockpit', () => ({ speed: 10 }))
+  t.after(tablet.close)
+  const code = await tablet.open()
+  assert.ok(code)
+  const local = 'http://127.0.0.1:2943'
+  assert.equal((await fetch(local + '/display')).status, 401)
+  const headers = { 'X-Lira-Code': code }
+  assert.deepEqual(await (await fetch(local + '/display', { headers })).json(), { speed: 10 })
+  assert.equal((await fetch(local + '/readPanel.cjs', { headers })).status, 404)
+  assert.equal((await fetch(local + '/display', { method: 'POST', headers })).status, 403)
+  assert.equal(
+    (await fetch(local + '/display', { headers: { ...headers, Origin: 'https://example.org' } })).status,
+    403
+  )
+})
+
+test('lecture gRPC sur boucle locale avec phrase éphémère, sans jeu', { timeout: 5000 }, async (t) => {
+  const { default: grpc } = await import('@grpc/grpc-js')
+  const { randomUUID } = await import('node:crypto')
+  const { subscribe } = await import('../src/main/starcitizen/stream.js')
+  const phrase = randomUUID()
+  const server = new grpc.Server()
+  t.after(() => server.forceShutdown())
+  server.addService(
+    {
+      read: {
+        path: '/sc.game.telemetry.v1.GameTelemetryService/TelemetryStream',
+        requestStream: false,
+        responseStream: true,
+        requestDeserialize: (bytes) => bytes,
+        responseSerialize: (bytes) => bytes
+      }
+    },
+    {
+      read(call) {
+        if (call.metadata.get('authorization')[0] !== 'Bearer ' + phrase || call.request.length) {
+          call.emit('error', { code: grpc.status.UNAUTHENTICATED, details: 'refused' })
+          return
+        }
+        call.write(Buffer.from('0a0208011a0e420c1a0a150000003f1d00000000', 'hex'))
+        call.end()
+      }
+    }
+  )
+  // Si le port est occupé, ne jamais envoyer la requête à un autre processus.
+  await new Promise((ok, fail) =>
+    server.bindAsync('127.0.0.1:2942', grpc.ServerCredentials.createInsecure(), (err) =>
+      err ? fail(err) : ok()
+    )
+  )
+  const frames = []
+  const result = await new Promise((resolve) => {
+    const stop = subscribe(phrase, (frame) => frames.push(frame), resolve)
+    t.after(stop)
+  })
+  assert.equal(result, 'Déconnecté')
+  assert.equal(frames.length, 1)
+  assert.equal(frames[0].vehicle.flight.instruments.hydrogen_fuel, 0.5)
+  assert.equal(frames[0].vehicle.flight.instruments.quantum_fuel, 0)
+})

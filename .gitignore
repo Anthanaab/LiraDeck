@@ -1,0 +1,24 @@
+node_modules/
+out/
+dist/
+*.log
+.DS_Store
+.vite/
+.gh-token
+
+# Abandonné (mobile + serveur de synchro retirés) — restes locaux non suivis
+mobile/
+
+# Clé privée de signature des licences (SECRET — jamais dans git)
+*.license-key
+scripts/.license-private.pem
+
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.p12
+.npmrc
+.claude/
+src/renderer/public/live2dcubismcore.min.js

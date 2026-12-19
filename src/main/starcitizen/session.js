@@ -1,0 +1,90 @@
+import { receiveFuel, fuelView } from '../../shared/fuel.js'
+import { subscribe } from './stream.js'
+
+const demo = {
+  'En vol': {
+    hydrogen_fuel: 0.72,
+    quantum_fuel: 0.38,
+    speed: 247,
+    altitude: 1840,
+    heading: 63,
+    boost: { reserves: 0.85 }
+  },
+  'Réservoirs vides': { hydrogen_fuel: 0, quantum_fuel: 0 },
+  'Sans réservoir quantique': { hydrogen_fuel: 0.54 },
+  'À pied': null
+}
+
+export function createSession(connect = subscribe, now = () => performance.now()) {
+  let latest = null
+  let stop
+  let status = 'Déconnecté'
+  let simulation = false
+  let mode = ''
+  function reset(message = 'Déconnecté') {
+    stop?.()
+    stop = undefined
+    latest = null
+    simulation = false
+    mode = ''
+    status = message
+  }
+  function update(frame) {
+    const next = receiveFuel(latest, frame, now())
+    if (!next || next === latest) return
+    const panel = frame.vehicle?.flight?.instruments
+    const valid = (value, min, max) => (Number.isFinite(value) && value >= min && value <= max ? value : null)
+    latest = {
+      ...next,
+      speed: valid(panel?.speed, 0, Infinity),
+      altitude: Number.isFinite(panel?.altitude) ? panel.altitude : null,
+      heading: valid(panel?.heading, 0, 360),
+      boost: valid(panel?.boost?.reserves, 0, 1)
+    }
+  }
+  return {
+    disconnect: () => reset(),
+    start(phrase) {
+      reset('Connexion…')
+      try {
+        stop = connect(phrase, update, reset)
+      } catch {
+        reset('Vérifie la phrase de connexion')
+      }
+    },
+    simulate(name) {
+      if (name === 'Figer le flux' && simulation) {
+        stop?.()
+        mode = name
+        return
+      }
+      if (!Object.hasOwn(demo, name)) return
+      reset()
+      simulation = true
+      mode = name
+      const tick = () =>
+        update({
+          header: { sequence: (latest?.sequence ?? 0n) + 1n },
+          vehicle: { flight: { instruments: demo[name] } }
+        })
+      tick()
+      const timer = setInterval(tick, 200)
+      stop = () => clearInterval(timer)
+    },
+    snapshot() {
+      const view = fuelView(latest, now())
+      if (!latest) view.status = status
+      const data = view.status === 'Flux actif' ? latest : null
+      return {
+        ...view,
+        simulation,
+        mode,
+        active: !!stop,
+        speed: data?.speed ?? null,
+        altitude: data?.altitude ?? null,
+        heading: data?.heading ?? null,
+        boost: data?.boost ?? null
+      }
+    }
+  }
+}

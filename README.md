@@ -1,6 +1,6 @@
 # LiraOS 🛸
 
-**Assistant IA personnel pour Windows** — un compagnon vocal inspiré de LIRA,
+**Assistant IA personnel** pour Windows — un compagnon vocal inspiré de LIRA,
 l'IA de bord de *Star Citizen*. Tu branches l'IA de ton choix (OpenRouter, OpenAI,
 Anthropic, Ollama local…) avec **ta** clé, et tu gardes la main sur tes données.
 
@@ -9,33 +9,143 @@ Anthropic, Ollama local…) avec **ta** clé, et tu gardes la main sur tes donn�
   <img alt="Plateforme" src="https://img.shields.io/badge/plateforme-Windows-blue">
 </p>
 
+> 📥 **Installer l'app** : va dans **[Releases](https://github.com/Anthanaab/LiraOS/releases)**
+> et télécharge le dernier `LiraOS-Setup-x.y.z.exe`. Les mises à jour suivantes sont automatiques.
+
 ---
 
-## 📥 Installation
+## ✨ Fonctionnalités
 
-1. Va dans **[Releases](../../releases/latest)** et télécharge le dernier `LiraOS-Setup-x.y.z.exe`
+### 💬 Chat & IA
+- **Chat multi-fournisseurs** en streaming : OpenRouter, Anthropic, OpenAI, Ollama (local)
+- **Tool calling** : l'IA appelle des outils automatiquement (+ agent de secours pour fiabiliser)
+- **Chat de groupe** (bêta) : plusieurs personas dans une conversation, qui se répondent
+- **Suivi des tokens et du coût réel** de la session
+
+### 🎭 Personnalités & présentation
+- **Multi-personas** : nom, avatar, voix, personnalité, curseurs de génération par perso
+- **Expressions** : images d'émotion qui changent selon le ton (émotions **personnalisables**)
+- **Live2D** : personnage 2D animé (respiration, clignement, **lip-sync** sur la voix, regard qui suit la souris)
+- **World Info** + **bibliothèques de lore** partagées (lore à tags, réutilisable entre personas)
+
+### 🎤 Voix
+- **Synthèse vocale** (Edge TTS) — voix naturelles, lecture au fil de l'eau
+- **Reconnaissance vocale** : locale (Whisper, GPU/CPU) ou cloud (Groq, OpenAI…), avec raccourci global
+
+### 🛠️ Outils (function calling)
+- 🔧 **Outils HTTP personnalisés** — brancher une API
+- 🎵 **Spotify** — contrôle de la musique (lecture, pause, recherche, playlists)
+- 💡 **Philips Hue** — pilotage des lumières (couleurs, ambiances, « alerte rouge »)
+- 🏠 **Home Assistant** — toute la domotique (appareils, scènes, volets…)
+- 🌐 **Recherche web** (Tavily) · 🚀 **UEX Corp** (Star Citizen)
+- 🎨 **Génération d'images** : OpenRouter, OpenAI, ou **Stable Diffusion local** (LoRAs) · 🖼️ **galerie** des images générées
+
+### ⚡ Commandes & raccourcis
+- **Commandes vocales** (type Voice Attack) : mot-clé → action (texte, URL, appli, raccourci, outil…)
+- **Commandes slash** (`/help`, `/image`, `/persona`…) avec autocomplétion · 📌 **réponses rapides**
+
+### Lira Star Citizen · cockpit en lecture seule
+
+Module indépendant et non officiel pour Star Citizen 5.0.0, API 5.0.4. Il utilise
+[TelemetryStream](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/)
+sur le PC du joueur, sans plugin StarDeck, fichier SDK, commande en jeu ni appel à un modèle IA.
+Les six mesures sont l’hydrogène, le carburant quantique, la vitesse, le cap, l’altitude
+au-dessus du niveau de la mer et la réserve de boost. Une nouvelle version du jeu
+peut nécessiter une adaptation.
+
+1. Ouvre **Cockpit** dans LiraOS. Pour essayer sans le jeu, clique sur **En vol**.
+   Le libellé **SIMULATION** distingue les données fictives.
+2. Pour le jeu, sélectionne **Local Services Access → Local Only** dans ses options,
+   active **Game Telemetry** et laisse **Game Telemetry Actions** désactivé.
+   Saisis la **Game Telemetry Passphrase** dans Lira, puis clique sur **Connecter au jeu**.
+   N’utilise jamais le mot de passe de ton compte. Les mesures apparaissent aux commandes
+   d’un véhicule. Après un changement de phrase ou une coupure, reconnecte-toi manuellement.
+3. **Ouvrir le cockpit** ouvre une fenêtre sur le deuxième écran disponible ou sur le PC.
+   Dans **Configurer**, ajoute ou retire un instrument, touche deux cartes pour les permuter,
+   puis sélectionne une à trois colonnes. **Terminer** verrouille la disposition.
+   Chaque navigateur conserve uniquement sa disposition. **Réinitialiser** rétablit les six instruments.
+4. Un tiret indique une valeur absente. La perte du véhicule ou la déconnexion efface les valeurs.
+   Deux secondes sans progression de la séquence signalent des données périmées.
+   **Déconnecter** arrête le flux, qui reste autrement actif pendant la navigation dans Lira.
+
+#### Tablette Android par USB, en option
+
+Le partage est désactivé au démarrage. Il écoute uniquement sur 127.0.0.1:2943 et ne permet
+aucune commande de jeu. Utilise uniquement ton appareil et ton PC de confiance.
+Installe les [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools),
+active le débogage USB sur la tablette, connecte le câble et autorise ton PC.
+Dans Lira, clique sur **Activer le partage USB**. Depuis un terminal sur le PC, lance
+`adb reverse tcp:2943 tcp:2943`. Ouvre `http://127.0.0.1:2943` sur la tablette et saisis
+le code temporaire à huit chiffres affiché par Lira. Le code est distinct de la phrase du jeu.
+Pour arrêter, clique sur **Couper le partage**, puis lance `adb reverse --remove tcp:2943`
+et désactive le débogage USB. Une tablette déjà reconnue comme écran Windows étendu peut
+simplement utiliser la fenêtre PC. Aucune connexion directe par Wi-Fi ou application iOS.
+
+Le client gRPC se limite à 127.0.0.1:2942, sans proxy. La phrase du jeu reste en mémoire
+pour la connexion. Le partage transmet uniquement les mesures et l’état du module, jamais la phrase.
+Aucun historique de télémétrie. Fermer Lira coupe le flux et le partage.
+Avant diffusion, vérifier les [conditions RSI](https://raw.githubusercontent.com/cig-oss/starcitizen-sdk/sc-5.0.4/LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt)
+et le périmètre d’autorisation de LiraOS. Ce module n’est ni approuvé ni pris en charge par RSI ou CIG.
+
+Pour tester, fermer le jeu et le partage USB afin de libérer les ports 2942 et 2943.
+Lancer `node --test` puis `npm run build`. Dans le cockpit, essayer **Réservoirs vides**,
+**Sans réservoir quantique**, **À pied**, **Figer le flux** puis **En vol**.
+
+### Compatibilité des anciens profils
+
+Les commandes de type script et les anciens champs de licence sont ignorés à la lecture
+et supprimés à la prochaine sauvegarde. Les raccourcis acceptent une seule combinaison.
+L’ouverture de fichiers se limite aux applications Windows .exe et aux formats courants
+de documents, images, audio et vidéo. Les appels directs Home Assistant sont limités
+aux domaines des appareils et des scènes pris en charge. Vérifie les outils HTTP personnalisés
+activés dans tes anciens profils avant utilisation, ils sont accessibles sans clé LiraOS.
+
+### 🔬 Avancé
+- **Regex** (style SillyTavern) · **mises à jour automatiques** (avec changelog intégré) · import/export de personas (cartes SillyTavern)
+
+---
+
+## 📥 Installation (Windows)
+
+1. **[Releases](https://github.com/Anthanaab/LiraOS/releases)** → télécharge `LiraOS-Setup-x.y.z.exe`
 2. Lance l'installeur. Windows affiche « éditeur inconnu » (l'app n'est pas signée) :
    → **Informations complémentaires** puis **Exécuter quand même**
 3. Au 1er lancement : **Réglages** → clé API + modèle
 
 Les versions suivantes s'installent **automatiquement**.
 
-## ✨ Aperçu
-
-- 💬 Chat multi-fournisseurs en streaming (OpenRouter, Anthropic, OpenAI, Ollama)
-- 🎭 Multi-personas, expressions, **Live2D** (personnage animé + lip-sync)
-- 🎤 Voix : synthèse (Edge TTS) et reconnaissance vocale (Whisper local ou cloud)
-- 🛠️ Outils : Spotify, Philips Hue, Home Assistant, recherche web, génération d'images
-- ⚡ Commandes vocales & slash · 🔄 mises à jour automatiques
-
-> 🔒 Certaines **fonctions avancées** (outils HTTP personnalisés, commandes-script)
-> se débloquent avec une **clé de licence** (Réglages → Fonctions avancées).
+---
 
 ## ⚙️ Configuration requise
-
 - **Windows 10 / 11** (64 bits)
 - Une **clé API** d'un fournisseur LLM (ex. [OpenRouter](https://openrouter.ai) — modèles gratuits dispo)
+- *(Optionnel)* Stable Diffusion local, un pont Philips Hue / Home Assistant, Spotify Premium
+
+### Stack technique
+Electron + electron-vite · React 18 + Tailwind · electron-updater (mises à jour auto) ·
+PIXI.js + Cubism (Live2D) · Whisper / Edge TTS (voix).
 
 ---
 
-*Ce dépôt héberge uniquement les **versions téléchargeables** de LiraOS. 🚀*
+*Projet personnel. 🚀*
+
+## Développement et mises à jour
+
+Les sources de la prochaine version sont ici. La dernière version installable reste
+celle de [GitHub Releases](https://github.com/Anthanaab/LiraOS/releases/latest).
+
+Avec Node.js 22, lancer `npm ci`, `node scripts/restore-live2d.mjs`, puis `npm run dev`.
+Le script récupère le moteur propriétaire Live2D depuis l’installateur public 0.1.29,
+sans l’exécuter. Il contrôle les empreintes des deux fichiers. Conserver cette version
+en ligne. Le moteur reste couvert par les [conditions Live2D](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html)
+et ne fait pas partie du code libre du dépôt.
+
+- Développer sur `dev`, vérifier les tests et la compilation Windows, puis intégrer sur `main`.
+- Avant chaque nouvelle version, mettre à jour le numéro dans package.json et package-lock.json
+  avec `npm version patch --no-git-tag-version` si nécessaire et intégrer les deux fichiers.
+- Après validation Windows et vérification des droits de diffusion, ouvrir
+  [Actions → LiraOS Windows](https://github.com/Anthanaab/LiraOS/actions/workflows/windows.yml),
+  choisir **Run workflow**, sélectionner **main** et saisir la version sans le préfixe v.
+  Cette opération publie automatiquement une version stable après validation.
+  Les simples push et pull requests exécutent les contrôles sans publication.
+- Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
