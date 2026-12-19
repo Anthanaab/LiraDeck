@@ -20,7 +20,7 @@ try {
   verify(readFileSync(pkg), '91be4fc0d3a916cc2465fdf347d04bafa2e8b87711692de8bb1f00ff171b096b')
   if (process.platform !== 'win32') chmodSync(path7za, 0o755)
   execFileSync(path7za, ['x', '-t7z', pkg, 'resources/app.asar'], { cwd: dir })
-  const core = extractFile(join(dir, 'resources/app.asar'), 'out/renderer/' + filename)
+  const core = extractFile(join(dir, 'resources/app.asar'), join('out', 'renderer', filename))
   verify(core, '25ae938cb4fe282ce189b357bcc97e603d1e1f7ec78bf04150d401c23cdc792f')
   writeFileSync(join('src/renderer/public', filename), core)
 } finally {
