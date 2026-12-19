@@ -39,21 +39,29 @@
     </dialog>
     <div id="workspace">
       <main>
-        <section id="hud"></section>
         <div class="section">
           <span id="heading"></span><i></i><small id="feedback" aria-live="polite"></small>
         </div>
-        <div id="pads"></div>
+        <div id="board">
+          <section id="hud"></section>
+          <div id="pads"></div>
+        </div>
         <nav id="pages"></nav>
       </main>
       <aside hidden>
-        <div class="section">
-          <span id="type">Bouton</span><i></i><button id="reset">Réinitialiser</button>
+        <div class="section"><span id="type">Bouton</span><i></i><button id="reset">Replacer</button></div>
+        <div class="pageTools">
+          <label>Nom de la page<input id="pageName" maxlength="24" /></label>
+          <div class="row">
+            <button id="copyPage">+ Dupliquer</button><button id="removePage">Supprimer</button>
+          </div>
+          <label>Élément<select id="element"></select></label>
+          <button id="visibility"></button>
         </div>
         <div id="fields"></div>
         <div class="save"><button id="cancel">Annuler</button><button id="save">Enregistrer</button></div>
       </aside>
     </div>
-    <script src="deck.js"></script>
+    <script type="module" src="deck.js"></script>
   </body>
 </html>

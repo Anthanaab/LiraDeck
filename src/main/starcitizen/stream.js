@@ -11,7 +11,9 @@ const { root } = protobuf.parse(`
   message Result { int32 status = 1; }
   message Packet { Clock clock = 1; Ship ship = 3; }
   message Clock { uint64 index = 1; }
-  message Ship { Flight flight = 8; }
+  message Ship { Systems systems = 2; Flight flight = 8; }
+  message Systems { Protection shields = 10; optional float health = 11; }
+  message Protection { float level = 1; repeated float faces = 2; }
   message Flight { Panel panel = 3; }
   message Panel {
     float speed = 1;
@@ -31,8 +33,10 @@ export function decode(bytes) {
   const panel = ship?.flight?.panel
   return {
     header: { sequence: clock.index.toString() },
-    vehicle: panel && {
-      flight: {
+    vehicle: ship && {
+      shields: ship.systems?.shields,
+      health: ship.systems?.health,
+      flight: panel && {
         instruments: {
           hydrogen_fuel: panel.hydrogen,
           quantum_fuel: panel.quantum,

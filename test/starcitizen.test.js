@@ -126,7 +126,7 @@ test('maquette tactile accessible sans exposer de télémétrie ni de commandes'
   t.after(tablet.close)
   assert.ok(await tablet.open())
   const url = 'http://127.0.0.1:2943/deck/'
-  for (const asset of ['', 'deck.js', 'deck.css']) {
+  for (const asset of ['', 'deck.js', 'deck.css', 'layout.js']) {
     assert.equal((await fetch(url + asset)).status, 200)
   }
   assert.equal((await fetch(url, { method: 'POST' })).status, 403)
@@ -197,4 +197,60 @@ test('Un appui USB autorisé produit un seul appel gRPC authentifié', { timeout
   assert.equal(await (await send()).json(), 'Action acceptée')
   assert.match(await (await send()).json(), /expirée/)
   assert.equal(count, 1)
+})
+
+test('Boucliers par face, niveau nul, absence et perte du flux', async () => {
+  const { Writer } = (await import('protobufjs')).default
+  let time = 0,
+    push
+  const session = createSession(
+    (_, cb) => {
+      push = cb
+      return () => {}
+    },
+    () => time
+  )
+  session.start()
+  const bytes = Writer.create()
+    .uint32(10)
+    .fork()
+    .uint32(8)
+    .uint64(1)
+    .ldelim()
+    .uint32(26)
+    .fork()
+    .uint32(18)
+    .fork()
+    .uint32(82)
+    .fork()
+    .uint32(13)
+    .float(0.5)
+    .uint32(18)
+    .fork()
+    .float(0)
+    .float(1)
+    .float(0.25)
+    .float(0.75)
+    .ldelim()
+    .ldelim()
+    .uint32(93)
+    .float(0.125)
+    .ldelim()
+    .ldelim()
+    .finish()
+  push(decode(bytes))
+  assert.equal(session.snapshot().shield, 0.5)
+  assert.equal(session.snapshot().health, 0.125)
+  assert.deepEqual(session.snapshot().faces, [0, 1, 0.25, 0.75])
+  time = 2000
+  assert.deepEqual(session.snapshot().faces, [])
+  assert.equal(session.snapshot().shield, null)
+  push({ header: { sequence: 2 }, vehicle: { shields: { level: 0, faces: [0, 1, 1.5] } } })
+  assert.equal(session.snapshot().shield, 0)
+  assert.deepEqual(session.snapshot().faces, [0, 1, null, null])
+  push({ header: { sequence: 3 }, vehicle: { flight: { instruments: {} } } })
+  assert.equal(session.snapshot().shield, null)
+  assert.deepEqual(session.snapshot().faces, [null, null, null, null])
+  session.disconnect()
+  assert.deepEqual(session.snapshot().faces, [])
 })

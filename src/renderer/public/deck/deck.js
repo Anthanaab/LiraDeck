@@ -1,3 +1,11 @@
+import { initialBoxes, transform, validBox, prepareLayout } from './layout.js'
+const slot = Number(new URLSearchParams(location.search).get('slot')) || 1
+document.title = 'Lira Deck · Cockpit ' + slot
+const upgrade = (layout) =>
+  prepareLayout(
+    layout,
+    pages.map((p) => p[1])
+  )
 const $ = (id) => document.getElementById(id)
 const paths = {
   pilot: 'M3 19 12 3l9 16-9-4zM12 15v6',
@@ -77,7 +85,7 @@ const templates = [
 const readings = [
   ['Hydrogène', 'fuel', 72, 'Réserve boost', '85 %'],
   ['Quantique', 'bolt', 38, 'Altitude', '1 840 m'],
-  ['Boucliers', 'shield', 94, 'Intégrité', '98 %'],
+  ['Boucliers', 'shield', 77, 'Intégrité', '98 %'],
   ['Poussée', 'vtol', 61, 'Vitesse', '247 m/s']
 ]
 const fresh = () => ({
@@ -97,12 +105,18 @@ let config,
   selected = 0,
   editing = false,
   backup
-const storageName = (real) => (real ? 'lira-deck-game-v1' : 'lira-deck-demo-v1')
+const legacyName = (real) => (real ? 'lira-deck-game-v1' : 'lira-deck-demo-v1')
+const storageName = (real) => legacyName(real) + '-layout2-' + slot
 function loadLayout(real) {
   try {
-    const saved = JSON.parse(localStorage.getItem(storageName(real)))
+    const saved = upgrade(
+      JSON.parse(
+        localStorage.getItem(storageName(real)) ?? (slot === 1 && localStorage.getItem(legacyName(real)))
+      )
+    )
     if (
-      saved?.pages.length === 4 &&
+      saved.pages.length > 0 &&
+      saved.pages.length <= 24 &&
       saved.pages.every(
         (row) =>
           row.length === 6 &&
@@ -114,14 +128,23 @@ function loadLayout(real) {
               typeof b.key === 'string'
           )
       ) &&
-      saved.hud.length === 2 &&
-      saved.hud.every((h) => Number.isInteger(h.source) && readings[h.source] && colors.includes(h.color))
+      saved.details.length === saved.pages.length &&
+      saved.details.every(
+        (d) =>
+          typeof d.name === 'string' &&
+          (!d.hidden || Array.isArray(d.hidden)) &&
+          d.boxes.length === 9 &&
+          d.boxes.every(validBox) &&
+          d.hud.length === 2 &&
+          d.hud.every((h) => Number.isInteger(h.source) && readings[h.source] && colors.includes(h.color))
+      )
     )
       return saved
   } catch {}
-  return fresh()
+  return upgrade(fresh())
 }
 config = loadLayout(false)
+page = currentPage(false)
 const layouts = [config, loadLayout(true)]
 const states = new WeakSet([config.pages[0][1], config.pages[0][4]])
 const svg = (d, attrs = '') => '<path d="' + d + '" ' + attrs + '/>'
@@ -162,8 +185,15 @@ function actionSelect(item) {
   if (keyboard) {
     for (const key of controls()?.keys || []) select.add(new Option(key, key))
   } else {
-    for (const a of controls()?.actions || [])
-      select.add(new Option([a.group, a.name].filter(Boolean).join(' · '), a.name))
+    const shields = document.createElement('optgroup')
+    shields.label = 'Boucliers'
+    select.append(shields)
+    for (const a of controls()?.actions || []) {
+      const label = [a.group, a.name].filter(Boolean).join(' · ')
+      const group = /shield|bouclier|shld/i.test(label) ? shields : select
+      group.append(new Option(label, a.name))
+    }
+    if (!shields.children.length) shields.remove()
   }
   select.value = binding(item)?.value || ''
   select.disabled = select.length === 1
@@ -212,7 +242,8 @@ function source(next, reason) {
   layouts[Number(live)] = config
   live = next
   config = layouts[Number(live)]
-  selected = page = 0
+  selected = 0
+  page = currentPage(live)
   telemetry = null
   if (!live) usbCode = ''
   $('source').textContent = live ? 'Simulation' : 'Jeu local'
@@ -275,9 +306,14 @@ function measured(key, unit) {
 function gauge(h) {
   let [name, symbol, value, aux, amount] = readings[h.source]
   if (live) {
-    const metric = ['hydrogen', 'quantum', null, null][h.source]
+    const metric = ['hydrogen', 'quantum', 'shield', null][h.source]
     value = Number.isFinite(telemetry?.[metric]) ? Math.round(telemetry[metric] * 100) : null
-    amount = [measured('boost', '%'), measured('altitude', ' m'), '—', measured('speed', ' m/s')][h.source]
+    amount = [
+      measured('boost', '%'),
+      measured('altitude', ' m'),
+      measured('health', '%'),
+      measured('speed', ' m/s')
+    ][h.source]
   }
   const arc = 'M36 164 A93 93 0 1 1 184 164'
   let marks = ''
@@ -361,6 +397,56 @@ function airframe() {
     '</g></g>'
   )
 }
+function shieldRing() {
+  const faces = live ? telemetry?.faces || [] : [0.94, 0.76, 0.38, 1]
+  const total = live ? measured('shield', '%') : '77%'
+  const sectors = [
+    ['Avant', 0, 0, -118],
+    ['Arrière', 180, 0, 118],
+    ['Gauche', -90, -128, 0],
+    ['Droite', 90, 128, 0]
+  ]
+  let ring = ''
+  for (const [i, [name, angle, x, y]] of sectors.entries()) {
+    const value = faces[i]
+    const known = Number.isFinite(value)
+    const level = known ? Math.round(value * 100) : 0
+    const color = !known ? '#91a7b6' : level <= 25 ? '#ff737e' : level <= 50 ? '#ffb554' : '#5eeaff'
+    const label = known ? level + '%' : '—'
+    const arc = 'M-89 -102 A135 135 0 0 1 89 -102'
+    ring +=
+      '<g transform="rotate(' +
+      angle +
+      ')" stroke-linecap="round" stroke-width="6">' +
+      svg(arc, 'stroke="#254051"') +
+      (level
+        ? svg(arc, 'pathLength="100" stroke="' + color + '" stroke-dasharray="' + level + ' 100"')
+        : '') +
+      '</g>' +
+      '<g transform="translate(' +
+      x +
+      ' ' +
+      y +
+      ')"><title>' +
+      name +
+      ' · ' +
+      label +
+      '</title><rect x="-24" y="-11" width="48" height="22" rx="6" fill="#061321" stroke="' +
+      color +
+      '"/><text y="5" font-size="15" fill="' +
+      color +
+      '">' +
+      label +
+      '</text></g>'
+  }
+  return (
+    '<g text-anchor="middle" font-family="monospace" font-weight="bold">' +
+    ring +
+    '<text x="0" y="153" fill="#adeeff" font-size="13">BOUCLIERS ' +
+    total +
+    '</text></g>'
+  )
+}
 function radar() {
   let ticks = ''
   for (let i = 0; i < 80; i++)
@@ -381,7 +467,10 @@ function radar() {
       'stroke="#4a8ba6"'
     ) +
     svg('M-8 -145H8L0 -135Z', 'fill="#62eaff"') +
+    '<g transform="scale(.82)">' +
     airframe() +
+    '</g>' +
+    shieldRing() +
     '<g text-anchor="middle" font-family="monospace"><g fill="#a2c3d6" font-size="12"><text x="-204" y="-25">VITESSE</text><text x="204" y="-25">CAP</text></g><g fill="#edfaff" font-size="28"><text x="-204" y="12">' +
     speed +
     '</text><text x="204" y="12">' +
@@ -394,20 +483,73 @@ function radar() {
 function selectItem(i) {
   selected = i
   render()
-  if (matchMedia('(max-width:880px)').matches)
-    document.querySelector('aside').scrollIntoView({ behavior: 'smooth' })
+}
+function place(tile, box) {
+  for (const [prop, value] of Object.entries({ left: box.x, top: box.y, width: box.w, height: box.h }))
+    tile.style[prop] = value + '%'
+}
+function positionTile(tile, i) {
+  const detail = config.details[page]
+  const boxes = detail.boxes
+  tile.hidden = detail.hidden?.includes(i) === true
+  place(tile, boxes[i])
+  if (!editing) return
+  tile.classList.toggle('selected', selected === i)
+  const grip = document.createElement('span')
+  grip.className = 'grip'
+  grip.title = 'Redimensionner'
+  tile.append(grip)
+  tile.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || !event.isPrimary) return
+    const resize = grip.contains(event.target)
+    const start = boxes[i]
+    const board = $('board').getBoundingClientRect()
+    const id = event.pointerId
+    selected = i
+    $('board').querySelector('.selected')?.classList.remove('selected')
+    tile.classList.add('selected')
+    inspector()
+    tile.setPointerCapture(id)
+    tile.onpointermove = (e) => {
+      if (e.pointerId !== id) return
+      boxes[i] = transform(
+        start,
+        ((e.clientX - event.clientX) * 100) / board.width,
+        ((e.clientY - event.clientY) * 100) / board.height,
+        resize
+      )
+      place(tile, boxes[i])
+      showSize()
+    }
+    tile.onlostpointercapture = (e) => {
+      if (e.pointerId !== id) return
+      tile.onpointermove = null
+      tile.onlostpointercapture = null
+    }
+    tile.onpointercancel = () => {
+      boxes[i] = start
+      place(tile, start)
+      showSize()
+    }
+  })
+}
+function showSize() {
+  const { w, h } = config.details[page].boxes[selected]
+  $('type').textContent =
+    (selected >= 6 ? 'HUD' : 'Bouton') + ' · ' + Math.round(w) + ' × ' + Math.round(h) + ' %'
 }
 function paintHud() {
   $('hud').replaceChildren()
-  for (const i of [0, null, 1]) {
-    const h = config.hud[i]
-    const tile = document.createElement(editing && h ? 'button' : 'div')
+  for (const i of [0, 2, 1]) {
+    const h = config.details[page].hud[i]
+    const tile = document.createElement(editing ? 'button' : 'div')
     tile.className = 'instrument ' + (h ? h.color : 'radar blue')
     tile.innerHTML = h ? gauge(h) : radar()
-    if (editing && h) {
-      tile.classList.toggle('selected', selected === 6 + i)
-      tile.onclick = () => selectItem(6 + i)
-    }
+    positionTile(tile, 6 + i)
+    if (editing)
+      tile.onclick = (e) => {
+        if (!e.detail) selectItem(6 + i)
+      }
     $('hud').append(tile)
   }
 }
@@ -434,7 +576,7 @@ function paint() {
       button.title = assigned?.value || 'À affecter en édition'
     }
     button.onclick = (event) => {
-      if (editing) return selectItem(i)
+      if (editing) return event.detail ? undefined : selectItem(i)
       if (live) {
         if (event.isTrusted && event.detail === 1) press(item, button)
         return
@@ -449,6 +591,7 @@ function paint() {
         (states.has(item) ? 'Activé' : 'Désactivé') +
         ' en simulation'
     }
+    positionTile(button, i)
     $('pads').append(button)
   })
 }
@@ -490,11 +633,31 @@ function input(title, item, prop, options) {
 }
 function inspector() {
   const isHud = selected >= 6
-  const items = isHud ? config.hud : config.pages[page]
+  const detail = config.details[page]
+  const items = isHud ? detail.hud : config.pages[page]
   const index = isHud ? selected - 6 : selected
   const item = items[index]
-  $('type').textContent = (isHud ? 'HUD' : 'Bouton') + ' / 0' + (index + 1)
+  showSize()
+  $('visibility').textContent = detail.hidden?.includes(selected)
+    ? 'Afficher cet élément'
+    : 'Masquer cet élément'
+  $('pageName').value = detail.name
+  $('copyPage').disabled = config.pages.length >= 24
+  $('removePage').disabled = config.pages.length === 1
+  $('element').replaceChildren(
+    ...[
+      ...config.pages[page].map((b) => b.label),
+      ...detail.hud.map((h) => readings[h.source][0]),
+      'Vaisseau · boucliers, vitesse et cap'
+    ].map((n, i) => new Option(i + 1 + ' · ' + n + (detail.hidden?.includes(i) ? ' (masqué)' : ''), i))
+  )
+  $('element').value = selected
   $('fields').replaceChildren()
+  if (selected === 8) {
+    $('fields').textContent =
+      'Boucliers par face autour du vaisseau. Charge globale en bas. Un tiret indique une valeur indisponible.'
+    return
+  }
   if (isHud) {
     input(
       'Donnée affichée',
@@ -535,52 +698,94 @@ function inspector() {
     item.color,
     (v) => (item.color = v)
   )
-  row(
-    'Position',
-    [
-      [-1, 'Déplacer à gauche', icon('left')],
-      [1, 'Déplacer à droite', icon('right')]
-    ],
-    null,
-    (dir) => {
-      const dest = (index + dir + items.length) % items.length
-      ;[items[index], items[dest]] = [items[dest], items[index]]
-      selected = dest + (isHud ? 6 : 0)
-    }
-  )
 }
+function rememberPage() {
+  try {
+    localStorage.setItem(storageName(live) + '-page', String(page))
+  } catch {}
+}
+function currentPage(real) {
+  try {
+    const n = Number(localStorage.getItem(storageName(real) + '-page'))
+    if (Number.isInteger(n) && config.pages[n]) return n
+  } catch {}
+  return 0
+}
+function tabs() {
+  $('pages').replaceChildren()
+  config.details.forEach(({ name }, i) => {
+    const tab = document.createElement('button')
+    tab.innerHTML = icon(pages[i]?.[0] || 'pilot')
+    tab.append(name || 'Page ' + (i + 1))
+    tab.setAttribute('aria-pressed', page === i)
+    tab.onclick = () => {
+      page = i
+      selected = 0
+      if (!editing) rememberPage()
+      render()
+    }
+    $('pages').append(tab)
+  })
+  const active = $('pages').children[page]
+  if (
+    active.offsetLeft < $('pages').scrollLeft ||
+    active.offsetLeft + active.offsetWidth > $('pages').scrollLeft + $('pages').clientWidth
+  )
+    $('pages').scrollLeft = active.offsetLeft
+}
+$('visibility').onclick = () => {
+  const detail = config.details[page]
+  const hidden = new Set(detail.hidden)
+  if (!hidden.delete(selected)) hidden.add(selected)
+  detail.hidden = [...hidden]
+  render()
+}
+$('pageName').oninput = (e) => {
+  config.details[page].name = e.target.value
+  tabs()
+}
+$('copyPage').onclick = () => {
+  config.pages.push(structuredClone(config.pages[page]))
+  const detail = structuredClone(config.details[page])
+  detail.name = 'Page ' + config.pages.length
+  config.details.push(detail)
+  page = config.pages.length - 1
+  render()
+  $('pageName').select()
+}
+$('removePage').onclick = () => {
+  if (config.pages.length === 1) return
+  config.pages.splice(page, 1)
+  config.details.splice(page, 1)
+  page = Math.min(page, config.pages.length - 1)
+  render()
+}
+$('element').onchange = (e) => selectItem(Number(e.target.value))
 function render() {
   document.body.classList.toggle('editing', editing)
   document.querySelector('aside').hidden = !editing
   $('edit').setAttribute('aria-pressed', editing)
   $('pilot').setAttribute('aria-pressed', !editing)
   $('heading').textContent = editing
-    ? 'Sélectionne un HUD ou un bouton'
-    : 'Commandes de ' + pages[page][1].toLowerCase()
+    ? 'Glisse un élément · tire le coin pour le redimensionner'
+    : 'Cockpit ' + slot + ' / ' + (config.details[page].name || 'Page ' + (page + 1))
   $('feedback').textContent = info()
   $('source').disabled = editing
-  $('pages').replaceChildren()
-  pages.forEach(([sym, name], i) => {
-    const tab = document.createElement('button')
-    tab.innerHTML = icon(sym) + name
-    tab.setAttribute('aria-pressed', page === i)
-    tab.onclick = () => {
-      page = i
-      selected = 0
-      render()
-    }
-    $('pages').append(tab)
-  })
+  tabs()
   paint()
   if (editing) inspector()
 }
 function finish(save) {
   if (!editing) return
-  if (!save) config = backup
+  if (!save) {
+    config = backup
+    page = currentPage(live)
+  }
   editing = false
   if (live) window.liraDeck?.edit(false)
   render()
   if (save) {
+    rememberPage()
     try {
       localStorage.setItem(storageName(live), JSON.stringify(config))
       $('feedback').textContent = 'Disposition enregistrée'
@@ -632,7 +837,7 @@ $('edit').onclick = () => {
 $('cancel').onclick = () => finish(false)
 $('pilot').onclick = $('save').onclick = () => finish(true)
 $('reset').onclick = () => {
-  config = fresh()
+  config.details[page].boxes = initialBoxes()
   render()
 }
 render()

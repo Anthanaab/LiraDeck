@@ -150,7 +150,33 @@ et ne fait pas partie du code libre du dépôt.
   Les simples push et pull requests exécutent les contrôles sans publication.
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
 
-### Lira Deck · version 0.1.31
+### Lira Deck · version 0.1.33
+
+#### Plusieurs écrans et pages
+
+Dans **Cockpit**, choisis **Cockpit 1** puis **Ouvrir Lira Deck**. Recommence avec
+**Cockpit 2** pour ouvrir une deuxième fenêtre. Chaque numéro ouvre ou rappelle
+une fenêtre indépendante, jusqu’à huit. Lira répartit les fenêtres sur les écrans
+secondaires disponibles. Tu peux aussi les déplacer, puis utiliser **F11** ou le
+bouton plein écran. **Échap** quitte le plein écran.
+
+- En **Édition**, déplace un bouton ou un HUD avec le doigt ou la souris. Tire
+  la poignée en bas à droite pour le redimensionner. **Replacer** rétablit les
+  positions et tailles de la page en conservant les affectations.
+- **Dupliquer** crée une page à partir de la page active, jusqu’à 24 par cockpit.
+  Donne-lui un nom et masque les éléments inutiles. Le menu **Élément** permet de
+  retrouver un bouton masqué ou recouvert. Chaque page propose six boutons, deux
+  jauges et le vaisseau central. **Enregistrer** valide les changements de toutes
+  les pages. **Annuler** restaure la dernière disposition enregistrée.
+- Les dispositions restent locales à chaque appareil et chaque numéro de cockpit.
+  La configuration de la 0.1.32 est reprise dans **Cockpit 1**. Le jeu et la simulation
+  conservent leurs propres réglages et leur dernière page.
+- Les arcs autour du vaisseau montrent les [boucliers par face](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleshields/).
+  L’avant est en haut. Le niveau global apparaît sous le vaisseau. Une mesure absente
+  affiche un tiret. Les actions dont le nom ou groupe mentionne les boucliers sont
+  regroupées dans le sélecteur API selon la liste fournie par le jeu.
+
+#### Connexion et commandes
 
 La version 0.1.30 affiche uniquement la télémétrie. À partir de la version 0.1.31,
 **Cockpit → Ouvrir Lira Deck** ouvre une fenêtre sur le deuxième écran disponible.

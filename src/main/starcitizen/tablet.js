@@ -23,6 +23,7 @@ export function createTablet(directory, snapshot, deck) {
       ['/deck/', ['text/html', readFileSync(join(directory, '../deck/index.html'))]],
       ['/deck/deck.css', ['text/css', readFileSync(join(directory, '../deck/deck.css'))]],
       ['/deck/deck.js', ['text/javascript', readFileSync(join(directory, '../deck/deck.js'))]],
+      ['/deck/layout.js', ['text/javascript', readFileSync(join(directory, '../deck/layout.js'))]],
       ['/', ['text/html', readFileSync(join(directory, 'index.html'))]],
       ['/panel.css', ['text/css', readFileSync(join(directory, 'panel.css'))]],
       ['/panel.js', ['text/javascript', readFileSync(join(directory, 'panel.js'))]]

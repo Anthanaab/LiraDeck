@@ -41,8 +41,13 @@ export function createSession(connect = subscribe, now = () => performance.now()
     const panel = frame.vehicle?.flight?.instruments
     const valid = (value, min, max) => (Number.isFinite(value) && value >= min && value <= max ? value : null)
     if (!panel || (latest && now() - latest.received >= 2000)) controls.lock()
+    const shield = frame.vehicle?.shields
+    const ratio = (value) => valid(value, 0, 1)
     latest = {
       ...next,
+      shield: ratio(shield?.level),
+      faces: Array.from({ length: 4 }, (_, i) => ratio(shield?.faces?.[i])),
+      health: ratio(frame.vehicle?.health),
       speed: valid(panel?.speed, 0, Infinity),
       altitude: Number.isFinite(panel?.altitude) ? panel.altitude : null,
       heading: valid(panel?.heading, 0, 360),
@@ -87,12 +92,15 @@ export function createSession(connect = subscribe, now = () => performance.now()
     snapshot() {
       const view = fuelView(latest, now())
       if (!latest) view.status = status
-      const data = view.status === 'Flux actif' ? latest : null
+      const data = view.status === 'Données périmées' ? null : latest
       return {
         ...view,
         simulation,
         mode,
         active: !!stop,
+        shield: data?.shield ?? null,
+        faces: data?.faces ?? [],
+        health: data?.health ?? null,
         speed: data?.speed ?? null,
         altitude: data?.altitude ?? null,
         heading: data?.heading ?? null,

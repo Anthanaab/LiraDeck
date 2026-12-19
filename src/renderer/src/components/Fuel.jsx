@@ -34,6 +34,7 @@ const modes = ['En vol', 'Réservoirs vides', 'Sans réservoir quantique', 'À p
 export default function Fuel() {
   const [data, setData] = useState({ status: 'Déconnecté' })
   const [code, setCode] = useState(null)
+  const [slot, setSlot] = useState(1)
   const [allowAPI, setAllowAPI] = useState(true)
   const [allowUSB, setAllowUSB] = useState(false)
   const [shortcuts, setShortcuts] = useState('')
@@ -111,10 +112,22 @@ export default function Fuel() {
               Lira <span className="font-light text-lira-accent">Deck</span>
             </h2>
             <p className="mb-4 text-sm text-slate-300">
-              Compose ton HUD et personnalise les boutons sur un écran tactile ou une tablette. Les commandes
-              restent facultatives.
+              Choisis un autre numéro pour ouvrir plusieurs cockpits à la fois. Chaque fenêtre conserve ses
+              pages et peut être déplacée sur un autre écran.
             </p>
-            <button type="button" className="persona-btn" onClick={api.openDeck}>
+            <select
+              className="persona-btn mr-2"
+              aria-label="Fenêtre du Deck"
+              value={slot}
+              onChange={(event) => setSlot(Number(event.target.value))}
+            >
+              {Array.from({ length: 8 }, (_, i) => (
+                <option className="bg-slate-900" key={i} value={i + 1}>
+                  Cockpit {i + 1}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="persona-btn" onClick={() => api.openDeck(slot)}>
               Ouvrir Lira Deck ↗
             </button>
           </div>

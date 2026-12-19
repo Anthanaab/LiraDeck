@@ -177,16 +177,10 @@ main {
   width: 0;
   flex: 1;
   display: grid;
-  grid-template-rows: minmax(292px, 1.7fr) auto minmax(150px, 1fr) auto;
   padding: 2.6vh 2.45vw 2.2vh;
   gap: var(--gap);
   align-content: stretch;
   container-type: inline-size;
-}
-#hud {
-  display: grid;
-  grid-template-columns: 26fr 48fr 26fr;
-  gap: 1.15cqw;
 }
 .instrument,
 .pad {
@@ -327,12 +321,6 @@ small {
   color: #8da5b5;
   font-weight: 400;
   letter-spacing: 0.06em;
-}
-#pads {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 1cqw;
-  grid-auto-rows: 1fr;
 }
 .pad {
   display: flex;
@@ -476,57 +464,20 @@ select,
 #cancel {
   flex: 1;
 }
-.editing .instrument,
-.editing .pad {
-  cursor: pointer;
-  border-style: dashed;
-  border-color: #496474;
-}
 .editing .selected {
   outline: 2px solid var(--cyan);
   outline-offset: 2px;
   border-color: transparent;
   box-shadow: 0 0 20px #5ce8ff1c;
 }
-.editing .selected:after {
-  content: '✓';
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  background: var(--cyan);
-  width: 21px;
-  height: 21px;
-  border-radius: 5px;
-  color: #061722;
-  line-height: 21px;
-}
 .editing main {
   padding-inline: 1.65vw;
-}
-.editing #pads {
-  grid-template-columns: repeat(3, 1fr);
-}
-.editing .pad {
-  min-height: 86px;
-  padding: 10px 6px;
-  gap: 7px;
-  display: grid;
-  grid-template-columns: auto auto;
-  align-content: center;
-  justify-content: center;
-}
-.editing .pad .icon {
-  grid-row: span 2;
-  margin-right: 7px;
 }
 .editing kbd {
   justify-self: start;
 }
 .editing #feedback {
   display: none;
-}
-.editing main {
-  grid-template-rows: minmax(245px, 1.25fr) auto minmax(195px, 1fr) auto;
 }
 @container (max-width:850px) {
   .radar .status {
@@ -561,9 +512,6 @@ select,
   }
   .editing .radar .unit {
     display: none;
-  }
-  #pads {
-    grid-template-columns: repeat(3, 1fr);
   }
   .pad {
     min-height: 106px;
@@ -613,10 +561,6 @@ select,
   .switch button {
     flex: 1;
   }
-  #hud {
-    grid-template-columns: 1fr 1fr;
-    gap: 9px;
-  }
   .radar {
     grid-row: 1;
     grid-column: span 2;
@@ -640,27 +584,8 @@ select,
   #fields {
     display: flex;
   }
-  .editing .pad {
-    display: flex;
-  }
-  .editing .pad .icon {
-    margin: 0;
-  }
-  .editing .pad kbd {
-    align-self: center;
-  }
-  main,
-  .editing main {
-    grid-template-rows: auto auto auto auto;
-  }
   .pad .keyname {
     font-size: 10px;
-  }
-  #pads {
-    gap: 6px;
-  }
-  .editing .selected:after {
-    display: none;
   }
 }
 .symbols {
@@ -676,12 +601,6 @@ select,
   max-width: none;
   white-space: nowrap;
   min-width: 36px;
-}
-.editing .pad {
-  grid-template-columns: auto minmax(0, max-content);
-}
-.editing .pad .keyname {
-  text-align: left;
 }
 aside {
   padding-block: 1.5vh;
@@ -704,9 +623,6 @@ aside {
   }
 }
 @media (min-width: 681px) and (max-width: 1000px) {
-  main {
-    grid-template-rows: minmax(255px, 1.3fr) auto minmax(224px, 1fr) auto;
-  }
 }
 #source {
   border: 1px solid #335366;
@@ -764,4 +680,187 @@ aside {
   .editing .section #feedback {
     display: none;
   }
+}
+#workspace {
+  min-height: 0;
+}
+main {
+  grid-template-rows: auto minmax(340px, 1fr) auto;
+  min-width: 0;
+  padding-block: 1.6vh;
+}
+#board {
+  position: relative;
+  isolation: isolate;
+}
+#board .instrument,
+#board .pad {
+  position: absolute;
+  min-height: 0;
+  container-type: size;
+  user-select: none;
+}
+#board .pad {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3px, 1vh, 14px);
+  padding: 4px;
+  text-align: center;
+}
+#board .pad .icon {
+  width: min(36cqw, 35cqh);
+  height: min(36cqw, 35cqh);
+  margin: 0;
+}
+#board .keyname {
+  font-size: clamp(9px, min(10cqw, 14cqh), 20px);
+  max-width: 98%;
+}
+#board .dial {
+  min-height: 0;
+}
+#board .dial svg,
+#board .radar > svg {
+  max-height: none;
+}
+#board .number {
+  font-size: min(25cqw, 21cqh);
+}
+#board .instrument:not(.radar) {
+  padding: clamp(6px, 1.5vh, 20px) 6px;
+}
+#board .aux {
+  font-size: clamp(9px, 5cqw, 16px);
+  justify-content: center;
+}
+#board .hudLabel {
+  font-size: clamp(9px, 5cqw, 16px);
+}
+@container (height < 158px) or (width < 135px) {
+  #board .aux,
+  #board .hudLabel .icon,
+  #board .radar span {
+    display: none;
+  }
+}
+@container (height < 106px) or (width < 90px) {
+  #board kbd,
+  #board .dial svg {
+    display: none;
+  }
+  #board .number {
+    font-size: min(34cqw, 38cqh);
+  }
+}
+@container (width < 70px) {
+  #board .pad .icon {
+    display: none;
+  }
+}
+#pages {
+  position: relative;
+  overflow-x: auto;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+#pages button {
+  white-space: nowrap;
+  min-width: max-content;
+  padding-inline: 12px;
+}
+.editing #board {
+  background: radial-gradient(circle, #28516a 1px, transparent 1.4px) 0 0/18px 18px;
+}
+.editing #board :is(.pad, .instrument) {
+  cursor: grab;
+  touch-action: none;
+}
+.editing #board .selected {
+  z-index: 2;
+}
+.grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 38px;
+  height: 38px;
+  z-index: 3;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 53%, #244658 54%);
+  touch-action: none;
+}
+.grip:after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  border: solid #a1e9fa;
+  border-width: 0 2px 2px 0;
+  width: 8px;
+  height: 8px;
+}
+.selected .grip {
+  background: linear-gradient(135deg, transparent 53%, #12778a 54%);
+}
+.pageTools {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+aside .save {
+  position: sticky;
+  bottom: 0;
+  background: #0c1722;
+  padding-block: 10px;
+  z-index: 4;
+}
+aside > * {
+  flex-shrink: 0;
+}
+@media (min-width: 881px) {
+  body {
+    height: 100dvh;
+    min-height: 570px;
+  }
+  aside {
+    overflow-y: auto;
+    padding-bottom: 0;
+  }
+}
+@media (max-width: 880px) {
+  main,
+  .editing main {
+    height: max(490px, calc(100dvh - 92px));
+  }
+  #workspace {
+    flex: none;
+  }
+}
+@media (max-width: 600px) {
+  #board {
+    min-width: 610px;
+  }
+  main,
+  .editing main {
+    overflow-x: auto;
+    grid-template-columns: 100%;
+  }
+  main > .section,
+  #pages {
+    position: sticky;
+    left: 0;
+  }
+}
+#type {
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  font-size: 11px;
+}
+#visibility {
+  border: 1px solid #345266;
+  color: #bcecff;
+  background: #102331;
+}
+aside .section {
+  gap: 6px;
 }
