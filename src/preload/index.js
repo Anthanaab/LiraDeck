@@ -8,6 +8,7 @@ const api = {
     start: phrase => ipcRenderer.invoke('sc:start', phrase),
     disconnect: () => ipcRenderer.invoke('sc:disconnect'),
     simulate: name => ipcRenderer.invoke('sc:simulate', name),
+    openDeck: () => ipcRenderer.invoke('sc:openDeck'),
     openPanel: () => ipcRenderer.invoke('sc:openPanel'),
     usbStart: () => ipcRenderer.invoke('sc:usbStart'),
     usbStop: () => ipcRenderer.invoke('sc:usbStop'),

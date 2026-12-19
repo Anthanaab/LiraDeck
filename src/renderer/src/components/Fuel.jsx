@@ -1,10 +1,11 @@
+import { SharedStyles } from './settingsUI.jsx'
 import { useEffect, useState } from 'react'
 
 function Gauge({ label, value, color }) {
   const percent = value == null ? null : Math.round(value * 100)
   return (
-    <div className="rounded-2xl border border-lira-border bg-lira-panel p-5">
-      <div className="mb-4 flex items-center justify-between gap-3">
+    <div className="module">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <span>{label}</span>
         <strong className="text-2xl tabular-nums">{percent == null ? '—' : percent + ' %'}</strong>
       </div>
@@ -69,96 +70,124 @@ export default function Fuel() {
   }
 
   return (
-    <section className="mx-auto h-full max-w-4xl space-y-5 overflow-auto p-7 text-lira-text">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="text-xs uppercase tracking-widest text-lira-accent">Télémétrie · Lecture seule</div>
-          <h1 className="mt-1 text-2xl font-semibold">Lira Star Citizen</h1>
-        </div>
-        <button
-          className="rounded-lg bg-lira-accent px-4 py-2 font-semibold text-lira-bg"
-          onClick={api.openPanel}
-        >
-          Ouvrir le cockpit ↗
-        </button>
-      </div>
-      <div className="space-y-3 rounded-xl border border-lira-border p-4 text-sm">
-        <p>
-          Dans les options du jeu, sélectionne <b>Local Only</b> et active <b>Game Telemetry</b>. Laisse les
-          actions désactivées.
-        </p>
-        <form onSubmit={connect} autoComplete="off" className="flex flex-wrap items-center gap-2">
-          <input
-            type="password"
-            className="input min-w-48 flex-1"
-            name="phrase"
-            aria-label="Phrase de télémétrie"
-            placeholder="Game Telemetry Passphrase"
-            maxLength={128}
-            required
-            autoComplete="off"
-          />
-          <button className={btn} type="submit">
-            Connecter au jeu
-          </button>
-          <button className={btn} type="button" disabled={!data.active} onClick={api.disconnect}>
-            Déconnecter
-          </button>
-        </form>
-        <p className="text-xs text-slate-400">
-          Phrase en mémoire uniquement · 127.0.0.1:2942 · Le flux reste actif en changeant d’onglet.
-        </p>
-      </div>
-      <div role="status" className="flex items-center gap-3 text-sm">
-        <span className={data.simulation ? 'text-amber-400' : 'text-lira-accent'}>
-          {data.simulation ? 'SIMULATION' : 'JEU LOCAL'}
-        </span>
-        {data.status}
-      </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        <Gauge label="Hydrogène" value={data.hydrogen} color="bg-lira-accent" />
-        <Gauge label="Carburant quantique" value={data.quantum} color="bg-lira-accent2" />
-      </div>
-      <p className="text-sm text-slate-400">
-        Ouvre le cockpit pour ajouter la vitesse, le cap, l’altitude et la réserve de boost. Un tiret indique
-        une valeur indisponible.
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-2 text-sm">Simulation</span>
-        {modes.map((name) => (
+    <section className="deck-console h-full overflow-auto px-6 py-6 text-lira-text">
+      <SharedStyles />
+      <div className="mx-auto max-w-5xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-xs uppercase tracking-widest text-lira-accent">
+              Star Citizen &nbsp; / &nbsp; Instruments de vol
+            </div>
+            <h1 className="mt-1 text-3xl font-semibold">Cockpit</h1>
+          </div>
           <button
-            key={name}
-            className={btn}
-            aria-pressed={data.mode === name}
-            disabled={(!data.simulation && data.active) || (!data.simulation && name === 'Figer le flux')}
-            onClick={() => api.simulate(name)}
+            className="rounded-lg bg-lira-accent px-4 py-2 font-semibold text-lira-bg"
+            onClick={api.openPanel}
           >
-            {name}
-          </button>
-        ))}
-      </div>
-      <div className="space-y-3 rounded-xl border border-lira-border p-4 text-sm">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-semibold">Tablette Android · USB</h2>
-          <button className={btn} onClick={toggleUsb}>
-            {code ? 'Couper le partage' : 'Activer le partage USB'}
+            Ouvrir le cockpit ↗
           </button>
         </div>
-        <p className="text-slate-400">
-          Partage uniquement les six mesures et l’état du flux avec un appareil connecté en local. Aucun accès
-          Wi-Fi.
-        </p>
-        {code && (
-          <>
-            <p>Redirige le port USB avec Android Platform Tools sur le PC.</p>
-            <code className="block select-text text-lira-accent">adb reverse tcp:2943 tcp:2943</code>
-            <p>
-              Sur la tablette, ouvre <b>http://127.0.0.1:2943</b> et saisis le code temporaire{' '}
-              <strong className="select-text font-mono tracking-widest text-lira-accent">{code}</strong>.
+        <div className="deck-banner rounded-2xl p-6">
+          <img src="./deck/altair.svg" alt="" />
+          <div className="relative max-w-[62%]">
+            <div className="font-mono text-xs uppercase tracking-widest text-amber-300">
+              Aperçu tactile · Simulation
+            </div>
+            <h2 className="my-2 text-3xl font-semibold tracking-tight">
+              Lira <span className="font-light text-lira-accent">Deck</span>
+            </h2>
+            <p className="mb-4 text-sm text-slate-300">
+              Compose ton HUD et personnalise les boutons sur un écran tactile ou une tablette. Aucune
+              commande envoyée au jeu.
             </p>
-          </>
-        )}
-        {failed && <p role="alert">Partage impossible. Vérifie que le port local 2943 est libre.</p>}
+            <button type="button" className="persona-btn" onClick={api.openDeck}>
+              Essayer Lira Deck ↗
+            </button>
+          </div>
+        </div>
+        <div className="module space-y-3 text-sm">
+          <h2 className="font-semibold text-base">Télémétrie en lecture seule</h2>
+          <p>
+            Dans les options du jeu, sélectionne <b>Local Only</b> et active <b>Game Telemetry</b>. Laisse les
+            actions désactivées.
+          </p>
+          <form onSubmit={connect} autoComplete="off" className="flex flex-wrap items-center gap-2">
+            <input
+              type="password"
+              className="input min-w-48 flex-1"
+              name="phrase"
+              aria-label="Phrase de télémétrie"
+              placeholder="Game Telemetry Passphrase"
+              maxLength={128}
+              required
+              autoComplete="off"
+            />
+            <button className={btn} type="submit">
+              Connecter au jeu
+            </button>
+            <button className={btn} type="button" disabled={!data.active} onClick={api.disconnect}>
+              Déconnecter
+            </button>
+          </form>
+          <p className="text-xs text-slate-400">
+            Phrase en mémoire uniquement · 127.0.0.1:2942 · Le flux reste actif en changeant d’onglet.
+          </p>
+        </div>
+        <div role="status" className="flex items-center gap-3 text-sm">
+          <span className={data.simulation ? 'text-amber-400' : 'text-lira-accent'}>
+            {data.simulation ? 'SIMULATION' : 'JEU LOCAL'}
+          </span>
+          {data.status}
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <Gauge label="Hydrogène" value={data.hydrogen} color="bg-lira-accent" />
+          <Gauge label="Carburant quantique" value={data.quantum} color="bg-lira-accent2" />
+        </div>
+        <p className="text-sm text-slate-400">
+          Ouvre le cockpit pour ajouter la vitesse, le cap, l’altitude et la réserve de boost. Un tiret
+          indique une valeur indisponible.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-2 text-sm">Simulation</span>
+          {modes.map((name) => (
+            <button
+              key={name}
+              className={btn}
+              aria-pressed={data.mode === name}
+              disabled={(!data.simulation && data.active) || (!data.simulation && name === 'Figer le flux')}
+              onClick={() => api.simulate(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="module space-y-3 text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold">Tablette Android · USB</h2>
+            <button className={btn} onClick={toggleUsb}>
+              {code ? 'Couper le partage' : 'Activer le partage USB'}
+            </button>
+          </div>
+          <p className="text-slate-400">
+            Partage uniquement les six mesures et l’état du flux avec un appareil connecté en local. Aucun
+            accès Wi-Fi.
+          </p>
+          {code && (
+            <>
+              <p>Redirige le port USB avec Android Platform Tools sur le PC.</p>
+              <code className="block select-text text-lira-accent">adb reverse tcp:2943 tcp:2943</code>
+              <p>
+                Sur la tablette, ouvre <b>http://127.0.0.1:2943</b> et saisis le code temporaire{' '}
+                <strong className="select-text font-mono tracking-widest text-lira-accent">{code}</strong>.
+              </p>
+              <p>
+                Maquette tactile sans données du jeu ·{' '}
+                <b className="select-text">http://127.0.0.1:2943/deck/</b>
+              </p>
+            </>
+          )}
+          {failed && <p role="alert">Partage impossible. Vérifie que le port local 2943 est libre.</p>}
+        </div>
       </div>
     </section>
   )

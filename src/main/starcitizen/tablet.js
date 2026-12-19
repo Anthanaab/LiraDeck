@@ -20,6 +20,9 @@ export function createTablet(directory, snapshot) {
   async function open() {
     if (server) return code
     const files = new Map([
+      ['/deck/', ['text/html', readFileSync(join(directory, '../deck/index.html'))]],
+      ['/deck/deck.css', ['text/css', readFileSync(join(directory, '../deck/deck.css'))]],
+      ['/deck/deck.js', ['text/javascript', readFileSync(join(directory, '../deck/deck.js'))]],
       ['/', ['text/html', readFileSync(join(directory, 'index.html'))]],
       ['/panel.css', ['text/css', readFileSync(join(directory, 'panel.css'))]],
       ['/panel.js', ['text/javascript', readFileSync(join(directory, 'panel.js'))]]

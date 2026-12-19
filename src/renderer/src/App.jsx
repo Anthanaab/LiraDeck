@@ -199,17 +199,17 @@ export default function App() {
       )}
       <div className="flex min-h-0 flex-1">
       {/* Barre latérale de navigation */}
-      <nav className="flex w-[72px] overflow-y-auto flex-col items-center gap-1 border-r border-lira-border bg-lira-panel py-4">
+      <nav aria-label="LiraOS" className="lira-rail flex w-[72px] overflow-y-auto flex-col items-center gap-1 border-r border-lira-border bg-lira-panel py-4">
         <div className="mb-4 text-lira-accent" title="LiraOS">
-          <LogoMark />
+          <LogoMark /><b className="rail-brand">LIRA<span>OS</span></b>
         </div>
         <NavButton active={view === 'chat'} onClick={() => setView('chat')} label={t('Chat')} Icon={IconComms} />
+        <NavButton active={view === 'fuel'} onClick={() => setView('fuel')} label="Cockpit" Icon={IconFuel} />
         <NavButton active={view === 'personas'} onClick={() => setView('personas')} label={t('Personas')} Icon={IconHelmet} />
         <NavButton active={view === 'groups'} onClick={() => setView('groups')} label={t('Groupes')} Icon={IconGroup} badge="β" />
         <NavButton active={view === 'lore'} onClick={() => setView('lore')} label={t('Lore')} Icon={IconLore} />
         <NavButton active={view === 'tools'} onClick={() => setView('tools')} label={t('Outils')} Icon={IconModule} />
         <NavButton active={view === 'gallery'} onClick={() => setView('gallery')} label={t('Galerie')} Icon={IconGallery} />
-        <NavButton active={view === 'fuel'} onClick={() => setView('fuel')} label="Cockpit" Icon={IconFuel} />
         <NavButton active={view === 'commands'} onClick={() => setView('commands')} label={t('Commandes')} Icon={IconBolt} />
         <NavButton active={view === 'advanced'} onClick={() => setView('advanced')} label={t('Avancé')} Icon={IconCode} />
         <NavButton active={view === 'settings'} onClick={() => setView('settings')} label={t('Réglages')} Icon={IconSliders} />
@@ -276,6 +276,7 @@ function NavButton({ active, onClick, label, Icon, badge }) {
   return (
     <button
       onClick={onClick}
+      aria-current={active ? "page" : undefined}
       title={badge ? t('{label} (bêta — en construction)', { label }) : label}
       className={`group relative flex h-14 w-14 flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
         active

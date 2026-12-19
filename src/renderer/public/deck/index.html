@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lira Deck · Cockpit tactile</title>
+    <link rel="stylesheet" href="deck.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M4 28 21 3l17 25-17 10zM13 26l8-12 8 12-8 5zM21 21v17" /></svg
+        >LIRA <em>DECK</em>
+      </div>
+      <span class="shipname">ARV–07 &nbsp; / &nbsp; ALTAÏR</span>
+      <span class="sim">Simulation</span>
+      <div class="switch"><button id="pilot">Pilotage</button><button id="edit">Édition</button></div>
+      <button id="full" aria-label="Plein écran" title="Plein écran"></button>
+    </header>
+    <div id="workspace">
+      <main>
+        <section id="hud"></section>
+        <div class="section">
+          <span id="heading"></span><i></i><small id="feedback" aria-live="polite"></small>
+        </div>
+        <div id="pads"></div>
+        <nav id="pages"></nav>
+      </main>
+      <aside hidden>
+        <div class="section">
+          <span id="type">Bouton</span><i></i><button id="reset">Réinitialiser</button>
+        </div>
+        <div id="fields"></div>
+        <div class="save"><button id="cancel">Annuler</button><button id="save">Enregistrer</button></div>
+      </aside>
+    </div>
+    <script src="deck.js"></script>
+  </body>
+</html>

@@ -9,8 +9,9 @@ export function attachCockpit(owner) {
     ? join(import.meta.dirname, '../../src/renderer/public/cockpit')
     : join(import.meta.dirname, '../renderer/cockpit')
   const tablet = createTablet(directory, session.snapshot)
-  let panel
-  function openPanel() {
+  let livePanel, deck
+  function openWindow(preview) {
+    let panel = preview ? deck : livePanel
     if (panel && !panel.isDestroyed()) {
       panel.show()
       panel.focus()
@@ -20,27 +21,30 @@ export function attachCockpit(owner) {
     const other = screen.getAllDisplays().find((d) => d.id !== current.id)
     panel = new BrowserWindow({
       ...(other ? other.workArea : { width: 1050, height: 680 }),
-      title: 'Lira Star Citizen',
+      title: preview ? 'Lira Deck' : 'Lira Star Citizen',
       backgroundColor: '#060e16',
       autoHideMenuBar: true,
       webPreferences: {
         sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,
-        preload: join(directory, '../readPanel.cjs'),
+        ...(preview ? {} : { preload: join(directory, '../readPanel.cjs') }),
         backgroundThrottling: false
       }
     })
     panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     panel.webContents.on('will-navigate', (event) => event.preventDefault())
-    panel.loadFile(join(directory, 'index.html'))
+    if (preview) deck = panel
+    else livePanel = panel
+    panel.loadFile(join(directory, preview ? '../deck/index.html' : 'index.html'))
   }
   const actions = {
     snapshot: session.snapshot,
     start: session.start,
     disconnect: session.disconnect,
     simulate: session.simulate,
-    openPanel,
+    openPanel: () => openWindow(false),
+    openDeck: () => openWindow(true),
     usbStart: () => tablet.open(),
     usbStop: tablet.close,
     usbCode: tablet.current
@@ -50,7 +54,12 @@ export function attachCockpit(owner) {
       if (event.senderFrame !== event.sender.mainFrame) return
       if (
         event.sender !== owner.webContents &&
-        !(name === 'snapshot' && panel && !panel.isDestroyed() && event.sender === panel.webContents)
+        !(
+          name === 'snapshot' &&
+          livePanel &&
+          !livePanel.isDestroyed() &&
+          event.sender === livePanel.webContents
+        )
       )
         return
       return handler(value)
@@ -59,7 +68,7 @@ export function attachCockpit(owner) {
   function stop() {
     session.disconnect()
     tablet.close()
-    if (panel && !panel.isDestroyed()) panel.destroy()
+    for (const window of [livePanel, deck]) if (window && !window.isDestroyed()) window.destroy()
   }
   owner.webContents.on('render-process-gone', stop)
   owner.webContents.on('did-start-navigation', (_event, _url, inPlace, main) => {

@@ -118,3 +118,17 @@ test('lecture gRPC sur boucle locale avec phrase éphémère, sans jeu', { timeo
   assert.equal(frames[0].vehicle.flight.instruments.hydrogen_fuel, 0.5)
   assert.equal(frames[0].vehicle.flight.instruments.quantum_fuel, 0)
 })
+
+test('maquette tactile accessible sans exposer de télémétrie ni de commandes', async (t) => {
+  const tablet = createTablet('src/renderer/public/cockpit', () => {
+    throw Error('Aucun accès au flux')
+  })
+  t.after(tablet.close)
+  assert.ok(await tablet.open())
+  const url = 'http://127.0.0.1:2943/deck/'
+  for (const asset of ['', 'deck.js', 'deck.css']) {
+    assert.equal((await fetch(url + asset)).status, 200)
+  }
+  assert.equal((await fetch(url, { method: 'POST' })).status, 403)
+  assert.equal((await fetch(url + '../display')).status, 401)
+})

@@ -60,3 +60,36 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #334155;
 }
+
+/* Navigation compacte sur les petites fenêtres, libellés complets sur grand écran. */
+.lira-rail {
+  background: linear-gradient(175deg, #10202d, #0a131c 65%);
+  border-color: #223644;
+  color: #a5b7c8;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+}
+.lira-rail > button {min-height: 48px; color: #97aec0}
+.lira-rail > button:hover {background: #162937; color: #ecf8ff}
+.lira-rail > button[aria-current] {color: #60e7fc; background: #103341; box-shadow: inset 0 0 0 1px #235263}
+.lira-rail .rail-brand {display:none}
+.lira-rail > div:last-child {font:12px Consolas, monospace; color:#8ba3b4}
+.lira-rail + main {min-width:0;background:radial-gradient(ellipse at 70% 0,#10212c88,transparent 70%),#080f17}
+.lira-rail + main :is(button,input,select,textarea):focus-visible {outline:2px solid #65d8ed;outline-offset:2px}
+@media(min-width:1080px) {
+  .lira-rail {width:180px;padding:24px 12px;gap:6px}
+  .lira-rail > div:first-child {display:flex;align-items:center;gap:10px;width:100%;padding:0 12px;margin:0 0 28px}
+  .lira-rail .rail-brand {display:inline;font-size:19px;letter-spacing:.13em;color:#eef8ff}
+  .rail-brand span {color:#58dff4;font-weight:400}
+  .lira-rail > button {width:100%;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;min-height:44px;height:48px;border-radius:9px}
+  .lira-rail > button > span:last-child {text-transform:none;letter-spacing:.01em;font-size:14px}
+  .lira-rail > button:nth-of-type(3), .lira-rail > button:nth-of-type(9){margin-top:14px}
+  .lira-rail > button > span:first-child {left:0}
+}
+.deck-console .module {border:1px solid #273d4c;background:#0e1a25;border-radius:14px;padding:18px}
+.deck-console .persona-btn {border:1px solid #304b5c;background:#132a39;min-height:40px;color:#c5e1ed}
+.deck-console .persona-btn[aria-pressed=true],.deck-console .persona-btn:hover:not(:disabled) {background:#123d4c;border-color:#56deed;color:#6cecff}
+.deck-console .input {background:#09141e;border-color:#2a4354}
+.deck-banner{background:radial-gradient(ellipse at 75% 60%,#16405199,transparent 60%),linear-gradient(120deg,#102531,#09141e);border:1px solid #285066;position:relative;overflow:hidden}
+.deck-banner img{position:absolute;height:155%;width:48%;top:-23%;right:0;transform:rotate(32deg);pointer-events:none}
+@media(max-width:900px){.deck-banner img{right:-10%;opacity:.5}}

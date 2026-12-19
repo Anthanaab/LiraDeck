@@ -149,3 +149,17 @@ et ne fait pas partie du code libre du dépôt.
   Cette opération publie automatiquement une version stable après validation.
   Les simples push et pull requests exécutent les contrôles sans publication.
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
+
+### Lira Deck · maquette tactile sur dev
+
+Dans **Cockpit → Essayer Lira Deck**, la maquette s’ouvre sur le second écran
+s’il est disponible. Déplace la fenêtre vers le moniteur tactile voulu avant
+d’activer le plein écran. Pour la tablette Android, active le partage USB décrit
+plus haut et ouvre `http://127.0.0.1:2943/deck/` dans le navigateur.
+Cette page de démonstration utilise uniquement des données fictives, sans accès au flux du jeu.
+Le cockpit de télémétrie reste disponible séparément via **Ouvrir le cockpit**.
+
+En **Édition**, touche une jauge latérale ou une commande, choisis son apparence
+et utilise les flèches pour la déplacer. **Enregistrer** conserve la disposition
+sur cet appareil. En **Pilotage**, les boutons simulent un changement d’état.
+Les raccourcis et les actions API sont des exemples configurables, sans envoi à Windows ou au jeu.
