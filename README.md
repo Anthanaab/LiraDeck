@@ -44,11 +44,11 @@ Anthropic, Ollama local…) avec **ta** clé, et tu gardes la main sur tes donn�
 - **Commandes vocales** (type Voice Attack) : mot-clé → action (texte, URL, appli, raccourci, outil…)
 - **Commandes slash** (`/help`, `/image`, `/persona`…) avec autocomplétion · 📌 **réponses rapides**
 
-### Lira Star Citizen · cockpit en lecture seule
+### Lira Star Citizen · cockpit en lecture seule par défaut
 
 Module indépendant et non officiel pour Star Citizen 5.0.0, API 5.0.4. Il utilise
 [TelemetryStream](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/)
-sur le PC du joueur, sans plugin StarDeck, fichier SDK, commande en jeu ni appel à un modèle IA.
+sur le PC du joueur, sans plugin StarDeck, fichier SDK ni appel à un modèle IA.
 Les six mesures sont l’hydrogène, le carburant quantique, la vitesse, le cap, l’altitude
 au-dessus du niveau de la mer et la réserve de boost. Une nouvelle version du jeu
 peut nécessiter une adaptation.
@@ -70,8 +70,8 @@ peut nécessiter une adaptation.
 
 #### Tablette Android par USB, en option
 
-Le partage est désactivé au démarrage. Il écoute uniquement sur 127.0.0.1:2943 et ne permet
-aucune commande de jeu. Utilise uniquement ton appareil et ton PC de confiance.
+Le partage est désactivé au démarrage. Il écoute uniquement sur 127.0.0.1:2943 et les commandes
+restent verrouillées par défaut. Utilise uniquement ton appareil et ton PC de confiance.
 Installe les [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools),
 active le débogage USB sur la tablette, connecte le câble et autorise ton PC.
 Dans Lira, clique sur **Activer le partage USB**. Depuis un terminal sur le PC, lance
@@ -82,7 +82,7 @@ et désactive le débogage USB. Une tablette déjà reconnue comme écran Window
 simplement utiliser la fenêtre PC. Aucune connexion directe par Wi-Fi ou application iOS.
 
 Le client gRPC se limite à 127.0.0.1:2942, sans proxy. La phrase du jeu reste en mémoire
-pour la connexion. Le partage transmet uniquement les mesures et l’état du module, jamais la phrase.
+pour la connexion. Le partage transmet les mesures et l’état du module ainsi que les commandes autorisées pour la tablette, jamais la phrase.
 Aucun historique de télémétrie. Fermer Lira coupe le flux et le partage.
 Avant diffusion, vérifier les [conditions RSI](https://raw.githubusercontent.com/cig-oss/starcitizen-sdk/sc-5.0.4/LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt)
 et le périmètre d’autorisation de LiraOS. Ce module n’est ni approuvé ni pris en charge par RSI ou CIG.
@@ -150,16 +150,27 @@ et ne fait pas partie du code libre du dépôt.
   Les simples push et pull requests exécutent les contrôles sans publication.
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
 
-### Lira Deck · maquette tactile sur dev
+### Lira Deck · prototype sur dev
 
-Dans **Cockpit → Essayer Lira Deck**, la maquette s’ouvre sur le second écran
-s’il est disponible. Déplace la fenêtre vers le moniteur tactile voulu avant
-d’activer le plein écran. Pour la tablette Android, active le partage USB décrit
-plus haut et ouvre `http://127.0.0.1:2943/deck/` dans le navigateur.
-Cette page de démonstration utilise uniquement des données fictives, sans accès au flux du jeu.
-Le cockpit de télémétrie reste disponible séparément via **Ouvrir le cockpit**.
+La version publiée 0.1.30 affiche uniquement la télémétrie. Sur cette branche,
+**Cockpit → Ouvrir Lira Deck** ouvre une fenêtre sur le deuxième écran disponible.
+Sur tablette Android, utilise le partage USB décrit plus haut et ouvre
+`http://127.0.0.1:2943/deck/`. Le Deck démarre en **Simulation** à chaque ouverture.
+Les dispositions de la simulation et du jeu sont enregistrées séparément sur chaque appareil.
 
-En **Édition**, touche une jauge latérale ou une commande, choisis son apparence
-et utilise les flèches pour la déplacer. **Enregistrer** conserve la disposition
-sur cet appareil. En **Pilotage**, les boutons simulent un changement d’état.
-Les raccourcis et les actions API sont des exemples configurables, sans envoi à Windows ou au jeu.
+1. Connecte Lira au jeu et prends les commandes du véhicule. Pour les actions de
+   l’API, active **Game Telemetry Actions** dans le jeu et coche **Actions proposées par le jeu**
+   dans Lira. Le Deck propose la liste renvoyée par `ListTriggerableActions`.
+2. Pour utiliser uniquement le clavier, décoche cette option et renseigne les raccourcis
+   autorisés sur le PC, par exemple `N, L, Ctrl+G`. Laisse le champ vide pour désactiver le clavier.
+   Le mode clavier est expérimental sur Windows x64, hors API. Vérifie les conditions RSI
+   et les raccourcis du jeu avant usage. Ferme le chat et garde le jeu au premier plan.
+3. Si nécessaire, coche **Autoriser aussi la tablette** avant **Autoriser les commandes**.
+   Toute personne qui possède le code USB et accède au port local pourra alors utiliser ces commandes.
+4. Dans le Deck, touche **Jeu local** et saisis le code sur la tablette. En **Édition**,
+   touche un bouton, donne-lui un nom et choisis une action API ou un raccourci.
+   Touche **Enregistrer** pour revenir en **Pilotage**. Un appui déclenche une seule
+   demande. Un refus de l’API ne déclenche jamais le clavier. L’envoi d’une touche
+   ne confirme pas son effet dans le jeu. Les mesures indisponibles affichent un tiret.
+5. **Verrouiller les commandes** coupe les deux écrans. La perte du flux, la sortie du
+   véhicule ou l’arrêt du partage USB imposent une nouvelle autorisation sur le PC.

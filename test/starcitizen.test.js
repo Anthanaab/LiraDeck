@@ -132,3 +132,69 @@ test('maquette tactile accessible sans exposer de télémétrie ni de commandes'
   assert.equal((await fetch(url, { method: 'POST' })).status, 403)
   assert.equal((await fetch(url + '../display')).status, 401)
 })
+
+test('Un appui USB autorisé produit un seul appel gRPC authentifié', { timeout: 5000 }, async (t) => {
+  const { default: grpc } = await import('@grpc/grpc-js')
+  const { randomUUID } = await import('node:crypto')
+  const phrase = randomUUID()
+  const server = new grpc.Server()
+  const rpc = (name) => ({
+    path: '/sc.game.telemetry.v1.GameTelemetryService/' + name,
+    requestStream: false,
+    responseStream: name === 'TelemetryStream',
+    requestDeserialize: (b) => b,
+    responseSerialize: (b) => b
+  })
+  let count = 0
+  server.addService(
+    { stream: rpc('TelemetryStream'), list: rpc('ListTriggerableActions'), tap: rpc('TriggerGameAction') },
+    {
+      stream(call) {
+        call.write(Buffer.from('0a0208011a0e420c1a0a150000003f1d00000000', 'hex'))
+      },
+      list(call, cb) {
+        assert.ok(call.metadata.get('authorization')[0] === 'Bearer ' + phrase)
+        cb(null, Buffer.from('0a060a0467656172', 'hex'))
+      },
+      tap(call, cb) {
+        assert.ok(call.metadata.get('authorization')[0] === 'Bearer ' + phrase)
+        assert.equal(call.request.toString('hex'), '0a0467656172')
+        count++
+        cb(null, Buffer.from([8, 1]))
+      }
+    }
+  )
+  const session = createSession()
+  const tablet = createTablet('src/renderer/public/cockpit', session.snapshot, {
+    read: () => session.deck('usb'),
+    tap: (cmd) => session.trigger('usb', cmd)
+  })
+  t.after(() => {
+    tablet.close()
+    session.disconnect()
+    server.forceShutdown()
+  })
+  await new Promise((ok, fail) =>
+    server.bindAsync('127.0.0.1:2942', grpc.ServerCredentials.createInsecure(), (err) =>
+      err ? fail(err) : ok()
+    )
+  )
+  const code = await tablet.open()
+  assert.ok(code)
+  session.start(phrase)
+  for (let i = 0; i < 100 && session.snapshot().status !== 'Flux actif'; i++)
+    await new Promise((r) => setTimeout(r, 10))
+  assert.equal(await session.enable({ keys: '', api: true, usb: true }), '')
+  const local = 'http://127.0.0.1:2943'
+  const headers = { 'X-Lira-Code': code, Origin: local, 'Content-Type': 'application/json' }
+  const state = await (await fetch(local + '/deck-state', { headers })).json()
+  assert.ok(!JSON.stringify(state).includes(phrase))
+  const body = JSON.stringify({ ticket: state.controls.ticket, kind: 'api', value: 'gear' })
+  const send = (extra) => fetch(local + '/tap', { method: 'POST', headers: { ...headers, ...extra }, body })
+  assert.equal((await send({ Origin: 'https://example.org' })).status, 403)
+  assert.equal((await send({ 'X-Lira-Code': 'wrong' })).status, 401)
+  assert.equal(count, 0)
+  assert.equal(await (await send()).json(), 'Action acceptée')
+  assert.match(await (await send()).json(), /expirée/)
+  assert.equal(count, 1)
+})

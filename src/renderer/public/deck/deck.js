@@ -92,36 +92,193 @@ const fresh = () => ({
     })
   )
 })
-let config = fresh(),
+let config,
   page = 0,
   selected = 0,
   editing = false,
   backup
-const storageName = 'lira-deck-demo-v1'
-try {
-  const saved = JSON.parse(localStorage.getItem(storageName))
-  if (
-    saved?.pages.length === 4 &&
-    saved.pages.every(
-      (row) =>
-        row.length === 6 &&
-        row.every(
-          (b) =>
-            Object.hasOwn(symbols, b.symbol) &&
-            colors.includes(b.color) &&
-            typeof b.label === 'string' &&
-            typeof b.key === 'string'
-        )
-    ) &&
-    saved.hud.length === 2 &&
-    saved.hud.every((h) => Number.isInteger(h.source) && readings[h.source] && colors.includes(h.color))
-  )
-    config = saved
-} catch {}
+const storageName = (real) => (real ? 'lira-deck-game-v1' : 'lira-deck-demo-v1')
+function loadLayout(real) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageName(real)))
+    if (
+      saved?.pages.length === 4 &&
+      saved.pages.every(
+        (row) =>
+          row.length === 6 &&
+          row.every(
+            (b) =>
+              Object.hasOwn(symbols, b.symbol) &&
+              colors.includes(b.color) &&
+              typeof b.label === 'string' &&
+              typeof b.key === 'string'
+          )
+      ) &&
+      saved.hud.length === 2 &&
+      saved.hud.every((h) => Number.isInteger(h.source) && readings[h.source] && colors.includes(h.color))
+    )
+      return saved
+  } catch {}
+  return fresh()
+}
+config = loadLayout(false)
+const layouts = [config, loadLayout(true)]
 const states = new WeakSet([config.pages[0][1], config.pages[0][4]])
 const svg = (d, attrs = '') => '<path d="' + d + '" ' + attrs + '/>'
+// Le mode démo reste isolé des commandes du jeu, même après rechargement.
+let live = false,
+  telemetry = null,
+  usbCode = '',
+  epoch = 0,
+  pending = false
+const controls = () => telemetry?.controls
+const info = () =>
+  !live
+    ? 'Aucun envoi au jeu'
+    : controls()
+      ? 'Choisis les commandes en édition'
+      : telemetry?.status === 'Flux actif'
+        ? 'Commandes verrouillées sur le PC'
+        : telemetry?.status || 'Connexion…'
+function binding(item) {
+  const keyboard = item.method === 'Clavier'
+  const value = keyboard ? item.chord : item.gameAction
+  const list = controls()
+  if (
+    !value ||
+    !list ||
+    (keyboard ? !list.keys.includes(value) : !list.actions.some((a) => a.name === value))
+  )
+    return null
+  return { kind: keyboard ? 'key' : 'api', value }
+}
+function actionSelect(item) {
+  const keyboard = item.method === 'Clavier'
+  const prop = keyboard ? 'chord' : 'gameAction'
+  const label = document.createElement('label')
+  label.textContent = keyboard ? 'Raccourci autorisé sur le PC' : 'Action proposée par le jeu'
+  const select = document.createElement('select')
+  select.add(new Option('Aucune affectation', ''))
+  if (keyboard) {
+    for (const key of controls()?.keys || []) select.add(new Option(key, key))
+  } else {
+    for (const a of controls()?.actions || [])
+      select.add(new Option([a.group, a.name].filter(Boolean).join(' · '), a.name))
+  }
+  select.value = binding(item)?.value || ''
+  select.disabled = select.length === 1
+  select.onchange = () => {
+    item[prop] = select.value
+    paint()
+  }
+  label.append(select)
+  if (select.disabled) label.append('Active cette méthode sur le PC.')
+  $('fields').append(label)
+}
+async function request(command) {
+  if (window.liraDeck) return command ? window.liraDeck.tap(command) : window.liraDeck.read()
+  const res = await fetch(command ? '/tap' : '/deck-state', {
+    method: command ? 'POST' : 'GET',
+    headers: { 'X-Lira-Code': usbCode, ...(command ? { 'Content-Type': 'application/json' } : {}) },
+    body: command ? JSON.stringify(command) : undefined,
+    signal: AbortSignal.timeout(command ? 3000 : 1500),
+    cache: 'no-store',
+    redirect: 'error'
+  })
+  if (!res.ok) throw Error(res.status === 429 ? 'Réessaie dans 30 secondes' : 'Code refusé ou partage arrêté')
+  return res.json()
+}
+async function press(item, button) {
+  const action = binding(item)
+  if (!action || pending || !controls()?.ticket) return
+  const ticket = controls().ticket
+  const origin = epoch
+  pending = true
+  button.classList.add('on')
+  $('feedback').textContent = 'Envoi…'
+  try {
+    const result = await request({ ...action, ticket })
+    if (origin === epoch) $('feedback').textContent = result
+  } catch {
+    if (origin === epoch) $('feedback').textContent = 'Résultat inconnu · vérifie dans le jeu'
+  } finally {
+    pending = false
+    button.classList.remove('on')
+  }
+}
+function source(next, reason) {
+  epoch++
+  if (editing) finish(false)
+  layouts[Number(live)] = config
+  live = next
+  config = layouts[Number(live)]
+  selected = page = 0
+  telemetry = null
+  if (!live) usbCode = ''
+  $('source').textContent = live ? 'Simulation' : 'Jeu local'
+  document.querySelector('.shipname').textContent = live ? 'STAR CITIZEN' : 'ARV–07  /  ALTAÏR'
+  document.querySelector('.sim').textContent = live ? 'Lecture seule' : 'Simulation'
+  window.liraDeck?.edit(!live)
+  render()
+  if (reason) $('feedback').textContent = reason
+  if (live) poll(epoch)
+}
+async function poll(origin) {
+  try {
+    const data = await request()
+    if (origin !== epoch) return
+    if (data.simulation) {
+      source(false, 'Active le jeu sur le PC')
+      return
+    }
+    const previous = telemetry
+    telemetry = data
+    const changed =
+      !previous ||
+      !!previous.controls !== !!data.controls ||
+      previous.status !== data.status ||
+      JSON.stringify([previous.controls?.keys, previous.controls?.actions]) !==
+        JSON.stringify([data.controls?.keys, data.controls?.actions])
+    if (changed) {
+      document.querySelector('.sim').textContent = controls() ? 'Jeu · actif' : 'Lecture seule'
+      render()
+    } else if (!editing) paintHud()
+    setTimeout(() => poll(origin), 300)
+  } catch (error) {
+    if (origin === epoch)
+      source(
+        false,
+        error.message === 'Réessaie dans 30 secondes' ? error.message : 'Liaison perdue ou code refusé'
+      )
+  }
+}
+$('source').onclick = () => {
+  if (live || window.liraDeck) source(!live)
+  else $('pair').showModal()
+}
+$('pairForm').onsubmit = (event) => {
+  event.preventDefault()
+  usbCode = $('usb').value
+  $('usb').value = ''
+  $('pair').close()
+  source(true)
+}
+$('closePair').onclick = () => {
+  $('usb').value = ''
+  $('pair').close()
+}
+function measured(key, unit) {
+  const value = telemetry?.[key]
+  return Number.isFinite(value) ? Math.round(unit === '%' ? value * 100 : value) + unit : '—'
+}
+
 function gauge(h) {
-  const [name, symbol, value, aux, amount] = readings[h.source]
+  let [name, symbol, value, aux, amount] = readings[h.source]
+  if (live) {
+    const metric = ['hydrogen', 'quantum', null, null][h.source]
+    value = Number.isFinite(telemetry?.[metric]) ? Math.round(telemetry[metric] * 100) : null
+    amount = [measured('boost', '%'), measured('altitude', ' m'), '—', measured('speed', ' m/s')][h.source]
+  }
   const arc = 'M36 164 A93 93 0 1 1 184 164'
   let marks = ''
   for (let i = 0; i <= 44; i++) {
@@ -132,7 +289,7 @@ function gauge(h) {
       '" transform="rotate(' +
       (i * 5.7 - 125.4) +
       ' 110 108)" stroke="' +
-      (i / 44 <= value / 100 ? 'currentColor' : '#405460') +
+      (value > 0 && i / 44 <= value / 100 ? 'currentColor' : '#405460') +
       '" stroke-width="' +
       (major ? 2 : 1) +
       '"/>'
@@ -142,7 +299,9 @@ function gauge(h) {
       ? svg(arc, 'stroke="#243947" stroke-width="8"') +
         svg(
           arc,
-          'stroke="currentColor" stroke-width="8" pathLength="100" stroke-dasharray="' + value + ' 100"'
+          'stroke="currentColor" stroke-width="8" pathLength="100" stroke-dasharray="' +
+            (value || 0) +
+            ' 100"'
         ) +
         marks
       : Array.from({ length: 25 }, (_, i) =>
@@ -158,7 +317,7 @@ function gauge(h) {
     '</span><div class="dial"><svg viewBox="0 0 220 190" fill="none">' +
     dial +
     '</svg><div class="number">' +
-    value +
+    (value ?? '—') +
     '<span>%</span></div></div><div class="aux">' +
     aux +
     '<b>' +
@@ -167,7 +326,7 @@ function gauge(h) {
   )
 }
 
-// Plan original en symétrie axiale. Les valeurs sont fictives.
+// Plan original en symétrie axiale. Le dessin est décoratif.
 function airframe() {
   const wing =
     [
@@ -206,8 +365,14 @@ function radar() {
   let ticks = ''
   for (let i = 0; i < 80; i++)
     ticks += svg('M0 -128v' + (i % 5 === 0 ? 8 : 3), 'transform="rotate(' + i * 4.5 + ')"')
+  const speed = live ? measured('speed', '') : '247'
+  const heading = live ? measured('heading', '°') : '063°'
   return (
-    '<span class="unit">ARV–07</span><span class="status">NOMINAL</span><svg viewBox="-250 -158 500 316" fill="none"><g stroke="#315568"><circle r="104" stroke-dasharray="3 6"/><circle r="130"/>' +
+    '<span class="unit">' +
+    (live ? 'SC' : 'ARV–07') +
+    '</span><span class="status">' +
+    (live ? (controls() ? 'ACTIF' : 'VERROUILLÉ') : 'NOMINAL') +
+    '</span><svg viewBox="-250 -158 500 316" fill="none"><g stroke="#315568"><circle r="104" stroke-dasharray="3 6"/><circle r="130"/>' +
     ticks +
     svg('M-205 0H205M0 -150V150', 'stroke-dasharray="4 7"') +
     '</g>' +
@@ -217,7 +382,13 @@ function radar() {
     ) +
     svg('M-8 -145H8L0 -135Z', 'fill="#62eaff"') +
     airframe() +
-    '<g text-anchor="middle" font-family="monospace"><g fill="#a2c3d6" font-size="12"><text x="-204" y="-25">VITESSE</text><text x="204" y="-25">CAP</text></g><g fill="#edfaff" font-size="28"><text x="-204" y="12">247</text><text x="204" y="12">063°</text></g><g fill="#62eaff" font-size="13"><text x="-204" y="34">m/s</text><text x="204" y="34">ENE</text></g></g></svg>'
+    '<g text-anchor="middle" font-family="monospace"><g fill="#a2c3d6" font-size="12"><text x="-204" y="-25">VITESSE</text><text x="204" y="-25">CAP</text></g><g fill="#edfaff" font-size="28"><text x="-204" y="12">' +
+    speed +
+    '</text><text x="204" y="12">' +
+    heading +
+    '</text></g><g fill="#62eaff" font-size="13"><text x="-204" y="34">m/s</text><text x="204" y="34">' +
+    (live ? '' : 'ENE') +
+    '</text></g></g></svg>'
   )
 }
 function selectItem(i) {
@@ -226,7 +397,7 @@ function selectItem(i) {
   if (matchMedia('(max-width:880px)').matches)
     document.querySelector('aside').scrollIntoView({ behavior: 'smooth' })
 }
-function paint() {
+function paintHud() {
   $('hud').replaceChildren()
   for (const i of [0, null, 1]) {
     const h = config.hud[i]
@@ -239,21 +410,38 @@ function paint() {
     }
     $('hud').append(tile)
   }
+}
+function paint() {
+  paintHud()
   $('pads').replaceChildren()
   config.pages[page].forEach((item, i) => {
     const button = document.createElement('button')
     button.className = 'pad ' + item.color
-    button.classList.toggle('on', states.has(item))
+    button.classList.toggle('on', !live && states.has(item))
     button.classList.toggle('selected', editing && selected === i)
-    button.setAttribute('aria-pressed', editing ? selected === i : states.has(item))
+    button.setAttribute('aria-pressed', editing ? selected === i : !live && states.has(item))
     button.innerHTML = icon(item.symbol) + '<span class="keyname"></span><kbd></kbd>'
     button.querySelector('span').textContent = item.label || 'Sans nom'
     button.querySelector('kbd').textContent = item.mode === 'Clavier' ? item.key || '—' : 'API'
-    button.onclick = () => {
+    if (live) {
+      const assigned = binding(item)
+      button.disabled = !editing && !assigned
+      button.querySelector('kbd').textContent = assigned
+        ? assigned.kind === 'key'
+          ? assigned.value
+          : 'API'
+        : '—'
+      button.title = assigned?.value || 'À affecter en édition'
+    }
+    button.onclick = (event) => {
       if (editing) return selectItem(i)
+      if (live) {
+        if (event.isTrusted && event.detail === 1) press(item, button)
+        return
+      }
       if (states.has(item)) states.delete(item)
       else states.add(item)
-      button.classList.toggle('on', states.has(item))
+      button.classList.toggle('on', !live && states.has(item))
       button.setAttribute('aria-pressed', states.has(item))
       $('feedback').textContent =
         ((item.mode === 'API' ? Object.values(symbols)[item.action] : item.label) || 'Bouton') +
@@ -329,15 +517,16 @@ function inspector() {
     row('Icône', symbolsList, item.symbol, (v) => (item.symbol = v))
     $('fields').lastChild.lastChild.classList.add('symbols')
     row(
-      'Commande simulée',
+      live ? 'Commande du jeu' : 'Commande simulée',
       [
         ['Clavier', 'Clavier'],
         ['API', 'API du jeu']
       ],
-      item.mode,
-      (v) => (item.mode = v)
+      live ? item.method || 'API' : item.mode,
+      (v) => (item[live ? 'method' : 'mode'] = v)
     )
-    if (item.mode === 'Clavier') input('Raccourci affiché', item, 'key')
+    if (live) actionSelect(item)
+    else if (item.mode === 'Clavier') input('Raccourci affiché', item, 'key')
     else input('Action de démonstration', item, 'action', Object.values(symbols))
   }
   row(
@@ -368,7 +557,8 @@ function render() {
   $('heading').textContent = editing
     ? 'Sélectionne un HUD ou un bouton'
     : 'Commandes de ' + pages[page][1].toLowerCase()
-  $('feedback').textContent = 'Aucun envoi au jeu'
+  $('feedback').textContent = info()
+  $('source').disabled = editing
   $('pages').replaceChildren()
   pages.forEach(([sym, name], i) => {
     const tab = document.createElement('button')
@@ -388,10 +578,11 @@ function finish(save) {
   if (!editing) return
   if (!save) config = backup
   editing = false
+  if (live) window.liraDeck?.edit(false)
   render()
   if (save) {
     try {
-      localStorage.setItem(storageName, JSON.stringify(config))
+      localStorage.setItem(storageName(live), JSON.stringify(config))
       $('feedback').textContent = 'Disposition enregistrée'
     } catch {
       $('feedback').textContent = 'Modifications pour cette session'
@@ -418,6 +609,7 @@ $('edit').onclick = () => {
       if (states.has(b)) states.add(config.pages.flat()[i])
     })
     editing = true
+    if (live) window.liraDeck?.edit(true)
     render()
   }
 }

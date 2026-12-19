@@ -15,9 +15,28 @@
       </div>
       <span class="shipname">ARV–07 &nbsp; / &nbsp; ALTAÏR</span>
       <span class="sim">Simulation</span>
+      <button id="source">Jeu local</button>
       <div class="switch"><button id="pilot">Pilotage</button><button id="edit">Édition</button></div>
       <button id="full" aria-label="Plein écran" title="Plein écran"></button>
     </header>
+    <dialog id="pair">
+      <form id="pairForm">
+        <h2>Relier le Deck au PC</h2>
+        <p>Utilise le code du partage USB de LiraOS.</p>
+        <label
+          >Code USB
+          <input
+            id="usb"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]{8}"
+            required
+            maxlength="8"
+            autocomplete="off"
+        /></label>
+        <div class="row"><button id="closePair" type="button">Annuler</button><button>Connecter</button></div>
+      </form>
+    </dialog>
     <div id="workspace">
       <main>
         <section id="hud"></section>

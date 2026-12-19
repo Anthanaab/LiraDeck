@@ -708,3 +708,60 @@ aside {
     grid-template-rows: minmax(255px, 1.3fr) auto minmax(224px, 1fr) auto;
   }
 }
+#source {
+  border: 1px solid #335366;
+  background: #0e202e;
+  color: #b8f4ff;
+  padding: 0 12px;
+}
+#pair {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #102131;
+  color: white;
+}
+#pair::backdrop {
+  background: #04080fbb;
+}
+#pair .row {
+  margin-top: 20px;
+}
+#fields select {
+  max-width: 100%;
+  width: 100%;
+}
+#fields label {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1100px) {
+  .shipname {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  header {
+    flex-wrap: wrap;
+    padding: 6px;
+    gap: 6px;
+  }
+  .sim {
+    font-size: 10px;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  .section #feedback {
+    display: block;
+    font-size: 10px;
+  }
+  .section #heading {
+    display: none;
+  }
+  .editing .section #heading {
+    display: block;
+  }
+  .editing .section #feedback {
+    display: none;
+  }
+}

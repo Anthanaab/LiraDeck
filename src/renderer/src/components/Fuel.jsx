@@ -34,6 +34,19 @@ const modes = ['En vol', 'Réservoirs vides', 'Sans réservoir quantique', 'À p
 export default function Fuel() {
   const [data, setData] = useState({ status: 'Déconnecté' })
   const [code, setCode] = useState(null)
+  const [allowAPI, setAllowAPI] = useState(true)
+  const [allowUSB, setAllowUSB] = useState(false)
+  const [shortcuts, setShortcuts] = useState('')
+  const [notice, setNotice] = useState('')
+  const [waiting, setWaiting] = useState(false)
+  async function enable() {
+    setWaiting(true)
+    try {
+      setNotice(await api.enable({ api: allowAPI, usb: !!code && allowUSB, keys: shortcuts }))
+    } finally {
+      setWaiting(false)
+    }
+  }
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let alive = true
@@ -61,6 +74,7 @@ export default function Fuel() {
   async function toggleUsb() {
     if (code) {
       await api.usbStop()
+      setAllowUSB(false)
       setCode(null)
     } else {
       const next = await api.usbStart()
@@ -91,25 +105,25 @@ export default function Fuel() {
           <img src="./deck/altair.svg" alt="" />
           <div className="relative max-w-[62%]">
             <div className="font-mono text-xs uppercase tracking-widest text-amber-300">
-              Aperçu tactile · Simulation
+              {data.controls ? 'Commandes autorisées' : 'Commandes verrouillées'}
             </div>
             <h2 className="my-2 text-3xl font-semibold tracking-tight">
               Lira <span className="font-light text-lira-accent">Deck</span>
             </h2>
             <p className="mb-4 text-sm text-slate-300">
-              Compose ton HUD et personnalise les boutons sur un écran tactile ou une tablette. Aucune
-              commande envoyée au jeu.
+              Compose ton HUD et personnalise les boutons sur un écran tactile ou une tablette. Les commandes
+              restent facultatives.
             </p>
             <button type="button" className="persona-btn" onClick={api.openDeck}>
-              Essayer Lira Deck ↗
+              Ouvrir Lira Deck ↗
             </button>
           </div>
         </div>
         <div className="module space-y-3 text-sm">
-          <h2 className="font-semibold text-base">Télémétrie en lecture seule</h2>
+          <h2 className="font-semibold text-base">Connexion au jeu</h2>
           <p>
-            Dans les options du jeu, sélectionne <b>Local Only</b> et active <b>Game Telemetry</b>. Laisse les
-            actions désactivées.
+            Dans les options du jeu, sélectionne <b>Local Only</b> et active <b>Game Telemetry</b>. Pour les
+            boutons API, active aussi <b>Game Telemetry Actions</b>.
           </p>
           <form onSubmit={connect} autoComplete="off" className="flex flex-wrap items-center gap-2">
             <input
@@ -162,6 +176,67 @@ export default function Fuel() {
           ))}
         </div>
         <div className="module space-y-3 text-sm">
+          <h2 className="font-semibold text-base">Commandes de Lira Deck</h2>
+          {data.controls ? (
+            <>
+              <p>
+                {data.controls.actions.length} actions API · {data.controls.keys.length} raccourcis ·{' '}
+                {data.controls.usb ? 'PC et tablette USB' : 'PC uniquement'}
+              </p>
+              <button type="button" className={btn} onClick={api.lock}>
+                Verrouiller les commandes
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-slate-400">
+                Connecte le jeu et prends les commandes du vaisseau. Autorise les méthodes souhaitées pour
+                cette session, puis affecte tes boutons en mode Édition.
+              </p>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={allowAPI} onChange={(e) => setAllowAPI(e.target.checked)} />{' '}
+                Actions proposées par le jeu
+              </label>
+              <label className="block">
+                Raccourcis Windows autorisés, séparés par des virgules
+                <input
+                  className="input mt-2"
+                  placeholder="Ex. N, L, Ctrl+G, Tab (vide pour désactiver)"
+                  value={shortcuts}
+                  maxLength={400}
+                  onChange={(e) => setShortcuts(e.target.value)}
+                />
+              </label>
+              <p className="text-xs text-slate-400">
+                Clavier expérimental sur Windows x64, hors API RSI. Compatibilité à confirmer. Star Citizen
+                doit être au premier plan. Ferme le chat du jeu avant un appui. Aucun enchaînement
+                automatique.
+              </p>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  disabled={!code}
+                  checked={!!code && allowUSB}
+                  onChange={(e) => setAllowUSB(e.target.checked)}
+                />{' '}
+                Autoriser aussi la tablette avec son code USB {code ? '' : '(active le partage ci-dessous)'}
+              </label>
+              <button
+                className={btn}
+                disabled={waiting || data.simulation || data.status !== 'Flux actif'}
+                onClick={enable}
+              >
+                {waiting ? 'Connexion…' : 'Autoriser les commandes'}
+              </button>
+              {notice && (
+                <p role="alert" className="text-amber-300">
+                  {notice}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+        <div className="module space-y-3 text-sm">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-semibold">Tablette Android · USB</h2>
             <button className={btn} onClick={toggleUsb}>
@@ -169,8 +244,7 @@ export default function Fuel() {
             </button>
           </div>
           <p className="text-slate-400">
-            Partage uniquement les six mesures et l’état du flux avec un appareil connecté en local. Aucun
-            accès Wi-Fi.
+            Partage local en lecture seule par défaut. Couper le partage verrouille aussi les commandes du PC.
           </p>
           {code && (
             <>
@@ -181,7 +255,7 @@ export default function Fuel() {
                 <strong className="select-text font-mono tracking-widest text-lira-accent">{code}</strong>.
               </p>
               <p>
-                Maquette tactile sans données du jeu ·{' '}
+                Lira Deck · utilise le même code USB ·{' '}
                 <b className="select-text">http://127.0.0.1:2943/deck/</b>
               </p>
             </>

@@ -8,7 +8,10 @@ export function attachCockpit(owner) {
   const directory = process.env.ELECTRON_RENDERER_URL
     ? join(import.meta.dirname, '../../src/renderer/public/cockpit')
     : join(import.meta.dirname, '../renderer/cockpit')
-  const tablet = createTablet(directory, session.snapshot)
+  const tablet = createTablet(directory, session.snapshot, {
+    read: () => session.deck('usb'),
+    tap: (cmd) => session.trigger('usb', cmd)
+  })
   let livePanel, deck
   function openWindow(preview) {
     let panel = preview ? deck : livePanel
@@ -28,7 +31,7 @@ export function attachCockpit(owner) {
         sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,
-        ...(preview ? {} : { preload: join(directory, '../readPanel.cjs') }),
+        preload: join(directory, preview ? '../deckBridge.cjs' : '../readPanel.cjs'),
         backgroundThrottling: false
       }
     })
@@ -38,30 +41,54 @@ export function attachCockpit(owner) {
     else livePanel = panel
     panel.loadFile(join(directory, preview ? '../deck/index.html' : 'index.html'))
   }
+  let editing = false
+  const deckActions = {
+    deckRead: () => {
+      const data = session.deck('desktop')
+      if (process.platform === 'win32') {
+        const focusable = editing || !data.controls?.keys.length
+        if (deck.isFocusable() !== focusable) deck.setFocusable(focusable)
+      }
+      return data
+    },
+    deckTap: (cmd) => (editing ? 'Édition en cours' : session.trigger('desktop', cmd)),
+    deckEdit: (value) => {
+      editing = value === true
+      if (process.platform === 'win32' && editing) deck.setFocusable(true)
+    }
+  }
   const actions = {
-    snapshot: session.snapshot,
+    ...deckActions,
+    snapshot: () => session.deck('owner'),
+    enable: (options) => session.enable({ ...options, usb: !!tablet.current() && options?.usb === true }),
+    lock: session.lock,
     start: session.start,
     disconnect: session.disconnect,
     simulate: session.simulate,
     openPanel: () => openWindow(false),
     openDeck: () => openWindow(true),
     usbStart: () => tablet.open(),
-    usbStop: tablet.close,
+    usbStop: () => {
+      session.lock()
+      tablet.close()
+    },
     usbCode: tablet.current
   }
   for (const [name, handler] of Object.entries(actions)) {
     ipcMain.handle('sc:' + name, (event, value) => {
       if (event.senderFrame !== event.sender.mainFrame) return
-      if (
-        event.sender !== owner.webContents &&
-        !(
+      if (Object.hasOwn(deckActions, name)) {
+        if (!deck || deck.isDestroyed() || event.sender !== deck.webContents) return
+      } else if (event.sender !== owner.webContents) {
+        if (
           name === 'snapshot' &&
           livePanel &&
           !livePanel.isDestroyed() &&
           event.sender === livePanel.webContents
         )
-      )
+          return session.snapshot()
         return
+      }
       return handler(value)
     })
   }

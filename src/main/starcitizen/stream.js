@@ -2,9 +2,13 @@ import grpc from '@grpc/grpc-js'
 import protobuf from 'protobufjs'
 
 // Projection locale des champs utiles, API 5.0.4 (jeu 5.0.0).
-// Pas de fichiers SDK ni de définition des méthodes de commande.
+// Pas de fichiers SDK embarqués.
 const { root } = protobuf.parse(`
   syntax = "proto3";
+  message Choice { string name = 1; string group = 2; }
+  message Catalog { repeated Choice entries = 1; }
+  message Tap { string name = 1; }
+  message Result { int32 status = 1; }
   message Packet { Clock clock = 1; Ship ship = 3; }
   message Clock { uint64 index = 1; }
   message Ship { Flight flight = 8; }
@@ -87,5 +91,30 @@ export function subscribe(passphrase, onFrame, onClose) {
   } catch {
     finish('Connexion impossible')
   }
-  return () => finish()
+  function unary(method, bytes, type) {
+    return new Promise((resolve, reject) => {
+      if (closed) return reject(new Error('Déconnecté'))
+      client.makeUnaryRequest(
+        '/sc.game.telemetry.v1.GameTelemetryService/' + method,
+        (value) => value,
+        (data) => root.lookupType(type).decode(data),
+        bytes,
+        metadata,
+        { deadline: Date.now() + 2000 },
+        (error, response) => (error ? reject(new Error('Appel refusé')) : resolve(response))
+      )
+    })
+  }
+  return Object.assign(() => finish(), {
+    async list() {
+      const catalog = await unary('ListTriggerableActions', Buffer.alloc(0), 'Catalog')
+      return catalog.entries
+        .filter((a) => a.name.length > 0 && a.name.length <= 160)
+        .map((a) => ({ name: a.name, group: a.group.slice(0, 80) }))
+    },
+    async trigger(name) {
+      const bytes = root.lookupType('Tap').encode({ name }).finish()
+      return (await unary('TriggerGameAction', bytes, 'Result')).status
+    }
+  })
 }

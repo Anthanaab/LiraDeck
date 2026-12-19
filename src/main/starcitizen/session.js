@@ -1,3 +1,4 @@
+import { createControls } from './actions.js'
 import { receiveFuel, fuelView } from '../../shared/fuel.js'
 import { subscribe } from './stream.js'
 
@@ -21,7 +22,12 @@ export function createSession(connect = subscribe, now = () => performance.now()
   let status = 'Déconnecté'
   let simulation = false
   let mode = ''
+  const controls = createControls({
+    now,
+    ready: () => !!stop && !simulation && fuelView(latest, now()).status === 'Flux actif'
+  })
   function reset(message = 'Déconnecté') {
+    controls.lock()
     stop?.()
     stop = undefined
     latest = null
@@ -34,6 +40,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
     if (!next || next === latest) return
     const panel = frame.vehicle?.flight?.instruments
     const valid = (value, min, max) => (Number.isFinite(value) && value >= min && value <= max ? value : null)
+    if (!panel || (latest && now() - latest.received >= 2000)) controls.lock()
     latest = {
       ...next,
       speed: valid(panel?.speed, 0, Infinity),
@@ -43,6 +50,12 @@ export function createSession(connect = subscribe, now = () => performance.now()
     }
   }
   return {
+    enable: (options) => controls.enable(options, stop),
+    lock: controls.lock,
+    trigger: controls.trigger,
+    deck(source) {
+      return { ...this.snapshot(), controls: controls.info(source) }
+    },
     disconnect: () => reset(),
     start(phrase) {
       reset('Connexion…')

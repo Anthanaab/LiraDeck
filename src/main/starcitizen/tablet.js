@@ -3,9 +3,9 @@ import { randomInt } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// Port fixe pour la redirection USB. Aucun accès LAN ni commande entrante.
+// Port fixe pour la redirection USB. Le Deck utilise une autorisation supplémentaire donnée sur le PC.
 const host = '127.0.0.1:2943'
-export function createTablet(directory, snapshot) {
+export function createTablet(directory, snapshot, deck) {
   let server = null
   let code = null
   let attempts = 0
@@ -27,7 +27,7 @@ export function createTablet(directory, snapshot) {
       ['/panel.css', ['text/css', readFileSync(join(directory, 'panel.css'))]],
       ['/panel.js', ['text/javascript', readFileSync(join(directory, 'panel.js'))]]
     ])
-    const listener = createServer((req, res) => {
+    const listener = createServer(async (req, res) => {
       res.setHeader('Cache-Control', 'no-store')
       res.setHeader('X-Content-Type-Options', 'nosniff')
       res.setHeader(
@@ -38,8 +38,11 @@ export function createTablet(directory, snapshot) {
         res.writeHead(status)
         res.end()
       }
+      const tap = deck && req.url === '/tap' && req.method === 'POST'
       if (
-        req.method !== 'GET' ||
+        (req.method !== 'GET' && !tap) ||
+        (tap &&
+          (req.headers.origin !== 'http://' + host || req.headers['content-type'] !== 'application/json')) ||
         req.headers.host !== host ||
         (req.headers.origin && req.headers.origin !== 'http://' + host)
       )
@@ -49,7 +52,8 @@ export function createTablet(directory, snapshot) {
         res.setHeader('Content-Type', type + '; charset=utf-8')
         return res.end(body)
       }
-      if (req.url !== '/display') return reject(404)
+      const read = deck && req.url === '/deck-state'
+      if (!read && !tap && req.url !== '/display') return reject(404)
       if (!code || Date.now() < unlock) return reject(429)
       if (req.headers['x-lira-code'] !== code) {
         if (++attempts >= 5) {
@@ -60,7 +64,18 @@ export function createTablet(directory, snapshot) {
       }
       attempts = 0
       res.setHeader('Content-Type', 'application/json')
-      res.end(JSON.stringify(snapshot()))
+      if (!tap) return res.end(JSON.stringify(read ? deck.read() : snapshot()))
+      const size = Number(req.headers['content-length'])
+      if (!Number.isInteger(size) || size < 1 || size > 1024) return reject(413)
+      try {
+        const chunks = []
+        for await (const chunk of req) chunks.push(chunk)
+        if (server !== listener || !code || !req.complete) return reject(403)
+        const result = await deck.tap(JSON.parse(Buffer.concat(chunks).toString('utf8')))
+        res.end(JSON.stringify(result))
+      } catch {
+        reject(400)
+      }
     })
     server = listener
     try {
