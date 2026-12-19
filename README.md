@@ -79,7 +79,7 @@ Dans Lira, clique sur **Activer le partage USB**. Depuis un terminal sur le PC, 
 le code temporaire à huit chiffres affiché par Lira. Le code est distinct de la phrase du jeu.
 Pour arrêter, clique sur **Couper le partage**, puis lance `adb reverse --remove tcp:2943`
 et désactive le débogage USB. Une tablette déjà reconnue comme écran Windows étendu peut
-simplement utiliser la fenêtre PC. Aucune connexion directe par Wi-Fi ou application iOS.
+simplement utiliser la fenêtre PC. Pour le réseau local, voir **Second PC** ci-dessous.
 
 Le client gRPC se limite à 127.0.0.1:2942, sans proxy. La phrase du jeu reste en mémoire
 pour la connexion. Le partage transmet les mesures et l’état du module ainsi que les commandes autorisées pour la tablette, jamais la phrase.
@@ -150,7 +150,36 @@ et ne fait pas partie du code libre du dépôt.
   Les simples push et pull requests exécutent les contrôles sans publication.
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
 
-### Lira Deck · version 0.1.34
+### Lira Deck · version 0.1.35
+
+#### Second PC sur le réseau local
+
+1. Connecte les deux PC au même sous-réseau privé de confiance, en Ethernet ou Wi-Fi.
+   Sur le PC de jeu, ouvre **Cockpit → Lira Deck · Second PC**, sélectionne l’adresse
+   de la carte réseau et clique sur **Activer le partage réseau**. Le partage est désactivé
+   au démarrage. Lira ne modifie pas le pare-feu. Si Windows le demande, limite l’accès
+   au réseau privé. Ne redirige pas le port TCP 2944 sur le routeur.
+2. Sur le deuxième PC, ouvre l’adresse affichée, par exemple `https://192.168.1.20:2944/deck/`.
+   Le certificat est généré à chaque démarrage du partage. Dans le navigateur, consulte
+   les détails du certificat et compare son empreinte SHA-256 complète à celle de Lira
+   avant d’accepter une exception temporaire. Si tu ne peux pas la vérifier ou qu’elle
+   diffère, ferme la page. N’installe pas le certificat sur le système.
+3. Saisis le code à huit chiffres dans le Deck. Il expire après cinq minutes ou cinq erreurs.
+   Un seul onglet est associé. Son jeton reste en mémoire et expire après quinze minutes
+   sans lecture du flux. Après un rechargement, renouvelle le code sur le PC de jeu.
+4. Le HUD est en lecture seule par défaut. Pour agir sur le jeu, sélectionne les commandes
+   permises sur le PC de jeu, coche **Autoriser les commandes du second PC** et valide.
+   Déconnecter le navigateur associé, renouveler son code ou arrêter le partage reverrouille
+   les commandes. Le partage prend fin au bout de huit heures ou à la fermeture de Lira.
+   La connexion de télémétrie au jeu reste locale au PC de jeu.
+
+#### Thèmes par constructeur
+
+Dans **Profils**, laisse le thème en automatique pour utiliser le constructeur du vaisseau,
+puis son modèle ou son nom si nécessaire. Si aucun des 16 constructeurs ne correspond,
+le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil. Les profils
+restent propres au navigateur. Utilise l’export et l’import pour transférer une disposition
+et son thème sur l’autre PC, puis configure les commandes sur cet appareil.
 
 #### Profils, édition et partage
 

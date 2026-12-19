@@ -21,6 +21,8 @@ test('Trame RSI imbriquée : instruments, circuits, train, phares et données ab
     .string('Alpha')
     .uint32(18)
     .string('model_a')
+    .uint32(26)
+    .string('Drake Interplanetary')
     .uint32(40)
     .bool(true)
     .uint32(66)
@@ -52,6 +54,7 @@ test('Trame RSI imbriquée : instruments, circuits, train, phares et données ab
     .finish()
   const { vehicle: v } = decode(bytes)
   assert.equal(v.model, 'model_a')
+  assert.equal(v.manufacturer, 'Drake Interplanetary')
   assert.equal(v.flight.instruments.speed, 312)
   assert.equal(v.indicators.lights, true)
   assert.equal(v.indicators.gear, true)
@@ -124,6 +127,10 @@ test('Fichier partagé : aucune affectation active ou clé, rejet des données i
   }
   const clean = () => portable(layout, { bolt: 'Énergie' }, ['blue'])
   assert.doesNotMatch(JSON.stringify(clean()), /bindings|gameAction|chord|shieldBindings/)
+  layout.theme = 'drake'
+  assert.equal(clean().theme, 'drake')
+  layout.theme = '__proto__'
+  assert.equal(clean().theme, 'auto')
   layout.details[0].boxes[0].w = 110
   assert.throws(clean)
   layout.details[0].boxes = pack(1)

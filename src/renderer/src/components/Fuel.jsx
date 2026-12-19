@@ -36,6 +36,33 @@ export default function Fuel() {
   const [code, setCode] = useState(null)
   const [slot, setSlot] = useState(1)
   const [allowAPI, setAllowAPI] = useState(true)
+  const [networks, setNetworks] = useState([])
+  const [address, setAddress] = useState('')
+  const [lanBusy, setLanBusy] = useState(false)
+  const [lanError, setLanError] = useState(false)
+  const [allowLan, setAllowLan] = useState(false)
+  const lan = data.lan
+  async function refreshNetworks() {
+    const list = await api.lanList()
+    setNetworks(list)
+    setAddress(list[0]?.address || '')
+  }
+  async function toggleLan() {
+    setLanBusy(true)
+    setAllowLan(false)
+    setLanError(false)
+    try {
+      if (lan) await api.lanStop()
+      else setLanError(!(await api.lanStart(address)))
+    } catch {
+      setLanError(true)
+    } finally {
+      setLanBusy(false)
+    }
+  }
+  useEffect(() => {
+    setAllowLan(false)
+  }, [lan?.peer])
   const [allowUSB, setAllowUSB] = useState(false)
   const [shortcuts, setShortcuts] = useState('')
   const [notice, setNotice] = useState('')
@@ -43,7 +70,14 @@ export default function Fuel() {
   async function enable() {
     setWaiting(true)
     try {
-      setNotice(await api.enable({ api: allowAPI, usb: !!code && allowUSB, keys: shortcuts }))
+      setNotice(
+        await api.enable({
+          api: allowAPI,
+          lan: !!lan?.peer && allowLan,
+          usb: !!code && allowUSB,
+          keys: shortcuts
+        })
+      )
     } finally {
       setWaiting(false)
     }
@@ -55,6 +89,7 @@ export default function Fuel() {
       const current = await api.snapshot()
       if (alive && current) setData(current)
     }
+    refreshNetworks()
     api.usbCode().then(setCode)
     read()
     const timer = setInterval(read, 200)
@@ -189,12 +224,81 @@ export default function Fuel() {
           ))}
         </div>
         <div className="module space-y-3 text-sm">
+          <h2 className="font-semibold text-base">Lira Deck · Second PC</h2>
+          <p className="text-slate-400">
+            Partage HTTPS sur ton réseau privé uniquement. Le second PC démarre en lecture seule. La fermeture
+            du partage révoque son accès.
+          </p>
+          {!lan && (
+            <div className="flex flex-wrap gap-2 items-center">
+              <select
+                aria-label="Interface réseau"
+                className="persona-btn"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              >
+                {networks.map((n) => (
+                  <option className="bg-slate-900" key={n.address} value={n.address}>
+                    {n.name} · {n.address}
+                  </option>
+                ))}
+              </select>
+              <button className={btn} onClick={refreshNetworks}>
+                Actualiser
+              </button>
+              {!address && <span>Aucune adresse IPv4 privée disponible.</span>}
+            </div>
+          )}
+          <button className={btn} disabled={lanBusy || (!lan && !address)} onClick={toggleLan}>
+            {lanBusy ? 'Patiente…' : lan ? 'Arrêter le partage réseau' : 'Activer le partage réseau'}
+          </button>
+          {lanError && <p role="alert">Partage impossible. Vérifie l’interface et le port TCP 2944.</p>}
+          {lan && (
+            <>
+              <p>
+                Sur le second PC, ouvre <b className="select-text text-lira-accent">{lan.url}</b>
+              </p>
+              <p>
+                Certificat local auto-signé. Avant de saisir le code, compare son empreinte SHA-256 dans le
+                navigateur. En cas de différence, ferme la page.
+              </p>
+              <code className="block select-text break-all text-xs">{lan.fingerprint}</code>
+              {lan.peer ? (
+                <p className="text-lira-accent">
+                  PC associé · {lan.peer} · {data.controls?.lan ? 'Commandes autorisées' : 'Lecture seule'}
+                </p>
+              ) : lan.code ? (
+                <p>
+                  Code à usage unique · 5 minutes ·{' '}
+                  <strong className="select-text tracking-widest">{lan.code}</strong>
+                </p>
+              ) : (
+                <p>Code expiré ou bloqué.</p>
+              )}
+              <button
+                className={btn}
+                onClick={() => {
+                  setAllowLan(false)
+                  api.lanReset()
+                }}
+              >
+                {lan.peer ? 'Déconnecter et renouveler le code' : 'Renouveler le code'}
+              </button>
+              <p className="text-xs text-slate-400">
+                Un onglet à la fois. Après rechargement, renouvelle le code. Arrêt après 8 h maximum. Si
+                Windows le demande, autorise uniquement les réseaux privés.
+              </p>
+            </>
+          )}
+        </div>
+        <div className="module space-y-3 text-sm">
           <h2 className="font-semibold text-base">Commandes de Lira Deck</h2>
           {data.controls ? (
             <>
               <p>
-                {data.controls.actions.length} actions API · {data.controls.keys.length} raccourcis ·{' '}
-                {data.controls.usb ? 'PC et tablette USB' : 'PC uniquement'}
+                {data.controls.actions.length} actions API · {data.controls.keys.length} raccourcis · PC
+                {data.controls.usb ? ' + USB' : ''}
+                {data.controls.lan ? ' + réseau local' : ''}
               </p>
               <button type="button" className={btn} onClick={api.lock}>
                 Verrouiller les commandes
@@ -234,6 +338,12 @@ export default function Fuel() {
                 />{' '}
                 Autoriser aussi la tablette avec son code USB {code ? '' : '(active le partage ci-dessous)'}
               </label>
+              {lan?.peer && (
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={allowLan} onChange={(e) => setAllowLan(e.target.checked)} />
+                  Autoriser les commandes du second PC ({lan.peer})
+                </label>
+              )}
               <button
                 className={btn}
                 disabled={waiting || data.simulation || data.status !== 'Flux actif'}

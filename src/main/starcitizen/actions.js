@@ -47,13 +47,13 @@ export function createControls({ now, ready, sendKey = pressChord }) {
     }
     if (expected !== generation || !ready()) return 'Session interrompue'
     if (!keys.size && !actions.length) return 'Aucune commande autorisée. Vérifie les options du jeu.'
-    permissions = { actions, keys, rpc, usb: options.usb === true }
+    permissions = { actions, keys, rpc, usb: options.usb === true, lan: options.lan === true }
     return ''
   }
   function info(source) {
     const p = current()
-    if (!p || (source === 'usb' && !p.usb)) return null
-    const result = { actions: p.actions, keys: [...p.keys.keys()], usb: p.usb }
+    if (!p || (source === 'usb' && !p.usb) || (source === 'lan' && !p.lan)) return null
+    const result = { actions: p.actions, keys: [...p.keys.keys()], usb: p.usb, lan: p.lan }
     if (source === 'owner') return result
     const ticket = randomUUID()
     for (const [id, t] of tickets) if (now() - t.at > 1500) tickets.delete(id)

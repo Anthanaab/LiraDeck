@@ -20,12 +20,7 @@ export function createTablet(directory, snapshot, deck) {
   async function open() {
     if (server) return code
     const files = new Map([
-      ['/deck/', ['text/html', readFileSync(join(directory, '../deck/index.html'))]],
-      ['/deck/deck.css', ['text/css', readFileSync(join(directory, '../deck/deck.css'))]],
-      ['/deck/deck.js', ['text/javascript', readFileSync(join(directory, '../deck/deck.js'))]],
-      ['/deck/layout.js', ['text/javascript', readFileSync(join(directory, '../deck/layout.js'))]],
-      ['/deck/shields.js', ['text/javascript', readFileSync(join(directory, '../deck/shields.js'))]],
-      ['/deck/systems.js', ['text/javascript', readFileSync(join(directory, '../deck/systems.js'))]],
+      ...deckFiles(directory),
       ['/', ['text/html', readFileSync(join(directory, 'index.html'))]],
       ['/panel.css', ['text/css', readFileSync(join(directory, 'panel.css'))]],
       ['/panel.js', ['text/javascript', readFileSync(join(directory, 'panel.js'))]]
@@ -99,4 +94,16 @@ export function createTablet(directory, snapshot, deck) {
     }
   }
   return { open, close, current: () => code }
+}
+
+export function deckFiles(directory) {
+  return new Map([
+    ['/deck/', ['text/html', readFileSync(join(directory, '../deck/index.html'))]],
+    ['/deck/deck.css', ['text/css', readFileSync(join(directory, '../deck/deck.css'))]],
+    ['/deck/deck.js', ['text/javascript', readFileSync(join(directory, '../deck/deck.js'))]],
+    ['/deck/layout.js', ['text/javascript', readFileSync(join(directory, '../deck/layout.js'))]],
+    ['/deck/shields.js', ['text/javascript', readFileSync(join(directory, '../deck/shields.js'))]],
+    ['/deck/systems.js', ['text/javascript', readFileSync(join(directory, '../deck/systems.js'))]],
+    ['/deck/themes.js', ['text/javascript', readFileSync(join(directory, '../deck/themes.js'))]]
+  ])
 }

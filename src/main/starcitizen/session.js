@@ -50,6 +50,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
     const ratio = (value) => valid(value, 0, 1)
     latest = {
       ...next,
+      manufacturer: frame.vehicle?.manufacturer || null,
       model: frame.vehicle?.model || null,
       name: frame.vehicle?.name || frame.vehicle?.model || null,
       indicators: frame.vehicle?.indicators || {},
@@ -126,6 +127,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
       const data = view.status === 'Données périmées' ? null : latest
       return {
         ...view,
+        manufacturer: data?.manufacturer ?? null,
         model: data?.model ?? null,
         name: data?.name ?? null,
         indicators: data?.indicators ?? {},

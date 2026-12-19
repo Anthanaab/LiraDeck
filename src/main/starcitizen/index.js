@@ -1,3 +1,4 @@
+import { addresses, createLan } from './lan.js'
 import { BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
 import { createSession } from './session.js'
@@ -18,6 +19,7 @@ export function attachCockpit(owner) {
     read: () => session.deck('usb'),
     tap: (cmd) => session.trigger('usb', cmd)
   })
+  const lan = createLan(directory, session)
   let livePanel
   const decks = new Map()
   function openWindow(preview, slot = 1) {
@@ -72,8 +74,17 @@ export function attachCockpit(owner) {
   }
   const actions = {
     ...deckActions,
-    snapshot: () => session.deck('owner'),
-    enable: (options) => session.enable({ ...options, usb: !!tablet.current() && options?.usb === true }),
+    snapshot: () => ({ ...session.deck('owner'), lan: lan.current() }),
+    lanList: addresses,
+    lanStart: lan.open,
+    lanStop: lan.close,
+    lanReset: lan.reset,
+    enable: (options) =>
+      session.enable({
+        ...options,
+        lan: !!lan.current()?.peer && options?.lan === true,
+        usb: !!tablet.current() && options?.usb === true
+      }),
     lock: session.lock,
     start: session.start,
     disconnect: session.disconnect,
@@ -110,6 +121,7 @@ export function attachCockpit(owner) {
     })
   }
   function stop() {
+    lan.close()
     session.disconnect()
     tablet.close()
     for (const window of [livePanel, ...Array.from(decks.values(), (entry) => entry.panel)])

@@ -126,7 +126,7 @@ test('maquette tactile accessible sans exposer de télémétrie ni de commandes'
   t.after(tablet.close)
   assert.ok(await tablet.open())
   const url = 'http://127.0.0.1:2943/deck/'
-  for (const asset of ['', 'deck.js', 'deck.css', 'layout.js', 'shields.js', 'systems.js']) {
+  for (const asset of ['', 'deck.js', 'deck.css', 'layout.js', 'shields.js', 'systems.js', 'themes.js']) {
     assert.equal((await fetch(url + asset)).status, 200)
   }
   assert.equal((await fetch(url, { method: 'POST' })).status, 403)

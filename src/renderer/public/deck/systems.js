@@ -1,3 +1,4 @@
+import { themeChoice } from './themes.js'
 import { validBox } from './layout.js'
 export const powerNames = {
   reactors: 'Réacteurs',
@@ -88,5 +89,5 @@ export function portable(layout, symbols, colors) {
     check(Array.isArray(hidden) && hidden.every((n) => Number.isInteger(n) && n >= 0 && n < d.boxes.length))
     return { name: text(d.name, 24), hud, hidden, boxes: d.boxes.map(({ x, y, w, h }) => ({ x, y, w, h })) }
   })
-  return { pages, details, snap: layout.snap !== false }
+  return { pages, details, theme: themeChoice(layout.theme), snap: layout.snap !== false }
 }

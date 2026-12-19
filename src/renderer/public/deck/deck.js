@@ -1,3 +1,4 @@
+import { themes, themeChoice, identify } from './themes.js'
 import { directions, sectors, redistribute, targetPath } from './shields.js'
 import { powerNames, indicatorNames, defaultSignals, portable, warnings } from './systems.js'
 import { pack, changeButtons, transform, validBox, prepareLayout } from './layout.js'
@@ -181,7 +182,66 @@ function switchProfile(index) {
   persist()
   render()
 }
+const remote = location.protocol === 'https:'
+let lanToken = ''
+function applyTheme() {
+  const setting = themeChoice(config.theme)
+  const key = setting === 'auto' ? identify(live ? telemetry : null) : setting
+  const [name, accent, secondary, base, style] = themes[key]
+  const root = document.documentElement
+  root.dataset.theme = key
+  root.dataset.finish = style
+  root.style.setProperty('--cyan', accent)
+  root.style.setProperty('--secondary', secondary)
+  root.style.setProperty('--base', base)
+  $('theme').value = setting
+  $('themeName').textContent = (setting === 'auto' ? 'Auto · ' : '') + name
+  $('themeBadge').textContent = key === 'lira' ? '' : name.split(' · ')[0]
+}
+$('theme').add(new Option('Automatique · constructeur', 'auto'))
+for (const [key, [name]] of Object.entries(themes)) $('theme').add(new Option(name, key))
+$('theme').onchange = () => {
+  config.theme = themeChoice($('theme').value)
+  applyTheme()
+  persist()
+}
+
+async function pairNetwork() {
+  const code = $('usb').value
+  $('usb').value = ''
+  $('pairError').textContent = ''
+  const submit = $('pairForm').querySelector('button:last-child')
+  if (submit.disabled) return
+  submit.disabled = true
+  try {
+    const res = await fetch('/pair', {
+      method: 'POST',
+      headers: { 'X-Lira-Code': code, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(5000),
+      redirect: 'error',
+      cache: 'no-store'
+    })
+    if (!res.ok) {
+      $('pairError').textContent =
+        res.status === 429
+          ? 'Renouvelle le code sur le PC de jeu.'
+          : 'Code refusé. Vérifie le code du partage réseau.'
+      return
+    }
+    const { token } = await res.json()
+    if (!$('pair').open) return
+    lanToken = token
+    $('pair').close()
+    source(true)
+  } catch {
+    $('pairError').textContent = 'Partage réseau indisponible.'
+  } finally {
+    submit.disabled = false
+  }
+}
+
 function fleet() {
+  applyTheme()
   const entry = profile(live)
   $('choose').replaceChildren(
     ...book(live).entries.map((p, i) => new Option(p.name + (p.model ? ' · ' + p.model : ''), i))
@@ -365,7 +425,10 @@ async function request(command) {
   if (window.liraDeck) return command ? window.liraDeck.tap(command) : window.liraDeck.read()
   const res = await fetch(command ? '/tap' : '/deck-state', {
     method: command ? 'POST' : 'GET',
-    headers: { 'X-Lira-Code': usbCode, ...(command ? { 'Content-Type': 'application/json' } : {}) },
+    headers: {
+      ...(remote ? { Authorization: 'Bearer ' + lanToken } : { 'X-Lira-Code': usbCode }),
+      ...(command ? { 'Content-Type': 'application/json' } : {})
+    },
     body: command ? JSON.stringify(command) : undefined,
     signal: AbortSignal.timeout(command ? 3000 : 1500),
     cache: 'no-store',
@@ -431,6 +494,7 @@ async function poll(origin) {
       !!previous.controls !== !!data.controls ||
       previous.status !== data.status ||
       previous.model !== data.model ||
+      previous.manufacturer !== data.manufacturer ||
       previous.faceCount !== data.faceCount ||
       previous.faces.map(Number.isFinite).join() !== data.faces.map(Number.isFinite).join() ||
       JSON.stringify([previous.controls?.keys, previous.controls?.actions]) !==
@@ -441,6 +505,7 @@ async function poll(origin) {
     } else if (!editing) refreshInstruments()
     setTimeout(() => poll(origin), 300)
   } catch (error) {
+    if (origin === epoch && remote) lanToken = ''
     if (origin === epoch)
       source(
         false,
@@ -449,11 +514,12 @@ async function poll(origin) {
   }
 }
 $('source').onclick = () => {
-  if (live || window.liraDeck) source(!live)
+  if (live || window.liraDeck || lanToken) source(!live)
   else $('pair').showModal()
 }
 $('pairForm').onsubmit = (event) => {
   event.preventDefault()
+  if (remote) return pairNetwork()
   usbCode = $('usb').value
   $('usb').value = ''
   $('pair').close()
@@ -490,14 +556,14 @@ function gauge(h) {
       '" transform="rotate(' +
       (i * 5.7 - 125.4) +
       ' 110 108)" stroke="' +
-      (value > 0 && i / 44 <= value / 100 ? 'currentColor' : '#405460') +
+      (value > 0 && i / 44 <= value / 100 ? 'currentColor' : 'var(--hud-track, #405460)') +
       '" stroke-width="' +
       (major ? 2 : 1) +
       '"/>'
   }
   const dial =
     h.style === 'Arc'
-      ? svg(arc, 'stroke="#243947" stroke-width="8"') +
+      ? svg(arc, 'stroke="var(--hud-track, #243947)" stroke-width="8"') +
         svg(
           arc,
           'stroke="currentColor" stroke-width="8" pathLength="100" stroke-dasharray="' +
@@ -508,7 +574,7 @@ function gauge(h) {
       : Array.from({ length: 25 }, (_, i) =>
           svg(
             'M' + (13 + i * 8) + ' 152v18',
-            'stroke-width="5" stroke="' + (i * 4 < value ? 'currentColor' : '#334651') + '"'
+            'stroke-width="5" stroke="' + (i * 4 < value ? 'currentColor' : 'var(--hud-track, #334651)') + '"'
           )
         ).join('')
   return (
@@ -536,24 +602,24 @@ function airframe() {
         '#163d51'
       ],
       ['M18 -33 42 3 43 50 21 65 9 16Z', '#225770'],
-      ['M65 -4 117 40 122 65 67 42Z', '#204b61'],
-      ['M71 11 107 41 110 49 71 33Z', '#0c2433'],
-      ['M74 43 118 63 102 48 73 37Z', '#3c7184'],
-      ['M45 -3 53 -34 63 -29 70 -4 69 65 63 78 44 78 39 61Z', '#0e293b'],
+      ['M65 -4 117 40 122 65 67 42Z', 'var(--hud-hull, #204b61)'],
+      ['M71 11 107 41 110 49 71 33Z', 'var(--hud-shadow, #0c2433)'],
+      ['M74 43 118 63 102 48 73 37Z', 'var(--hud-hull, #3c7184)'],
+      ['M45 -3 53 -34 63 -29 70 -4 69 65 63 78 44 78 39 61Z', 'var(--hud-shadow, #0e293b)'],
       ['M48 1 55 -20 62 0 62 53 48 53Z', '#28566c'],
-      ['M47 58H64L62 73H48Z', '#448499'],
+      ['M47 58H64L62 73H48Z', 'var(--hud-hull, #448499)'],
       ['M0 -116 11 -77 14 -33 24 12 17 75 0 87Z', '#25617a'],
-      ['M0 -79 8 -58 12 -29 0 -12Z', '#0a1a2e'],
-      ['M0 -6 15 -22 18 18 0 37Z', '#113040'],
-      ['M0 40 20 24 18 61 14 75 0 70Z', '#0a2233'],
-      ['M24 26 39 13 34 80 20 96Z', '#2e657a'],
+      ['M0 -79 8 -58 12 -29 0 -12Z', 'var(--hud-shadow, #0a1a2e)'],
+      ['M0 -6 15 -22 18 18 0 37Z', 'var(--hud-shadow, #113040)'],
+      ['M0 40 20 24 18 61 14 75 0 70Z', 'var(--hud-shadow, #0a2233)'],
+      ['M24 26 39 13 34 80 20 96Z', 'var(--hud-hull, #2e657a)'],
       [
         'M93 19V-10M90 22V2M100 28V12M50 10H60M50 16H60M50 22H60M50 28H60M50 34H60M50 40H60M3 48H14M3 54H14M3 60H14',
         'none'
       ]
     ]
       .map(([d, c]) => svg(d, 'fill="' + c + '"'))
-      .join('') + svg('M47 80H62M3 85H14', 'stroke="#8afbff" stroke-width="4"')
+      .join('') + svg('M47 80H62M3 85H14', 'stroke="var(--hud-lit, #8afbff)" stroke-width="4"')
   return (
     '<g stroke="#86ddf7" stroke-width="1" stroke-linejoin="round">' +
     wing +
@@ -661,8 +727,8 @@ function shieldTargets(tile) {
         }
         target.animate(
           [
-            { fill: '#72f4ff', fillOpacity: 0.65 },
-            { fill: '#72f4ff', fillOpacity: 0.05 }
+            { fill: 'var(--hud-lit, #72f4ff)', fillOpacity: 0.65 },
+            { fill: 'var(--hud-lit, #72f4ff)', fillOpacity: 0.05 }
           ],
           { duration: 420 }
         )
@@ -681,7 +747,7 @@ function shieldTargets(tile) {
     badge.setAttribute('class', 'balanceMark')
     badge.setAttribute('aria-hidden', 'true')
     badge.innerHTML =
-      '<circle r="18" fill="#081826" stroke="#81e9fc"/><path d="M-8 -4H8 M-8 4H8" stroke="#adf5ff" stroke-width="3" stroke-linecap="round"/>'
+      '<circle r="18" fill="var(--hud-shadow, #081826)" stroke="var(--hud-lit, #81e9fc)"/><path d="M-8 -4H8 M-8 4H8" stroke="var(--hud-lit, #adf5ff)" stroke-width="3" stroke-linecap="round"/>'
     overlay.append(badge)
   }
   tile.append(overlay)
@@ -810,14 +876,20 @@ function shieldRing() {
     const value = faces[i]
     const known = Number.isFinite(value)
     const level = known ? Math.round(value * 100) : 0
-    const color = !known ? '#91a7b6' : level <= 25 ? '#ff737e' : level <= 50 ? '#ffb554' : '#5eeaff'
+    const color = !known
+      ? 'var(--hud-legend, #91a7b6)'
+      : level <= 25
+        ? '#ff737e'
+        : level <= 50
+          ? '#ffb554'
+          : 'var(--hud-lit, #5eeaff)'
     const label = known ? level + '%' : '—'
 
     ring +=
       '<g transform="rotate(' +
       angle +
       ')" stroke-linecap="round" stroke-width="6">' +
-      svg(arc, 'stroke="#254051"') +
+      svg(arc, 'stroke="var(--hud-track, #254051)"') +
       (level
         ? svg(arc, 'pathLength="100" stroke="' + color + '" stroke-dasharray="' + level + ' 100"')
         : '') +
@@ -830,7 +902,7 @@ function shieldRing() {
       name +
       ' · ' +
       label +
-      '</title><rect x="-24" y="-11" width="48" height="22" rx="6" fill="#061321" stroke="' +
+      '</title><rect x="-24" y="-11" width="48" height="22" rx="6" fill="var(--hud-shadow, #061321)" stroke="' +
       color +
       '"/><text y="5" font-size="15" fill="' +
       color +
@@ -841,7 +913,7 @@ function shieldRing() {
   return (
     '<g text-anchor="middle" font-family="monospace" font-weight="bold">' +
     ring +
-    '<text x="0" y="153" fill="#adeeff" font-size="13">BOUCLIERS ' +
+    '<text x="0" y="153" fill="var(--hud-lit, #adeeff)" font-size="13">BOUCLIERS ' +
     total +
     '</text></g>'
   )
@@ -857,24 +929,24 @@ function radar() {
     (live ? 'SC' : 'ARV–07') +
     '</span><span class="status">' +
     (live ? (controls() ? 'ACTIF' : 'VERROUILLÉ') : 'NOMINAL') +
-    '</span><svg viewBox="-250 -158 500 316" fill="none"><g stroke="#315568"><circle r="104" stroke-dasharray="3 6"/><circle r="130"/>' +
+    '</span><svg viewBox="-250 -158 500 316" fill="none"><g stroke="var(--hud-track, #315568)"><circle r="104" stroke-dasharray="3 6"/><circle r="130"/>' +
     ticks +
     svg('M-205 0H205M0 -150V150', 'stroke-dasharray="4 7"') +
     '</g>' +
     svg(
       'M-145 -68A160 160 0 0 0 -145 68M145 -68A160 160 0 0 1 145 68M-55 -130H-88L-126 -92M55 -130H88L126 -92',
-      'stroke="#4a8ba6"'
+      'stroke="var(--hud-hull, #4a8ba6)"'
     ) +
-    svg('M-8 -145H8L0 -135Z', 'fill="#62eaff"') +
+    svg('M-8 -145H8L0 -135Z', 'fill="var(--hud-lit, #62eaff)"') +
     '<g transform="scale(.82)">' +
     airframe() +
     '</g>' +
     shieldRing() +
-    '<g text-anchor="middle" font-family="monospace"><g fill="#a2c3d6" font-size="12"><text x="-204" y="-25">VITESSE</text><text x="204" y="-25">CAP</text></g><g fill="#edfaff" font-size="28"><text x="-204" y="12">' +
+    '<g text-anchor="middle" font-family="monospace"><g fill="var(--hud-legend, #a2c3d6)" font-size="12"><text x="-204" y="-25">VITESSE</text><text x="204" y="-25">CAP</text></g><g fill="var(--hud-digits, #edfaff)" font-size="28"><text x="-204" y="12">' +
     speed +
     '</text><text x="204" y="12">' +
     heading +
-    '</text></g><g fill="#62eaff" font-size="13"><text x="-204" y="34">m/s</text><text x="204" y="34">' +
+    '</text></g><g fill="var(--hud-lit, #62eaff)" font-size="13"><text x="-204" y="34">m/s</text><text x="204" y="34">' +
     (live ? '' : 'ENE') +
     '</text></g></g></svg>'
   )
@@ -1268,3 +1340,10 @@ $('reset').onclick = () => {
   render()
 }
 render()
+if (remote) {
+  $('pairInfo').textContent =
+    'Vérifie l’empreinte du certificat puis saisis le code affiché dans Cockpit → Second PC sur LiraOS.'
+  $('codeLabel').textContent = 'Code réseau'
+  $('closePair').textContent = 'Simulation'
+  $('pair').showModal()
+}

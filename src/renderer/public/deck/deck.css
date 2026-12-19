@@ -1123,3 +1123,200 @@ header {
     height: 100dvh;
   }
 }
+
+#themeBadge:empty,
+#pairError:empty {
+  display: none;
+}
+#themeBadge,
+#preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 12px var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--cyan);
+}
+#themeBadge {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  text-transform: uppercase;
+  max-width: 13vw;
+  overflow: hidden;
+}
+#preview i {
+  width: 24px;
+  height: 12px;
+  background: var(--cyan);
+  border-radius: 2px;
+}
+#preview i + i {
+  background: var(--secondary);
+}
+#pair {
+  max-width: min(440px, 93vw);
+  line-height: 1.55;
+}
+#pairError {
+  color: #ffb584;
+}
+#pair button:disabled {
+  opacity: 0.5;
+}
+html[data-theme]:not([data-theme='lira']) {
+  --line: color-mix(in srgb, var(--cyan) 24%, var(--base));
+  --bg: color-mix(in srgb, var(--base) 65%, black);
+  --surface: color-mix(in srgb, var(--base) 92%, var(--cyan));
+  --rim: color-mix(in srgb, var(--cyan) 40%, var(--base));
+}
+html:not([data-theme='lira'])[data-theme] body {
+  background: radial-gradient(ellipse at 42% 0, var(--surface), transparent 80%), var(--bg);
+}
+html:not([data-theme='lira'])[data-theme] :is(header, nav, aside, #fleet, #pair, .save, .switch) {
+  background: var(--base);
+  border-color: var(--line);
+}
+html:not([data-theme='lira'])[data-theme] :is(.blue, .orange) {
+  --ink: var(--cyan);
+}
+html:not([data-theme='lira'])[data-theme] .orange {
+  --ink: var(--secondary);
+}
+html:not([data-theme='lira'])[data-theme]
+  :is(
+    #source,
+    #profiles,
+    #immersive,
+    #leave,
+    #fleet button,
+    select,
+    input,
+    .row button,
+    #visibility,
+    #cancel,
+    #full
+  ) {
+  background: var(--surface);
+  color: #eaf1f8;
+  border-color: var(--rim);
+}
+html:not([data-theme='lira'])[data-theme] :is(header, nav, aside) button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--cyan) 18%, var(--base));
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+html:not([data-theme='lira'])[data-theme] #board :is(.instrument, .pad:not([data-state='true'], .on)) {
+  background: linear-gradient(145deg, var(--surface), var(--base) 82%);
+  border-color: var(--rim);
+  box-shadow: inset 0 0 0 2px var(--bg);
+}
+html:not([data-theme='lira'])[data-theme] #board .radar {
+  background:
+    radial-gradient(ellipse, var(--surface), transparent 75%),
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px), var(--base);
+  background-size:
+    auto,
+    32px 32px,
+    32px 32px,
+    auto;
+}
+html:not([data-theme='lira'])[data-theme] .radar .readings svg [stroke='#86ddf7'] {
+  stroke: var(--cyan);
+}
+html:not([data-theme='lira'])[data-theme]
+  .radar
+  .readings
+  svg
+  :is([fill='#163d51'], [fill='#225770'], [fill='#28566c'], [fill='#25617a']) {
+  fill: var(--rim);
+}
+html:not([data-theme='lira'])[data-theme] :is(.hudLabel, #heading) {
+  color: var(--cyan);
+}
+[data-finish='industrial'] #board :is(.pad, .instrument) {
+  border-radius: 0;
+  border-left-width: 3px;
+}
+[data-finish='industrial'] .keyname {
+  font-weight: 900;
+  letter-spacing: 0.11em;
+}
+[data-finish='luxury'] #board :is(.pad, .instrument) {
+  border-radius: 24px;
+}
+[data-finish='luxury'] .keyname {
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+[data-finish='technical'] #board :is(.pad, .instrument) {
+  border-radius: 2px;
+  border-top-width: 3px;
+}
+[data-finish='sport'] #board :is(.pad, .instrument) {
+  border-radius: 22px 4px;
+}
+[data-finish='sport'] .keyname {
+  font-style: italic;
+}
+@media (max-width: 1450px) {
+  #themeBadge:not(:empty) + .shipname {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  #themeBadge {
+    display: none;
+  }
+}
+
+/* Drake · les états actifs restent identifiables par le texte ON et la barre lumineuse. */
+html[data-theme='drake'] {
+  --hud-lit: #ffce85;
+  --hud-track: #754117;
+  --hud-hull: #be6822;
+  --hud-shadow: #1c0d04;
+  --hud-legend: #e99a57;
+  --hud-digits: #fff0d6;
+}
+html[data-theme='drake'] #board :is(.instrument, .pad) {
+  --ink: #ff902d;
+}
+html[data-theme='drake'] #board :is(.number, .keyname, .aux b) {
+  color: var(--hud-digits);
+}
+html[data-theme='drake'] #board :is(.aux, .pad em, [data-circuit] b, .status) {
+  color: var(--hud-legend);
+}
+html[data-theme='drake'] #board :is(kbd, [data-circuit]) {
+  color: #ffb973;
+  background: var(--hud-shadow);
+  border-color: var(--hud-track);
+}
+html[data-theme='drake'] #board .pad:before {
+  background: var(--hud-track);
+}
+html[data-theme='drake'] #board :is(.pad.on, [data-state='true']) {
+  --ink: var(--hud-lit);
+  color: #ffe4bb;
+  border-color: #ffaf52;
+  background: linear-gradient(#99470d, #542204);
+  box-shadow:
+    inset 0 0 0 2px #361606,
+    inset 0 0 16px #ff8c2330;
+}
+html[data-theme='drake'] #board :is(.pad.on, [data-state='true']) :is(em, .icon, b, .keyname) {
+  color: #ffda9d;
+}
+html[data-theme='drake'] #board .pad:is(.on, [data-state='true']):before {
+  background: var(--hud-lit);
+  box-shadow: 0 0 14px #ff9824;
+}
+html[data-theme='drake'] .shieldTargets [aria-disabled='false'] {
+  stroke: #ffa43e66;
+  fill: #ff99220c;
+}
+html[data-theme='drake'] .shieldTargets :is([aria-disabled='false']:hover, .chosen) {
+  fill: #ff9a2836;
+  stroke: var(--hud-lit);
+}

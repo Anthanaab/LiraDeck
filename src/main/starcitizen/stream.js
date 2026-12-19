@@ -13,7 +13,7 @@ const { root } = protobuf.parse(`
   message Clock { uint64 index = 1; }
   message Ship { Systems systems = 2; }
   message Systems {
-    string name = 1; string model = 2; bool lights = 5; Doors doors = 6;
+    string name = 1; string model = 2; string manufacturer = 3; bool lights = 5; Doors doors = 6;
     Flight flight = 8; Power power = 9;
     Protection shields = 10; optional float health = 11; }
   message Protection { float level = 1; repeated float faces = 2; }
@@ -48,6 +48,7 @@ export function decode(bytes) {
   return {
     header: { sequence: clock.index.toString() },
     vehicle: ship && {
+      manufacturer: systems?.manufacturer,
       model: systems?.model || systems?.name,
       name: systems?.name,
       indicators: {

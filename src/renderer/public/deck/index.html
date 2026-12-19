@@ -13,6 +13,7 @@
           <path d="M4 28 21 3l17 25-17 10zM13 26l8-12 8 12-8 5zM21 21v17" /></svg
         >LIRA <em>DECK</em>
       </div>
+      <span id="themeBadge"></span>
       <span class="shipname">ARV–07 &nbsp; / &nbsp; ALTAÏR</span>
       <span class="sim">Simulation</span>
       <button id="profiles">Profils</button>
@@ -25,6 +26,8 @@
       <div class="section">PROFILS DE VAISSEAU<i></i><button id="done">Fermer</button></div>
       <p id="shipInfo"></p>
       <label>Profil actif<select id="choose"></select></label>
+      <label>Thème du cockpit<select id="theme"></select></label>
+      <div id="preview"><i></i><i></i><span id="themeName"></span></div>
       <label>Nom du profil<input id="profileName" maxlength="36" /></label>
       <div class="row"><button id="rename">Renommer</button><button id="clone">Dupliquer</button></div>
       <button id="linkModel"></button>
@@ -39,9 +42,10 @@
     <dialog id="pair">
       <form id="pairForm">
         <h2>Relier le Deck au PC</h2>
-        <p>Utilise le code du partage USB de LiraOS.</p>
+        <p id="pairInfo">Utilise le code du partage USB de LiraOS.</p>
+        <p id="pairError" role="alert"></p>
         <label
-          >Code USB
+          ><span id="codeLabel">Code USB</span>
           <input
             id="usb"
             type="password"
