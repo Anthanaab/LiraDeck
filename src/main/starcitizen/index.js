@@ -12,10 +12,13 @@ export function isCockpitWindow(contents) {
 
 export function attachCockpit(owner) {
   const session = createSession()
+  const published = new Map()
+  session.shared = (role) => published.get(['Pilote', 'Ingénieur', 'Copilote'][role] ?? role) ?? null
   const directory = process.env.ELECTRON_RENDERER_URL
     ? join(import.meta.dirname, '../../src/renderer/public/cockpit')
     : join(import.meta.dirname, '../renderer/cockpit')
   const tablet = createTablet(directory, session.snapshot, {
+    shared: session.shared,
     read: () => session.deck('usb'),
     tap: (cmd) => session.trigger('usb', cmd)
   })
@@ -50,7 +53,10 @@ export function attachCockpit(owner) {
     panel.webContents.on('will-navigate', (event) => event.preventDefault())
     if (preview) {
       decks.set(slot, { panel, editing: false })
-      panel.once('closed', () => decks.delete(slot))
+      panel.once('closed', () => {
+        decks.get(slot)?.overlay?.destroy()
+        decks.delete(slot)
+      })
     } else livePanel = panel
     panel.loadFile(
       join(directory, preview ? '../deck/index.html' : 'index.html'),
@@ -58,6 +64,47 @@ export function attachCockpit(owner) {
     )
   }
   const deckActions = {
+    deckShared: (_, role) => session.shared(role),
+    deckPublish: (_, data) => {
+      if (!['Pilote', 'Ingénieur', 'Copilote'].includes(data?.role) || JSON.stringify(data).length > 524288)
+        return false
+      published.set(data.role, data)
+      return true
+    },
+    deckOverlay: (entry, show) => {
+      if (!show) {
+        entry.overlay?.destroy()
+        return false
+      }
+      if (entry.overlay) return true
+      const overlay = new BrowserWindow({
+        ...screen.getPrimaryDisplay().bounds,
+        frame: false,
+        transparent: true,
+        focusable: false,
+        skipTaskbar: true,
+        resizable: false,
+        show: false,
+        webPreferences: {
+          sandbox: true,
+          contextIsolation: true,
+          nodeIntegration: false,
+          preload: join(directory, '../deckBridge.cjs'),
+          backgroundThrottling: false
+        }
+      })
+      entry.overlay = overlay
+      overlay.once('closed', () => {
+        entry.overlay = null
+      })
+      overlay.setIgnoreMouseEvents(true)
+      overlay.setAlwaysOnTop(true, 'screen-saver')
+      overlay.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+      overlay.webContents.on('will-navigate', (e) => e.preventDefault())
+      overlay.once('ready-to-show', () => overlay.showInactive())
+      overlay.loadFile(join(directory, '../deck/index.html'), { query: { overlay: '1' } })
+      return true
+    },
     deckRead: ({ panel: deck, editing }) => {
       const data = session.deck('desktop')
       if (process.platform === 'win32') {
@@ -79,10 +126,12 @@ export function attachCockpit(owner) {
     lanStart: lan.open,
     lanStop: lan.close,
     lanReset: lan.reset,
+    lanInvite: lan.invite,
+    lanRevoke: lan.revoke,
     enable: (options) =>
       session.enable({
         ...options,
-        lan: !!lan.current()?.peer && options?.lan === true,
+        lan: lan.authorize(options?.devices),
         usb: !!tablet.current() && options?.usb === true
       }),
     lock: session.lock,
@@ -102,6 +151,8 @@ export function attachCockpit(owner) {
     ipcMain.handle('sc:' + name, (event, value) => {
       if (event.senderFrame !== event.sender.mainFrame) return
       if (Object.hasOwn(deckActions, name)) {
+        if (name === 'deckRead' && [...decks.values()].some((d) => d.overlay?.webContents === event.sender))
+          return session.snapshot()
         const entry = [...decks.values()].find(
           ({ panel }) => !panel.isDestroyed() && event.sender === panel.webContents
         )

@@ -52,7 +52,8 @@ export function createControls({ now, ready, sendKey = pressChord }) {
   }
   function info(source) {
     const p = current()
-    if (!p || (source === 'usb' && !p.usb) || (source === 'lan' && !p.lan)) return null
+    if (!p || (source === 'usb' && !p.usb) || ((source === 'lan' || source.startsWith('lan:')) && !p.lan))
+      return null
     const result = { actions: p.actions, keys: [...p.keys.keys()], usb: p.usb, lan: p.lan }
     if (source === 'owner') return result
     const ticket = randomUUID()

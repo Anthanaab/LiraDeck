@@ -3,6 +3,9 @@ import { themes, themeChoice, identify } from './themes.js'
 import { directions, sectors, redistribute, targetPath } from './shields.js'
 import {
   careers,
+  crewLayout,
+  fuelHistory,
+  autonomy,
   careerLayout,
   mechanisms,
   channels,
@@ -107,7 +110,11 @@ const readings = [
   ['Poussée', 'vtol', 61, 'Vitesse', '247 m/s'],
   ['Alimentation', 'bolt', 0, '', ''],
   ['Énergie', 'bolt', 0, '', ''],
-  ['Vaisseau', 'shield', 0, '', '']
+  ['Vaisseau', 'shield', 0, '', ''],
+  ['Diagnostic', 'bolt'],
+  ['Autonomie', 'fuel'],
+  ['Checklist', 'nav'],
+  ['Vol', 'vtol']
 ]
 const fresh = () => ({
   hud: [
@@ -317,6 +324,69 @@ $('createCareer').onclick = () => {
   addProfile(role, layout)
   $('fleetNotice').textContent = 'Profil créé · affecte tes commandes en édition.'
 }
+const roleKey = 'lira-role-' + slot
+for (const pref of ['effects', 'mechanics']) {
+  try {
+    const saved = localStorage.getItem(roleKey + pref)
+    if (saved !== null) $(pref).checked = saved === 'true'
+  } catch {}
+  $(pref).onchange = () => {
+    try {
+      localStorage.setItem(roleKey + pref, String($(pref).checked))
+    } catch {}
+    if (pref === 'effects') damage()
+  }
+}
+try {
+  $('role').value = localStorage.getItem(roleKey) || 'Pilote'
+} catch {}
+$('role').onchange = () => {
+  try {
+    localStorage.setItem(roleKey, $('role').value)
+  } catch {}
+}
+$('applyRole').onclick = () => {
+  const role = $('role').value
+  const layout = crewLayout(role, upgrade(fresh()))
+  layout.theme = config.theme
+  addProfile(role, layout)
+}
+$('publish').hidden = !window.liraDeck?.publish
+$('publish').onclick = async () => {
+  const ok = await window.liraDeck.publish({
+    role: $('role').value,
+    name: profile(live).name,
+    layout: portable(config, symbols, colors)
+  })
+  $('fleetNotice').textContent = ok
+    ? 'Disposition disponible sur les écrans associés · sans affectations ni images.'
+    : 'Profil trop volumineux.'
+}
+$('pull').onclick = async () => {
+  const role = $('role').value,
+    origin = epoch
+  try {
+    const shared = window.liraDeck
+      ? await window.liraDeck.shared(role)
+      : await request(null, '/profile/' + ['Pilote', 'Ingénieur', 'Copilote'].indexOf(role))
+    if (origin !== epoch || editing || !$('fleet').open) return
+    if (!shared) {
+      $('fleetNotice').textContent = 'Aucun profil publié pour ce rôle.'
+      return
+    }
+    addProfile(shared.name.slice(0, 24) + ' · PC', portable(shared.layout, symbols, colors))
+    $('fleetNotice').textContent = 'Copie reçue · commandes à associer'
+  } catch {
+    $('fleetNotice').textContent = 'Connecte cet écran au PC avant de récupérer un profil.'
+  }
+}
+$('overlay').hidden = !window.liraDeck?.overlay
+$('overlay').onclick = async () => {
+  const on = await window.liraDeck.overlay($('overlay').getAttribute('aria-pressed') !== 'true')
+  $('overlay').setAttribute('aria-pressed', on)
+  $('overlay').textContent = on ? 'Masquer le HUD transparent' : 'Afficher le HUD transparent'
+}
+
 function fleet() {
   applyTheme()
   const entry = profile(live)
@@ -328,6 +398,7 @@ function fleet() {
   $('shipInfo').textContent = live
     ? telemetry?.name || 'En attente du vaisseau'
     : 'Simulation · profils indépendants'
+  if (telemetry?.device) $('shipInfo').textContent += ' · Écran ' + telemetry.device
   $('deleteProfile').disabled = book(live).entries.length === 1
   $('linkModel').hidden = !live
   $('linkModel').disabled = !telemetry?.model && !entry.model
@@ -498,9 +569,9 @@ function actionSelect(item) {
   if (unavailable) label.append('Active cette méthode sur le PC.')
   $('fields').append(label)
 }
-async function request(command) {
+async function request(command, path) {
   if (window.liraDeck) return command ? window.liraDeck.tap(command) : window.liraDeck.read()
-  const res = await fetch(command ? '/tap' : '/deck-state', {
+  const res = await fetch(path || (command ? '/tap' : '/deck-state'), {
     method: command ? 'POST' : 'GET',
     headers: {
       ...(remote ? { Authorization: 'Bearer ' + lanToken } : { 'X-Lira-Code': usbCode }),
@@ -534,6 +605,9 @@ async function press(item, button, extra = {}) {
 }
 function source(next, reason) {
   epoch++
+  sampleFuel(null, performance.now())
+  samples = []
+  checks.clear()
   if (editing) finish(false)
   $('fleet').close()
   $('screens').close()
@@ -562,7 +636,9 @@ async function poll(origin) {
     }
     const previous = telemetry
     telemetry = data
+    samples = sampleFuel(data, performance.now())
     if (previous?.model !== data.model) {
+      checks.clear()
       document.querySelector('.shipname').textContent = data.name || 'STAR CITIZEN'
       const index = data.model ? book(true).entries.findIndex((p) => p.model === data.model) : -1
       if (index >= 0 && !editing && !$('fleet').open && index !== book(true).active) switchProfile(index)
@@ -1003,12 +1079,22 @@ function updatePower(tile, h) {
 const signalOf = (item) =>
   item.signal ?? (Object.hasOwn(defaultSignals, item.label) ? defaultSignals[item.label] : '')
 function updateStatus() {
+  damage()
   const flags = warnings(live ? telemetry : { faces: demoFaces })
   if (live && !editing) chime(newWarnings(previousFlags, flags))
   previousFlags = live ? flags : []
   $('alerts').textContent = flags.length ? '⚠ ' + flags.join(' · ') : ''
   $('alerts').hidden = !flags.length
-  if (!live) return
+  if (!live) {
+    config.pages[page].forEach((item, i) => {
+      if (item.mechanism === 'lamp')
+        $('pads').children[i].classList.toggle(
+          'on',
+          !!demoPower[signalOf(item)] || signalOf(item) === 'lights'
+        )
+    })
+    return
+  }
   config.pages[page].forEach((item, i) => {
     const pad = $('pads').children[i]
     const key = signalOf(item)
@@ -1021,6 +1107,221 @@ function updateStatus() {
 }
 
 // Garder les cibles tactiles en place entre le début et la fin d'un appui.
+const sampleFuel = fuelHistory()
+let samples = []
+const demoSamples = Array.from({ length: 61 }, (_, i) => ({ t: i * 1000, value: 0.76 - i / 1500 }))
+const lists = [
+  ['Portes fermées', 'Réacteurs actifs', 'Boucliers actifs', 'Autorisation reçue', 'Zone dégagée'],
+  ['Autorisation reçue', 'Vitesse réduite', 'Train sorti', 'Zone dégagée', 'Moteurs coupés']
+]
+const checks = new Map()
+function readout(tile, h) {
+  const data = live
+    ? telemetry
+    : {
+        health: 0.98,
+        shield: 0.77,
+        hydrogen: 0.72,
+        quantum: 0.38,
+        boost: 0.85,
+        speed: 247,
+        altitude: 1840,
+        verticalSpeed: 6,
+        heading: 63,
+        indicators: demoPower
+      }
+  const pct = (v) => (Number.isFinite(v) ? Math.round(v * 100) + ' %' : '—')
+  const unit = (v, u) => (Number.isFinite(v) ? Math.round(v) + u : '—')
+  const panel = tile.querySelector('.readout')
+  if (h.source === 7) {
+    const bars = [
+      ['Coque', data?.health],
+      ['Boucliers', data?.shield],
+      ['Boost', data?.boost]
+    ]
+    panel.innerHTML =
+      bars
+        .map(
+          ([name, v]) =>
+            '<div class="meter"><span>' +
+            name +
+            '</span><b>' +
+            pct(v) +
+            '</b><progress max="1" ' +
+            (Number.isFinite(v) ? 'value="' + v + '"' : 'hidden') +
+            '></progress></div>'
+        )
+        .join('') +
+      '<div class="circuits">' +
+      Object.entries(powerNames)
+        .map(([k, name]) => {
+          const state = data?.indicators?.[k]
+          return (
+            '<span data-live="' +
+            state +
+            '">' +
+            name +
+            ' <b>' +
+            (typeof state === 'boolean' ? (state ? 'ON' : 'OFF') : '—') +
+            '</b></span>'
+          )
+        })
+        .join('') +
+      '</div>'
+  } else if (h.source === 8) {
+    const series = live ? samples : demoSamples
+    const mins = autonomy(series)
+    const duration = series.length ? series.at(-1).t - series[0].t : 0
+    const max = Math.max(...series.map((s) => s.value), 0),
+      min = Math.min(...series.map((s) => s.value), 1)
+    const points = series
+      .map((s) =>
+        [
+          ((s.t - series[0].t) * 200) / Math.max(1, duration),
+          65 - ((s.value - min) * 58) / Math.max(0.0001, max - min)
+        ].join(',')
+      )
+      .join(' ')
+    panel.innerHTML =
+      '<small>HYDROGÈNE · ' +
+      Math.round(duration / 1000) +
+      ' s</small><strong>' +
+      pct(data?.hydrogen) +
+      '</strong><svg viewBox="0 0 200 72" aria-label="Historique hydrogène"><polyline fill="none" stroke="currentColor" stroke-width="2" points="' +
+      points +
+      '"/></svg><span>Autonomie estimée</span><b>' +
+      (mins === null ? '—' : mins === 0 && data?.hydrogen > 0 ? '&lt; 1 min' : '≈ ' + mins + ' min') +
+      '</b><small>Quantique · ' +
+      pct(data?.quantum) +
+      '</small>'
+  } else if (h.source === 10) {
+    panel.innerHTML = [
+      ['Vitesse', unit(data?.speed, ' m/s')],
+      ['Cap', unit(data?.heading, '°')],
+      ['Altitude', unit(data?.altitude, ' m')],
+      ['V. verticale', unit(data?.verticalSpeed, ' m/s')]
+    ]
+      .map(([k, v]) => '<div class="flightRow">' + k + '<b>' + v + '</b></div>')
+      .join('')
+  }
+}
+function extraPanel(tile, h) {
+  tile.classList.add('engineering')
+  tile.innerHTML = '<div class="panelName">' + readings[h.source][0] + '</div><div class="readout"></div>'
+  if (h.source !== 9) return readout(tile, h)
+  const body = tile.querySelector('.readout')
+  const key = [slot, live, book(live).active, telemetry?.model, page, tile.dataset.screen].join('/')
+  if (!checks.has(key)) checks.set(key, { phase: 0, done: [new Set(), new Set()] })
+  const check = checks.get(key)
+  function draw() {
+    body.replaceChildren()
+    const btn = (name, action, active) => {
+      const el = document.createElement(editing ? 'span' : 'button')
+      el.textContent = name
+      el.setAttribute('aria-pressed', active)
+      if (!editing)
+        el.onclick = () => {
+          action()
+          draw()
+        }
+      body.append(el)
+    }
+    const done = check.done[check.phase]
+    btn((check.phase ? 'Atterrissage' : 'Décollage') + ' ⇄', () => (check.phase = 1 - check.phase), false)
+    lists[check.phase].forEach((label, i) =>
+      btn(
+        (done.has(i) ? '✓ ' : '○ ') + label,
+        () => {
+          if (!done.delete(i)) done.add(i)
+        },
+        done.has(i)
+      )
+    )
+    btn('Réinitialiser · ' + done.size + '/5', () => done.clear(), false)
+  }
+  draw()
+}
+function soundEffect(kind) {
+  if (!$('mechanics').checked) return
+  try {
+    const ctx = (effectsAudio ??= new AudioContext())
+    if (ctx.state === 'suspended') ctx.resume()
+    const f = { key: 380, lever: 170, dial: 790, guard: 125, selector: 520 }[kind] || 300
+    const osc = ctx.createOscillator(),
+      v = ctx.createGain(),
+      now = ctx.currentTime
+    osc.type = kind === 'dial' ? 'sine' : 'triangle'
+    osc.frequency.setValueAtTime(f, now)
+    osc.frequency.exponentialRampToValueAtTime(f * 0.36, now + 0.055)
+    v.gain.setValueAtTime(0.09, now)
+    v.gain.exponentialRampToValueAtTime(0.0001, now + 0.075)
+    osc.connect(v).connect(ctx.destination)
+    osc.start()
+    osc.stop(now + 0.08)
+  } catch {}
+}
+let effectsAudio,
+  bootTheme,
+  damageStage = 0
+function wake() {
+  const theme = document.documentElement.dataset.theme
+  if (bootTheme === theme) return
+  bootTheme = theme
+  if (!$('effects').checked || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  $('boot').textContent = themes[theme][0] + '  /  INITIALISATION'
+  $('boot').animate(
+    [{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 1, offset: 0.62 }, { opacity: 0 }],
+    { duration: 1150 }
+  )
+  const finish = themes[theme][4]
+  const effect = {
+    industrial: [{ opacity: 0.35 }, { opacity: 0.66 }, { opacity: 0.6 }, { opacity: 1 }],
+    technical: [{ clipPath: 'inset(49% 0)' }, { clipPath: 'inset(0)' }],
+    luxury: [
+      { opacity: 0.3, filter: 'blur(3px)' },
+      { opacity: 1, filter: 'blur(0px)' }
+    ],
+    sport: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }]
+  }[finish] || [{ opacity: 0.4 }, { opacity: 1 }]
+  Array.from($('hud').children).forEach((el, i) =>
+    el.animate(effect, { delay: i * 105, duration: 620, fill: 'backwards', easing: 'ease-out' })
+  )
+}
+function damage() {
+  const hp = live ? telemetry?.health : null
+  const level = $('effects').checked && Number.isFinite(hp) ? (hp <= 0.3 ? 2 : hp <= 0.75 ? 1 : 0) : 0
+  document.body.dataset.damage = level
+  if (level > damageStage && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    $('hud').animate([{ opacity: 1 }, { opacity: 0.66 }, { opacity: 1 }, { opacity: 0.81 }, { opacity: 1 }], {
+      duration: 1150
+    })
+  damageStage = level
+}
+function overlayRead() {
+  window.liraDeck
+    .read()
+    .then((data) => {
+      const val = (x, m = 1) => (Number.isFinite(x) ? Math.round(x * m) : '—')
+      $('glass').textContent =
+        (data.simulation ? 'SIMULATION  ·  ' : '') +
+        data.status +
+        '    /    ' +
+        val(data.speed) +
+        ' m/s    CAP ' +
+        val(data.heading) +
+        '°    ALT ' +
+        val(data.altitude) +
+        ' m    H₂ ' +
+        val(data.hydrogen, 100) +
+        '%    QT ' +
+        val(data.quantum, 100) +
+        '%    BOUCLIERS ' +
+        val(data.shield, 100) +
+        '%'
+    })
+    .catch(() => ($('glass').textContent = 'Flux indisponible'))
+}
+
 function screenList(detail) {
   detail.center ??= { source: 6, color: 'blue', style: 'Arc' }
   return [...detail.hud, detail.center]
@@ -1032,6 +1333,7 @@ function refreshInstruments() {
     if (h.source === 4) updatePower(tile, h)
     else if (h.source === 5) updateEnergy(tile, h)
     else if (h.source === 6) tile.querySelector('.readings').innerHTML = radar()
+    else if (h.source >= 7) readout(tile, h)
     else tile.querySelector('.gaugeBody').innerHTML = gauge(h)
   }
   updateStatus()
@@ -1234,7 +1536,8 @@ function paintHud() {
       tile.classList.add('radar')
       tile.innerHTML = '<div class="readings">' + radar() + '</div>'
       shieldTargets(tile)
-    } else tile.innerHTML = '<div class="gaugeBody">' + gauge(h) + '</div>'
+    } else if (h.source >= 7) extraPanel(tile, h)
+    else tile.innerHTML = '<div class="gaugeBody">' + gauge(h) + '</div>'
     if (!editing) {
       const menu = document.createElement('button')
       menu.className = 'mfdMenu'
@@ -1255,6 +1558,10 @@ function paintHud() {
   }
 }
 function paint() {
+  $('board').classList.toggle('illustrated', !!config.wallpaper)
+  $('board').style.backgroundImage = config.wallpaper
+    ? 'linear-gradient(#05090c55,#05090c55),url("' + config.wallpaper + '")'
+    : ''
   $('board').classList.toggle('aligned', config.snap !== false)
   paintHud()
   $('pads').replaceChildren()
@@ -1274,6 +1581,13 @@ function paint() {
       if (item.mechanism === 'dial') part.innerHTML = '<b class="plus">+</b>'
       button.prepend(part)
     }
+    if (item.picture && ['key', 'lamp'].includes(item.mechanism || 'key')) {
+      const img = new Image()
+      img.className = 'customIcon'
+      img.alt = ''
+      img.src = item.picture
+      button.querySelector('svg').replaceWith(img)
+    }
     button.querySelector('span').textContent = item.label || 'Sans nom'
     button.querySelector('kbd').textContent = item.mode === 'Clavier' ? item.key || '—' : 'API'
     if (live) {
@@ -1286,10 +1600,44 @@ function paint() {
         : '—'
       button.title = assigned?.value || 'À affecter en édition'
     }
+    if (item.mechanism === 'lamp') {
+      button.disabled = !editing
+      button.setAttribute('role', 'status')
+      if (!live) button.classList.toggle('on', !!demoPower[signalOf(item)] || signalOf(item) === 'lights')
+      button.querySelector('kbd').textContent = 'ÉTAT'
+    }
+    if (item.mechanism === 'selector') {
+      button.disabled = false
+      const n = item.steps || 3
+      const ring = document.createElement('i')
+      ring.className = 'rotor'
+      button.querySelector('svg').replaceWith(ring)
+      button.querySelector('kbd').textContent = '−  1 / ' + n + '  +'
+      button.dataset.current = '0'
+      button.style.setProperty('--angle', '-120deg')
+    }
     let guardUntil = 0
     button.onclick = (event) => {
       if (editing) return event.detail ? undefined : selectItem(i)
       if (!event.isTrusted || event.detail !== 1) return
+      if (item.mechanism === 'lamp') return
+      soundEffect(item.mechanism)
+      if (item.mechanism === 'selector') {
+        const n = item.steps || 3,
+          rect = button.getBoundingClientRect()
+        const diff = event.clientX < rect.left + rect.width / 2 ? -1 : 1
+        const current = Number(button.dataset.current)
+        const next = (current + diff + n) % n
+        const target = item.positions?.[next] || {}
+        button.dataset.current = String(next)
+        button.style.setProperty('--angle', (next / (n - 1)) * 240 - 120 + 'deg')
+        button.querySelector('kbd').textContent = '−  ' + (next + 1) + ' / ' + n + '  +'
+        if (live) {
+          if (binding(target)) press(target, button)
+          else $('feedback').textContent = 'Cran non affecté · aucun envoi'
+        }
+        return
+      }
       if (item.mechanism === 'guard') {
         if (performance.now() >= guardUntil) {
           guardUntil = performance.now() + 4000
@@ -1379,9 +1727,187 @@ function input(title, item, prop, options) {
   label.append(field)
   $('fields').append(label)
 }
+let positionIndex = 0,
+  undo = [],
+  redo = [],
+  lastEdit
+function snapshotEdit() {
+  return { layout: JSON.stringify(config), page, selected }
+}
+function trackEdit() {
+  if (!editing) return
+  const next = snapshotEdit()
+  if (lastEdit && lastEdit.layout !== next.layout) {
+    undo.push(lastEdit)
+    if (undo.length > 24) undo.shift()
+    redo = []
+  }
+  lastEdit = next
+  $('undo').disabled = !undo.length
+  $('redo').disabled = !redo.length
+}
+function restore(from, to) {
+  if (!editing || !from.length) return
+  to.push(snapshotEdit())
+  const next = from.pop()
+  config = JSON.parse(next.layout)
+  page = next.page
+  selected = Math.min(next.selected, count() + 2)
+  lastEdit = null
+  render()
+  trackEdit()
+}
+$('undo').onclick = () => restore(undo, redo)
+$('redo').onclick = () => restore(redo, undo)
+document.addEventListener('keydown', (e) => {
+  if (
+    !editing ||
+    !(e.ctrlKey || e.metaKey) ||
+    !['z', 'y'].includes(e.key.toLowerCase()) ||
+    e.target.matches('input,textarea')
+  )
+    return
+  e.preventDefault()
+  $(e.shiftKey || e.key.toLowerCase() === 'y' ? 'redo' : 'undo').click()
+})
+for (const type of ['click', 'input', 'change', 'lostpointercapture'])
+  document.addEventListener(type, () => queueMicrotask(trackEdit))
+function insertPart(kind, point) {
+  if (!editing || count() >= 48) return
+  const index = count()
+  const d = config.details[page]
+  const boxes = structuredClone(d.boxes)
+  changeButtons(config, page, index, {
+    label: mechanisms[kind],
+    mechanism: kind,
+    symbol: kind === 'lamp' ? 'lights' : 'bolt',
+    color: 'blue',
+    signal: kind === 'lamp' ? 'lights' : '',
+    mode: 'Clavier',
+    key: '',
+    action: 0
+  })
+  if (point) {
+    const b = { x: 0, y: 0, w: 16, h: kind === 'lamp' ? 14 : 22 }
+    const r = $('board').getBoundingClientRect()
+    boxes.splice(
+      index,
+      0,
+      transform(
+        b,
+        ((point.x - r.left) / r.width) * 100 - b.w / 2,
+        ((point.y - r.top) / r.height) * 100 - b.h / 2,
+        false,
+        config.snap !== false
+      )
+    )
+    d.boxes = boxes
+  }
+  selected = index
+  render()
+  trackEdit()
+}
+for (const [kind, name] of Object.entries(mechanisms)) {
+  const part = document.createElement('button')
+  part.textContent = name
+  part.dataset.part = kind
+  part.onclick = (e) => {
+    if (!e.detail) insertPart(kind)
+  }
+  part.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return
+    part.setPointerCapture(e.pointerId)
+    const ghost = $('ghost')
+    ghost.textContent = name
+    function move(ev) {
+      ghost.hidden = false
+      ghost.style.left = ev.clientX + 'px'
+      ghost.style.top = ev.clientY + 'px'
+    }
+    part.onpointermove = move
+    part.onpointercancel = () => {
+      ghost.hidden = true
+      part.onpointermove = null
+    }
+    part.onpointerup = (ev) => {
+      part.onpointercancel()
+      const r = $('board').getBoundingClientRect()
+      if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom)
+        insertPart(kind, { x: ev.clientX, y: ev.clientY })
+      else if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 8) insertPart(kind)
+    }
+  }
+  $('parts').append(part)
+}
+async function loadPicture(input, background) {
+  const file = input.files[0],
+    target = background ? config : config.pages[page][selected],
+    draft = config
+  input.value = ''
+  if (!file || !target || !editing) return
+  try {
+    if (file.size > 5 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))
+      throw Error()
+    const image = await createImageBitmap(file)
+    const canvas = document.createElement('canvas'),
+      scale = Math.min(1, (background ? 1280 : 128) / Math.max(image.width, image.height))
+    canvas.width = Math.max(1, Math.round(image.width * scale))
+    canvas.height = Math.max(1, Math.round(image.height * scale))
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+    image.close()
+    if (!editing || config !== draft) return
+    target[background ? 'wallpaper' : 'picture'] = canvas.toDataURL('image/webp', 0.8)
+    render()
+    trackEdit()
+  } catch {
+    $('feedback').textContent = 'Image PNG, JPEG ou WebP · 5 Mo maximum'
+  }
+}
+$('wallpaper').onchange = (e) => loadPicture(e.target, true)
+$('picture').onchange = (e) => loadPicture(e.target, false)
+$('clearWall').onclick = () => {
+  delete config.wallpaper
+  render()
+}
+$('clearPicture').onclick = () => {
+  delete config.pages[page][selected].picture
+  render()
+}
+function configureSelector(item) {
+  const n = item.steps || 3
+  selectField('Nombre de crans', { 3: '3', 5: '5', 7: '7' }, n, (v) => {
+    item.steps = Number(v)
+    positionIndex = 0
+    render()
+  })
+  if (!live) return
+  positionIndex = Math.min(n - 1, positionIndex)
+  selectField(
+    'Cran à affecter',
+    Object.fromEntries(Array.from({ length: n }, (_, i) => [i, 'Position ' + (i + 1)])),
+    positionIndex,
+    (v) => {
+      positionIndex = Number(v)
+      inspector()
+    }
+  )
+  const step = ((item.positions ??= {})[positionIndex] ??= {})
+  row(
+    'Commande du cran',
+    [
+      ['API', 'API du jeu'],
+      ['Clavier', 'Clavier']
+    ],
+    step.method || 'API',
+    (v) => (step.method = v)
+  )
+  actionSelect(step)
+}
+
 function inspector() {
   const isHud = selected >= count()
   const detail = config.details[page]
+  $('iconTools').hidden = isHud || !['key', 'lamp'].includes(config.pages[page][selected]?.mechanism || 'key')
   const items = isHud ? screenList(detail) : config.pages[page]
   const index = isHud ? selected - count() : selected
   const item = items[index]
@@ -1411,6 +1937,7 @@ function inspector() {
       'source',
       readings.map((r) => r[0])
     )
+    if (item.source >= 7) return
     if (item.source === 6) return configureShields(detail)
     if (item.source === 5) return configureEnergy(item)
     if (item.source === 4) {
@@ -1449,6 +1976,8 @@ function inspector() {
       item.signal = v
       paint()
     })
+    if (item.mechanism === 'selector') return configureSelector(item)
+    if (item.mechanism === 'lamp') return
     const symbolsList = Object.entries(symbols).map(([id, name]) => [id, name, icon(id)])
     row('Icône', symbolsList, item.symbol, (v) => (item.symbol = v))
     $('fields').lastChild.lastChild.classList.add('symbols')
@@ -1545,7 +2074,10 @@ function render() {
   fleet()
   tabs()
   paint()
-  if (editing) inspector()
+  if (editing) {
+    inspector()
+    if (!lastEdit) trackEdit()
+  } else wake()
 }
 function finish(save) {
   if (!editing) return
@@ -1602,6 +2134,9 @@ $('edit').onclick = () => {
     backup.pages.flat().forEach((b, i) => {
       if (states.has(b)) states.add(copied[i])
     })
+    undo = []
+    redo = []
+    lastEdit = null
     editing = true
     if (live) window.liraDeck?.edit(true)
     render()
@@ -1613,7 +2148,12 @@ $('reset').onclick = () => {
   config.details[page].boxes = pack(count())
   render()
 }
-render()
+if (window.liraDeck && new URLSearchParams(location.search).has('overlay')) {
+  document.documentElement.classList.add('glassMode')
+  $('glass').hidden = false
+  overlayRead()
+  setInterval(overlayRead, 400)
+} else render()
 if (remote) {
   $('pairInfo').textContent =
     'Vérifie l’empreinte du certificat puis saisis le code affiché dans Cockpit → Second PC sur LiraOS.'

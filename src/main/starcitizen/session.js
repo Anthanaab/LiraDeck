@@ -60,6 +60,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
       health: ratio(frame.vehicle?.health),
       speed: valid(panel?.speed, 0, Infinity),
       altitude: Number.isFinite(panel?.altitude) ? panel.altitude : null,
+      verticalSpeed: Number.isFinite(panel?.verticalSpeed) ? panel.verticalSpeed : null,
       heading: valid(panel?.heading, 0, 360),
       boost: valid(panel?.boost?.reserves, 0, 1)
     }
@@ -140,6 +141,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
         health: data?.health ?? null,
         speed: data?.speed ?? null,
         altitude: data?.altitude ?? null,
+        verticalSpeed: data?.verticalSpeed ?? null,
         heading: data?.heading ?? null,
         boost: data?.boost ?? null
       }

@@ -7,6 +7,9 @@
     <link rel="stylesheet" href="deck.css" />
   </head>
   <body>
+    <div id="boot"></div>
+    <div id="glass" hidden></div>
+    <div id="ghost" hidden></div>
     <header>
       <div class="brand">
         <svg viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -30,8 +33,28 @@
     <dialog id="fleet">
       <div class="section">PROFILS DE VAISSEAU<i></i><button id="done">Fermer</button></div>
       <p id="shipInfo"></p>
+      <details id="crew">
+        <summary>Équipage et profils du PC</summary>
+        <label
+          >Rôle de cet écran<select id="role">
+            <option>Pilote</option>
+            <option>Ingénieur</option>
+            <option>Copilote</option>
+          </select></label
+        >
+        <button id="applyRole">Créer le poste de ce rôle</button>
+        <div class="row">
+          <button id="publish">Publier sur le réseau local</button><button id="pull">Récupérer du PC</button>
+        </div>
+        <p>Synchronisation manuelle par rôle. Chaque réception crée une copie sans commandes ni images.</p>
+      </details>
       <details id="displayOptions">
-        <summary>Mode nuit et alertes sonores</summary>
+        <summary>Mode nuit, sons et immersion</summary>
+        <label class="soundCheck"><input id="mechanics" type="checkbox" />Sons mécaniques</label>
+        <label class="soundCheck"
+          ><input id="effects" type="checkbox" checked />Allumage et effets de dégâts</label
+        >
+        <button id="overlay">Afficher le HUD transparent</button>
         <div class="row">
           <button id="night">Jour / nuit</button
           ><input id="brightness" type="range" min="20" max="100" aria-label="Luminosité du Deck" /><output
@@ -93,6 +116,26 @@
       </main>
       <aside hidden>
         <div class="section"><span id="type">Bouton</span><i></i><button id="reset">Replacer</button></div>
+        <div class="row"><button id="undo">↶ Annuler</button><button id="redo">↷ Rétablir</button></div>
+        <details id="library">
+          <summary>Composants et images</summary>
+          <p>Glisse sur le cockpit ou touche pour ajouter.</p>
+          <div id="parts"></div>
+          <label
+            >Fond du profil<input
+              id="wallpaper"
+              type="file"
+              accept="image/png,image/jpeg,image/webp" /></label
+          ><button id="clearWall">Retirer le fond</button>
+          <div id="iconTools">
+            <label
+              >Icône du bouton<input
+                id="picture"
+                type="file"
+                accept="image/png,image/jpeg,image/webp" /></label
+            ><button id="clearPicture">Retirer l’icône</button>
+          </div>
+        </details>
         <div class="pageTools">
           <label>Nom de la page<input id="pageName" maxlength="24" /></label>
           <div class="row">

@@ -30,6 +30,7 @@ const { root } = protobuf.parse(`
     optional float quantum = 3;
     Booster booster = 5;
     optional float altitude = 6;
+    float verticalSpeed = 8;
     float heading = 10;
   }
   message Booster { float reserve = 3; }
@@ -66,6 +67,7 @@ export function decode(bytes) {
           quantum_fuel: panel.quantum,
           speed: panel.speed,
           altitude: panel.altitude,
+          verticalSpeed: panel.verticalSpeed,
           heading: panel.heading,
           boost: panel.booster && { reserves: panel.booster.reserve }
         }

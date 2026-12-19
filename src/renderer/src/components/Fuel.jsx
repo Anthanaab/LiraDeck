@@ -41,7 +41,7 @@ export default function Fuel() {
   const [address, setAddress] = useState('')
   const [lanBusy, setLanBusy] = useState(false)
   const [lanError, setLanError] = useState(false)
-  const [allowLan, setAllowLan] = useState(false)
+  const [devices, setDevices] = useState([])
   const lan = data.lan
   async function refreshNetworks() {
     const list = await api.lanList()
@@ -50,7 +50,7 @@ export default function Fuel() {
   }
   async function toggleLan() {
     setLanBusy(true)
-    setAllowLan(false)
+    setDevices([])
     setLanError(false)
     try {
       if (lan) await api.lanStop()
@@ -62,7 +62,7 @@ export default function Fuel() {
     }
   }
   useEffect(() => {
-    setAllowLan(false)
+    setDevices([])
   }, [lan?.peer])
   const [allowUSB, setAllowUSB] = useState(false)
   const [shortcuts, setShortcuts] = useState('')
@@ -74,7 +74,7 @@ export default function Fuel() {
       setNotice(
         await api.enable({
           api: allowAPI,
-          lan: !!lan?.peer && allowLan,
+          devices,
           usb: !!code && allowUSB,
           keys: shortcuts
         })
@@ -278,30 +278,42 @@ export default function Fuel() {
                 navigateur. En cas de différence, ferme la page.
               </p>
               <code className="block select-text break-all text-xs">{lan.fingerprint}</code>
-              {lan.peer ? (
-                <p className="text-lira-accent">
-                  PC associé · {lan.peer} · {data.controls?.lan ? 'Commandes autorisées' : 'Lecture seule'}
-                </p>
-              ) : lan.code ? (
+              {lan.clients.map((c) => (
+                <div key={c.id} className="flex items-center justify-between gap-2">
+                  <span>
+                    {c.peer} · {c.id.slice(0, 6)} ·{' '}
+                    {c.control && data.controls?.lan ? 'Commandes autorisées' : 'Lecture seule'}
+                  </span>
+                  <button className={btn} onClick={() => api.lanRevoke(c.id)}>
+                    Déconnecter
+                  </button>
+                </div>
+              ))}
+              {lan.code ? (
                 <p>
                   Code à usage unique · 5 minutes ·{' '}
                   <strong className="select-text tracking-widest">{lan.code}</strong>
                 </p>
               ) : (
-                <p>Code expiré ou bloqué.</p>
+                lan.clients.length < 8 && (
+                  <button className={btn} onClick={() => api.lanInvite()}>
+                    Ajouter un appareil
+                  </button>
+                )
               )}
               <button
                 className={btn}
                 onClick={() => {
-                  setAllowLan(false)
+                  setDevices([])
                   api.lanReset()
                 }}
               >
                 {lan.peer ? 'Déconnecter et renouveler le code' : 'Renouveler le code'}
               </button>
               <p className="text-xs text-slate-400">
-                Un onglet à la fois. Après rechargement, renouvelle le code. Arrêt après 8 h maximum. Si
-                Windows le demande, autorise uniquement les réseaux privés.
+                Jusqu’à huit appareils. Chaque ajout utilise un code distinct. Renouveler pour tous coupe les
+                sessions. Arrêt après 8 h maximum. Si Windows le demande, autorise uniquement les réseaux
+                privés.
               </p>
             </>
           )}
@@ -353,12 +365,18 @@ export default function Fuel() {
                 />{' '}
                 Autoriser aussi la tablette avec son code USB {code ? '' : '(active le partage ci-dessous)'}
               </label>
-              {lan?.peer && (
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={allowLan} onChange={(e) => setAllowLan(e.target.checked)} />
-                  Autoriser les commandes du second PC ({lan.peer})
+              {lan?.clients.map((c) => (
+                <label key={c.id} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={devices.includes(c.id)}
+                    onChange={(e) =>
+                      setDevices(e.target.checked ? [...devices, c.id] : devices.filter((id) => id !== c.id))
+                    }
+                  />
+                  Autoriser les commandes du second PC ({c.peer} · {c.id.slice(0, 6)})
                 </label>
-              )}
+              ))}
               <button
                 className={btn}
                 disabled={waiting || data.simulation || data.status !== 'Flux actif'}

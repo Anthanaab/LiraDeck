@@ -150,7 +150,46 @@ et ne fait pas partie du code libre du dépôt.
   Les simples push et pull requests exécutent les contrôles sans publication.
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
 
-### Lira Deck · version 0.1.36
+### Lira Deck · version 0.1.37
+
+#### Équipage et mode ingénieur
+
+Dans **Profils → Équipage et profils du PC**, sélectionne Pilote, Copilote ou Ingénieur,
+puis **Créer le poste de ce rôle**. Les rôles proposent des dispositions et ne donnent
+aucun droit de commande. Le poste Ingénieur regroupe le diagnostic, les neuf circuits,
+la gestion d’énergie et six voyants indépendants. Les données absentes sont marquées —.
+
+Depuis une fenêtre Deck de Lira sur le PC, choisis le rôle destinataire et publie le
+profil actif. Sur un deuxième Deck local, USB ou associé au réseau, choisis le même rôle
+et **Récupérer du PC**. La synchronisation est manuelle. Chaque réception crée une copie
+sans écraser tes réglages. Le PC garde en mémoire la dernière disposition publiée par
+rôle jusqu’à la fermeture de Lira. Les images, commandes et secrets restent locaux.
+
+Dans le menu **MFD**, le diagnostic affiche la coque, les boucliers, le boost et les
+circuits. Le poste Copilote propose deux checklists manuelles, les mesures de vol et
+l’historique d’hydrogène des deux dernières minutes. Après au moins 30 secondes de
+consommation mesurable, l’autonomie extrapole le rythme observé. Un plein, une rupture
+du flux ou un changement de modèle redémarre la mesure. L’instrument Vol affiche la
+vitesse verticale. Les angles absolus nécessaires à un horizon artificiel manquent dans
+[les instruments de vol RSI](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleflightinstruments/).
+
+#### Atelier et immersion
+
+Dans **Édition → Composants et images**, touche un composant ou dépose-le à la position
+souhaitée. Un voyant affiche un état sans envoyer d’action. Le sélecteur possède 3, 5 ou
+7 crans. Touche à gauche ou à droite pour choisir le cran précédent ou suivant. En jeu,
+affecte chaque cran séparément. La position indique la sélection locale. Les images PNG,
+JPEG et WebP jusqu’à 5 Mo sont réduites et enregistrées sur l’appareil. Les poussoirs
+et voyants acceptent une icône personnelle. Les flèches Annuler et Rétablir conservent
+jusqu’à 24 modifications pendant l’édition.
+
+Dans **Profils → Mode nuit, sons et immersion**, active les sons mécaniques et les effets
+visuels. Les transitions d’allumage suivent le style du constructeur. Les dégâts provoquent
+un assombrissement bref à 75 % et 30 % d’intégrité. Le réglage système de réduction
+des animations est respecté. Depuis une fenêtre Deck de Lira, active le HUD transparent
+en lecture seule sur le moniteur principal, de préférence avec le jeu en mode fenêtré
+sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
+
 
 #### Écrans multifonctions et commandes
 
@@ -191,12 +230,14 @@ et ne fait pas partie du code libre du dépôt.
    avant d’accepter une exception temporaire. Si tu ne peux pas la vérifier ou qu’elle
    diffère, ferme la page. N’installe pas le certificat sur le système.
 3. Saisis le code à huit chiffres dans le Deck. Il expire après cinq minutes ou cinq erreurs.
-   Un seul onglet est associé. Son jeton reste en mémoire et expire après quinze minutes
-   sans lecture du flux. Après un rechargement, renouvelle le code sur le PC de jeu.
+   Utilise **Ajouter un appareil** pour chaque nouvel écran, jusqu’à huit sessions.
+   Chaque jeton reste en mémoire et expire après quinze minutes sans lecture du flux.
+   Après un rechargement, déconnecte l’ancienne session et utilise un nouveau code.
 4. Le HUD est en lecture seule par défaut. Pour agir sur le jeu, sélectionne les commandes
    permises sur le PC de jeu, coche **Autoriser les commandes du second PC** et valide.
-   Déconnecter le navigateur associé, renouveler son code ou arrêter le partage reverrouille
-   les commandes. Le partage prend fin au bout de huit heures ou à la fermeture de Lira.
+   Compare le numéro d’écran affiché dans Profils avec celui de Lira avant de cocher
+   chaque appareil. Déconnecter un appareil préserve les autres sessions. Renouveler
+   pour tous ou arrêter le partage reverrouille les commandes. Le partage prend fin au bout de huit heures ou à la fermeture de Lira.
    La connexion de télémétrie au jeu reste locale au PC de jeu.
 
 #### Thèmes par constructeur

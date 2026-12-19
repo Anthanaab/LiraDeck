@@ -65,6 +65,7 @@ export function portable(layout, symbols, colors) {
       check(Object.hasOwn(symbols, b.symbol) && typeof b.symbol === 'string')
       return {
         label: text(b.label, 32),
+        steps: [3, 5, 7].includes(b.steps) ? b.steps : 3,
         mechanism:
           typeof b.mechanism === 'string' && Object.hasOwn(mechanisms, b.mechanism) ? b.mechanism : 'key',
         symbol: b.symbol,
@@ -84,7 +85,7 @@ export function portable(layout, symbols, colors) {
     check(Array.isArray(d.boxes) && d.boxes.length === pages[i].length + 3 && d.boxes.every(validBox))
     check(Array.isArray(d.hud) && d.hud.length === 2)
     const cleanHud = (h) => {
-      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 6)
+      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 10)
       return { source: h.source, color: color(h.color), style: h.style === 'Bar' ? 'Bar' : 'Arc' }
     }
     const hud = d.hud.map(cleanHud)
@@ -106,7 +107,9 @@ export const mechanisms = {
   key: 'Poussoir',
   lever: 'Levier',
   dial: 'Molette − / +',
-  guard: 'Capot de sécurité'
+  guard: 'Capot de sécurité',
+  lamp: 'Voyant indépendant',
+  selector: 'Sélecteur à crans'
 }
 export const channels = { weapons: 'Armes', engines: 'Moteurs', generators: 'Boucliers' }
 export const energyActions = Object.fromEntries(
@@ -200,5 +203,62 @@ export function careerLayout(name, base) {
   first.name = name
   first.hud[0].source = left
   first.hud[1].source = right
+  return layout
+}
+
+// Mesures limitées à la session de vol, avec rupture de série au plein ou à la perte de flux.
+export function fuelHistory() {
+  let series = [],
+    model
+  return (data, time) => {
+    if (
+      !Number.isFinite(data?.hydrogen) ||
+      data.hydrogen < 0 ||
+      data.hydrogen > 1 ||
+      model !== data?.model ||
+      time - series.at(-1)?.t > 3500
+    )
+      series = []
+    model = data?.model
+    const value = data?.hydrogen
+    if (!Number.isFinite(value) || value < 0 || value > 1) return []
+    const last = series.at(-1)
+    if (last && value > last.value + 0.0001) series = []
+    if (!series.length || time - last.t >= 1000) series.push({ t: time, value })
+    while (series.length && time - series[0].t > 120000) series.shift()
+    return series
+  }
+}
+export function autonomy(series) {
+  if (series.length < 2) return null
+  const first = series[0],
+    last = series.at(-1),
+    dt = (last.t - first.t) / 60000,
+    used = first.value - last.value
+  if (last.value === 0) return 0
+  if (dt < 0.5 || used < 0.0001) return null
+  return Math.round((last.value * dt) / used)
+}
+export function crewLayout(role, base) {
+  const layout = structuredClone(base)
+  const first = layout.details[0]
+  first.name = role
+  const [l, c, r] = role === 'Ingénieur' ? [4, 7, 5] : role === 'Copilote' ? [8, 9, 10] : [0, 6, 1]
+  first.hud[0].source = l
+  first.hud[1].source = r
+  first.center = { source: c, style: 'Arc', color: 'blue' }
+  if (role === 'Ingénieur')
+    layout.pages[0] = ['reactors', 'engines', 'weapons', 'coolers', 'generators', 'emitters'].map(
+      (signal, i) => ({
+        label: signal === 'coolers' ? 'Refroid.' : powerNames[signal],
+        symbol: ['bolt', 'power', 'target', 'scan', 'shield', 'shield'][i],
+        signal,
+        color: 'blue',
+        mode: 'Clavier',
+        key: '',
+        action: 0,
+        mechanism: 'lamp'
+      })
+    )
   return layout
 }

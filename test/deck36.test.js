@@ -55,6 +55,6 @@ test('Portabilité MFD · conserve les mécanismes, exclut toutes les affectatio
   assert.doesNotMatch(JSON.stringify(out), /brightness|energy|minus|gameAction|chord/)
   delete layout.details[0].center
   assert.equal(portable(layout, { bolt: 'Énergie' }, ['blue']).details[0].center.source, 6)
-  h.source = 7
+  h.source = 11
   assert.throws(() => portable(layout, { bolt: 'Énergie' }, ['blue']))
 })

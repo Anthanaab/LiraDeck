@@ -30,7 +30,7 @@ export function createTablet(directory, snapshot, deck) {
       res.setHeader('X-Content-Type-Options', 'nosniff')
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
       )
       const reject = (status) => {
         res.writeHead(status)
@@ -51,7 +51,8 @@ export function createTablet(directory, snapshot, deck) {
         return res.end(body)
       }
       const read = deck && req.url === '/deck-state'
-      if (!read && !tap && req.url !== '/display') return reject(404)
+      const shared = deck?.shared && req.url.startsWith('/profile/')
+      if (!shared && !read && !tap && req.url !== '/display') return reject(404)
       if (!code || Date.now() < unlock) return reject(429)
       if (req.headers['x-lira-code'] !== code) {
         if (++attempts >= 5) {
@@ -62,6 +63,7 @@ export function createTablet(directory, snapshot, deck) {
       }
       attempts = 0
       res.setHeader('Content-Type', 'application/json')
+      if (shared && !tap) return res.end(JSON.stringify(deck.shared(req.url.slice(9))))
       if (!tap) return res.end(JSON.stringify(read ? deck.read() : snapshot()))
       const size = Number(req.headers['content-length'])
       if (!Number.isInteger(size) || size < 1 || size > 1024) return reject(413)

@@ -43,7 +43,7 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
   const address = '127.0.0.1'
   const lan = createLan(
     'src/renderer/public/cockpit',
-    { lock: () => locks++, deck: (source) => ({ source }) },
+    { lock: () => locks++, snapshot: () => ({ source: 'lan' }), deck: (source) => ({ source }) },
     { port: 0, interfaces: () => [{ address, netmask: '255.0.0.0' }], now: () => time }
   )
   t.after(lan.close)
@@ -83,14 +83,23 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
   const code = lan.current().code
   const { token } = JSON.parse((await pair(code)).data)
   assert.equal((await pair(code)).status, 429)
-  assert.deepEqual(JSON.parse((await state(token)).data), { source: 'lan' })
+  assert.equal(JSON.parse((await state(token)).data).controls, null)
+  lan.invite()
+  const other = JSON.parse((await pair(lan.current().code)).data).token
+  const [pilot, observer] = lan.current().clients
+  assert.ok(lan.authorize([pilot.id]))
+  assert.equal(JSON.parse((await state(token)).data).source, 'lan:' + pilot.id)
+  assert.equal(JSON.parse((await state(other)).data).controls, null)
+  lan.revoke(observer.id)
+  assert.equal((await state(other)).status, 401)
+  assert.equal((await state(token)).status, 200)
   lan.reset()
   assert.equal(locks, 1)
   assert.equal((await state(token)).status, 401)
   const next = JSON.parse((await pair(lan.current().code)).data).token
   time += 900000
   assert.equal((await state(next)).status, 401)
-  assert.equal(locks, 2)
+  assert.equal(locks, 1)
   time += 8 * 3600000
   assert.equal(lan.current(), null)
 })

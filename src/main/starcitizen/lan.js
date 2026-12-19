@@ -1,7 +1,7 @@
 import { networkInterfaces } from 'node:os'
 import { isIPv4 } from 'node:net'
 import { createServer } from 'node:https'
-import { randomBytes, randomInt, X509Certificate } from 'node:crypto'
+import { randomBytes, randomUUID, randomInt, X509Certificate } from 'node:crypto'
 import { deckFiles } from './tablet.js'
 
 export function privateIP(ip) {
@@ -40,23 +40,35 @@ async function certificate(ip) {
 // Le port du jeu reste sur loopback. Seule la page Deck est servie au navigateur associé.
 export function createLan(directory, session, { interfaces = addresses, port = 2944, now = Date.now } = {}) {
   let active = null
-  function reset() {
-    if (!active?.url) return
-    if (active.peer) session.lock()
+  function invite() {
+    if (!active?.url || active.clients.size >= 8) return
     Object.assign(active, {
-      peer: null,
-      token: null,
       code: String(randomInt(10000000, 100000000)),
       until: now() + 300000,
       attempts: 0
     })
+  }
+  function reset() {
+    if (!active?.url) return
+    if (active.clients.size) session.lock()
+    active.clients.clear()
+    invite()
+  }
+  function revoke(id) {
+    if (!active) return
+    for (const [token, c] of active.clients) if (c.id === id) active.clients.delete(token)
+  }
+  function authorize(ids) {
+    if (!active) return false
+    for (const c of active.clients.values()) c.control = Array.isArray(ids) && ids.includes(c.id)
+    return [...active.clients.values()].some((c) => c.control)
   }
   function close() {
     const s = active
     active = null
     if (!s) return
     clearInterval(s.timer)
-    if (s.peer) session.lock()
+    if (s.clients.size) session.lock()
     s.listener?.close()
     s.listener?.closeAllConnections()
   }
@@ -67,17 +79,16 @@ export function createLan(directory, session, { interfaces = addresses, port = 2
       close()
       return null
     }
-    if (now() >= s.until) {
-      if (s.peer) session.lock()
-      s.peer = s.code = s.token = null
-    }
-    return { url: s.url, fingerprint: s.fingerprint, peer: s.peer, code: s.code }
+    if (now() >= s.until) s.code = null
+    for (const [token, c] of s.clients) if (now() >= c.until) s.clients.delete(token)
+    const clients = [...s.clients.values()].map(({ id, peer, control }) => ({ id, peer, control }))
+    return { url: s.url, fingerprint: s.fingerprint, peer: clients[0]?.peer, clients, code: s.code }
   }
   async function open(address) {
     if (active) return current()
     const local = interfaces().find((i) => i.address === address)
     if (!local) return null
-    const s = {}
+    const s = { clients: new Map() }
     active = s
     try {
       const tls = await certificate(address)
@@ -91,7 +102,7 @@ export function createLan(directory, session, { interfaces = addresses, port = 2
           res.setHeader('Referrer-Policy', 'no-referrer')
           res.setHeader(
             'Content-Security-Policy',
-            "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+            "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
           )
           const reject = (status) => {
             res.writeHead(status)
@@ -128,27 +139,33 @@ export function createLan(directory, session, { interfaces = addresses, port = 2
               return reject(401)
             }
             s.code = null
-            s.peer = peer
-            s.token = randomBytes(32).toString('base64url')
-            s.until = now() + 900000
-            return res.end(JSON.stringify({ token: s.token }))
+            const token = randomBytes(32).toString('base64url')
+            s.clients.set(token, { peer, id: randomUUID(), until: now() + 900000, control: false })
+            return res.end(JSON.stringify({ token }))
           }
+          const token = h.authorization?.startsWith('Bearer ') ? h.authorization.slice(7) : ''
+          const client = s.clients.get(token)
           const valid = () =>
-            active === s && current() && s.peer === peer && s.token && h.authorization === 'Bearer ' + s.token
+            active === s && current() && client && client.peer === peer && s.clients.get(token) === client
           if (!valid()) return reject(401)
+          const source = 'lan:' + client.id
           if (req.method === 'GET' && req.url === '/deck-state') {
-            s.until = now() + 900000
-            return res.end(JSON.stringify(session.deck('lan')))
+            client.until = now() + 900000
+            const data = client.control ? session.deck(source) : { ...session.snapshot(), controls: null }
+            return res.end(JSON.stringify({ ...data, device: client.id.slice(0, 6) }))
           }
+          if (req.method === 'GET' && req.url.startsWith('/profile/'))
+            return res.end(JSON.stringify(session.shared(req.url.slice(9))))
+          if (!client.control) return reject(403)
           if (!post || req.url !== '/tap') return reject(403)
           const length = Number(h['content-length'])
           if (!Number.isInteger(length) || length < 1 || length > 1024) return reject(413)
           try {
             const chunks = []
             for await (const chunk of req) chunks.push(chunk)
-            if (!req.complete || !valid()) return reject(403)
+            if (!req.complete || !valid() || !client.control) return reject(403)
             const cmd = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-            const result = await session.trigger('lan', cmd)
+            const result = await session.trigger(source, cmd)
             res.end(JSON.stringify(result))
           } catch {
             reject(400)
@@ -188,5 +205,5 @@ export function createLan(directory, session, { interfaces = addresses, port = 2
       return null
     }
   }
-  return { open, close, current, reset }
+  return { open, close, current, reset, invite, revoke, authorize }
 }
