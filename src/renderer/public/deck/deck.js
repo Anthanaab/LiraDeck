@@ -570,6 +570,7 @@ function gauge(h) {
             (value || 0) +
             ' 100"'
         ) +
+        svg(arc, 'class="dialSlots" stroke-width="9" pathLength="100" stroke-dasharray="0.5 3.5"') +
         marks
       : Array.from({ length: 25 }, (_, i) =>
           svg(
@@ -808,6 +809,7 @@ function powerPanel(tile, h) {
     const cell = document.createElement(editing ? 'span' : 'button')
     cell.dataset.circuit = key
     cell.innerHTML = '<span>' + name + '</span><b>—</b>'
+    if (key === 'coolers') cell.firstElementChild.dataset.short = 'Refroid.'
     if (!editing)
       cell.onclick = (e) => {
         if (!e.isTrusted || e.detail !== 1 || editing) return

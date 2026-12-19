@@ -2,7 +2,7 @@
 export const themes = {
   lira: ['Lira · Cyan', '#5ce8ff', '#ffb752', '#08131e', 'classic'],
   rsi: ['RSI · Orbite', '#6ebeff', '#83f4fa', '#07152d', 'technical'],
-  drake: ['Drake · Atelier', '#ffae45', '#ff805f', '#211307', 'industrial'],
+  drake: ['Drake · Atelier', '#ffac40', '#ffce80', '#14120f', 'industrial'],
   origin: ['Origin · Opale', '#f6d794', '#a4daff', '#161a28', 'luxury'],
   anvil: ['Anvil · Tactique', '#c1eb89', '#f0c876', '#101d17', 'industrial'],
   aegis: ['Aegis · Sentinelle', '#71e6cc', '#f58468', '#082023', 'technical'],
