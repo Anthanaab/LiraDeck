@@ -40,11 +40,19 @@ export function createSession(connect = subscribe, now = () => performance.now()
     if (!next || next === latest) return
     const panel = frame.vehicle?.flight?.instruments
     const valid = (value, min, max) => (Number.isFinite(value) && value >= min && value <= max ? value : null)
-    if (!panel || (latest && now() - latest.received >= 2000)) controls.lock()
+    if (
+      !panel ||
+      (latest && latest.model !== (frame.vehicle?.model || null)) ||
+      (latest && now() - latest.received >= 2000)
+    )
+      controls.lock()
     const shield = frame.vehicle?.shields
     const ratio = (value) => valid(value, 0, 1)
     latest = {
       ...next,
+      model: frame.vehicle?.model || null,
+      name: frame.vehicle?.name || frame.vehicle?.model || null,
+      indicators: frame.vehicle?.indicators || {},
       shield: ratio(shield?.level),
       faceCount: [1, 2, 4].includes(shield?.faces?.length) ? shield.faces.length : 0,
       faces: Array.from({ length: 4 }, (_, i) => ratio(shield?.faces?.[i])),
@@ -74,6 +82,11 @@ export function createSession(connect = subscribe, now = () => performance.now()
         )
           return 'Face de bouclier indisponible'
       }
+      if (
+        request?.circuit !== undefined &&
+        (typeof request.circuit !== 'string' || typeof latest?.indicators?.[request.circuit] !== 'boolean')
+      )
+        return 'Circuit indisponible'
       return controls.trigger(source, request)
     },
     deck(source) {
@@ -113,6 +126,9 @@ export function createSession(connect = subscribe, now = () => performance.now()
       const data = view.status === 'Données périmées' ? null : latest
       return {
         ...view,
+        model: data?.model ?? null,
+        name: data?.name ?? null,
+        indicators: data?.indicators ?? {},
         simulation,
         mode,
         active: !!stop,

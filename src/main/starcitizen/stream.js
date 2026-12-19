@@ -11,10 +11,19 @@ const { root } = protobuf.parse(`
   message Result { int32 status = 1; }
   message Packet { Clock clock = 1; Ship ship = 3; }
   message Clock { uint64 index = 1; }
-  message Ship { Systems systems = 2; Flight flight = 8; }
-  message Systems { Protection shields = 10; optional float health = 11; }
+  message Ship { Systems systems = 2; }
+  message Systems {
+    string name = 1; string model = 2; bool lights = 5; Doors doors = 6;
+    Flight flight = 8; Power power = 9;
+    Protection shields = 10; optional float health = 11; }
   message Protection { float level = 1; repeated float faces = 2; }
-  message Flight { Panel panel = 3; }
+  message Flight { Mechanical state = 1; Panel panel = 3; }
+  message Mechanical { optional int32 gear = 2; optional int32 vtol = 3; }
+  message Doors { int32 position = 1; }
+  message Power {
+    bool reactors = 1; bool engines = 2; bool weapons = 3; bool coolers = 4;
+    bool support = 5; bool gravity = 6; bool sensors = 7; bool generators = 8; bool emitters = 9;
+  }
   message Panel {
     float speed = 1;
     float hydrogen = 2;
@@ -30,10 +39,24 @@ const packet = root.lookupType('Packet')
 export function decode(bytes) {
   const { clock, ship } = packet.decode(bytes)
   if (!clock) throw new Error('Trame sans en-tête')
-  const panel = ship?.flight?.panel
+  const systems = ship?.systems
+  const panel = systems?.flight?.panel
+  const mechanical = systems?.flight?.state
+  const deployed = (n) => (n === 1 ? false : n === 3 ? true : null)
+  const door = systems?.doors?.position
+  const power = systems?.power ? root.lookupType('Power').toObject(systems.power, { defaults: true }) : {}
   return {
     header: { sequence: clock.index.toString() },
     vehicle: ship && {
+      model: systems?.model || systems?.name,
+      name: systems?.name,
+      indicators: {
+        ...power,
+        lights: systems?.lights ?? null,
+        gear: deployed(mechanical?.gear),
+        vtol: deployed(mechanical?.vtol),
+        doors: door === 1 ? true : door === 2 ? false : null
+      },
       shields: ship.systems?.shields,
       health: ship.systems?.health,
       flight: panel && {

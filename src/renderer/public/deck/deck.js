@@ -1,6 +1,8 @@
 import { directions, sectors, redistribute, targetPath } from './shields.js'
-import { initialBoxes, transform, validBox, prepareLayout } from './layout.js'
-const slot = Number(new URLSearchParams(location.search).get('slot')) || 1
+import { powerNames, indicatorNames, defaultSignals, portable, warnings } from './systems.js'
+import { pack, changeButtons, transform, validBox, prepareLayout } from './layout.js'
+const requestedSlot = Number(new URLSearchParams(location.search).get('slot'))
+const slot = Number.isInteger(requestedSlot) && requestedSlot >= 1 && requestedSlot <= 8 ? requestedSlot : 1
 document.title = 'Lira Deck · Cockpit ' + slot
 const upgrade = (layout) =>
   prepareLayout(
@@ -87,7 +89,8 @@ const readings = [
   ['Hydrogène', 'fuel', 72, 'Réserve boost', '85 %'],
   ['Quantique', 'bolt', 38, 'Altitude', '1 840 m'],
   ['Boucliers', 'shield', 77, 'Intégrité', '98 %'],
-  ['Poussée', 'vtol', 61, 'Vitesse', '247 m/s']
+  ['Poussée', 'vtol', 61, 'Vitesse', '247 m/s'],
+  ['Alimentation', 'bolt', 0, '', '']
 ]
 const fresh = () => ({
   hud: [
@@ -144,10 +147,156 @@ function loadLayout(real) {
   } catch {}
   return upgrade(fresh())
 }
-config = loadLayout(false)
+const bookKey = (real) => storageName(real) + '-profiles'
+function bookFor(real) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(bookKey(real)))
+    if (saved?.entries?.[saved.active]) return saved
+  } catch {}
+  const layout = loadLayout(real)
+  let last = 0
+  try {
+    last = Number(localStorage.getItem(storageName(real) + '-page')) || 0
+  } catch {}
+  return { active: 0, entries: [{ name: 'Standard', layout, last }] }
+}
+const books = [bookFor(false), bookFor(true)]
+const book = (real) => books[Number(real)]
+const profile = (real) => book(real).entries[book(real).active]
+function persist() {
+  try {
+    localStorage.setItem(bookKey(live), JSON.stringify(book(live)))
+    return true
+  } catch {
+    $('fleetNotice').textContent = $('feedback').textContent =
+      'Stockage plein · modifications pour cette session'
+    return false
+  }
+}
+function switchProfile(index) {
+  book(live).active = index
+  config = profile(live).layout
+  page = currentPage(live)
+  selected = 0
+  persist()
+  render()
+}
+function fleet() {
+  const entry = profile(live)
+  $('choose').replaceChildren(
+    ...book(live).entries.map((p, i) => new Option(p.name + (p.model ? ' · ' + p.model : ''), i))
+  )
+  $('choose').selectedIndex = book(live).active
+  $('profileName').value = entry.name
+  $('shipInfo').textContent = live
+    ? telemetry?.name || 'En attente du vaisseau'
+    : 'Simulation · profils indépendants'
+  $('deleteProfile').disabled = book(live).entries.length === 1
+  $('linkModel').hidden = !live
+  $('linkModel').disabled = !telemetry?.model && !entry.model
+  $('linkModel').textContent = entry.model ? 'Dissocier ce vaisseau' : 'Associer au vaisseau actuel'
+  $('profiles').textContent = 'Profils · ' + entry.name
+}
+$('profiles').onclick = () => {
+  $('fleetNotice').textContent = ''
+  fleet()
+  if (live) window.liraDeck?.edit(true)
+  $('fleet').showModal()
+}
+$('fleet').onclose = () => {
+  if (live && !editing) window.liraDeck?.edit(false)
+}
+$('done').onclick = () => $('fleet').close()
+$('choose').onchange = (e) => switchProfile(Number(e.target.value))
+$('rename').onclick = () => {
+  const name = $('profileName').value.trim()
+  if (name) {
+    profile(live).name = name
+    persist()
+    render()
+  }
+}
+function addProfile(name, layout) {
+  const entries = book(live).entries
+  entries.push({ name: name.slice(0, 36), layout, last: 0 })
+  switchProfile(entries.length - 1)
+}
+$('clone').onclick = () => addProfile(profile(live).name.slice(0, 28) + ' · copie', structuredClone(config))
+$('deleteProfile').onclick = () => {
+  const b = book(live)
+  if (b.entries.length > 1 && confirm('Supprimer le profil « ' + profile(live).name + ' » et ses pages ?')) {
+    b.entries.splice(b.active, 1)
+    switchProfile(0)
+  }
+}
+$('linkModel').onclick = () => {
+  const entry = profile(live)
+  if (entry.model) delete entry.model
+  else if (telemetry?.model) {
+    for (const p of book(live).entries) if (p.model === telemetry.model) delete p.model
+    entry.model = telemetry.model
+  }
+  persist()
+  fleet()
+}
+$('exportFile').onclick = () => {
+  const data = { format: 'lira-deck-1', name: profile(live).name, layout: portable(config, symbols, colors) }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
+  a.download = 'Lira-Deck-' + data.name.replace(/[^\w-]/g, '-') + '.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+}
+$('importFile').onclick = () => $('file').click()
+$('file').onchange = async (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  e.target.value = ''
+  const origin = epoch
+  try {
+    if (file.size > 512 * 1024) throw Error()
+    const data = JSON.parse(await file.text())
+    if (data.format !== 'lira-deck-1' || typeof data.name !== 'string') throw Error()
+    const layout = portable(data.layout, symbols, colors)
+    if (origin !== epoch || editing || !$('fleet').open) return
+    $('fleetNotice').textContent = 'Nouveau profil importé · commandes à associer'
+    addProfile(data.name.slice(0, 26) + ' · import', layout)
+  } catch {
+    $('fleetNotice').textContent = 'Fichier invalide ou trop volumineux (512 Ko maximum).'
+  }
+}
+function immersion(enabled) {
+  document.body.classList.toggle('immersed', enabled)
+}
+$('immersive').onclick = () => immersion(true)
+$('leave').onclick = () => immersion(false)
+$('snap').onclick = () => {
+  config.snap = config.snap === false
+  render()
+}
+$('addPad').onclick = () => {
+  if (count() >= 48) return
+  selected = count()
+  changeButtons(config, page, selected, {
+    label: 'Bouton ' + (selected + 1),
+    symbol: 'bolt',
+    color: 'blue',
+    mode: 'Clavier',
+    key: '',
+    action: 0
+  })
+  render()
+}
+$('deletePad').onclick = () => {
+  if (selected >= count()) return
+  changeButtons(config, page, selected)
+  selected = Math.min(selected, Math.max(0, count() - 1))
+  render()
+}
+const count = () => config.pages[page].length
+config = profile(false).layout
 page = currentPage(false)
-const layouts = [config, loadLayout(true)]
-const states = new WeakSet([config.pages[0][1], config.pages[0][4]])
+const states = new WeakSet([config.pages[0][1], config.pages[0][4]].filter(Boolean))
 const svg = (d, attrs = '') => '<path d="' + d + '" ' + attrs + '/>'
 // Le mode démo reste isolé des commandes du jeu, même après rechargement.
 let live = false,
@@ -206,7 +355,7 @@ function actionSelect(item) {
   select.onchange = () => {
     item[prop] = select.value
     paint()
-    if (selected === 8) inspector()
+    if (selected === count() + 2) inspector()
   }
   label.append(select)
   if (unavailable) label.append('Active cette méthode sur le PC.')
@@ -246,9 +395,10 @@ async function press(item, button, extra = {}) {
 function source(next, reason) {
   epoch++
   if (editing) finish(false)
-  layouts[Number(live)] = config
+  $('fleet').close()
+  immersion(false)
   live = next
-  config = layouts[Number(live)]
+  config = profile(live).layout
   selected = 0
   page = currentPage(live)
   telemetry = null
@@ -271,10 +421,16 @@ async function poll(origin) {
     }
     const previous = telemetry
     telemetry = data
+    if (previous?.model !== data.model) {
+      document.querySelector('.shipname').textContent = data.name || 'STAR CITIZEN'
+      const index = data.model ? book(true).entries.findIndex((p) => p.model === data.model) : -1
+      if (index >= 0 && !editing && !$('fleet').open && index !== book(true).active) switchProfile(index)
+    }
     const changed =
       !previous ||
       !!previous.controls !== !!data.controls ||
       previous.status !== data.status ||
+      previous.model !== data.model ||
       previous.faceCount !== data.faceCount ||
       previous.faces.map(Number.isFinite).join() !== data.faces.map(Number.isFinite).join() ||
       JSON.stringify([previous.controls?.keys, previous.controls?.actions]) !==
@@ -531,12 +687,113 @@ function shieldTargets(tile) {
   tile.append(overlay)
 }
 
+const demoPower = {
+  reactors: true,
+  engines: true,
+  weapons: false,
+  coolers: true,
+  support: true,
+  gravity: true,
+  sensors: false,
+  generators: true,
+  emitters: true
+}
+let circuit = 'engines'
+function selectField(title, entries, value, change) {
+  const label = document.createElement('label')
+  label.textContent = title
+  const select = document.createElement('select')
+  for (const [key, name] of Object.entries(entries)) select.add(new Option(name, key))
+  select.value = value
+  select.onchange = () => change(select.value)
+  label.append(select)
+  $('fields').append(label)
+}
+function configurePower(h) {
+  if (!live) {
+    $('fields').append(
+      'En pilotage, touche un circuit pour simuler sa mise sous tension ou son arrêt. Les commandes du jeu se règlent en mode Jeu local.'
+    )
+    return
+  }
+  selectField('Circuit à commander', powerNames, circuit, (key) => {
+    circuit = key
+    inspector()
+  })
+  h.bindings ??= {}
+  const item = (h.bindings[circuit] ??= {})
+  row(
+    'Commande du circuit',
+    [
+      ['API', 'API du jeu'],
+      ['Clavier', 'Clavier']
+    ],
+    item.method || 'API',
+    (v) => (item.method = v)
+  )
+  actionSelect(item)
+}
+function powerPanel(tile, h) {
+  tile.classList.add('powerPanel')
+  const title = document.createElement('strong')
+  title.innerHTML = icon('bolt') + ' Alimentation'
+  tile.append(title)
+  for (const [key, name] of Object.entries(powerNames)) {
+    const cell = document.createElement(editing ? 'span' : 'button')
+    cell.dataset.circuit = key
+    cell.innerHTML = '<span>' + name + '</span><b>—</b>'
+    if (!editing)
+      cell.onclick = (e) => {
+        if (!e.isTrusted || e.detail !== 1 || editing) return
+        if (live) press(h.bindings?.[key] || {}, cell, { circuit: key })
+        else {
+          demoPower[key] = !demoPower[key]
+          updatePower(tile, h)
+        }
+      }
+    tile.append(cell)
+  }
+  updatePower(tile, h)
+}
+function updatePower(tile, h) {
+  for (const cell of tile.querySelectorAll('[data-circuit]')) {
+    const key = cell.dataset.circuit
+    const value = live ? telemetry?.indicators?.[key] : demoPower[key]
+    const action = binding(h.bindings?.[key] || {})
+    cell.dataset.state = String(value)
+    cell.querySelector('b').textContent = value === true ? 'ON' : value === false ? 'OFF' : '—'
+    cell.disabled = live && (!action || typeof value !== 'boolean')
+    cell.title = powerNames[key] + (live ? ' · ' + (action?.value || 'Lecture seule') : '')
+  }
+}
+const signalOf = (item) =>
+  item.signal ?? (Object.hasOwn(defaultSignals, item.label) ? defaultSignals[item.label] : '')
+function updateStatus() {
+  const flags = warnings(live ? telemetry : { faces: demoFaces })
+  $('alerts').textContent = flags.length ? '⚠ ' + flags.join(' · ') : ''
+  $('alerts').hidden = !flags.length
+  if (!live) return
+  config.pages[page].forEach((item, i) => {
+    const pad = $('pads').children[i]
+    const key = signalOf(item)
+    if (!key) return
+    const value = telemetry?.indicators?.[key]
+    pad.dataset.state = String(value)
+    pad.querySelector('em').textContent = value === true ? 'ON' : value === false ? 'OFF' : '—'
+    if (!editing) pad.setAttribute('aria-pressed', value === true)
+  })
+}
+
 // Garder les cibles tactiles en place entre le début et la fin d'un appui.
 function refreshInstruments() {
   const tiles = $('hud').children
-  tiles[0].innerHTML = gauge(config.details[page].hud[0])
+  config.details[page].hud.forEach((h, i) => {
+    const tile = tiles[i * 2]
+    if (h.source === 4) updatePower(tile, h)
+    else tile.innerHTML = gauge(h)
+  })
   tiles[1].querySelector('.readings').innerHTML = radar()
-  tiles[2].innerHTML = gauge(config.details[page].hud[1])
+  updateStatus()
 }
 
 function shieldRing() {
@@ -647,7 +904,7 @@ function positionTile(tile, i) {
     const start = boxes[i]
     const board = $('board').getBoundingClientRect()
     const id = event.pointerId
-    if (i === 8 && live && !resize) {
+    if (i === count() + 2 && live && !resize) {
       const zone = event.target.closest('[data-zone]')
       if (zone) {
         zoneIndex = Number(zone.dataset.zone)
@@ -665,7 +922,8 @@ function positionTile(tile, i) {
         start,
         ((e.clientX - event.clientX) * 100) / board.width,
         ((e.clientY - event.clientY) * 100) / board.height,
-        resize
+        resize,
+        config.snap !== false
       )
       place(tile, boxes[i])
       showSize()
@@ -685,7 +943,7 @@ function positionTile(tile, i) {
 function showSize() {
   const { w, h } = config.details[page].boxes[selected]
   $('type').textContent =
-    (selected >= 6 ? 'HUD' : 'Bouton') + ' · ' + Math.round(w) + ' × ' + Math.round(h) + ' %'
+    (selected >= count() ? 'HUD' : 'Bouton') + ' · ' + Math.round(w) + ' × ' + Math.round(h) + ' %'
 }
 function paintHud() {
   $('hud').replaceChildren()
@@ -693,20 +951,22 @@ function paintHud() {
     const h = config.details[page].hud[i]
     const tile = document.createElement(editing ? 'button' : 'div')
     tile.className = 'instrument ' + (h ? h.color : 'radar blue')
-    if (h) tile.innerHTML = gauge(h)
+    if (h?.source === 4) powerPanel(tile, h)
+    else if (h) tile.innerHTML = gauge(h)
     else {
       tile.innerHTML = '<div class="readings">' + radar() + '</div>'
       shieldTargets(tile)
     }
-    positionTile(tile, 6 + i)
+    positionTile(tile, count() + i)
     if (editing)
       tile.onclick = (e) => {
-        if (!e.detail) selectItem(6 + i)
+        if (!e.detail) selectItem(count() + i)
       }
     $('hud').append(tile)
   }
 }
 function paint() {
+  $('board').classList.toggle('aligned', config.snap !== false)
   paintHud()
   $('pads').replaceChildren()
   config.pages[page].forEach((item, i) => {
@@ -715,7 +975,7 @@ function paint() {
     button.classList.toggle('on', !live && states.has(item))
     button.classList.toggle('selected', editing && selected === i)
     button.setAttribute('aria-pressed', editing ? selected === i : !live && states.has(item))
-    button.innerHTML = icon(item.symbol) + '<span class="keyname"></span><kbd></kbd>'
+    button.innerHTML = icon(item.symbol) + '<span class="keyname"></span><kbd></kbd><em></em>'
     button.querySelector('span').textContent = item.label || 'Sans nom'
     button.querySelector('kbd').textContent = item.mode === 'Clavier' ? item.key || '—' : 'API'
     if (live) {
@@ -747,6 +1007,7 @@ function paint() {
     positionTile(button, i)
     $('pads').append(button)
   })
+  updateStatus()
 }
 function row(title, items, value, change) {
   const field = document.createElement('div')
@@ -778,17 +1039,20 @@ function input(title, item, prop, options) {
   else field.maxLength = prop === 'label' ? 13 : 10
   field.value = item[prop]
   field.oninput = () => {
+    if (prop === 'label') item.signal ??= signalOf(item)
     item[prop] = options ? Number(field.value) : field.value
-    paint()
+    if (prop === 'label') $('element').options[selected].textContent = selected + 1 + ' · ' + field.value
+    if (prop === 'source') render()
+    else paint()
   }
   label.append(field)
   $('fields').append(label)
 }
 function inspector() {
-  const isHud = selected >= 6
+  const isHud = selected >= count()
   const detail = config.details[page]
   const items = isHud ? detail.hud : config.pages[page]
-  const index = isHud ? selected - 6 : selected
+  const index = isHud ? selected - count() : selected
   const item = items[index]
   showSize()
   $('visibility').textContent = detail.hidden?.includes(selected)
@@ -796,6 +1060,9 @@ function inspector() {
     : 'Masquer cet élément'
   $('pageName').value = detail.name
   $('copyPage').disabled = config.pages.length >= 24
+  $('deletePad').disabled = isHud
+  $('addPad').disabled = count() >= 48
+  $('snap').setAttribute('aria-pressed', config.snap !== false)
   $('removePage').disabled = config.pages.length === 1
   $('element').replaceChildren(
     ...[
@@ -806,7 +1073,7 @@ function inspector() {
   )
   $('element').value = selected
   $('fields').replaceChildren()
-  if (selected === 8) {
+  if (selected === count() + 2) {
     configureShields(detail)
     return
   }
@@ -817,6 +1084,10 @@ function inspector() {
       'source',
       readings.map((r) => r[0])
     )
+    if (item.source === 4) {
+      configurePower(item)
+      return
+    }
     row(
       'Indicateur',
       [
@@ -828,6 +1099,10 @@ function inspector() {
     )
   } else {
     input('Nom du bouton', item, 'label')
+    selectField('Voyant en jeu', { '': 'Aucun', ...indicatorNames }, signalOf(item), (v) => {
+      item.signal = v
+      paint()
+    })
     const symbolsList = Object.entries(symbols).map(([id, name]) => [id, name, icon(id)])
     row('Icône', symbolsList, item.symbol, (v) => (item.symbol = v))
     $('fields').lastChild.lastChild.classList.add('symbols')
@@ -852,16 +1127,12 @@ function inspector() {
   )
 }
 function rememberPage() {
-  try {
-    localStorage.setItem(storageName(live) + '-page', String(page))
-  } catch {}
+  profile(live).last = page
+  return persist()
 }
 function currentPage(real) {
-  try {
-    const n = Number(localStorage.getItem(storageName(real) + '-page'))
-    if (Number.isInteger(n) && config.pages[n]) return n
-  } catch {}
-  return 0
+  const n = profile(real).last
+  return Number.isInteger(n) && config.pages[n] ? n : 0
 }
 function tabs() {
   $('pages').replaceChildren()
@@ -907,6 +1178,7 @@ $('copyPage').onclick = () => {
 }
 $('removePage').onclick = () => {
   if (config.pages.length === 1) return
+  selected = 0
   config.pages.splice(page, 1)
   config.details.splice(page, 1)
   page = Math.min(page, config.pages.length - 1)
@@ -923,6 +1195,8 @@ function render() {
     : 'Cockpit ' + slot + ' / ' + (config.details[page].name || 'Page ' + (page + 1))
   $('feedback').textContent = info()
   $('source').disabled = editing
+  $('profiles').disabled = $('immersive').disabled = editing
+  fleet()
   tabs()
   paint()
   if (editing) inspector()
@@ -937,13 +1211,8 @@ function finish(save) {
   if (live) window.liraDeck?.edit(false)
   render()
   if (save) {
-    rememberPage()
-    try {
-      localStorage.setItem(storageName(live), JSON.stringify(config))
-      $('feedback').textContent = 'Disposition enregistrée'
-    } catch {
-      $('feedback').textContent = 'Modifications pour cette session'
-    }
+    profile(live).layout = config
+    if (rememberPage()) $('feedback').textContent = 'Disposition enregistrée'
   }
   window.scrollTo(0, 0)
 }
@@ -951,6 +1220,11 @@ $('edit').innerHTML = icon('edit') + 'Édition'
 $('pilot').innerHTML = icon('pilot') + 'Pilotage'
 $('full').innerHTML = icon('full')
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && document.body.classList.contains('immersed')) {
+    immersion(false)
+    event.preventDefault()
+    return
+  }
   if (event.repeat || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
   if (
     event.key === 'F11' ||
@@ -978,8 +1252,9 @@ $('edit').onclick = () => {
   if (!editing) {
     backup = config
     config = structuredClone(config)
+    const copied = config.pages.flat()
     backup.pages.flat().forEach((b, i) => {
-      if (states.has(b)) states.add(config.pages.flat()[i])
+      if (states.has(b)) states.add(copied[i])
     })
     editing = true
     if (live) window.liraDeck?.edit(true)
@@ -989,7 +1264,7 @@ $('edit').onclick = () => {
 $('cancel').onclick = () => finish(false)
 $('pilot').onclick = $('save').onclick = () => finish(true)
 $('reset').onclick = () => {
-  config.details[page].boxes = initialBoxes()
+  config.details[page].boxes = pack(count())
   render()
 }
 render()

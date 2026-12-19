@@ -908,3 +908,218 @@ aside .section {
 .shieldTargets [aria-disabled='true'] + .balanceMark {
   opacity: 0.42;
 }
+/* Cadre d'instrumentation */
+header {
+  gap: clamp(6px, 1vw, 18px);
+  padding-inline: 1.6vw;
+  flex-wrap: wrap;
+}
+#profiles,
+#immersive,
+#leave,
+#fleet button {
+  border: 1px solid #335366;
+  background: #0e202e;
+  color: #b8f4ff;
+  padding: 0 10px;
+  font-size: 13px;
+}
+#profiles,
+.shipname {
+  max-width: 16vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+#profiles:hover,
+#immersive:hover,
+#fleet button:hover {
+  background: #154257;
+}
+#fleet {
+  background: #091824;
+  border: 1px solid #38657b;
+  color: #daf7ff;
+  padding: 24px;
+  width: min(460px, 94vw);
+  border-radius: 12px;
+}
+#fleet[open] {
+  display: grid;
+  gap: 12px;
+}
+#fleet::backdrop {
+  background: #010810cf;
+}
+#fleet p {
+  color: #98b3c5;
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.5;
+}
+#fleet #deleteProfile {
+  color: #ff9797;
+}
+#leave,
+.immersed header,
+.immersed nav {
+  display: none;
+}
+.immersed #leave {
+  display: block;
+  min-height: 35px;
+}
+.immersed main {
+  grid-template-rows: auto minmax(340px, 1fr);
+  height: 100dvh;
+  padding: 1vh 1vw;
+  gap: 1vh;
+}
+.immersed #heading {
+  display: none;
+}
+#alerts {
+  font: bold 12px var(--mono);
+  letter-spacing: 0.03em;
+  color: #ffba76;
+  background: #361f16;
+  border-left: 3px solid #ff924d;
+  padding: 6px;
+}
+#heading,
+#feedback {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+#board .pad,
+#board .instrument {
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 2px #07111a,
+    inset 0 0 18px #07202a55;
+}
+#board .pad em {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font: 700 10px var(--mono);
+  color: #98aabd;
+}
+#board .pad[data-state='true'] {
+  opacity: 1;
+  color: #6dffc4;
+  border-color: #44dba6;
+  background: linear-gradient(#12383b, #091721);
+}
+#board .pad[data-state='true'] em,
+#board .pad[data-state='true'] .icon {
+  color: #78ffd1;
+}
+#board .pad[data-state='true']:before {
+  background: #78ffd1;
+  box-shadow: 0 0 12px #78ffd1;
+}
+.editing #board {
+  background: none;
+}
+.editing #board.aligned {
+  background: radial-gradient(circle at 1px 1px, #426883 1px, transparent 1.4px) 0 0/2% 2%;
+}
+#board .instrument.powerPanel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 4px;
+  padding: 6px;
+}
+.powerPanel strong {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font: 600 clamp(10px, 5cqw, 16px) var(--mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+[data-circuit] {
+  min-height: 0;
+  min-width: 0;
+  border: 1px solid #324757;
+  background: #091622;
+  border-radius: 4px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  color: #bed3e5;
+  padding: 2px;
+  overflow: hidden;
+  font-size: clamp(9px, 4cqw, 15px);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+[data-circuit] b {
+  font: 700 clamp(10px, 4.7cqw, 17px) var(--mono);
+  color: #92a4b7;
+}
+[data-circuit][data-state='true'] {
+  background: #0b3035;
+  border-color: #1d7379;
+}
+[data-circuit][data-state='true'] b {
+  color: #70ffe1;
+}
+[data-circuit]:disabled {
+  opacity: 0.85;
+}
+[data-circuit]:enabled {
+  border-bottom: 3px solid #68d6ff;
+}
+#snap[aria-pressed='true'] {
+  color: var(--cyan);
+  border-color: #35879c;
+}
+.pageTools button {
+  font-size: 12px;
+}
+@media (max-width: 1300px) {
+  .shipname {
+    display: none;
+  }
+}
+@media (max-width: 1010px) {
+  header {
+    padding: 5px 9px;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  .brand svg {
+    height: 25px;
+    margin-right: 4px;
+  }
+  header button,
+  .switch button,
+  #profiles,
+  #immersive,
+  #source {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .sim {
+    font-size: 10px;
+  }
+}
+@media (max-width: 880px) {
+  #profiles {
+    max-width: 32vw;
+  }
+  .immersed main {
+    height: 100dvh;
+  }
+}

@@ -5,11 +5,11 @@ import { createSession } from '../src/main/starcitizen/session.js'
 import { createTablet } from '../src/main/starcitizen/tablet.js'
 
 test('projection protobuf indépendante, présence des champs et séquence 64 bits', () => {
-  const absent = decode(Buffer.from('0a001a0442021a00', 'hex')).vehicle.flight.instruments
+  const absent = decode(Buffer.from('0a001a06120442021a00', 'hex')).vehicle.flight.instruments
   assert.equal(absent.hydrogen_fuel, 0)
   assert.equal(absent.quantum_fuel, null)
   assert.equal(absent.altitude, null)
-  const frame = decode(Buffer.from('0a0a088180808080808080011a0942071a051d00000000', 'hex'))
+  const frame = decode(Buffer.from('0a0a088180808080808080011a0b120942071a051d00000000', 'hex'))
   assert.equal(frame.header.sequence, '72057594037927937')
   assert.equal(frame.vehicle.flight.instruments.quantum_fuel, 0)
   assert.throws(() => decode(Buffer.from([0])))
@@ -97,7 +97,7 @@ test('lecture gRPC sur boucle locale avec phrase éphémère, sans jeu', { timeo
           call.emit('error', { code: grpc.status.UNAUTHENTICATED, details: 'refused' })
           return
         }
-        call.write(Buffer.from('0a0208011a0e420c1a0a150000003f1d00000000', 'hex'))
+        call.write(Buffer.from('0a0208011a10120e420c1a0a150000003f1d00000000', 'hex'))
         call.end()
       }
     }
@@ -126,7 +126,7 @@ test('maquette tactile accessible sans exposer de télémétrie ni de commandes'
   t.after(tablet.close)
   assert.ok(await tablet.open())
   const url = 'http://127.0.0.1:2943/deck/'
-  for (const asset of ['', 'deck.js', 'deck.css', 'layout.js', 'shields.js']) {
+  for (const asset of ['', 'deck.js', 'deck.css', 'layout.js', 'shields.js', 'systems.js']) {
     assert.equal((await fetch(url + asset)).status, 200)
   }
   assert.equal((await fetch(url, { method: 'POST' })).status, 403)
@@ -150,7 +150,7 @@ test('Un appui USB autorisé produit un seul appel gRPC authentifié', { timeout
     { stream: rpc('TelemetryStream'), list: rpc('ListTriggerableActions'), tap: rpc('TriggerGameAction') },
     {
       stream(call) {
-        call.write(Buffer.from('0a0208011a0e420c1a0a150000003f1d00000000', 'hex'))
+        call.write(Buffer.from('0a0208011a10120e420c1a0a150000003f1d00000000', 'hex'))
       },
       list(call, cb) {
         assert.ok(call.metadata.get('authorization')[0] === 'Bearer ' + phrase)

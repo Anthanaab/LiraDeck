@@ -152,6 +152,35 @@ et ne fait pas partie du code libre du dépôt.
 
 ### Lira Deck · version 0.1.34
 
+#### Profils, édition et partage
+
+- Dans **Profils**, duplique la disposition actuelle et renomme la copie. En jeu,
+  **Associer au vaisseau actuel** rappelle ce profil à la prochaine détection du
+  modèle. Chaque fenêtre conserve ses profils locaux. Changer de modèle verrouille
+  les commandes. Le changement de profil ne déclenche aucune action.
+- **Exporter** crée un fichier JSON du profil actif avec ses pages, positions,
+  couleurs et voyants. **Importer** crée un profil distinct. Les raccourcis,
+  commandes, associations de modèle, autorisations, codes et relevés de jeu
+  sont exclus du fichier. Vérifie les noms saisis avant tout partage.
+- En **Édition**, utilise **+ Bouton** et **Retirer**. La grille magnétique de 2 %
+  se désactive avec **Grille 2 %**. **Replacer** répartit les éléments sur la page.
+  En **Pilotage**, **Immersion** masque les menus. Touche **Menu** ou presse
+  **Échap** pour les retrouver.
+
+#### Alimentation, voyants et alertes
+
+Dans une jauge latérale, choisis **Donnée affichée → Alimentation**. Le panneau
+indique les états des [neuf circuits RSI](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehiclepowerstate/).
+En jeu, associe à chaque circuit une commande proposée ou un raccourci autorisé.
+Le trait bleu indique un circuit tactile configuré. Le jeu transmet des états de
+marche et d’arrêt. Aucun pourcentage de puissance n’est déduit de ces états.
+
+Chaque bouton peut suivre un **Voyant en jeu** indépendant de sa commande.
+Un tiret indique une valeur indisponible ou en transition. Les alertes visuelles
+apparaissent à 25 % de bouclier global ou par face, à 15 % d’hydrogène ou de
+carburant quantique et à 75 % d’intégrité, ou sous ces seuils. Elles restent
+visibles en immersion et ne déclenchent aucune action.
+
 #### Répartition tactile des boucliers
 
 En **Pilotage**, touche la face à renforcer ou le cercle au centre du vaisseau
@@ -181,8 +210,8 @@ bouton plein écran. **Échap** quitte le plein écran.
   positions et tailles de la page en conservant les affectations.
 - **Dupliquer** crée une page à partir de la page active, jusqu’à 24 par cockpit.
   Donne-lui un nom et masque les éléments inutiles. Le menu **Élément** permet de
-  retrouver un bouton masqué ou recouvert. Chaque page propose six boutons, deux
-  jauges et le vaisseau central. **Enregistrer** valide les changements de toutes
+  retrouver un bouton masqué ou recouvert. Chaque page accepte jusqu’à 48 boutons, deux
+  instruments latéraux et le vaisseau central. **Enregistrer** valide les changements de toutes
   les pages. **Annuler** restaure la dernière disposition enregistrée.
 - Les dispositions restent locales à chaque appareil et chaque numéro de cockpit.
   La configuration de la 0.1.32 est reprise dans **Cockpit 1**. Le jeu et la simulation
