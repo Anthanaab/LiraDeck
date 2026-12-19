@@ -46,6 +46,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
     latest = {
       ...next,
       shield: ratio(shield?.level),
+      faceCount: [1, 2, 4].includes(shield?.faces?.length) ? shield.faces.length : 0,
       faces: Array.from({ length: 4 }, (_, i) => ratio(shield?.faces?.[i])),
       health: ratio(frame.vehicle?.health),
       speed: valid(panel?.speed, 0, Infinity),
@@ -57,7 +58,24 @@ export function createSession(connect = subscribe, now = () => performance.now()
   return {
     enable: (options) => controls.enable(options, stop),
     lock: controls.lock,
-    trigger: controls.trigger,
+    async trigger(source, request) {
+      // Une nouvelle trame peut avoir changé le vaisseau depuis l'affichage du HUD.
+      if (request?.shieldZone !== undefined) {
+        const index = request.shieldZone
+        const count = latest?.faceCount
+        if (
+          ![2, 4].includes(count) ||
+          count !== request.faceCount ||
+          !Number.isInteger(index) ||
+          index < 0 ||
+          (index === 4
+            ? latest.faces.slice(0, count).some((v) => v === null)
+            : index >= count || latest.faces[index] === null)
+        )
+          return 'Face de bouclier indisponible'
+      }
+      return controls.trigger(source, request)
+    },
     deck(source) {
       return { ...this.snapshot(), controls: controls.info(source) }
     },
@@ -99,6 +117,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
         mode,
         active: !!stop,
         shield: data?.shield ?? null,
+        faceCount: data?.faceCount ?? 0,
         faces: data?.faces ?? [],
         health: data?.health ?? null,
         speed: data?.speed ?? null,

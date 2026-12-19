@@ -1,3 +1,4 @@
+import { directions, sectors, redistribute, targetPath } from './shields.js'
 import { initialBoxes, transform, validBox, prepareLayout } from './layout.js'
 const slot = Number(new URLSearchParams(location.search).get('slot')) || 1
 document.title = 'Lira Deck · Cockpit ' + slot
@@ -196,13 +197,19 @@ function actionSelect(item) {
     if (!shields.children.length) shields.remove()
   }
   select.value = binding(item)?.value || ''
+  const unavailable = select.length === 1
+  if (item[prop] && !binding(item)) {
+    select.add(new Option('Indisponible · ' + item[prop], item[prop]))
+    select.value = item[prop]
+  }
   select.disabled = select.length === 1
   select.onchange = () => {
     item[prop] = select.value
     paint()
+    if (selected === 8) inspector()
   }
   label.append(select)
-  if (select.disabled) label.append('Active cette méthode sur le PC.')
+  if (unavailable) label.append('Active cette méthode sur le PC.')
   $('fields').append(label)
 }
 async function request(command) {
@@ -218,7 +225,7 @@ async function request(command) {
   if (!res.ok) throw Error(res.status === 429 ? 'Réessaie dans 30 secondes' : 'Code refusé ou partage arrêté')
   return res.json()
 }
-async function press(item, button) {
+async function press(item, button, extra = {}) {
   const action = binding(item)
   if (!action || pending || !controls()?.ticket) return
   const ticket = controls().ticket
@@ -227,7 +234,7 @@ async function press(item, button) {
   button.classList.add('on')
   $('feedback').textContent = 'Envoi…'
   try {
-    const result = await request({ ...action, ticket })
+    const result = await request({ ...action, ticket, ...extra })
     if (origin === epoch) $('feedback').textContent = result
   } catch {
     if (origin === epoch) $('feedback').textContent = 'Résultat inconnu · vérifie dans le jeu'
@@ -268,12 +275,14 @@ async function poll(origin) {
       !previous ||
       !!previous.controls !== !!data.controls ||
       previous.status !== data.status ||
+      previous.faceCount !== data.faceCount ||
+      previous.faces.map(Number.isFinite).join() !== data.faces.map(Number.isFinite).join() ||
       JSON.stringify([previous.controls?.keys, previous.controls?.actions]) !==
         JSON.stringify([data.controls?.keys, data.controls?.actions])
     if (changed) {
       document.querySelector('.sim').textContent = controls() ? 'Jeu · actif' : 'Lecture seule'
       render()
-    } else if (!editing) paintHud()
+    } else if (!editing) refreshInstruments()
     setTimeout(() => poll(origin), 300)
   } catch (error) {
     if (origin === epoch)
@@ -397,23 +406,156 @@ function airframe() {
     '</g></g>'
   )
 }
+let demoFaces = [0.94, 0.76, 0.38, 1]
+const faceCount = () => (live ? telemetry?.faceCount || 0 : demoFaces.length)
+const zoneItem = (index) => config.details[page].shieldBindings?.[index] || {}
+let zoneIndex = 0
+
+function configureShields(detail) {
+  if (!live) {
+    row(
+      'Simulation · faces du bouclier',
+      [
+        [1, 'Bulle'],
+        [2, '2 faces'],
+        [4, '4 faces']
+      ],
+      faceCount(),
+      (n) => {
+        demoFaces = n === 1 ? [0.77] : n === 2 ? [0.94, 0.6] : [0.94, 0.76, 0.38, 1]
+      }
+    )
+    $('fields').append(
+      'En pilotage, touche un côté pour le renforcer et le centre pour équilibrer. Les commandes du jeu se règlent en mode Jeu local.'
+    )
+    return
+  }
+  const label = document.createElement('label')
+  label.textContent = 'Zone du bouclier'
+  const select = document.createElement('select')
+  directions.forEach((name, i) => {
+    const b = binding(zoneItem(i))
+    select.add(new Option(name + (b ? ' · ' + b.value : ''), i))
+  })
+  select.value = zoneIndex
+  select.onchange = () => {
+    zoneIndex = Number(select.value)
+    inspector()
+    paintHud()
+  }
+  label.append(select)
+  $('fields').append(label)
+  detail.shieldBindings ??= {}
+  const item = (detail.shieldBindings[zoneIndex] ??= {})
+  row(
+    'Commande à associer',
+    [
+      ['API', 'API du jeu'],
+      ['Clavier', 'Clavier']
+    ],
+    item.method || 'API',
+    (v) => (item.method = v)
+  )
+  actionSelect(item)
+  const hint = document.createElement('small')
+  hint.textContent =
+    zoneIndex === 4 ? 'Choisis la commande de rééquilibrage.' : 'Choisis la commande qui renforce cette face.'
+  if (faceCount() === 1) hint.textContent += ' Bouclier à bulle, répartition indisponible.'
+  $('fields').append(hint)
+}
+
+function shieldTargets(tile) {
+  const count = faceCount()
+  if (count !== 2 && count !== 4) return
+  const ns = 'http://www.w3.org/2000/svg'
+  const overlay = document.createElementNS(ns, 'svg')
+  overlay.setAttribute('viewBox', '-250 -158 500 316')
+  overlay.classList.add('shieldTargets')
+  for (const { index, angle } of [...sectors(count), { index: 4, angle: 0 }]) {
+    const center = index === 4
+    const target = document.createElementNS(ns, center ? 'circle' : 'path')
+    if (center) target.setAttribute('r', '42')
+    else {
+      target.setAttribute('d', targetPath(count))
+      target.setAttribute('transform', 'rotate(' + angle + ')')
+    }
+    const name = center ? 'Rééquilibrer les boucliers' : 'Renforcer · ' + directions[index]
+    target.dataset.zone = index
+    target.setAttribute('aria-label', name)
+    target.setAttribute('role', 'button')
+    if (editing) {
+      target.classList.toggle('chosen', live && index === zoneIndex)
+    } else {
+      const item = zoneItem(index)
+      const ready =
+        !live ||
+        (binding(item) &&
+          (center
+            ? telemetry.faces.slice(0, count).every(Number.isFinite)
+            : Number.isFinite(telemetry.faces[index])))
+      target.setAttribute('aria-disabled', !ready)
+      const title = document.createElementNS(ns, 'title')
+      title.textContent = name + (ready ? '' : ' · à configurer en édition ou indisponible')
+      target.append(title)
+      target.onclick = (e) => {
+        if (!e.isTrusted || e.detail !== 1 || editing || pending || count !== faceCount()) return
+        if (!ready) {
+          $('feedback').textContent = 'Zone indisponible · vérifie les commandes en édition'
+          return
+        }
+        target.animate(
+          [
+            { fill: '#72f4ff', fillOpacity: 0.65 },
+            { fill: '#72f4ff', fillOpacity: 0.05 }
+          ],
+          { duration: 420 }
+        )
+        if (live) press(item, target, { shieldZone: index, faceCount: count })
+        else {
+          demoFaces = redistribute(demoFaces, index)
+          refreshInstruments()
+          $('feedback').textContent = name + ' · simulation'
+        }
+      }
+    }
+    overlay.append(target)
+  }
+  if (!editing) {
+    const badge = document.createElementNS(ns, 'g')
+    badge.setAttribute('class', 'balanceMark')
+    badge.setAttribute('aria-hidden', 'true')
+    badge.innerHTML =
+      '<circle r="18" fill="#081826" stroke="#81e9fc"/><path d="M-8 -4H8 M-8 4H8" stroke="#adf5ff" stroke-width="3" stroke-linecap="round"/>'
+    overlay.append(badge)
+  }
+  tile.append(overlay)
+}
+
+// Garder les cibles tactiles en place entre le début et la fin d'un appui.
+function refreshInstruments() {
+  const tiles = $('hud').children
+  tiles[0].innerHTML = gauge(config.details[page].hud[0])
+  tiles[1].querySelector('.readings').innerHTML = radar()
+  tiles[2].innerHTML = gauge(config.details[page].hud[1])
+}
+
 function shieldRing() {
-  const faces = live ? telemetry?.faces || [] : [0.94, 0.76, 0.38, 1]
+  const faces = live ? telemetry?.faces || [] : demoFaces
   const total = live ? measured('shield', '%') : '77%'
-  const sectors = [
-    ['Avant', 0, 0, -118],
-    ['Arrière', 180, 0, 118],
-    ['Gauche', -90, -128, 0],
-    ['Droite', 90, 128, 0]
-  ]
   let ring = ''
-  for (const [i, [name, angle, x, y]] of sectors.entries()) {
+  for (const { index: i, name, angle, arc } of sectors(faceCount())) {
+    const [x, y] = [
+      [0, -118],
+      [0, 118],
+      [-128, 0],
+      [128, 0]
+    ][i]
     const value = faces[i]
     const known = Number.isFinite(value)
     const level = known ? Math.round(value * 100) : 0
     const color = !known ? '#91a7b6' : level <= 25 ? '#ff737e' : level <= 50 ? '#ffb554' : '#5eeaff'
     const label = known ? level + '%' : '—'
-    const arc = 'M-89 -102 A135 135 0 0 1 89 -102'
+
     ring +=
       '<g transform="rotate(' +
       angle +
@@ -505,6 +647,13 @@ function positionTile(tile, i) {
     const start = boxes[i]
     const board = $('board').getBoundingClientRect()
     const id = event.pointerId
+    if (i === 8 && live && !resize) {
+      const zone = event.target.closest('[data-zone]')
+      if (zone) {
+        zoneIndex = Number(zone.dataset.zone)
+        for (const z of tile.querySelectorAll('[data-zone]')) z.classList.toggle('chosen', z === zone)
+      }
+    }
     selected = i
     $('board').querySelector('.selected')?.classList.remove('selected')
     tile.classList.add('selected')
@@ -544,7 +693,11 @@ function paintHud() {
     const h = config.details[page].hud[i]
     const tile = document.createElement(editing ? 'button' : 'div')
     tile.className = 'instrument ' + (h ? h.color : 'radar blue')
-    tile.innerHTML = h ? gauge(h) : radar()
+    if (h) tile.innerHTML = gauge(h)
+    else {
+      tile.innerHTML = '<div class="readings">' + radar() + '</div>'
+      shieldTargets(tile)
+    }
     positionTile(tile, 6 + i)
     if (editing)
       tile.onclick = (e) => {
@@ -654,8 +807,7 @@ function inspector() {
   $('element').value = selected
   $('fields').replaceChildren()
   if (selected === 8) {
-    $('fields').textContent =
-      'Boucliers par face autour du vaisseau. Charge globale en bas. Un tiret indique une valeur indisponible.'
+    configureShields(detail)
     return
   }
   if (isHud) {

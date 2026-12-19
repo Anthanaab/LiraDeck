@@ -150,7 +150,23 @@ et ne fait pas partie du code libre du dépôt.
   Les simples push et pull requests exécutent les contrôles sans publication.
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
 
-### Lira Deck · version 0.1.33
+### Lira Deck · version 0.1.34
+
+#### Répartition tactile des boucliers
+
+En **Pilotage**, touche la face à renforcer ou le cercle au centre du vaisseau
+pour rééquilibrer. Un bouclier à deux faces propose uniquement l’avant et l’arrière.
+Une bulle unique reste en lecture seule. La simulation permet d'essayer les trois
+configurations en sélectionnant le vaisseau dans **Édition**.
+
+Dans **Jeu local**, autorise les commandes sur le PC, puis ouvre **Édition**.
+Sélectionne le vaisseau, choisis **Zone du bouclier** et associe chaque face à
+l’action de renforcement correspondante. Pour **Centre · rééquilibrer**, sélectionne
+la commande de rééquilibrage. Utilise une action proposée par le jeu ou un raccourci
+autorisé sur le PC. Vérifie tes affectations et clique sur **Enregistrer**.
+Les affectations sont propres à la page. Aucune commande n’est prédéfinie.
+L’impulsion lumineuse indique un appui. Seule la télémétrie actualise les niveaux
+en jeu. La disponibilité des commandes dépend du jeu et du véhicule.
 
 #### Plusieurs écrans et pages
 

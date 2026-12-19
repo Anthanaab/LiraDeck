@@ -864,3 +864,47 @@ aside > * {
 aside .section {
   gap: 6px;
 }
+.radar .readings {
+  display: contents;
+}
+.radar .readings > svg,
+.radar > .shieldTargets {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+.shieldTargets {
+  pointer-events: none;
+}
+.shieldTargets [data-zone] {
+  fill: transparent;
+  pointer-events: all;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.shieldTargets [aria-disabled='true'] {
+  cursor: default;
+}
+.shieldTargets [aria-disabled='false'] {
+  stroke: #6ff4ff44;
+  stroke-width: 1;
+  fill: #42dcff0c;
+}
+.shieldTargets [aria-disabled='false']:hover,
+.shieldTargets .chosen {
+  fill: #4eeeff36;
+  stroke: #80faff;
+  stroke-width: 1.5;
+}
+.editing .shieldTargets [data-zone] {
+  cursor: grab;
+  touch-action: none;
+}
+.balanceMark {
+  pointer-events: none;
+}
+.shieldTargets [aria-disabled='true'] + .balanceMark {
+  opacity: 0.42;
+}
