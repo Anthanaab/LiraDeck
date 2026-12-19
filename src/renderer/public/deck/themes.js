@@ -1,22 +1,22 @@
 // Palettes originales. Les couleurs des alertes restent indépendantes du constructeur.
 export const themes = {
   lira: ['Lira · Cyan', '#5ce8ff', '#ffb752', '#08131e', 'classic'],
-  rsi: ['RSI · Orbite', '#6ebeff', '#83f4fa', '#07152d', 'technical'],
+  rsi: ['RSI · Orbite', '#67efda', '#a8fff3', '#071c23', 'technical'],
   drake: ['Drake · Atelier', '#ffac40', '#ffce80', '#14120f', 'industrial'],
-  origin: ['Origin · Opale', '#f6d794', '#a4daff', '#161a28', 'luxury'],
-  anvil: ['Anvil · Tactique', '#c1eb89', '#f0c876', '#101d17', 'industrial'],
-  aegis: ['Aegis · Sentinelle', '#71e6cc', '#f58468', '#082023', 'technical'],
-  misc: ['MISC · Transit', '#ffcb5c', '#7dd5ff', '#1e1b14', 'classic'],
-  mirai: ['Mirai · Impulsion', '#ff7da0', '#92ddff', '#24102a', 'sport'],
-  crusader: ['Crusader · Horizon', '#95cdff', '#ffe08c', '#101f37', 'luxury'],
-  argo: ['Argo · Fonderie', '#ff8942', '#ffe292', '#261713', 'industrial'],
-  co: ['Consolidated Outland · Frontière', '#68e6ea', '#d8fa8f', '#0a1e2b', 'sport'],
-  esperia: ['Esperia · Eclipse', '#c1a0ff', '#8aeafc', '#1a1432', 'luxury'],
-  banu: ['Banu · Ambre', '#f9d177', '#98efd5', '#211922', 'luxury'],
-  gatac: ['Gatac · Prisme', '#ac96ff', '#f2ca84', '#181432', 'sport'],
-  tumbril: ['Tumbril · Terrain', '#d2cd83', '#ed9762', '#202017', 'industrial'],
-  kruger: ['Kruger · Acier', '#e6e9fa', '#fab57f', '#181927', 'technical'],
-  aopoa: ['Aopoa · Spectre', '#cd8bff', '#fb9aab', '#230f32', 'sport']
+  origin: ['Origin · Opale', '#a4daff', '#f6d794', '#161a28', 'luxury'],
+  anvil: ['Anvil · Tactique', '#8eddef', '#d5ebff', '#101b23', 'industrial'],
+  aegis: ['Aegis · Sentinelle', '#90ebc4', '#ff986c', '#0d1d1c', 'technical'],
+  misc: ['MISC · Transit', '#ffd976', '#94e9de', '#101c26', 'classic'],
+  mirai: ['Mirai · Impulsion', '#95f383', '#d8ff80', '#101e19', 'sport'],
+  crusader: ['Crusader · Horizon', '#a2d8ff', '#ffd392', '#101b2c', 'luxury'],
+  argo: ['Argo · Fonderie', '#ff962c', '#ffe28a', '#201810', 'industrial'],
+  co: ['Consolidated Outland · Frontière', '#ffbe58', '#9ce1ff', '#171c25', 'sport'],
+  esperia: ['Esperia · Eclipse', '#ff836d', '#ffb898', '#240f17', 'luxury'],
+  banu: ['Banu · Ambre', '#ffac54', '#bded62', '#0b1c1e', 'luxury'],
+  gatac: ['Gatac · Prisme', '#d597ff', '#ff85af', '#1e132a', 'sport'],
+  tumbril: ['Tumbril · Terrain', '#ffc363', '#98eaff', '#1b1b19', 'industrial'],
+  kruger: ['Kruger · Acier', '#5ecbff', '#ffad6e', '#06152b', 'technical'],
+  aopoa: ['Aopoa · Spectre', '#52f3b2', '#ff8960', '#1b1226', 'sport']
 }
 const aliases = {
   rsi: 'rsi',

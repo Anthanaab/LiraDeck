@@ -1,3 +1,4 @@
+import { instruments, flightFrame, fuelScale } from './flight.js'
 import { themes, themeChoice, identify } from './themes.js'
 import { directions, sectors, redistribute, targetPath } from './shields.js'
 import { powerNames, indicatorNames, defaultSignals, portable, warnings } from './systems.js'
@@ -203,6 +204,7 @@ for (const [key, [name]] of Object.entries(themes)) $('theme').add(new Option(na
 $('theme').onchange = () => {
   config.theme = themeChoice($('theme').value)
   applyTheme()
+  refreshInstruments()
   persist()
 }
 
@@ -561,23 +563,28 @@ function gauge(h) {
       (major ? 2 : 1) +
       '"/>'
   }
+  const brand = document.documentElement.dataset.theme
   const dial =
-    h.style === 'Arc'
-      ? svg(arc, 'stroke="var(--hud-track, #243947)" stroke-width="8"') +
-        svg(
-          arc,
-          'stroke="currentColor" stroke-width="8" pathLength="100" stroke-dasharray="' +
-            (value || 0) +
-            ' 100"'
-        ) +
-        svg(arc, 'class="dialSlots" stroke-width="9" pathLength="100" stroke-dasharray="0.5 3.5"') +
-        marks
-      : Array.from({ length: 25 }, (_, i) =>
+    h.style === 'Arc' && instruments[brand]
+      ? fuelScale(brand, value)
+      : h.style === 'Arc'
+        ? svg(arc, 'stroke="var(--hud-track, #243947)" stroke-width="8"') +
           svg(
-            'M' + (13 + i * 8) + ' 152v18',
-            'stroke-width="5" stroke="' + (i * 4 < value ? 'currentColor' : 'var(--hud-track, #334651)') + '"'
-          )
-        ).join('')
+            arc,
+            'stroke="currentColor" stroke-width="8" pathLength="100" stroke-dasharray="' +
+              (value || 0) +
+              ' 100"'
+          ) +
+          svg(arc, 'class="dialSlots" stroke-width="9" pathLength="100" stroke-dasharray="0.5 3.5"') +
+          marks
+        : Array.from({ length: 25 }, (_, i) =>
+            svg(
+              'M' + (13 + i * 8) + ' 152v18',
+              'stroke-width="5" stroke="' +
+                (i * 4 < value ? 'currentColor' : 'var(--hud-track, #334651)') +
+                '"'
+            )
+          ).join('')
   return (
     '<span class="hudLabel">' +
     icon(symbol) +
@@ -884,7 +891,7 @@ function shieldRing() {
         ? '#ff737e'
         : level <= 50
           ? '#ffb554'
-          : 'var(--hud-lit, #5eeaff)'
+          : 'var(--shield-full, var(--hud-lit, #5eeaff))'
     const label = known ? level + '%' : '—'
 
     ring +=
@@ -921,6 +928,7 @@ function shieldRing() {
   )
 }
 function radar() {
+  const brand = document.documentElement.dataset.theme
   let ticks = ''
   for (let i = 0; i < 80; i++)
     ticks += svg('M0 -128v' + (i % 5 === 0 ? 8 : 3), 'transform="rotate(' + i * 4.5 + ')"')
@@ -931,15 +939,23 @@ function radar() {
     (live ? 'SC' : 'ARV–07') +
     '</span><span class="status">' +
     (live ? (controls() ? 'ACTIF' : 'VERROUILLÉ') : 'NOMINAL') +
-    '</span><svg viewBox="-250 -158 500 316" fill="none"><g stroke="var(--hud-track, #315568)"><circle r="104" stroke-dasharray="3 6"/><circle r="130"/>' +
-    ticks +
-    svg('M-205 0H205M0 -150V150', 'stroke-dasharray="4 7"') +
-    '</g>' +
-    svg(
-      'M-145 -68A160 160 0 0 0 -145 68M145 -68A160 160 0 0 1 145 68M-55 -130H-88L-126 -92M55 -130H88L126 -92',
-      'stroke="var(--hud-hull, #4a8ba6)"'
-    ) +
-    svg('M-8 -145H8L0 -135Z', 'fill="var(--hud-lit, #62eaff)"') +
+    '</span><svg viewBox="-250 -158 500 316" fill="none">' +
+    (instruments[brand]
+      ? flightFrame(brand, live ? telemetry?.speed : 247, live ? telemetry?.heading : 63)
+      : '<g stroke="var(--hud-track, #315568)"><circle r="104" stroke-dasharray="3 6"/><circle r="130"/>' +
+        ticks +
+        svg('M-205 0H205M0 -150V150', 'stroke-dasharray="4 7"') +
+        '</g>' +
+        svg(
+          'M-145 -68A160 160 0 0 0 -145 68M145 -68A160 160 0 0 1 145 68M-55 -130H-88L-126 -92M55 -130H88L126 -92',
+          'stroke="var(--hud-hull, #4a8ba6)"'
+        )) +
+    (!live || Number.isFinite(telemetry?.heading)
+      ? svg(
+          instruments[brand] ? 'M-6 -139H6L0 -132Z' : 'M-8 -145H8L0 -135Z',
+          'fill="var(--hud-lit, #62eaff)"'
+        )
+      : '') +
     '<g transform="scale(.82)">' +
     airframe() +
     '</g>' +

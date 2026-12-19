@@ -181,6 +181,8 @@ le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil. Le
 restent propres au navigateur. Utilise l’export et l’import pour transférer une disposition
 et son thème sur l’autre PC, puis configure les commandes sur cet appareil.
 
+[Voir les cockpits de référence des constructeurs](docs/cockpits.md)
+
 #### Profils, édition et partage
 
 - Dans **Profils**, duplique la disposition actuelle et renomme la copie. En jeu,

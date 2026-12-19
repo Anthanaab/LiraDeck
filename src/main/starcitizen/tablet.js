@@ -104,6 +104,7 @@ export function deckFiles(directory) {
     ['/deck/layout.js', ['text/javascript', readFileSync(join(directory, '../deck/layout.js'))]],
     ['/deck/shields.js', ['text/javascript', readFileSync(join(directory, '../deck/shields.js'))]],
     ['/deck/systems.js', ['text/javascript', readFileSync(join(directory, '../deck/systems.js'))]],
+    ['/deck/flight.js', ['text/javascript', readFileSync(join(directory, '../deck/flight.js'))]],
     ['/deck/themes.js', ['text/javascript', readFileSync(join(directory, '../deck/themes.js'))]]
   ])
 }
