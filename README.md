@@ -150,9 +150,9 @@ et ne fait pas partie du code libre du dépôt.
   Les simples push et pull requests exécutent les contrôles sans publication.
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
 
-### Lira Deck · prototype sur dev
+### Lira Deck · version 0.1.31
 
-La version publiée 0.1.30 affiche uniquement la télémétrie. Sur cette branche,
+La version 0.1.30 affiche uniquement la télémétrie. À partir de la version 0.1.31,
 **Cockpit → Ouvrir Lira Deck** ouvre une fenêtre sur le deuxième écran disponible.
 Sur tablette Android, utilise le partage USB décrit plus haut et ouvre
 `http://127.0.0.1:2943/deck/`. Le Deck démarre en **Simulation** à chaque ouverture.
