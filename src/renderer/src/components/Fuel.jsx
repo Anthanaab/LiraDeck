@@ -1,3 +1,4 @@
+import { QRCodeSVG } from 'qrcode.react'
 import { SharedStyles } from './settingsUI.jsx'
 import { useEffect, useState } from 'react'
 
@@ -258,6 +259,20 @@ export default function Fuel() {
               <p>
                 Sur le second PC, ouvre <b className="select-text text-lira-accent">{lan.url}</b>
               </p>
+              <details className="space-y-2">
+                <summary className="cursor-pointer">Afficher le QR code du Deck</summary>
+                <QRCodeSVG
+                  value={lan.url}
+                  size={188}
+                  marginSize={4}
+                  level="M"
+                  title="Adresse HTTPS de Lira Deck"
+                />
+                <p>
+                  Scanne avec la tablette sur le même réseau. Vérifie l’empreinte puis saisis le code à usage
+                  unique. Le QR code contient uniquement l’adresse.
+                </p>
+              </details>
               <p>
                 Certificat local auto-signé. Avant de saisir le code, compare son empreinte SHA-256 dans le
                 navigateur. En cas de différence, ferme la page.

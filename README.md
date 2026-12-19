@@ -150,7 +150,31 @@ et ne fait pas partie du code libre du dépôt.
   Les simples push et pull requests exécutent les contrôles sans publication.
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
 
-### Lira Deck · version 0.1.35
+### Lira Deck · version 0.1.36
+
+#### Écrans multifonctions et commandes
+
+- En pilotage, touche **MFD ▾** sur l’un des trois écrans pour changer son contenu.
+  Le choix est enregistré pour cette page du profil. Les écrans Vaisseau de la même
+  page utilisent les mêmes commandes de boucliers.
+- En **Édition**, sélectionne un bouton puis son **Mécanisme**. Le levier déclenche
+  une action à chaque appui. Sur la molette, touche la moitié gauche pour diminuer
+  ou la droite pour augmenter. Affecte les deux sens séparément. Pour une commande
+  protégée, soulève le capot puis confirme par un deuxième appui sous quatre secondes.
+- Le MFD **Énergie** propose six réglages, un bouton − et un bouton + pour les armes,
+  les moteurs et les boucliers. En jeu, associe chacun à une action disponible ou
+  à un raccourci autorisé dans Lira. ON et OFF indiquent la mise sous tension.
+  Le symbole — indique une donnée absente. La répartition de 12 unités est propre
+  à la simulation. Le MFD **Alimentation** conserve les neuf interrupteurs.
+- Dans **Profils**, crée un profil Combat, Minage, Transport, Récupération ou
+  Exploration. Il est indépendant des profils existants. Configure les commandes
+  depuis le mode jeu. Les affectations ne sont pas incluses dans les exports.
+- Dans **Profils → Mode nuit et alertes sonores**, règle la luminosité de 20 à 100 %
+  par emplacement de cockpit ou navigateur. Le bouton Jour / nuit passe de 100 à 35 %.
+  Les sons sont facultatifs par session. Après le son de test, une alerte retentit
+  à l’apparition d’un risque en jeu (carburant ≤ 15 %, bouclier ou face ≤ 25 %,
+  intégrité ≤ 75 %). Un risque persistant ne déclenche pas de boucle sonore.
+
 
 #### Second PC sur le réseau local
 
@@ -160,6 +184,8 @@ et ne fait pas partie du code libre du dépôt.
    au démarrage. Lira ne modifie pas le pare-feu. Si Windows le demande, limite l’accès
    au réseau privé. Ne redirige pas le port TCP 2944 sur le routeur.
 2. Sur le deuxième PC, ouvre l’adresse affichée, par exemple `https://192.168.1.20:2944/deck/`.
+   Sur tablette, **Afficher le QR code du Deck** permet aussi de scanner cette adresse.
+   Le code d’association reste à saisir séparément.
    Le certificat est généré à chaque démarrage du partage. Dans le navigateur, consulte
    les détails du certificat et compare son empreinte SHA-256 complète à celle de Lira
    avant d’accepter une exception temporaire. Si tu ne peux pas la vérifier ou qu’elle

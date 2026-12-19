@@ -1,7 +1,20 @@
 import { instruments, flightFrame, fuelScale } from './flight.js'
 import { themes, themeChoice, identify } from './themes.js'
 import { directions, sectors, redistribute, targetPath } from './shields.js'
-import { powerNames, indicatorNames, defaultSignals, portable, warnings } from './systems.js'
+import {
+  careers,
+  careerLayout,
+  mechanisms,
+  channels,
+  energyActions,
+  adjustEnergy,
+  newWarnings,
+  powerNames,
+  indicatorNames,
+  defaultSignals,
+  portable,
+  warnings
+} from './systems.js'
 import { pack, changeButtons, transform, validBox, prepareLayout } from './layout.js'
 const requestedSlot = Number(new URLSearchParams(location.search).get('slot'))
 const slot = Number.isInteger(requestedSlot) && requestedSlot >= 1 && requestedSlot <= 8 ? requestedSlot : 1
@@ -92,7 +105,9 @@ const readings = [
   ['Quantique', 'bolt', 38, 'Altitude', '1 840 m'],
   ['Boucliers', 'shield', 77, 'Intégrité', '98 %'],
   ['Poussée', 'vtol', 61, 'Vitesse', '247 m/s'],
-  ['Alimentation', 'bolt', 0, '', '']
+  ['Alimentation', 'bolt', 0, '', ''],
+  ['Énergie', 'bolt', 0, '', ''],
+  ['Vaisseau', 'shield', 0, '', '']
 ]
 const fresh = () => ({
   hud: [
@@ -242,6 +257,66 @@ async function pairNetwork() {
   }
 }
 
+const lightKey = 'lira-display-' + slot
+let sound,
+  previousFlags = []
+function dim(value) {
+  const level = Math.min(100, Math.max(20, Number(value) || 100))
+  $('brightness').value = level
+  $('percent').textContent = level + ' %'
+  document.documentElement.style.setProperty('--night', 1 - level / 100)
+  try {
+    localStorage.setItem(lightKey, String(level))
+  } catch {}
+}
+try {
+  dim(localStorage.getItem(lightKey))
+} catch {
+  dim(100)
+}
+$('brightness').oninput = (e) => dim(e.target.value)
+$('night').onclick = () => dim(Number($('brightness').value) > 45 ? 35 : 100)
+function chime(flags) {
+  if (!sound || sound.state !== 'running' || !$('sounds').checked) return
+  const frequencies = { Boucliers: 660, Hydrogène: 430, Quantique: 530, Dégâts: 850 }
+  flags.forEach((flag, i) => {
+    const at = sound.currentTime + i * 0.42
+    const tone = sound.createOscillator(),
+      gain = sound.createGain()
+    tone.frequency.value = frequencies[flag] || 500
+    tone.frequency.setValueAtTime(tone.frequency.value, at)
+    tone.frequency.setValueAtTime(tone.frequency.value * 0.72, at + 0.13)
+    gain.gain.setValueAtTime(0, at)
+    gain.gain.linearRampToValueAtTime(0.08, at + 0.02)
+    gain.gain.linearRampToValueAtTime(0, at + 0.32)
+    tone.connect(gain).connect(sound.destination)
+    tone.start(at)
+    tone.stop(at + 0.34)
+  })
+}
+$('sounds').onchange = async () => {
+  if (!$('sounds').checked) {
+    await sound?.close()
+    sound = null
+    return
+  }
+  try {
+    sound ??= new AudioContext()
+    await sound.resume()
+    chime(previousFlags.length ? previousFlags : ['Hydrogène'])
+  } catch {
+    $('sounds').checked = false
+    $('fleetNotice').textContent = 'Audio indisponible sur cet écran.'
+  }
+}
+for (const name of Object.keys(careers)) $('career').add(new Option(name, name))
+$('createCareer').onclick = () => {
+  const role = $('career').value
+  const layout = careerLayout(role, upgrade(fresh()))
+  layout.theme = config.theme
+  addProfile(role, layout)
+  $('fleetNotice').textContent = 'Profil créé · affecte tes commandes en édition.'
+}
 function fleet() {
   applyTheme()
   const entry = profile(live)
@@ -417,7 +492,7 @@ function actionSelect(item) {
   select.onchange = () => {
     item[prop] = select.value
     paint()
-    if (selected === count() + 2) inspector()
+    if (selected >= count()) inspector()
   }
   label.append(select)
   if (unavailable) label.append('Active cette méthode sur le PC.')
@@ -461,6 +536,7 @@ function source(next, reason) {
   epoch++
   if (editing) finish(false)
   $('fleet').close()
+  $('screens').close()
   immersion(false)
   live = next
   config = profile(live).layout
@@ -783,6 +859,89 @@ function selectField(title, entries, value, change) {
   label.append(select)
   $('fields').append(label)
 }
+let demoLevels = { weapons: 4, engines: 4, generators: 4 }
+let adjustment = 'weaponsPlus'
+function configureEnergy(h) {
+  if (!live) {
+    $('fields').append(
+      'Simulation · 12 unités à répartir. Libère une unité avec − avant de la réaffecter avec +.'
+    )
+    return
+  }
+  selectField('Réglage à affecter', energyActions, adjustment, (v) => {
+    adjustment = v
+    inspector()
+  })
+  h.energy ??= {}
+  const action = (h.energy[adjustment] ??= {})
+  row(
+    'Commande du réglage',
+    [
+      ['API', 'API du jeu'],
+      ['Clavier', 'Clavier']
+    ],
+    action.method || 'API',
+    (v) => (action.method = v)
+  )
+  actionSelect(action)
+  $('fields').append(
+    'Associe chaque sens à une action ou une touche autorisée sur le PC. ON et OFF indiquent uniquement la mise sous tension.'
+  )
+}
+function energyPanel(tile, h) {
+  tile.classList.add('energyPanel')
+  tile.innerHTML = '<strong>ÉNERGIE</strong>'
+  for (const [key, name] of Object.entries(channels)) {
+    const line = document.createElement('div')
+    line.dataset.channel = key
+    line.innerHTML = '<span>' + name + '</span><b></b>'
+    for (const sign of [-1, 1]) {
+      const id = key + (sign > 0 ? 'Plus' : 'Minus')
+      const btn = document.createElement(editing ? 'span' : 'button')
+      btn.setAttribute('aria-label', energyActions[id])
+      btn.textContent = sign > 0 ? '+' : '−'
+      btn.dataset.adjust = id
+      if (!editing)
+        btn.onclick = (e) => {
+          if (!e.isTrusted || e.detail !== 1 || editing) return
+          if (live) press(h.energy?.[id] || {}, btn)
+          else {
+            demoLevels = adjustEnergy(demoLevels, key, sign)
+            refreshInstruments()
+          }
+        }
+      line.append(btn)
+    }
+    tile.append(line)
+  }
+  tile.append(document.createElement('small'))
+  updateEnergy(tile, h)
+}
+function updateEnergy(tile, h) {
+  const free = 12 - Object.values(demoLevels).reduce((a, b) => a + b, 0)
+  tile.querySelector('small').textContent = live
+    ? 'État des circuits · niveaux non reçus'
+    : 'Simulation · réserve ' + free + ' / 12'
+  for (const line of tile.querySelectorAll('[data-channel]')) {
+    const key = line.dataset.channel
+    const on = telemetry?.indicators?.[key]
+    line.querySelector('b').textContent = live
+      ? typeof on === 'boolean'
+        ? on
+          ? 'ON'
+          : 'OFF'
+        : '—'
+      : demoLevels[key] + ' / 12'
+    if (!live) line.style.setProperty('--level', (demoLevels[key] / 12) * 100 + '%')
+    for (const btn of line.querySelectorAll('button')) {
+      const id = btn.dataset.adjust
+      const action = binding(h.energy?.[id] || {})
+      btn.disabled = live ? !action : id.endsWith('Plus') ? !free : !demoLevels[key]
+      btn.title = live ? action?.value || 'À affecter en édition' : energyActions[id]
+    }
+  }
+}
+
 function configurePower(h) {
   if (!live) {
     $('fields').append(
@@ -845,6 +1004,8 @@ const signalOf = (item) =>
   item.signal ?? (Object.hasOwn(defaultSignals, item.label) ? defaultSignals[item.label] : '')
 function updateStatus() {
   const flags = warnings(live ? telemetry : { faces: demoFaces })
+  if (live && !editing) chime(newWarnings(previousFlags, flags))
+  previousFlags = live ? flags : []
   $('alerts').textContent = flags.length ? '⚠ ' + flags.join(' · ') : ''
   $('alerts').hidden = !flags.length
   if (!live) return
@@ -860,16 +1021,41 @@ function updateStatus() {
 }
 
 // Garder les cibles tactiles en place entre le début et la fin d'un appui.
+function screenList(detail) {
+  detail.center ??= { source: 6, color: 'blue', style: 'Arc' }
+  return [...detail.hud, detail.center]
+}
 function refreshInstruments() {
   const tiles = $('hud').children
-  config.details[page].hud.forEach((h, i) => {
-    const tile = tiles[i * 2]
+  for (const tile of tiles) {
+    const h = screenList(config.details[page])[Number(tile.dataset.screen)]
     if (h.source === 4) updatePower(tile, h)
-    else tile.innerHTML = gauge(h)
-  })
-  tiles[1].querySelector('.readings').innerHTML = radar()
+    else if (h.source === 5) updateEnergy(tile, h)
+    else if (h.source === 6) tile.querySelector('.readings').innerHTML = radar()
+    else tile.querySelector('.gaugeBody').innerHTML = gauge(h)
+  }
   updateStatus()
 }
+function chooseScreen(index) {
+  const detail = config.details[page]
+  const h = screenList(detail)[index]
+  $('sources').replaceChildren()
+  readings.forEach(([name, symbol], source) => {
+    const option = document.createElement('button')
+    option.innerHTML = icon(symbol) + name
+    option.setAttribute('aria-pressed', h.source === source)
+    option.onclick = () => {
+      $('screens').close()
+      if (config.details[page] !== detail || editing) return
+      h.source = source
+      persist()
+      render()
+    }
+    $('sources').append(option)
+  })
+  $('screens').showModal()
+}
+$('closeScreens').onclick = () => $('screens').close()
 
 function shieldRing() {
   const faces = live ? telemetry?.faces || [] : demoFaces
@@ -994,7 +1180,7 @@ function positionTile(tile, i) {
     const start = boxes[i]
     const board = $('board').getBoundingClientRect()
     const id = event.pointerId
-    if (i === count() + 2 && live && !resize) {
+    if (tile.classList.contains('radar') && live && !resize) {
       const zone = event.target.closest('[data-zone]')
       if (zone) {
         zoneIndex = Number(zone.dataset.zone)
@@ -1038,14 +1224,27 @@ function showSize() {
 function paintHud() {
   $('hud').replaceChildren()
   for (const i of [0, 2, 1]) {
-    const h = config.details[page].hud[i]
+    const h = screenList(config.details[page])[i]
     const tile = document.createElement(editing ? 'button' : 'div')
-    tile.className = 'instrument ' + (h ? h.color : 'radar blue')
-    if (h?.source === 4) powerPanel(tile, h)
-    else if (h) tile.innerHTML = gauge(h)
-    else {
+    tile.dataset.screen = i
+    tile.className = 'instrument ' + h.color
+    if (h.source === 4) powerPanel(tile, h)
+    else if (h.source === 5) energyPanel(tile, h)
+    else if (h.source === 6) {
+      tile.classList.add('radar')
       tile.innerHTML = '<div class="readings">' + radar() + '</div>'
       shieldTargets(tile)
+    } else tile.innerHTML = '<div class="gaugeBody">' + gauge(h) + '</div>'
+    if (!editing) {
+      const menu = document.createElement('button')
+      menu.className = 'mfdMenu'
+      menu.textContent = 'MFD ▾'
+      menu.setAttribute(
+        'aria-label',
+        'Changer MFD ' + ['gauche', 'droit', 'central'][i] + ' · ' + readings[h.source][0]
+      )
+      menu.onclick = () => chooseScreen(i)
+      tile.append(menu)
     }
     positionTile(tile, count() + i)
     if (editing)
@@ -1066,11 +1265,20 @@ function paint() {
     button.classList.toggle('selected', editing && selected === i)
     button.setAttribute('aria-pressed', editing ? selected === i : !live && states.has(item))
     button.innerHTML = icon(item.symbol) + '<span class="keyname"></span><kbd></kbd><em></em>'
+    button.dataset.mechanism = item.mechanism || 'key'
+    if (['lever', 'dial', 'guard'].includes(item.mechanism)) {
+      const part = document.createElement('i')
+      part.className = 'mechanical'
+      part.setAttribute('aria-hidden', 'true')
+      if (item.mechanism === 'guard') part.textContent = 'SOULEVER'
+      if (item.mechanism === 'dial') part.innerHTML = '<b class="plus">+</b>'
+      button.prepend(part)
+    }
     button.querySelector('span').textContent = item.label || 'Sans nom'
     button.querySelector('kbd').textContent = item.mode === 'Clavier' ? item.key || '—' : 'API'
     if (live) {
       const assigned = binding(item)
-      button.disabled = !editing && !assigned
+      button.disabled = !editing && !assigned && !(item.mechanism === 'dial' && binding(item.minus || {}))
       button.querySelector('kbd').textContent = assigned
         ? assigned.kind === 'key'
           ? assigned.value
@@ -1078,10 +1286,43 @@ function paint() {
         : '—'
       button.title = assigned?.value || 'À affecter en édition'
     }
+    let guardUntil = 0
     button.onclick = (event) => {
       if (editing) return event.detail ? undefined : selectItem(i)
+      if (!event.isTrusted || event.detail !== 1) return
+      if (item.mechanism === 'guard') {
+        if (performance.now() >= guardUntil) {
+          guardUntil = performance.now() + 4000
+          button.classList.add('openGuard')
+          $('feedback').textContent = 'Capot ouvert · confirme sous 4 s'
+          setTimeout(() => {
+            if (performance.now() >= guardUntil) button.classList.remove('openGuard')
+          }, 4050)
+          return
+        }
+        guardUntil = 0
+        button.classList.remove('openGuard')
+      }
+      if (item.mechanism === 'dial') {
+        const box = button.getBoundingClientRect()
+        const direction = event.clientX < box.left + box.width / 2 ? -1 : 1
+        const target = direction < 0 ? item.minus || {} : item
+        if (live && !binding(target)) {
+          $('feedback').textContent = 'Sens non affecté'
+          return
+        }
+        button.style.setProperty('--turn', direction * 32 + 'deg')
+        setTimeout(() => button.style.setProperty('--turn', '0deg'), 260)
+        if (live) press(target, button)
+        else {
+          const level = Math.min(10, Math.max(0, Number(button.dataset.level ?? 5) + direction))
+          button.dataset.level = level
+          button.querySelector('kbd').textContent = level + ' / 10'
+        }
+        return
+      }
       if (live) {
-        if (event.isTrusted && event.detail === 1) press(item, button)
+        press(item, button)
         return
       }
       if (states.has(item)) states.delete(item)
@@ -1141,7 +1382,7 @@ function input(title, item, prop, options) {
 function inspector() {
   const isHud = selected >= count()
   const detail = config.details[page]
-  const items = isHud ? detail.hud : config.pages[page]
+  const items = isHud ? screenList(detail) : config.pages[page]
   const index = isHud ? selected - count() : selected
   const item = items[index]
   showSize()
@@ -1157,16 +1398,12 @@ function inspector() {
   $('element').replaceChildren(
     ...[
       ...config.pages[page].map((b) => b.label),
-      ...detail.hud.map((h) => readings[h.source][0]),
-      'Vaisseau · boucliers, vitesse et cap'
+      ...screenList(detail).map((h) => readings[h.source][0])
     ].map((n, i) => new Option(i + 1 + ' · ' + n + (detail.hidden?.includes(i) ? ' (masqué)' : ''), i))
   )
   $('element').value = selected
   $('fields').replaceChildren()
-  if (selected === count() + 2) {
-    configureShields(detail)
-    return
-  }
+
   if (isHud) {
     input(
       'Donnée affichée',
@@ -1174,6 +1411,8 @@ function inspector() {
       'source',
       readings.map((r) => r[0])
     )
+    if (item.source === 6) return configureShields(detail)
+    if (item.source === 5) return configureEnergy(item)
     if (item.source === 4) {
       configurePower(item)
       return
@@ -1189,6 +1428,23 @@ function inspector() {
     )
   } else {
     input('Nom du bouton', item, 'label')
+    selectField('Mécanisme', mechanisms, item.mechanism || 'key', (v) => {
+      item.mechanism = v
+      render()
+    })
+    if (item.mechanism === 'dial' && live) {
+      const minus = (item.minus ??= {})
+      row(
+        'Rotation −',
+        [
+          ['API', 'API du jeu'],
+          ['Clavier', 'Clavier']
+        ],
+        minus.method || 'API',
+        (v) => (minus.method = v)
+      )
+      actionSelect(minus)
+    }
     selectField('Voyant en jeu', { '': 'Aucun', ...indicatorNames }, signalOf(item), (v) => {
       item.signal = v
       paint()
@@ -1197,7 +1453,7 @@ function inspector() {
     row('Icône', symbolsList, item.symbol, (v) => (item.symbol = v))
     $('fields').lastChild.lastChild.classList.add('symbols')
     row(
-      live ? 'Commande du jeu' : 'Commande simulée',
+      live ? (item.mechanism === 'dial' ? 'Rotation +' : 'Commande du jeu') : 'Commande simulée',
       [
         ['Clavier', 'Clavier'],
         ['API', 'API du jeu']

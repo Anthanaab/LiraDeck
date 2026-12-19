@@ -1,6 +1,6 @@
 {
   "name": "liraos",
-  "version": "0.1.35",
+  "version": "0.1.36",
   "description": "Assistant IA personnel desktop — inspiré de LIRA",
   "author": "Antha",
   "license": "MIT",
@@ -51,6 +51,7 @@
     "pixi-live2d-display": "^0.4.0",
     "pixi.js": "^6.5.10",
     "protobufjs": "^7.6.6",
+    "qrcode.react": "4.2.0",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "selfsigned": "5.5.0"

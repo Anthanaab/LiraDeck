@@ -65,6 +65,8 @@ export function portable(layout, symbols, colors) {
       check(Object.hasOwn(symbols, b.symbol) && typeof b.symbol === 'string')
       return {
         label: text(b.label, 32),
+        mechanism:
+          typeof b.mechanism === 'string' && Object.hasOwn(mechanisms, b.mechanism) ? b.mechanism : 'key',
         symbol: b.symbol,
         color: color(b.color),
         signal: Object.hasOwn(indicatorNames, b.signal)
@@ -81,13 +83,122 @@ export function portable(layout, symbols, colors) {
   const details = layout.details.map((d, i) => {
     check(Array.isArray(d.boxes) && d.boxes.length === pages[i].length + 3 && d.boxes.every(validBox))
     check(Array.isArray(d.hud) && d.hud.length === 2)
-    const hud = d.hud.map((h) => {
-      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 4)
+    const cleanHud = (h) => {
+      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 6)
       return { source: h.source, color: color(h.color), style: h.style === 'Bar' ? 'Bar' : 'Arc' }
-    })
+    }
+    const hud = d.hud.map(cleanHud)
+    const center = d.center ? cleanHud(d.center) : { source: 6, color: 'blue', style: 'Arc' }
     const hidden = d.hidden || []
     check(Array.isArray(hidden) && hidden.every((n) => Number.isInteger(n) && n >= 0 && n < d.boxes.length))
-    return { name: text(d.name, 24), hud, hidden, boxes: d.boxes.map(({ x, y, w, h }) => ({ x, y, w, h })) }
+    return {
+      name: text(d.name, 24),
+      hud,
+      center,
+      hidden,
+      boxes: d.boxes.map(({ x, y, w, h }) => ({ x, y, w, h }))
+    }
   })
   return { pages, details, theme: themeChoice(layout.theme), snap: layout.snap !== false }
+}
+
+export const mechanisms = {
+  key: 'Poussoir',
+  lever: 'Levier',
+  dial: 'Molette − / +',
+  guard: 'Capot de sécurité'
+}
+export const channels = { weapons: 'Armes', engines: 'Moteurs', generators: 'Boucliers' }
+export const energyActions = Object.fromEntries(
+  Object.entries(channels).flatMap(([k, v]) => [
+    [k + 'Minus', v + ' −'],
+    [k + 'Plus', v + ' +']
+  ])
+)
+export function adjustEnergy(levels, channel, step) {
+  if (!Object.hasOwn(channels, channel) || ![-1, 1].includes(step)) return levels
+  if (step === 1 && Object.values(levels).reduce((a, b) => a + b, 0) >= 12) return levels
+  return { ...levels, [channel]: Math.max(0, levels[channel] + step) }
+}
+export function newWarnings(previous, current) {
+  return current.filter((w) => !previous.includes(w))
+}
+
+// Les métiers ne préconfigurent aucune commande du jeu.
+export const careers = {
+  Combat: [
+    2,
+    5,
+    'Cible|target',
+    'Leurres|scan',
+    'Boucliers|shield',
+    'Armement|bolt',
+    'Moteurs|power',
+    'Éjection|vtol'
+  ],
+  Minage: [
+    0,
+    4,
+    'Scanner|scan',
+    'Laser|bolt',
+    'Puissance|power',
+    'Extraction|target',
+    'Phares|lights',
+    'Arrêt laser|shield'
+  ],
+  Transport: [
+    0,
+    1,
+    'Train|gear',
+    'Phares|lights',
+    'VTOL|vtol',
+    'Soute|door',
+    'Moteurs|power',
+    'Verrouillage|shield'
+  ],
+  Récupération: [
+    4,
+    0,
+    'Scanner|scan',
+    'Faisceau|bolt',
+    'Intensité|power',
+    'Tracteur|target',
+    'Soute|door',
+    'Fracture|shield'
+  ],
+  Exploration: [
+    1,
+    2,
+    'Carte|nav',
+    'Scanner|scan',
+    'Portée|target',
+    'Balise|lights',
+    'Moteurs|power',
+    'Saut|bolt'
+  ]
+}
+export function careerLayout(name, base) {
+  const [left, right, ...entries] = careers[name]
+  const layout = structuredClone(base)
+  if (name === 'Combat') {
+    layout.pages[1] = layout.pages[0]
+    layout.details[1] = structuredClone(layout.details[0])
+  }
+  layout.pages[0] = entries.map((value, i) => {
+    const [label, symbol] = value.split('|')
+    return {
+      label,
+      symbol,
+      color: ['blue', 'orange', 'blue', 'purple', 'green', 'red'][i],
+      mechanism: ['key', 'lever', 'dial', 'key', 'lever', 'guard'][i],
+      mode: 'Clavier',
+      key: '',
+      action: 0
+    }
+  })
+  const first = layout.details[0]
+  first.name = name
+  first.hud[0].source = left
+  first.hud[1].source = right
+  return layout
 }

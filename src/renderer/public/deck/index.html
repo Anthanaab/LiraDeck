@@ -22,9 +22,30 @@
       <div class="switch"><button id="pilot">Pilotage</button><button id="edit">Édition</button></div>
       <button id="full" aria-label="Plein écran" title="Plein écran"></button>
     </header>
+    <dialog id="screens">
+      <h2>Écran multifonction</h2>
+      <div id="sources"></div>
+      <button id="closeScreens">Annuler</button>
+    </dialog>
     <dialog id="fleet">
       <div class="section">PROFILS DE VAISSEAU<i></i><button id="done">Fermer</button></div>
       <p id="shipInfo"></p>
+      <details id="displayOptions">
+        <summary>Mode nuit et alertes sonores</summary>
+        <div class="row">
+          <button id="night">Jour / nuit</button
+          ><input id="brightness" type="range" min="20" max="100" aria-label="Luminosité du Deck" /><output
+            id="percent"
+          ></output>
+        </div>
+        <label class="soundCheck"
+          ><input id="sounds" type="checkbox" />Alertes sonores en jeu · test à l’activation</label
+        >
+      </details>
+      <div class="row">
+        <select id="career" aria-label="Métier"></select
+        ><button id="createCareer">Créer un profil métier</button>
+      </div>
       <label>Profil actif<select id="choose"></select></label>
       <label>Thème du cockpit<select id="theme"></select></label>
       <div id="preview"><i></i><i></i><span id="themeName"></span></div>
