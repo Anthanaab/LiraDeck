@@ -1,4 +1,4 @@
-import { attachCockpit } from './starcitizen/index.js'
+import { attachCockpit, isCockpitWindow } from './starcitizen/index.js'
 import { canOpenPath, isShortcut } from './commands.js'
 import { app, shell, BrowserWindow, ipcMain, dialog, session, globalShortcut, Menu, protocol, net } from 'electron'
 import { pathToFileURL } from 'url'
@@ -940,13 +940,15 @@ app.whenReady().then(() => {
     }
   })
 
-  // Autorise l'accès au micro (STT) pour le contenu local de l'app.
-  session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
-    callback(permission === 'media' || permission === 'microphone')
+  // Réserver le plein écran HTML aux deux fenêtres locales du cockpit.
+  const allowed = (contents, permission) =>
+    permission === 'media' ||
+    permission === 'microphone' ||
+    (permission === 'fullscreen' && isCockpitWindow(contents))
+  session.defaultSession.setPermissionRequestHandler((contents, permission, callback) => {
+    callback(allowed(contents, permission))
   })
-  session.defaultSession.setPermissionCheckHandler((_wc, permission) => {
-    return permission === 'media' || permission === 'microphone'
-  })
+  session.defaultSession.setPermissionCheckHandler(allowed)
 
   createWindow()
   registerGlobalPTT()

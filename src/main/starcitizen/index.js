@@ -3,6 +3,12 @@ import { join } from 'node:path'
 import { createSession } from './session.js'
 import { createTablet } from './tablet.js'
 
+const cockpitContents = new WeakSet()
+
+export function isCockpitWindow(contents) {
+  return cockpitContents.has(contents) && !contents.isDestroyed()
+}
+
 export function attachCockpit(owner) {
   const session = createSession()
   const directory = process.env.ELECTRON_RENDERER_URL
@@ -35,6 +41,7 @@ export function attachCockpit(owner) {
         backgroundThrottling: false
       }
     })
+    cockpitContents.add(panel.webContents)
     panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     panel.webContents.on('will-navigate', (event) => event.preventDefault())
     if (preview) deck = panel

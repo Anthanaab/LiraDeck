@@ -593,6 +593,22 @@ function finish(save) {
 $('edit').innerHTML = icon('edit') + 'Édition'
 $('pilot').innerHTML = icon('pilot') + 'Pilotage'
 $('full').innerHTML = icon('full')
+document.addEventListener('keydown', (event) => {
+  if (event.repeat || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+  if (
+    event.key === 'F11' ||
+    (event.key === 'Escape' && document.fullscreenElement && !document.querySelector('dialog[open]'))
+  ) {
+    event.preventDefault()
+    $('full').click()
+  }
+})
+document.onfullscreenchange = () => {
+  const label = document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'
+  $('full').title = label
+  $('full').setAttribute('aria-label', label)
+  $('full').setAttribute('aria-pressed', !!document.fullscreenElement)
+}
 $('full').onclick = async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen()

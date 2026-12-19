@@ -127,8 +127,24 @@ byId('reset').onclick = () => {
   layout = { order: ids.slice(), columns: 3 }
   render()
 }
-byId('full').onclick = () =>
-  document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+byId('full').onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    byId('full').textContent = 'Plein écran indisponible'
+  }
+}
+document.addEventListener('keydown', (event) => {
+  if (event.repeat || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+  if (
+    event.key === 'F11' ||
+    (event.key === 'Escape' && document.fullscreenElement && !document.querySelector('dialog[open]'))
+  ) {
+    event.preventDefault()
+    byId('full').click()
+  }
+})
 document.onfullscreenchange = () => {
   byId('full').textContent = document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'
 }
