@@ -21,7 +21,7 @@ Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action
 - **Voix de synthèse** — **Réglages → Voix → Tester** indique le résultat du test. Si Edge TTS est indisponible, Lira cherche une voix locale de la même langue. Sa disponibilité dépend du PC.
 - **Écrans** — Sur le Deck, un symbole indique le résultat et un micro signale une commande vocale. Dans le navigateur, **Écran** permet de nommer le poste, de choisir sa page d’ouverture, de régler sa teinte et sa luminosité et de consulter la qualité de connexion.
 
-**Deck vocal dans le chat · 0.1.52 en préparation**
+**Deck vocal dans le chat · 0.1.52**
 
 1. Enregistre **Allume les phares** une seule fois dans **Commandes → Voix du jeu**, sans le nom du personnage.
 2. Connecte le jeu dans **Cockpit** et vérifie que **Commandes actives** apparaît. Dans **Chat**, clique sur **Activer** au-dessus du micro. Le bandeau indique **Activé** ou te montre l’étape manquante.
