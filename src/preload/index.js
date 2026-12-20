@@ -27,6 +27,7 @@ const api = {
       return ipcRenderer.invoke('sc:enable', manualKeys === undefined ? { api } : { api, manualKeys })
     },
     lock: ()=>ipcRenderer.invoke('sc:lock'),
+    configureKeys: (slot) => ipcRenderer.invoke('sc:configureKeys', slot),
     openDeck: (slot) => ipcRenderer.invoke('sc:openDeck',slot),
     openPanel: displayId => ipcRenderer.invoke('sc:openPanel',displayId),
     screens: () => ipcRenderer.invoke('sc:screens'),

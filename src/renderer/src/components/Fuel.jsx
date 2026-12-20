@@ -1,3 +1,4 @@
+import { profileKeys } from '../deckKeys.js'
 import { QRCodeSVG } from 'qrcode.react'
 import { SharedStyles } from './settingsUI.jsx'
 import { useEffect, useState } from 'react'
@@ -86,6 +87,14 @@ export default function Fuel() {
     }
   }, [ready])
 
+  function loadProfileKeys() {
+    const saved = profileKeys(localStorage, slot)
+    if (!saved.length) return setNotice('Aucune touche enregistrée dans ce profil.')
+    if (saved.length > 24)
+      return setNotice('Le profil dépasse 24 touches. Saisis celles à autoriser pour cette session.')
+    setNotice('')
+    setKeys(saved.join(', '))
+  }
   async function enable() {
     setWaiting(true)
     try {
@@ -177,6 +186,9 @@ export default function Fuel() {
             className="relative border-t border-cyan-900 bg-slate-950/60 px-6 py-4 text-sm space-y-3"
             aria-live="polite"
           >
+            <button type="button" className={btn} onClick={() => api.configureKeys(slot)}>
+              Configurer les touches
+            </button>
             {!ready ? (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <strong className="text-slate-200">En attente du jeu</strong>
@@ -250,6 +262,9 @@ export default function Fuel() {
                         placeholder="N, L, Ctrl+G"
                       />
                     </label>
+                    <button className={btn} type="button" onClick={loadProfileKeys}>
+                      Reprendre les touches du cockpit {slot}
+                    </button>
                     <p>
                       Jusqu’à 24 raccourcis séparés par des virgules. A–Z, 0–9, F1–F12, Tab ou Space, avec
                       Ctrl, Maj ou Alt.

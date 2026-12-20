@@ -2,11 +2,19 @@
 
 [Premiers pas](../README.md) · [Notice et partage réseau](cockpit-local.md)
 
-## Affecter une commande locale
+## Préparer les touches hors jeu
+
+1. Dans **Cockpit**, sélectionne le numéro du cockpit puis **Configurer les touches**. Lira ouvre le profil de jeu en édition, même si les jauges sont en simulation.
+2. Choisis un bouton puis une touche ou une combinaison dans **Action du jeu**. Pour une molette, configure chaque sens. Pour un sélecteur, choisis le cran à modifier.
+3. Clique sur **Enregistrer**. Les affectations restent sur ce PC dans le profil choisi. **Annuler** abandonne les changements. La simulation conserve sa propre disposition.
+
+## Activer les commandes locales
 
 1. Dans **Cockpit**, choisis les permissions de la session sur l’encart Lira Deck. Pour les actions API, active aussi **Game Telemetry Actions** dans le jeu.
 2. Clique sur **Activer les commandes**. Dans **Lira Deck → Jeu local → Édition**, sélectionne un bouton, puis **Action du jeu**. Choisis une action disponible et enregistre. **Aucune affectation** efface ton choix.
 3. En pilotage, un appui manuel envoie au plus une demande. **Verrouiller les commandes** coupe les envois. Après une perte du flux, une sortie du véhicule ou un changement de modèle, autorise à nouveau la session.
+
+Avec **Clavier manuel**, **Reprendre les touches du cockpit** remplit la liste à partir de toutes les pages du profil actif enregistré pour ce numéro. Vérifie la liste avant de cliquer sur **Activer les commandes**. L’autorisation concerne les fenêtres locales de la session. Enregistrer un nouveau raccourci ne l’ajoute pas à cette autorisation.
 
 L’option expérimentale **Clavier manuel** accepte jusqu’à 24 raccourcis séparés par des virgules, par exemple `N, L, Ctrl+G`. Laisse-la désactivée en jeu en attendant une clarification de CIG. Consulte les [limites du clavier](cockpit-local.md) avant tout essai.
 

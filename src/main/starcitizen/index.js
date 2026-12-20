@@ -70,7 +70,7 @@ export function attachCockpit(owner) {
   ipcMain.on('sc:image', acceptImage)
   let livePanel
   const decks = new Map()
-  function openWindow(preview, slot = 1, displayId) {
+  function openWindow(preview, slot = 1, displayId, configure = false) {
     const target = screen.getAllDisplays().find((d) => d.id === displayId)
     if (!Number.isInteger(slot) || slot < 1 || slot > 8) return
     let panel = preview ? decks.get(slot)?.panel : livePanel
@@ -79,6 +79,11 @@ export function attachCockpit(owner) {
         if (panel.isFullScreen()) panel.setFullScreen(false)
         panel.unmaximize()
         panel.setBounds(target.workArea)
+      }
+      if (configure) {
+        const edit = () => panel.webContents.send('sc:configureKeys')
+        if (panel.webContents.isLoadingMainFrame()) panel.webContents.once('did-finish-load', edit)
+        else edit()
       }
       panel.show()
       panel.focus()
@@ -111,7 +116,7 @@ export function attachCockpit(owner) {
     } else livePanel = panel
     panel.loadFile(
       join(directory, preview ? '../deck/index.html' : 'index.html'),
-      preview ? { query: { slot: String(slot) } } : {}
+      preview ? { query: { slot: String(slot), configure: configure ? '1' : '0' } } : {}
     )
   }
   const deckActions = {
@@ -200,6 +205,7 @@ export function attachCockpit(owner) {
       session.simulate(mode)
     },
     openPanel: (displayId) => openWindow(false, 1, displayId),
+    configureKeys: (slot) => openWindow(true, slot, undefined, true),
     openDeck: (slot) => openWindow(true, slot)
   }
   for (const [name, handler] of Object.entries(actions)) {

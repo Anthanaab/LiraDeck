@@ -21,9 +21,9 @@ Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. F
 
 ## Lira Deck
 
-**Depuis la 0.1.41**, tu peux activer et verrouiller les commandes directement dans l’encart Lira Deck. Les jauges fonctionnent même si tu laisses les commandes désactivées.
+**Prépare tes boutons hors jeu** dans **Cockpit → Configurer les touches**. Choisis un bouton, sélectionne une touche dans **Action du jeu** et enregistre. Les commandes restent verrouillées jusqu’à ton autorisation pour la session.
 
-![Encart Lira Deck avec le bouton Activer les commandes, les actions API sélectionnées et le clavier manuel décoché](docs/lira-deck-commandes.png)
+![Encart Lira Deck avec le bouton Configurer les touches disponible en attente du jeu](docs/lira-deck-commandes.png)
 
 ### Connecter Star Citizen
 

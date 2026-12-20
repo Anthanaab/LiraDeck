@@ -1,3 +1,4 @@
+import { shortcutGroups } from './chords.js'
 import { instruments, flightFrame, fuelScale } from './flight.js'
 import { themes, themeChoice, identify } from './themes.js'
 import { directions, sectors, redistribute, targetPath } from './shields.js'
@@ -517,29 +518,39 @@ function actionSelect(item, title = 'Action proposée par le jeu') {
     }
     groups.get(group).append(new Option(text, value))
   }
-  for (const key of controls()?.manualKeys || [])
-    add('Clavier manuel · PC', 'Clavier · ' + key, '@key:' + key)
+  const allowed = new Set(controls()?.manualKeys || [])
+  for (const key of allowed) add('Clavier autorisé · PC', 'Clavier · ' + key, '@key:' + key)
   for (const a of controls()?.actions || []) add('API · ' + a.group, a.name, a.name)
-  const unavailable = select.length === 1
+  for (const group of shortcutGroups) {
+    for (const key of group.names) {
+      if (!allowed.has(key)) add('Clavier · ' + group.label, 'Clavier · ' + key, '@key:' + key)
+    }
+  }
   const saved = item.manualKey ? '@key:' + item.manualKey : item.gameAction
-  if (saved && !binding(item)) {
+  select.value = saved || ''
+  if (saved && select.selectedIndex < 0) {
     const option = new Option('Indisponible · ' + (item.manualKey || item.gameAction), 'blocked!')
     option.disabled = true
     select.add(option)
     select.value = option.value
-  } else select.value = saved || ''
-  select.disabled = select.length === 1
+  }
+  const hint = document.createElement('small')
+  function refreshHint() {
+    hint.hidden = !item.manualKey || allowed.has(item.manualKey)
+    hint.textContent = 'À autoriser dans Cockpit après connexion. Aucun envoi pour le moment.'
+  }
   select.onchange = () => {
     delete item.gameAction
     delete item.manualKey
     if (select.value.startsWith('@key:')) item.manualKey = select.value.slice(5)
     else if (select.value) item.gameAction = select.value
+    refreshHint()
     paint()
     if (selected >= count()) inspector()
   }
   label.append(select)
-  if (unavailable) label.append('Active cette méthode sur le PC.')
-  $('fields').append(label)
+  refreshHint()
+  $('fields').append(label, hint)
 }
 async function request(command) {
   return command ? window.liraDeck.tap(command) : window.liraDeck.read()
@@ -586,12 +597,12 @@ function source(next, reason) {
 }
 async function poll(origin) {
   try {
-    const data = await request()
+    const snapshot = await request()
     if (origin !== epoch) return
-    if (data.simulation) {
-      source(false, 'Active le jeu sur le PC')
-      return
-    }
+    // Le profil de jeu reste éditable même si la fenêtre principale simule un vol.
+    const data = snapshot.simulation
+      ? { status: 'Hors jeu', faces: [], indicators: {}, controls: null }
+      : snapshot
     const previous = telemetry
     telemetry = data
     samples = sampleFuel(data, performance.now())
@@ -617,7 +628,11 @@ async function poll(origin) {
     } else if (!editing) refreshInstruments()
     setTimeout(() => poll(origin), 200)
   } catch (error) {
-    if (origin === epoch) source(false, 'Liaison locale perdue')
+    if (origin !== epoch) return
+    if (!editing) return source(false, 'Liaison locale perdue')
+    telemetry = null
+    $('feedback').textContent = 'Hors jeu · modifications conservées dans l’éditeur'
+    setTimeout(() => poll(origin), 1000)
   }
 }
 $('source').onclick = () => source(!live)
@@ -1437,6 +1452,7 @@ function paint() {
         : configured
           ? 'Bloqué'
           : 'À définir'
+      if (editing && item.manualKey) badge.textContent = item.manualKey
       button.title =
         assigned?.value || (configured ? 'Commande indisponible ou verrouillée' : 'À affecter en édition')
     } else {
@@ -1783,6 +1799,8 @@ function inspector() {
       (v) => (item.style = v)
     )
   } else {
+    if (live && !['selector', 'lamp'].includes(item.mechanism))
+      actionSelect(item, item.mechanism === 'dial' ? 'Rotation +' : 'Action du jeu')
     input('Nom du bouton', item, 'label')
     selectField('Mécanisme', mechanisms, item.mechanism || 'key', (v) => {
       item.mechanism = v
@@ -1801,7 +1819,6 @@ function inspector() {
     const symbolsList = Object.entries(symbols).map(([id, name]) => [id, name, icon(id)])
     row('Icône', symbolsList, item.symbol, (v) => (item.symbol = v))
     $('fields').lastChild.lastChild.classList.add('symbols')
-    if (live) actionSelect(item, item.mechanism === 'dial' ? 'Rotation +' : 'Action du jeu')
   }
   row(
     'Couleur',
@@ -1875,7 +1892,9 @@ function render() {
   $('edit').setAttribute('aria-pressed', editing)
   $('pilot').setAttribute('aria-pressed', !editing)
   $('heading').textContent = editing
-    ? 'Glisse un élément · tire le coin pour le redimensionner'
+    ? live && !controls()
+      ? 'Choisis un bouton puis une touche · envoi verrouillé'
+      : 'Glisse un élément · tire le coin pour le redimensionner'
     : 'Cockpit ' + slot + ' / ' + (config.details[page].name || 'Page ' + (page + 1))
   $('feedback').textContent = info()
   $('source').disabled = editing
@@ -1957,9 +1976,21 @@ $('reset').onclick = () => {
   config.details[page].boxes = pack(count())
   render()
 }
+function configureKeys() {
+  if (editing && !live) {
+    $('heading').textContent = 'Enregistre ou annule la simulation avant de choisir Jeu local.'
+    return
+  }
+  if (!live) source(true)
+  if (!editing) $('edit').click()
+}
 if (window.liraDeck && new URLSearchParams(location.search).has('overlay')) {
   document.documentElement.classList.add('glassMode')
   $('glass').hidden = false
   overlayRead()
   setInterval(overlayRead, 400)
-} else render()
+} else {
+  window.liraDeck?.onConfigureKeys(configureKeys)
+  if (new URLSearchParams(location.search).get('configure') === '1') configureKeys()
+  else render()
+}
