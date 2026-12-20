@@ -10,11 +10,9 @@
 
 Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. Ferme LiraOS puis lance l’installateur. Si LiraOS est déjà installé, tu peux utiliser la mise à jour intégrée sur chaque PC.
 
-## Commandes et voix
+## Commandes et voix · 0.1.50
 
-Ces parcours correspondent à la branche de développement. Dans la version publique 0.1.49, les boutons se règlent encore depuis le cockpit.
-
-Depuis **Commandes**, ouvre **Boutons du cockpit** pour affecter les actions, **Voix du jeu** pour les phrases et les essais, ou **Commandes du chat** pour tes applications et outils. Tu peux modifier un bouton et sa phrase sans ouvrir de fenêtre de pilotage.
+Depuis **Commandes**, ouvre **Boutons du cockpit** pour affecter les actions, **Voix du jeu** pour les phrases et les essais, ou **Commandes du chat** pour tes applications et outils. Tu peux modifier un bouton et sa phrase sans ouvrir de fenêtre de pilotage. Si le Deck est ouvert, le centre de commandes garde le profil, la page et le bouton sélectionnés quand tu enregistres la disposition.
 
 Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action, par exemple « Allume les phares » et « Active les feux ». Écris les réponses du personnage en cas d’acceptation ou de refus. **Entraînement avec le personnage** permet de les essayer jeu fermé. Whisper reconnaît la voix sur le PC. Edge TTS reçoit les textes de confirmation pour préparer les sons.
 
