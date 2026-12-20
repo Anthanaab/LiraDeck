@@ -27,7 +27,7 @@ test('Les neuf éléments restent dans le cadre pendant le déplacement et le re
   assert.ok(!validBox({ x: 0, y: 0, w: 101, h: 25 }))
 })
 test('La migration supprime les raccourcis et sépare les HUD et positions par page', () => {
-  const old = { pages: [[{ gameAction: 'gear' }], [{ chord: 'N' }]], hud: [{ source: 1 }, { source: 0 }] }
+  const old = { pages: [[{ gameAction: 'gear' }], [{ chord: 'N', manualKey: 'G' }]], hud: [{ source: 1 }, { source: 0 }] }
   const layout = prepareLayout(old, ['Vol', 'Combat'])
   layout.details[1].hud[0].source = 2
   layout.details[1].boxes[0].x = 16
@@ -35,6 +35,9 @@ test('La migration supprime les raccourcis et sépare les HUD et positions par p
   assert.equal(layout.details[0].boxes[0].x, 0)
   assert.equal(layout.pages[0][0].gameAction, undefined)
   assert.equal(layout.pages[1][0].chord, undefined)
+  assert.equal(layout.pages[1][0].manualKey, undefined)
+  layout.pages[1][0].manualKey = 'CTRL+G'
+  assert.equal(localLayout(layout).pages[1][0].manualKey, 'CTRL+G')
   layout.pages[0][0].gameAction = 'v_invoke_ping'
   assert.equal(localLayout(layout).pages[0][0].gameAction, 'v_invoke_ping')
 })

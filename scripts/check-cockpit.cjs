@@ -7,8 +7,8 @@ const path = require('node:path')
 const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lira-cockpit-'))
 const phrase = require('node:crypto').randomUUID()
 const server = new grpc.Server()
-const gear = 'v_deploy_landing_system'
-const encoded = Buffer.from([10, gear.length, ...Buffer.from(gear)])
+const lights = 'v_test_landing_lights'
+const encoded = Buffer.from([10, lights.length, ...Buffer.from(lights)])
 let taps = 0
 const rpc = (name) => ({
   path: '/sc.game.telemetry.v1.GameTelemetryService/' + name,
@@ -90,6 +90,8 @@ server.addService(
     await p.getByText('0 %', { exact: true }).waitFor()
     assert(await p.evaluate(() => window.api.starCitizen.enable()))
     assert.equal(await p.evaluate(async () => (await window.api.starCitizen.snapshot()).lan), null)
+    await p.getByLabel('Clavier manuel').check()
+    await p.getByLabel('Touches autorisées').fill('N, Ctrl+G')
     await click('Autoriser les commandes')
     await p.getByText('Verrouiller les commandes').waitFor()
     const open = async (name) => {
@@ -121,15 +123,19 @@ server.addService(
     assert.equal(await d.locator('[data-zone]').count(), 0)
     await d.locator('#edit').click()
     await d.locator('#element').selectOption('0')
-    await d.getByLabel('Action du jeu').selectOption(gear)
+    await d.getByLabel('Action du jeu').selectOption(lights)
+    await d.locator('#element').selectOption('1')
+    await d.getByLabel('Action du jeu').selectOption('@key:CTRL+G')
     await d.locator('#save').click()
+    const keyboardPad = d.locator('.pad').nth(1)
+    assert.equal(await keyboardPad.locator('kbd').textContent(), 'PC · CTRL+G')
     const pad = d.locator('.pad').first()
     await pad.evaluate((el) => el.click())
     assert.match(
       await d.evaluate(
         async (value) =>
           window.liraDeck.tap({ ticket: (await window.liraDeck.read()).controls.ticket, kind: 'api', value }),
-        gear
+        lights
       ),
       /Appui direct/
     )
@@ -139,9 +145,15 @@ server.addService(
     await d.getByText('Action acceptée', { exact: true }).waitFor()
     await d.waitForTimeout(500)
     assert.equal(taps, 1)
+    if (process.platform !== 'win32') {
+      await keyboardPad.click()
+      await d.getByText('Clavier réservé à Windows x64', { exact: true }).waitFor()
+      assert.equal(taps, 1)
+    }
     await click('Verrouiller les commandes')
     await d.getByText('Lecture seule', { exact: true }).first().waitFor()
     assert(await pad.isDisabled())
+    assert(await keyboardPad.isDisabled())
     if (process.env.LIRA_TEST_BROWSER) {
       await p.getByLabel('Interface réseau').selectOption('127.0.0.1')
       await click('Activer le partage réseau')

@@ -100,8 +100,10 @@ export function localLayout(value) {
   const stack = [value]
   while (stack.length) {
     const node = stack.pop()
-    if (legacy || 'method' in node || 'chord' in node || 'key' in node || 'mode' in node)
+    if (legacy || 'method' in node || 'chord' in node || 'key' in node || 'mode' in node) {
       delete node.gameAction
+      delete node.manualKey
+    }
     for (const key of [
       'key',
       'chord',

@@ -3,11 +3,23 @@ import assert from 'node:assert/strict'
 import { createControls } from '../src/main/starcitizen/actions.js'
 import { createSession } from '../src/main/starcitizen/session.js'
 
+import { parseChord, pressChord } from '../src/main/starcitizen/keyboard.js'
+
 const gear = 'v_deploy_landing_system'
 const ping = 'v_invoke_ping'
-test('Anciennes méthodes et catalogues non documentés refusés', async () => {
+test('Catalogue de session élargi, anciennes méthodes et actions de combat refusées', async () => {
   const c = createControls({ now: () => 0, ready: () => true })
-  const rpc = { list: async () => [{ name: gear }, { name: 'fire' }, { name: 'v_invoke_ping_extra' }] }
+  const rpc = {
+    list: async () => [
+      { name: gear },
+      { name: 'fire' },
+      { name: 'v_lights', group: 'Flight' },
+      { name: gear },
+      { name: 'v_fireMissile' },
+      { name: 'v_lock', group: 'Combat' },
+      null
+    ]
+  }
   for (const options of [
     { keys: 'N' },
     { api: true, usb: true },
@@ -22,7 +34,7 @@ test('Anciennes méthodes et catalogues non documentés refusés', async () => {
   assert.equal(await c.enable({ api: true }, rpc), '')
   assert.deepEqual(
     c.info('desktop').actions.map((a) => a.name),
-    [gear]
+    [gear, 'v_lights']
   )
   assert.equal(c.info('owner').ticket, undefined)
   assert.equal(c.info('lan:a'), null)
@@ -108,4 +120,70 @@ test('Flux périmé, sortie du véhicule, déconnexion et simulation verrouillen
   session.simulate('En vol')
   assert.ok(await session.enable({ api: true }))
   assert.equal(session.deck('desktop').controls, null)
+})
+test('Une seule combinaison Windows, avec contrôle du premier plan et relâchement', () => {
+  for (const bad of ['Alt+F4', 'Alt+Tab', 'Ctrl+Alt+G', 'Win+R', 'N,N', 'N+G', 'F13', 'A;B', 'Ctrl+Ctrl+G'])
+    assert.equal(parseChord(bad), null)
+  const chord = parseChord('Maj + ctrl + g')
+  assert.equal(chord.name, 'CTRL+SHIFT+G')
+  const writes = []
+  const win = {
+    gameWindow: () => 1,
+    foreground: () => 1,
+    state: () => 0,
+    map: (k) => k,
+    send: (b) => {
+      writes.push(b)
+      return b.length / 40
+    }
+  }
+  assert.match(pressChord(chord, { ...win, gameWindow: () => null }), /premier plan/)
+  assert.match(pressChord(chord, { ...win, foreground: () => 2 }), /focus/)
+  assert.match(pressChord(chord, { ...win, state: () => -1 }), /Relâche/)
+  assert.equal(writes.length, 0)
+  assert.match(pressChord(chord, win), /envoyé/)
+  assert.equal(writes.length, 1)
+  assert.deepEqual(
+    Array.from({ length: 6 }, (_, i) => [
+      writes[0].readUInt16LE(i * 40 + 10),
+      writes[0].readUInt32LE(i * 40 + 12)
+    ]),
+    [
+      [17, 8],
+      [16, 8],
+      [71, 8],
+      [71, 10],
+      [16, 10],
+      [17, 10]
+    ]
+  )
+})
+test('Clavier local sur consentement distinct, une frappe sans repli ni répétition', async () => {
+  let time = 0
+  const sent = []
+  const c = createControls({ ready: () => true, now: () => time, sendKey: (chord) => sent.push(chord.name) })
+  const rpc = { list: async () => [{ name: gear }], trigger: async () => 7 }
+  const cmd = (kind, value) => ({ kind, value, ticket: c.info('desktop').ticket })
+  for (const manualKeys of ['', 'G,ALT+TAB', 'G;L', Array(25).fill('N').join(',')]) {
+    assert.ok(await c.enable({ api: true, manualKeys }, rpc))
+    assert.equal(c.info('desktop'), null)
+  }
+  assert.equal(await c.enable({ api: true, manualKeys: 'N, Ctrl+G, n' }, rpc), '')
+  assert.deepEqual(c.info('desktop').manualKeys, ['N', 'CTRL+G'])
+  assert.match(await c.trigger('desktop', cmd('api', gear)), /bloquée/)
+  assert.deepEqual(sent, [])
+  time += 300
+  assert.match(await c.trigger('desktop', cmd('key', 'G')), /non autorisée/)
+  const tap = cmd('key', 'CTRL+G')
+  assert.match(await c.trigger('lan', tap), /verrouillée/)
+  await c.trigger('desktop', tap)
+  time += 300
+  assert.match(await c.trigger('desktop', tap), /expirée/)
+  const old = cmd('key', 'N')
+  c.lock()
+  assert.equal(await c.enable({ api: false, manualKeys: 'N' }, {}), '')
+  assert.match(await c.trigger('desktop', old), /expirée/)
+  assert.match(await c.trigger('desktop', cmd('api', gear)), /non autorisée/)
+  await c.trigger('desktop', cmd('key', 'N'))
+  assert.deepEqual(sent, ['CTRL+G', 'N'])
 })

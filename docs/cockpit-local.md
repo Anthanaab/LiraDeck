@@ -1,6 +1,6 @@
 # LiraOS et Lira Deck · notice avant installation
 
-## Version 0.1.39 · Windows
+## Version de test 0.1.40 · Windows
 
 LiraOS et Lira Deck sont des projets indépendants et non officiels. Ils ne sont affiliés ni à Cloud Imperium Games (CIG), ni à Roberts Space Industries (RSI), ni à l’équipe de Star Citizen. CIG et RSI ne les approuvent pas et n’en assurent pas le support. Aucun achat, publicité, abonnement ou don ne conditionne les fonctions de Lira Deck. Le jeu nécessite ses propres droits d’accès. Les fournisseurs externes facultatifs de l’assistant général ont leurs propres tarifs. Le cockpit fonctionne sans leur concours.
 
@@ -10,7 +10,10 @@ Pour les essais, utilise **Cockpit → En vol**, jeu fermé. La 0.1.38 et les ve
 
 - Lira lit sur ce PC les instruments du véhicule du joueur via l’interface officielle locale. Les valeurs sont indicatives, peuvent être lissées et dépendent du jeu. Un tiret indique une donnée manquante. Des données sans progression deviennent périmées après deux secondes.
 - La connexion au jeu utilise uniquement 127.0.0.1:2942. Conserve le réglage Local Only. La phrase de télémétrie reste en mémoire durant la connexion. Ne saisis jamais le mot de passe de ton compte. Déconnecte le jeu dans Lira pour arrêter le flux. Renouvelle la phrase dans les options du jeu si elle a été exposée.
-- Les commandes sont verrouillées au démarrage. Seuls le train d’atterrissage et le ping simple peuvent être affectés après autorisation explicite pour la session, si le jeu les propose. Chaque appui direct sur le Deck local peut transmettre une demande. Aucune répétition, commande vocale de jeu, frappe clavier ou action automatique. Verrouille les commandes pour les révoquer immédiatement. Boucliers, énergie et circuits restent en lecture seule en jeu.
+- Les commandes locales sont verrouillées au démarrage. Après autorisation, le Deck propose les actions hors combat de la liste fournie par le jeu via `ListTriggerableActions`. Un appui direct transmet au plus une demande. Un refus ne déclenche jamais une frappe clavier. Les HUD de boucliers, énergie et circuits restent en lecture seule en jeu.
+- **Clavier manuel expérimental sur Windows x64**. Cette option hors API est désactivée par défaut. Son autorisation par CIG reste à confirmer. Par prudence, laisse-la désactivée en jeu en attendant une clarification. Une combinaison par bouton, sans répétition automatique, séquence, voix ou pilotage réseau. Pas d’action déclenchée par la télémétrie. Les deux modes exigent un flux local actif.
+- Le clavier utilise Windows SendInput après vérification de StarCitizen.exe au premier plan. La fenêtre active peut encore changer pendant l’envoi. Lira ne connaît ni le contexte du jeu (chat, menu), ni les affectations du joueur, ni le résultat de la frappe. Une touche peut donc produire une action inattendue, y compris en combat. Garde le chat fermé. N’utilise pas de raccourcis système.
+- Les affectations restent dans le profil local. La liste des touches autorisées (24 maximum) reste en mémoire pour la session. **Verrouiller les commandes**, la perte du flux ou la sortie du véhicule révoquent l’autorisation. Pour enlever une affectation, choisis **Aucune affectation** dans l’éditeur, puis enregistre.
 - Les anciennes liaisons doivent être recréées. Les raccourcis vocaux d’envoi de touches sont retirés pour toutes les applications. La dictée et le raccourci du micro restent disponibles. Aucun modèle IA ni moteur de synthèse vocale ne reçoit les jauges. La voix et le chat généraux peuvent envoyer les propos que tu leur fournis aux services configurés. Ne leur dicte pas de secret ou de relevé.
 
 ## Deuxième écran et confidentialité
@@ -34,6 +37,10 @@ Les dispositions, images choisies et préférences sont stockées localement. Le
 ## Assistance et confidentialité
 
 Le point de contact public du projet est https://github.com/Anthanaab/LiraOS/issues pour les questions générales d’assistance ou de confidentialité. N’y publie aucune donnée personnelle, capture de session, adresse réseau, phrase, code, secret ou détail de sécurité. Le canal privé du responsable reste à confirmer. N’envoie aucun élément confidentiel en attendant.
+
+## Question à clarifier auprès de CIG avant diffusion
+
+Une application gratuite qui lit la télémétrie officielle peut-elle aussi proposer, sur le même PC, une touche ou combinaison configurée par le joueur et envoyée via Windows SendInput pour chaque appui physique sur un bouton tactile, sans automatisation ni repli après refus de l’API ? Quelles limites s’appliquent aux actions absentes du catalogue officiel ?
 
 ## Références
 

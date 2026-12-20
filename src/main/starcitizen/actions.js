@@ -1,10 +1,20 @@
 import { randomUUID } from 'node:crypto'
-// Identifiants explicitement décrits dans la documentation Telemetry 5.0.4.
-// Appuis simples uniquement, jamais de hold_ms.
-const allowed = new Map([
-  ['v_deploy_landing_system', 'Train d’atterrissage'],
-  ['v_invoke_ping', 'Ping simple']
-])
+import { parseChord, pressChord } from './keyboard.js'
+
+// ListTriggerableActions est la source des actions hors combat pour la session.
+function catalog(entries) {
+  const actions = new Map()
+  const combat =
+    /(?:^|[^a-z])(fire|firing|attack|missiles?|combat|torpedoes|torpedo|countermeasures?)(?:$|[^a-z])/i
+  for (const entry of entries) {
+    const name = entry?.name
+    if (typeof name !== 'string' || !/^[a-z0-9_][a-z0-9_.:-]{0,159}$/i.test(name)) continue
+    const group = (typeof entry.group === 'string' && entry.group.trim()) || 'Autres'
+    if (combat.test((name + ' ' + group).replace(/([a-z])([A-Z])/g, '$1 $2'))) continue
+    actions.set(name, { name, group })
+  }
+  return [...actions.values()]
+}
 
 const outcomes = [
   'Résultat inconnu',
@@ -18,7 +28,7 @@ const outcomes = [
 ]
 
 // Les autorisations sont propres à la connexion et ne sont jamais persistées.
-export function createControls({ now, ready }) {
+export function createControls({ now, ready, sendKey = pressChord }) {
   let generation = 0,
     busy = false,
     last = -Infinity,
@@ -37,23 +47,37 @@ export function createControls({ now, ready }) {
     lock()
     const expected = generation
     if (!ready() || !rpc) return 'Connecte-toi aux commandes d’un véhicule'
-    if (options?.api !== true || Object.keys(options).length !== 1) return 'Autorisation API requise'
-    let actions
+    if (
+      typeof options?.api !== 'boolean' ||
+      Object.keys(options).some((k) => !['api', 'manualKeys'].includes(k))
+    )
+      return 'Autorisation incorrecte'
+    const keys = new Map()
+    if (Object.hasOwn(options, 'manualKeys')) {
+      const raw = options.manualKeys
+      if (typeof raw !== 'string' || raw.length > 800 || raw.split(',').length > 24)
+        return '24 raccourcis au maximum'
+      for (const text of raw.split(',')) {
+        const chord = parseChord(text)
+        if (!chord) return 'Raccourci invalide. Exemple : N, L, Ctrl+G'
+        keys.set(chord.name, chord)
+      }
+    }
+    let actions = []
     try {
-      const offered = new Set((await rpc.list()).map((a) => a.name))
-      actions = [...allowed].filter(([name]) => offered.has(name)).map(([name, group]) => ({ name, group }))
+      if (options.api) actions = catalog(await rpc.list())
     } catch {
       return 'Liste indisponible. Vérifie Game Telemetry Actions.'
     }
     if (expected !== generation || !ready()) return 'Session interrompue'
-    if (!actions.length) return 'Aucune action compatible proposée par le jeu.'
-    permissions = { actions, rpc }
+    if (!actions.length && !keys.size) return 'Aucune action compatible proposée par le jeu.'
+    permissions = { actions, rpc, keys }
     return ''
   }
   function info(source) {
     const p = current()
     if (!p || !['owner', 'desktop'].includes(source)) return null
-    const result = { actions: structuredClone(p.actions) }
+    const result = { actions: structuredClone(p.actions), manualKeys: [...p.keys.keys()] }
     if (source === 'owner') return result
     const ticket = randomUUID()
     for (const [id, t] of tickets) if (now() - t.at > 1500) tickets.delete(id)
@@ -69,16 +93,13 @@ export function createControls({ now, ready }) {
     tickets.delete(request.ticket)
     if (busy || now() - last < 250) return 'Commande trop rapide'
     const { kind, value } = request
-    if (
-      kind !== 'api' ||
-      Object.keys(request).length !== 3 ||
-      !allowed.has(value) ||
-      !p.actions.some((a) => a.name === value)
-    )
-      return 'Commande non autorisée'
+    const chord = kind === 'key' && p.keys.get(value)
+    const api = kind === 'api' && p.actions.some((a) => a.name === value)
+    if (Object.keys(request).length !== 3 || (!api && !chord)) return 'Commande non autorisée'
     busy = true
     last = now()
     try {
+      if (chord) return sendKey(chord)
       const status = await p.rpc.trigger(value)
       return outcomes[status] ?? outcomes[0]
     } catch {

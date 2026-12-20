@@ -21,10 +21,10 @@ const api = {
     start: phrase => ipcRenderer.invoke('sc:start', phrase),
     disconnect: () => ipcRenderer.invoke('sc:disconnect'),
     simulate: name => ipcRenderer.invoke('sc:simulate', name),
-    enable: () => {
+    enable: (api, manualKeys) => {
       if (!consent?.eventPhase) return Promise.resolve('Confirmation locale requise')
       consent = null
-      return ipcRenderer.invoke('sc:enable', {api:true})
+      return ipcRenderer.invoke('sc:enable', manualKeys === undefined ? { api } : { api, manualKeys })
     },
     lock: ()=>ipcRenderer.invoke('sc:lock'),
     openDeck: (slot) => ipcRenderer.invoke('sc:openDeck',slot),

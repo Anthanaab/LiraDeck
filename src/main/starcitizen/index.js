@@ -157,10 +157,18 @@ export function attachCockpit(owner) {
       overlay.loadFile(join(directory, '../deck/index.html'), { query: { overlay: '1' } })
       return true
     },
-    deckRead: () => session.deck('desktop'),
+    deckRead: ({ panel, editing }) => {
+      const data = session.deck('desktop')
+      if (process.platform === 'win32') {
+        const focusable = editing || !data.controls?.manualKeys.length
+        if (panel.isFocusable() !== focusable) panel.setFocusable(focusable)
+      }
+      return data
+    },
     deckTap: ({ editing }, cmd) => (editing ? 'Édition en cours' : session.trigger('desktop', cmd)),
     deckEdit: (entry, value) => {
       entry.editing = value === true
+      if (process.platform === 'win32' && entry.editing) entry.panel.setFocusable(true)
     }
   }
   const actions = {

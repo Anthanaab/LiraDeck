@@ -6,6 +6,10 @@ LiraOS et Lira Deck sont des projets indépendants et non officiels. Ils ne sont
 
 > **Avant toute installation**, consulte la [notice sur les fonctions, les données, les limites et le support](docs/cockpit-local.md). L’affichage sur un PC autonome reste expérimental. En attendant une clarification de RSI, essaie le partage par URL avec les données de simulation et privilégie un écran local pour le jeu.
 
+## En préparation · 0.1.40
+
+Le Deck local affiche les actions hors combat proposées par le jeu, par catégorie. Une option expérimentale permet aussi d’affecter une combinaison clavier par bouton sous Windows x64. Cette option hors API reste désactivée par défaut. **L’autorisation de CIG pour cet usage n’est pas confirmée.** Voir les [limites avant utilisation](docs/cockpit-local.md).
+
 ## Nouveautés de la 0.1.39
 
 - **Cockpit local** — jauges et HUD personnalisables, écrans tactiles et sélection du moniteur.
@@ -280,8 +284,11 @@ bouton plein écran. **Échap** quitte le plein écran.
 
 #### Connexion et commandes locales
 
-Dans le jeu, active **Game Telemetry Actions** uniquement si tu veux commander
-le train ou déclencher un ping simple. Dans **Cockpit**, sélectionne **Autoriser les commandes**.
-Dans **Lira Deck → Jeu local → Édition**, associe une action disponible à un bouton et enregistre.
+Dans la version de test 0.1.40, connecte la télémétrie locale, puis choisis les permissions dans **Cockpit → Commandes de Lira Deck**.
+
+1. Pour les actions API, active **Game Telemetry Actions** dans le jeu. Le catalogue dépend du jeu et de la session.
+2. Pour l’option expérimentale **Clavier manuel**, saisis les raccourcis à autoriser, par exemple `N, L, Ctrl+G`. Laisse l’option décochée pour rester sur l’API seule.
+3. Clique sur **Autoriser les commandes**. Dans **Lira Deck → Jeu local → Édition**, sélectionne un bouton, choisis une action API ou une touche dans **Action du jeu**, puis enregistre. **Aucune affectation** efface ce choix.
+
 En pilotage, chaque appui manuel peut envoyer une seule demande. Sur le PC, **Verrouiller les commandes**
 révoque l’autorisation. Une déconnexion, une perte du flux ou un changement de véhicule imposent une nouvelle autorisation.

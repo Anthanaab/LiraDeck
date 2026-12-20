@@ -494,26 +494,46 @@ const info = () =>
         ? 'Commandes verrouillées sur le PC'
         : telemetry?.status || 'Connexion…'
 function binding(item) {
+  if (item?.manualKey) {
+    if (item.gameAction || !controls()?.manualKeys?.includes(item.manualKey)) return null
+    return { kind: 'key', value: item.manualKey }
+  }
   const value = item?.gameAction
   if (!value || !controls()?.actions.some((a) => a.name === value)) return null
   return { kind: 'api', value }
 }
 function actionSelect(item, title = 'Action proposée par le jeu') {
-  const prop = 'gameAction'
   const label = document.createElement('label')
   label.textContent = title
   const select = document.createElement('select')
   select.add(new Option('Aucune affectation', ''))
-  for (const a of controls()?.actions || []) select.add(new Option(a.group + ' · ' + a.name, a.name))
-  select.value = binding(item)?.value || ''
-  const unavailable = select.length === 1
-  if (item[prop] && !binding(item)) {
-    select.add(new Option('Indisponible · ' + item[prop], item[prop]))
-    select.value = item[prop]
+  const groups = new Map()
+  function add(group, text, value) {
+    if (!groups.has(group)) {
+      const options = document.createElement('optgroup')
+      options.label = group
+      groups.set(group, options)
+      select.append(options)
+    }
+    groups.get(group).append(new Option(text, value))
   }
+  for (const key of controls()?.manualKeys || [])
+    add('Clavier manuel · PC', 'Clavier · ' + key, '@key:' + key)
+  for (const a of controls()?.actions || []) add('API · ' + a.group, a.name, a.name)
+  const unavailable = select.length === 1
+  const saved = item.manualKey ? '@key:' + item.manualKey : item.gameAction
+  if (saved && !binding(item)) {
+    const option = new Option('Indisponible · ' + (item.manualKey || item.gameAction), 'blocked!')
+    option.disabled = true
+    select.add(option)
+    select.value = option.value
+  } else select.value = saved || ''
   select.disabled = select.length === 1
   select.onchange = () => {
-    item[prop] = select.value
+    delete item.gameAction
+    delete item.manualKey
+    if (select.value.startsWith('@key:')) item.manualKey = select.value.slice(5)
+    else if (select.value) item.gameAction = select.value
     paint()
     if (selected >= count()) inspector()
   }
@@ -589,6 +609,7 @@ async function poll(origin) {
       previous.manufacturer !== data.manufacturer ||
       previous.faceCount !== data.faceCount ||
       previous.faces.map(Number.isFinite).join() !== data.faces.map(Number.isFinite).join() ||
+      JSON.stringify(previous.controls?.manualKeys) !== JSON.stringify(data.controls?.manualKeys) ||
       JSON.stringify(previous.controls?.actions) !== JSON.stringify(data.controls?.actions)
     if (changed) {
       document.querySelector('.sim').textContent = controls() ? 'Jeu · actif' : 'Lecture seule'
@@ -1405,10 +1426,14 @@ function paint() {
     if (live) {
       const minus = item.mechanism === 'dial' && binding(item.minus || {})
       const assigned = binding(item) || minus
-      const configured = item.gameAction || (item.mechanism === 'dial' && item.minus?.gameAction)
+      const configured =
+        item.gameAction ||
+        item.manualKey ||
+        (item.mechanism === 'dial' && (item.minus?.gameAction || item.minus?.manualKey))
       button.disabled = !editing && !assigned
       badge.textContent = assigned
-        ? (minus === assigned ? '− ' : '') + controls().actions.find((a) => a.name === assigned.value).group
+        ? (minus === assigned ? '− ' : '') +
+          (assigned.kind === 'key' ? 'PC · ' + assigned.value : 'Jeu · API')
         : configured
           ? 'Bloqué'
           : 'À définir'

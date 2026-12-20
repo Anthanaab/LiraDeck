@@ -125,11 +125,11 @@ test('Grille, placement de 0 à 48 boutons et conservation des HUD masqués', ()
 test('Fichier partagé : aucune affectation active ou clé, rejet des données invalides', () => {
   const h = { source: 4, color: 'blue', bindings: { reactors: { chord: 'K' } } }
   const layout = {
-    pages: [[{ label: 'A', symbol: 'bolt', color: 'blue', gameAction: 'test', chord: 'N' }]],
+    pages: [[{ label: 'A', symbol: 'bolt', color: 'blue', gameAction: 'test', chord: 'N', manualKey: 'G' }]],
     details: [{ name: 'Page', hud: [h, h], boxes: pack(1), shieldBindings: { 0: { gameAction: 'shield' } } }]
   }
   const clean = () => portable(layout, { bolt: 'Énergie' }, ['blue'])
-  assert.doesNotMatch(JSON.stringify(clean()), /bindings|gameAction|chord|shieldBindings/)
+  assert.doesNotMatch(JSON.stringify(clean()), /bindings|gameAction|manualKey|chord|shieldBindings/)
   layout.theme = 'drake'
   assert.equal(clean().theme, 'drake')
   layout.theme = '__proto__'

@@ -73,10 +73,19 @@ export default function Fuel() {
   }
   const [notice, setNotice] = useState('')
   const [waiting, setWaiting] = useState(false)
+  const [allowAPI, setAllowAPI] = useState(true)
+  const [manual, setManual] = useState(false)
+  const [keys, setKeys] = useState('')
   async function enable() {
     setWaiting(true)
     try {
-      setNotice(await api.enable())
+      const error = await api.enable(allowAPI, manual ? keys : undefined)
+      setNotice(error)
+      if (!error) {
+        setManual(false)
+        setKeys('')
+        setAllowAPI(true)
+      }
     } finally {
       setWaiting(false)
     }
@@ -371,7 +380,8 @@ export default function Fuel() {
           <h2 className="font-semibold text-base">Commandes de Lira Deck</h2>
           {data.controls ? (
             <>
-              <p>Actions API autorisées sur ce PC · {data.controls.actions.map((a) => a.group).join(', ')}</p>
+              <p>{data.controls.actions.length} actions API autorisées sur ce PC</p>
+              <p>Clavier manuel · {data.controls.manualKeys.join(', ') || 'désactivé'}</p>
               <button type="button" className={btn} onClick={api.lock}>
                 Verrouiller les commandes
               </button>
@@ -379,14 +389,48 @@ export default function Fuel() {
           ) : (
             <>
               <p className="text-slate-400">
-                Lecture seule par défaut. Autorise pour cette session le train d’atterrissage et le ping
-                simple si le jeu les propose. Associe ensuite une action à un bouton dans Lira Deck en mode
-                Jeu local. Un appui envoie au plus une demande. Les anciennes affectations sont effacées.
-                Aucun raccourci clavier.
+                Lecture seule par défaut. Choisis les commandes pour cette session, puis affecte tes boutons
+                dans Lira Deck → Jeu local → Édition. Un appui envoie au plus une commande.
               </p>
+              <label className="block">
+                <input type="checkbox" checked={allowAPI} onChange={(e) => setAllowAPI(e.target.checked)} />{' '}
+                Actions hors combat proposées par le jeu (API)
+              </label>
+              <label className="block">
+                <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />{' '}
+                Clavier manuel (Windows x64, hors API)
+              </label>
+              {manual && (
+                <>
+                  <p className="text-amber-300">
+                    Autorisation de CIG non confirmée. Garde Star Citizen au premier plan et le chat fermé.
+                    Lira ignore quelle action est liée à chaque touche dans le jeu.
+                  </p>
+                  <label className="block">
+                    Touches autorisées
+                    <input
+                      className="block w-full bg-slate-900 rounded p-2"
+                      value={keys}
+                      maxLength={800}
+                      onChange={(e) => setKeys(e.target.value)}
+                      placeholder="N, L, Ctrl+G"
+                    />
+                  </label>
+                  <p>
+                    Jusqu’à 24 raccourcis séparés par des virgules. A–Z, 0–9, F1–F12, Tab ou Space, avec Ctrl,
+                    Maj ou Alt.
+                  </p>
+                </>
+              )}
               <button
                 className={btn}
-                disabled={waiting || data.simulation || data.status !== 'Flux actif'}
+                disabled={
+                  waiting ||
+                  (!allowAPI && !manual) ||
+                  (manual && !keys.trim()) ||
+                  data.simulation ||
+                  data.status !== 'Flux actif'
+                }
                 data-sc-enable=""
                 onClick={enable}
               >
