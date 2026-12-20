@@ -26,21 +26,37 @@ export async function listVoices() {
   return voicesCache
 }
 
-export async function synthesize(text, voice) {
-  const clean = (text || '').trim()
-  if (!clean) throw new Error('Texte vide.')
-
-  const tts = new MsEdgeTTS()
-  await tts.setMetadata(
-    voice || 'fr-FR-DeniseNeural',
-    OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3
-  )
-  const { audioStream } = tts.toStream(clean)
-
-  const chunks = []
-  return new Promise((resolve, reject) => {
-    audioStream.on('data', (c) => chunks.push(c))
-    audioStream.on('end', () => resolve(Buffer.concat(chunks)))
-    audioStream.on('error', reject)
-  })
+// Le service peut refuser l'ouverture du WebSocket alors que la liste des voix fonctionne.
+// Un refus interrompt les autres tentatives de la file, sans programmer de renvoi.
+export function createSynthesizer(
+  client = () => new MsEdgeTTS({ connectionTimeoutMs: 6000, synthesisTimeoutMs: 20000 }),
+  now = Date.now
+) {
+  let blockedUntil = 0
+  const refused = 'Edge TTS a refusé la connexion (403). Réessaie dans une minute.'
+  return async function synthesize(text, voice) {
+    const clean = (text || '').trim()
+    if (!clean) throw new Error('Texte vide.')
+    if (now() < blockedUntil) throw new Error(refused)
+    const tts = client()
+    try {
+      await tts.setMetadata(voice || 'fr-FR-DeniseNeural', OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3)
+      const { audioStream } = tts.toStream(clean)
+      const chunks = []
+      for await (const chunk of audioStream) chunks.push(chunk)
+      const bytes = Buffer.concat(chunks)
+      if (!bytes.length) throw Error('Aucun son')
+      return bytes
+    } catch (error) {
+      if (/\b403\b/.test(error?.message) || error?.statusCode === 403) {
+        blockedUntil = now() + 60000
+        throw new Error(refused)
+      }
+      throw new Error('Edge TTS est indisponible. Vérifie la voix et la connexion.')
+    } finally {
+      tts.close()
+    }
+  }
 }
+
+export const synthesize = createSynthesizer()

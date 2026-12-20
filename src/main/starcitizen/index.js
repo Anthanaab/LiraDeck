@@ -232,11 +232,17 @@ export function attachCockpit(owner) {
   }
   const actions = {
     ...deckActions,
-    voiceState: () => ({
-      model: session.snapshot().model,
-      controls: session.deck('owner').controls,
-      voiceActive: voice.active()
-    }),
+    voiceState: () => {
+      const { model, controls, simulation, status } = session.deck('owner')
+      return {
+        model,
+        controls,
+        simulation,
+        status,
+        voiceActive: voice.active(),
+        editingSlots: [...decks.entries()].filter(([, entry]) => entry.editing).map(([slot]) => slot)
+      }
+    },
     voiceArm: voice.arm,
     voiceChat: voice.armChat,
     voiceBegin: voice.begin,

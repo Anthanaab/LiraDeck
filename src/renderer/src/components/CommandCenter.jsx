@@ -1,0 +1,481 @@
+import { useEffect, useMemo, useState } from 'react'
+import { SharedStyles } from './settingsUI.jsx'
+import { effective } from '../../../shared/copilot.js'
+import { readProfiles, readSlot, readDeckSlot, deckSlotKey } from '../lib/copilot.js'
+import Commands from './Commands.jsx'
+import DeckVoice from './DeckVoice.jsx'
+import { IconBolt, IconComms, IconFuel } from './Icons.jsx'
+
+const api = window.api.starCitizen
+const tabs = [
+  ['buttons', 'Boutons du cockpit', IconFuel],
+  ['voice', 'Voix du jeu', IconBolt],
+  ['chat', 'Commandes du chat', IconComms]
+]
+const kinds = {
+  key: 'Poussoir',
+  dial: 'Molette',
+  selector: 'Sélecteur',
+  guard: 'Capot',
+  lever: 'Levier',
+  lamp: 'Voyant'
+}
+const valid = (name) => /^[a-z0-9_][a-z0-9_.:-]{0,159}$/i.test(name)
+const normal = (value) => value.trim().toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu, '')
+
+// Le même module est servi par Vite et chargé depuis les fichiers locaux du Deck.
+const loadDeck = () => import(/* @vite-ignore */ new URL('deck/profiles.js', document.baseURI).href)
+
+export default function CommandCenter({ settings, onSave, entry, onCockpit, onVoiceSettings }) {
+  const [tab, setTab] = useState(entry?.tab || 'buttons')
+  const [slot, setSlot] = useState(() => entry?.slot || readDeckSlot())
+  const [voiceSlot, setVoiceSlot] = useState(() => entry?.slot || readSlot())
+  const [action, setAction] = useState('')
+  const [state, setState] = useState({})
+  const [notice, setNotice] = useState('')
+  const [waiting, setWaiting] = useState(false)
+  const [deck, setDeck] = useState(null)
+  useEffect(() => {
+    loadDeck()
+      .then(setDeck)
+      .catch(() => setNotice('Profils du Deck indisponibles.'))
+  }, [])
+  const poll = tab !== 'chat'
+  useEffect(() => {
+    if (!poll) return
+    let timer,
+      active = true
+    async function refresh() {
+      const next = await api.voiceState().catch(() => ({}))
+      if (!active) return
+      setState(next)
+      timer = setTimeout(refresh, 350)
+    }
+    refresh()
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [poll])
+  const connected = !state.simulation && state.status === 'Flux actif'
+  const controls = state.controls
+  async function authorize() {
+    setWaiting(true)
+    try {
+      const message = controls ? await api.lock() : await api.enable()
+      setNotice(typeof message === 'string' ? message : '')
+      setState(await api.voiceState())
+    } catch {
+      setNotice('Impossible de modifier l’autorisation. Vérifie la connexion au jeu.')
+    } finally {
+      setWaiting(false)
+    }
+  }
+  function changeTab(next, id = '') {
+    if (next === tab) return
+    setAction(id)
+    if (next === 'voice') setVoiceSlot(id ? slot : readSlot())
+    setNotice('')
+    setTab(next)
+    document.querySelector('.command-center')?.scrollTo(0, 0)
+  }
+  return (
+    <section className="work-area command-center">
+      <SharedStyles />
+      <div className="work-content">
+        <div className="work-head">
+          <div>
+            <p className="eyebrow">LIRA OS / CONTRÔLES</p>
+            <h1>Commandes</h1>
+          </div>
+          {tab !== 'chat' && (
+            <div className="session-controls">
+              {tab === 'voice' && (
+                <button className="phrase-link" onClick={onVoiceSettings}>
+                  Réglages de la voix →
+                </button>
+              )}
+              <span className={'signal ' + (controls ? 'online' : connected ? 'waiting' : '')}>
+                {controls
+                  ? 'Commandes actives'
+                  : connected
+                    ? 'Jeu connecté'
+                    : state.simulation
+                      ? 'Simulation'
+                      : 'Hors jeu'}
+              </span>
+              {connected ? (
+                <button className="secondary" data-sc-enable="" disabled={waiting} onClick={authorize}>
+                  {controls ? 'Verrouiller les commandes' : 'Activer les commandes'}
+                </button>
+              ) : (
+                <button className="secondary" onClick={onCockpit}>
+                  Connexion au jeu ↗
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        <nav className="work-tabs" aria-label="Type de commande">
+          {tabs.map(([key, label, Icon]) => (
+            <button key={key} aria-pressed={tab === key} onClick={() => changeTab(key)}>
+              <Icon />
+              {label}
+            </button>
+          ))}
+        </nav>
+        {notice && (
+          <p role="alert" className="work-warning">
+            {notice}
+          </p>
+        )}
+        {deck && (
+          <div hidden={tab !== 'buttons'}>
+            <Assignments
+              visible={tab === 'buttons'}
+              key={slot}
+              deck={deck}
+              state={state}
+              slot={slot}
+              changeSlot={(n) => {
+                localStorage.setItem(deckSlotKey, n)
+                setSlot(n)
+              }}
+              voice={(id) => changeTab('voice', id)}
+            />
+          </div>
+        )}
+        {tab === 'voice' && (
+          <DeckVoice
+            settings={settings}
+            initialAction={action}
+            initialSlot={voiceSlot}
+            model={state.model}
+            controls={controls}
+            active={state.voiceActive}
+          />
+        )}
+        <div hidden={tab !== 'chat'}>
+          <Commands settings={settings} onSave={onSave} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
+  const store = useMemo(() => deck.profileStore(slot), [slot, deck])
+  const key = store.bookKey(true)
+  function read() {
+    try {
+      const book = store.bookFor(true, { strict: true })
+      return { book, raw: localStorage.getItem(key) }
+    } catch {
+      return { book: null }
+    }
+  }
+  const [source, setSource] = useState(read)
+  const { book } = source
+  const [index, setIndex] = useState(book?.active)
+  const [page, setPage] = useState(0)
+  const [selected, setSelected] = useState(0)
+  const [draft, setDraft] = useState(null)
+  const [message, setMessage] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [search, setSearch] = useState('')
+  const profiles = useMemo(readProfiles, [visible])
+  const phrases = useMemo(() => effective(profiles, slot, state.model), [profiles, slot, state.model])
+  useEffect(() => {
+    function refresh(e) {
+      if (e.key !== key && e.key !== null) return
+      const next = read()
+      setSource(next)
+      setIndex(next.book?.active)
+      applyPage(0)
+      setMessage('Profil actualisé depuis le cockpit. Vérifie tes affectations.')
+    }
+    window.addEventListener('storage', refresh)
+    return () => window.removeEventListener('storage', refresh)
+  }, [key])
+  if (!book)
+    return (
+      <div role="alert" className="work-warning">
+        Le profil du cockpit {slot} est illisible. Aucun changement enregistré.
+        <button className="undo" onClick={() => changeSlot(slot === 1 ? 2 : 1)}>
+          Changer de cockpit
+        </button>
+      </div>
+    )
+  const layout = book.entries[index].layout
+  const rows = layout.pages[page]
+  const detail = layout.details[page]
+  const item = rows[selected]
+  const choices = item ? deck.targets(item) : []
+  const offered = state.controls?.actions || []
+  const editing = state.editingSlots?.includes(slot)
+  const assigned = (button) => deck.targets(button).filter(([, target]) => target?.gameAction)
+  const current = choices.map(([, target]) => target?.gameAction || '')
+  const values = draft || current
+  const dirty = values.some((v, i) => current[i] !== v.trim())
+  const filtered = rows
+    .map((b, i) => ({ b, i }))
+    .filter(({ b }) =>
+      normal([b.label, ...assigned(b).map(([, v]) => v.gameAction)].join(' ')).includes(normal(search))
+    )
+  const count = rows.filter((b) => assigned(b).length > 0).length
+  function updateField(i, value) {
+    setDraft(values.map((v, j) => (j === i ? value : v)))
+    setMessage('')
+  }
+  function select(i) {
+    setSelected(i)
+    setDraft(null)
+    setMessage('')
+  }
+  function applyPage(n) {
+    setPage(n)
+    select(0)
+    setSearch('')
+  }
+  async function save() {
+    if (!dirty || saving || editing) return
+    setSaving(true)
+    try {
+      const latest = await api.voiceState()
+      if (latest.editingSlots?.includes(slot))
+        throw Error('Termine l’édition dans le Deck avant de sauvegarder.')
+      if (localStorage.getItem(key) !== source.raw)
+        throw Error('Le profil a changé. Rouvre la rubrique avant de modifier ce bouton.')
+      const next = structuredClone(book)
+      const button = next.entries[index].layout.pages[page][selected]
+      const links = deck.targets(button)
+      values.forEach((value, i) => {
+        const id = value.trim()
+        if (id === current[i]) return
+        if (id && (!valid(id) || (latest.controls && !latest.controls.actions.some((a) => a.name === id))))
+          throw Error('Choisis une action du catalogue ou, hors jeu, un identifiant API valide.')
+        let target = links[i][1]
+        if (!target && button.mechanism === 'dial') target = button.minus = {}
+        if (!target && button.mechanism === 'selector') {
+          button.positions ??= []
+          target = button.positions[i] = {}
+        }
+        if (id) target.gameAction = id
+        else delete target.gameAction
+      })
+      const raw = JSON.stringify(next)
+      localStorage.setItem(key, raw)
+      setSource({ book: next, raw })
+      setDraft(null)
+      setMessage('Affectation enregistrée · aucun envoi au jeu')
+    } catch (error) {
+      setMessage(error.message || 'Enregistrement impossible.')
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <>
+      <div className="work-filters">
+        <label>
+          Cockpit
+          <select
+            aria-label="Cockpit à configurer"
+            value={slot}
+            disabled={saving}
+            onChange={(e) => changeSlot(+e.target.value)}
+          >
+            {Array.from({ length: 8 }, (_, i) => (
+              <option key={i} value={i + 1}>
+                Cockpit {i + 1}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Profil
+          <select
+            aria-label="Profil du Deck"
+            value={index}
+            disabled={saving}
+            onChange={(e) => {
+              setIndex(+e.target.value)
+              applyPage(0)
+            }}
+          >
+            {book.entries.map((entry, i) => (
+              <option value={i} key={i}>
+                {entry.name}
+                {entry.model ? ' · ' + entry.model : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Page
+          <select
+            aria-label="Page à configurer"
+            value={page}
+            disabled={saving}
+            onChange={(e) => applyPage(+e.target.value)}
+          >
+            {layout.details.map((d, i) => (
+              <option value={i} key={i}>
+                {i + 1} · {d.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {editing && (
+        <p className="work-warning">Édition ouverte dans le Deck. Termine-la pour enregistrer ici.</p>
+      )}
+      <div className="bindings">
+        <div className="binding-list">
+          <div className="hub-section">
+            <h2>Boutons</h2>
+            <span>
+              {count} / {rows.length} affectés
+            </span>
+          </div>
+          <input
+            className="search-control"
+            type="search"
+            aria-label="Rechercher un bouton"
+            placeholder="Rechercher un bouton ou une action…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {filtered.map(({ b, i }) => {
+            const names = assigned(b).map(([, v]) => v.gameAction)
+            return (
+              <button
+                key={i}
+                className="binding-item"
+                aria-pressed={selected === i}
+                disabled={saving}
+                onClick={() => select(i)}
+              >
+                <Glyph deck={deck} symbol={b.symbol} />
+                <span>
+                  <b>{b.label || 'Bouton ' + (i + 1)}</b>
+                  <small>
+                    {detail.hidden?.includes(i) ? 'Masqué · ' : ''}
+                    {b.mechanism === 'lamp' ? 'Voyant seul' : names.join(' / ') || 'À définir'}
+                  </small>
+                </span>
+                <span aria-hidden="true">›</span>
+              </button>
+            )
+          })}
+          {!filtered.length && <p className="work-hint">Aucun bouton trouvé sur cette page.</p>}
+        </div>
+        <div className="binding-editor">
+          {item ? (
+            <>
+              <div className="binding-title">
+                <Glyph deck={deck} symbol={item.symbol} />
+                <div>
+                  <p className="eyebrow">
+                    {kinds[item.mechanism] || 'Poussoir'} · {detail.name}
+                  </p>
+                  <h2>{item.label || 'Bouton ' + (selected + 1)}</h2>
+                </div>
+              </div>
+              {choices.length ? (
+                <>
+                  <datalist id="action-catalog">
+                    {offered.map((a) => (
+                      <option key={a.name} value={a.name}>
+                        {a.group}
+                      </option>
+                    ))}
+                  </datalist>
+                  {choices.map(([suffix], i) => {
+                    const id = values[i].trim()
+                    const phrase = phrases.find((r) => r.action === id)
+                    return (
+                      <div key={i} className="binding-field">
+                        <label>
+                          Action du jeu{suffix ? ' · ' + suffix : ''}
+                          <div className="binding-input">
+                            <input
+                              value={values[i]}
+                              list="action-catalog"
+                              aria-label={'Action du jeu' + (suffix ? ' · ' + suffix : '')}
+                              placeholder={
+                                offered.length ? 'Rechercher dans le catalogue' : 'Identifiant API'
+                              }
+                              maxLength={160}
+                              disabled={saving}
+                              onChange={(e) => updateField(i, e.target.value)}
+                            />
+                            {id && (
+                              <button
+                                type="button"
+                                disabled={saving}
+                                aria-label={'Effacer l’affectation ' + suffix}
+                                onClick={() => updateField(i, '')}
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
+                        </label>
+                        {id && offered.length > 0 && !offered.some((a) => a.name === id) && (
+                          <p className="work-warning">Indisponible dans cette session.</p>
+                        )}
+                        {id && !dirty && (
+                          <button className="phrase-link" onClick={() => voice(id)}>
+                            {phrase ? '« ' + phrase.phrase + ' »' : 'Ajouter une phrase vocale'} ↗
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })}
+                  <p className="work-hint">
+                    {offered.length
+                      ? offered.length +
+                        ' actions proposées par Star Citizen. Enregistrer ne déclenche aucune action.'
+                      : 'Tu peux préparer ces boutons hors jeu avec un identifiant connu. Connecte le jeu et active les commandes pour accéder au catalogue.'}
+                  </p>
+                  <button className="primary" disabled={!dirty || saving || editing} onClick={save}>
+                    Enregistrer l’affectation
+                  </button>
+                  {dirty && (
+                    <button className="undo" disabled={saving} onClick={() => select(selected)}>
+                      Annuler
+                    </button>
+                  )}
+                </>
+              ) : (
+                <p className="work-hint">
+                  Ce voyant indique un état du jeu. Pour le transformer en bouton, modifie la disposition dans
+                  le Deck.
+                </p>
+              )}
+            </>
+          ) : (
+            <p>Cette page ne contient pas de boutons.</p>
+          )}
+          <p role="status">{message}</p>
+        </div>
+      </div>
+    </>
+  )
+}
+function Glyph({ deck, symbol }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d={deck.paths[symbol] || deck.paths.system} />
+    </svg>
+  )
+}

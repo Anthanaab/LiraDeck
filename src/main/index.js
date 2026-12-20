@@ -237,15 +237,17 @@ ipcMain.handle('tts:voices', async () => {
 })
 
 ipcMain.handle('tts:speak', async (_e, { text, voice }) => {
+  let spoken
   try {
     // Nettoie le Markdown sauf si l'utilisateur l'a désactivé dans les réglages.
     const { voice: voiceSettings } = getSettings()
-    const spoken = voiceSettings.cleanMarkdown === false ? text : cleanForSpeech(text)
+    spoken = voiceSettings.cleanMarkdown === false ? text : cleanForSpeech(text)
     if (!spoken || !spoken.trim()) return { ok: false, error: 'Texte vide après nettoyage.' }
     const buf = await synthesize(spoken, voice)
     return { ok: true, dataUrl: `data:audio/mp3;base64,${buf.toString('base64')}` }
   } catch (err) {
-    return { ok: false, error: err.message || String(err) }
+    // Le texte nettoyé revient uniquement à la fenêtre qui a demandé la lecture.
+    return { ok: false, error: err.message, fallbackText: typeof spoken === 'string' ? spoken : undefined }
   }
 })
 

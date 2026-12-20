@@ -19,222 +19,35 @@ import {
   portable,
   warnings
 } from './systems.js'
-import { pack, changeButtons, transform, validBox, prepareLayout, localLayout } from './layout.js'
+import { pack, changeButtons, transform } from './layout.js'
+import {
+  icon,
+  paths,
+  colors,
+  colorNames,
+  symbols,
+  pages,
+  readings,
+  upgrade,
+  fresh,
+  profileStore
+} from './profiles.js'
 const requestedSlot = Number(new URLSearchParams(location.search).get('slot'))
 const slot = Number.isInteger(requestedSlot) && requestedSlot >= 1 && requestedSlot <= 8 ? requestedSlot : 1
 document.title = 'Lira Deck · Cockpit ' + slot
-const upgrade = (layout) =>
-  prepareLayout(
-    layout,
-    pages.map((p) => p[1])
-  )
 const $ = (id) => document.getElementById(id)
-const paths = {
-  pilot: 'M3 19 12 3l9 16-9-4zM12 15v6',
-  edit: 'M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4M4 20h16',
-  full: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
-  gear: 'M4 4h16M8 4l4 5 4-5M12 9v6M7 11h10M6 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0M12 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
-  lights: 'M13 5Q2 5 2 12t11 7zM16 7l5-2m-5 5 6-1m-6 5 6 1m-6 2 5 2',
-  vtol: 'M3 9l9-6 9 6M3 15l9-6 9 6M12 10v11M3 21h4m10 0h4',
-  door: 'M3 20V4h18v16M7 20V8h10v12M12 9v11M2 20h20',
-  power: 'M12 2v10M7 5a9 9 0 1 0 10 0',
-  scan: 'M12 12 19 5M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11v2',
-  shield: 'M12 2 3 6v6q1 6 9 10 8-4 9-10V6zM12 7v10M7 12h10',
-  target: 'M5 5h4M5 5v4m14-4h-4m4 0v4M5 19h4m-4 0v-4m14 4h-4m4 0v-4M9 12a3 3 0 1 1 6 0 3 3 0 1 1-6 0',
-  nav: 'M3 11 21 3l-8 18-2-8z',
-  system: 'M3 7h3m4 0h11M3 17h11m4 0h3M6 4h4v6H6zM14 14h4v6h-4z',
-  fuel: 'M3 21V4h11v17M2 21h13M6 7h5v5H6zM14 13h2q1 0 1 2v2a2 2 0 0 0 4 0V9l-4-4M18 7v3h3',
-  bolt: 'M14 2 4 14h7l-1 8 10-13h-7z',
-  cargo: 'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7 5l9 5',
-  fan: 'M10 10Q3 0 12 2Q17 3 14 10Q24 4 22 13Q21 17 14 14Q20 24 11 22Q7 21 10 14Q0 20 2 11Q3 7 10 10Z',
-  antenna: 'M12 9v12M8 21h8M9 6q-4 4 0 8M15 6q4 4 0 8M6 3q-7 7 0 14M18 3q7 7 0 14',
-  anchor: 'M12 7a2.5 2.5 0 1 1 .01 0M12 7v14M7 10h10M3 14q9 14 18 0M3 18v-4h4M17 14h4v4',
-  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
-  medical: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
-  orbit: 'M12 19a7 7 0 1 1 .01 0M6 10C-8 26 19 17 22 7Q23 3 16 6',
-  wrench: 'M21 5l-5 5-3-3 5-5a6 6 0 0 0-8 8l-8 8 4 4 8-8a6 6 0 0 0 7-9Z',
-  microphone: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8',
-  camera: 'M2 7h5l2-3h6l2 3h5v13H2zM8 13a4 4 0 1 1 8 0 4 4 0 1 1-8 0',
-  beacon: 'M4 20h16M6 17v-5a6 6 0 0 1 12 0v5zM12 1v2M3 4l2 2M21 4l-2 2M9 12l1-2',
-  compass: 'M12 3a9 9 0 1 0 .01 0M16 8l-2 6-6 2 2-6zM10 10l4 4',
-  battery: 'M2 6h17v12H2zM22 10v4M6 10v4M10 10v4M14 10v4',
-  eye: 'M2 12Q12-3 22 12Q12 27 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
-  docking: 'M3 3h5v18H3zM16 3h5v18h-5zM8 7h8M8 17h8M12 7v10',
-  clock: 'M12 3a9 9 0 1 0 .01 0M12 6v6l4 3',
-  ramp: 'M2 18L20 6v12zM11 12v6M16 9v9',
-  headset: 'M3 15v-4a9 9 0 0 1 18 0v5M3 12h4v6H3zM17 12h4v6h-4zM19 18l-3 3h-5',
-  left: 'M15 5l-7 7 7 7',
-  right: 'M9 5l7 7-7 7'
-}
-const icon = (name) =>
-  '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="' + paths[name] + '"/></svg>'
-const colors = ['blue', 'orange', 'green', 'purple', 'red']
-const colorNames = ['Cyan', 'Ambre', 'Menthe', 'Violet', 'Corail']
-const symbols = {
-  gear: 'Train',
-  lights: 'Phares',
-  vtol: 'Poussée',
-  door: 'Portes',
-  power: 'Marche',
-  scan: 'Radar',
-  shield: 'Bouclier',
-  target: 'Cible',
-  nav: 'Route',
-  bolt: 'Énergie',
-  fuel: 'Carburant',
-  system: 'Réglages',
-  cargo: 'Fret',
-  fan: 'Ventilation',
-  antenna: 'Radio',
-  anchor: 'Amarrage',
-  lock: 'Verrou',
-  medical: 'Soins',
-  orbit: 'Orbite',
-  wrench: 'Entretien',
-  microphone: 'Micro',
-  camera: 'Caméra',
-  beacon: 'Balise',
-  compass: 'Compas',
-  battery: 'Batterie',
-  eye: 'Vue',
-  docking: 'Sas',
-  clock: 'Chrono',
-  ramp: 'Rampe',
-  headset: 'Intercom'
-}
-const pages = [
-  ['pilot', 'Vol'],
-  ['target', 'Combat'],
-  ['nav', 'Navigation'],
-  ['system', 'Systèmes']
-]
-const templates = [
-  [
-    'Train|gear|blue',
-    'Phares|lights|orange',
-    'VTOL|vtol|blue',
-    'Portes|door|blue',
-    'Moteurs|power|green',
-    'Ping|scan|blue'
-  ],
-  [
-    'Cible|target|red',
-    'Boucliers|shield|blue',
-    'Radar|scan|green',
-    'Évasion|vtol|orange',
-    'Armement|bolt|red',
-    'Énergie|power|blue'
-  ],
-  [
-    'Route|nav|blue',
-    'Balise|target|orange',
-    'Scan|scan|blue',
-    'Décollage|vtol|blue',
-    'Phares|lights|green',
-    'Saut|bolt|purple'
-  ],
-  [
-    'Puissance|power|green',
-    'Boucliers|shield|blue',
-    'Éclairage|lights|orange',
-    'Soute|door|blue',
-    'Radar|scan|purple',
-    'Boost|bolt|blue'
-  ]
-]
-const readings = [
-  ['Hydrogène', 'fuel', 72, 'Réserve boost', '85 %'],
-  ['Quantique', 'bolt', 38, 'Altitude', '1 840 m'],
-  ['Boucliers', 'shield', 77, 'Intégrité', '98 %'],
-  ['Poussée', 'vtol', 61, 'Vitesse', '247 m/s'],
-  ['Alimentation', 'bolt', 0, '', ''],
-  ['Énergie', 'bolt', 0, '', ''],
-  ['Vaisseau', 'shield', 0, '', ''],
-  ['Diagnostic', 'bolt'],
-  ['Autonomie', 'fuel'],
-  ['Checklist', 'nav'],
-  ['Vol', 'vtol'],
-  ['Trajectoire', 'vtol']
-]
-const fresh = () => ({
-  hud: [
-    { source: 0, color: 'blue', style: 'Arc' },
-    { source: 1, color: 'orange', style: 'Arc' }
-  ],
-  pages: templates.map((row) =>
-    row.map((str) => {
-      const [label, symbol, color] = str.split('|')
-      return { label, symbol, color, action: Object.keys(symbols).indexOf(symbol) }
-    })
-  )
-})
 let config,
   page = 0,
   selected = 0,
   editing = false,
   backup
-const legacyName = (real) => (real ? 'lira-deck-game-v1' : 'lira-deck-demo-v1')
-const storageName = (real) => legacyName(real) + '-layout2-' + slot
-// Nettoyer aussi les profils inactifs et les anciennes clés des huit fenêtres.
-function readLocal(key) {
-  const raw = localStorage.getItem(key)
-  if (!raw) return null
-  const value = localLayout(JSON.parse(raw))
-  const migrated = JSON.stringify(value)
-  if (!window.liraProjection && migrated !== raw) {
-    try {
-      localStorage.setItem(key, migrated)
-    } catch {}
-  }
-  return value
-}
+const { bookKey, bookFor, readLocal } = profileStore(slot)
 for (const key of Object.keys(localStorage)) {
   if (/^lira-deck-(game|demo)-v1(-layout2-[1-8](-profiles)?)?$/.test(key)) {
     try {
       readLocal(key)
     } catch {}
   }
-}
-function loadLayout(real) {
-  try {
-    const saved = upgrade(readLocal(storageName(real)) ?? (slot === 1 && readLocal(legacyName(real))))
-    if (
-      saved.pages.length > 0 &&
-      saved.pages.length <= 24 &&
-      saved.pages.every(
-        (row) =>
-          row.length === 6 &&
-          row.every(
-            (b) => Object.hasOwn(symbols, b.symbol) && colors.includes(b.color) && typeof b.label === 'string'
-          )
-      ) &&
-      saved.details.length === saved.pages.length &&
-      saved.details.every(
-        (d) =>
-          typeof d.name === 'string' &&
-          (!d.hidden || Array.isArray(d.hidden)) &&
-          d.boxes.length === 9 &&
-          d.boxes.every(validBox) &&
-          d.hud.length === 2 &&
-          d.hud.every((h) => Number.isInteger(h.source) && readings[h.source] && colors.includes(h.color))
-      )
-    )
-      return saved
-  } catch {}
-  return upgrade(fresh())
-}
-const bookKey = (real) => storageName(real) + '-profiles'
-function bookFor(real) {
-  try {
-    const saved = readLocal(bookKey(real))
-    if (saved?.entries?.[saved.active]) return saved
-  } catch {}
-  const layout = loadLayout(real)
-  let last = 0
-  try {
-    last = Number(localStorage.getItem(storageName(real) + '-page')) || 0
-  } catch {}
-  return { localActions: 1, active: 0, entries: [{ name: 'Standard', layout, last }] }
 }
 const books = [bookFor(false), bookFor(true)]
 const book = (real) => books[Number(real)]
@@ -2545,6 +2358,18 @@ if (window.liraProjection) {
   overlayRead()
   setInterval(overlayRead, 400)
 } else {
+  // Un changement de liaison depuis Lira ne déclenche jamais une commande.
+  window.addEventListener('storage', (event) => {
+    if (event.key !== bookKey(true) || !event.newValue) return
+    if (live && (editing || $('commands').open || $('fleet').open)) return
+    books[1] = bookFor(true)
+    if (!live) return
+    config = profile(true).layout
+    if (!config.pages[page]) page = currentPage(true)
+    selected = 0
+    render()
+    $('feedback').textContent = 'Affectations mises à jour'
+  })
   window.liraDeck?.onConfigureActions(configureActions)
   if (new URLSearchParams(location.search).get('configure') === '1') configureActions()
   else render()

@@ -1,10 +1,14 @@
 import { cleanRows, chooseLine, standard, effective } from '../../../shared/copilot.js'
-import { playPrepared, stopSpeech } from './speech.js'
+import { prepareSpeech, playPrepared, stopSpeech } from './speech.js'
 
 export const profileKey = 'lira-voice-profiles-v2'
 export const slotKey = 'lira-voice-slot'
-export function readSlot() {
-  const slot = Number(localStorage.getItem(slotKey))
+export const deckSlotKey = 'lira-deck-selected-slot'
+export function readDeckSlot() {
+  return readSlot(deckSlotKey)
+}
+export function readSlot(key = slotKey) {
+  const slot = Number(localStorage.getItem(key))
   return Number.isInteger(slot) && slot >= 1 && slot <= 8 ? slot : 1
 }
 export function readProfiles() {
@@ -63,8 +67,7 @@ export function prepareReplies(rows, voice) {
     const request = workers[lane]
       .then(async () => {
         if (disposed) return null
-        const result = await window.api.tts.speak(line, voice)
-        return result?.ok ? result.dataUrl : null
+        return prepareSpeech(line, voice)
       })
       .catch(() => null)
     clips.set(line, request)

@@ -1,4 +1,4 @@
-import DeckVoice from './DeckVoice.jsx'
+import { readDeckSlot, deckSlotKey } from '../lib/copilot.js'
 import { QRCodeSVG } from 'qrcode.react'
 import { SharedStyles } from './settingsUI.jsx'
 import { useEffect, useState } from 'react'
@@ -40,9 +40,10 @@ const api = window.api.starCitizen
 const btn = 'persona-btn disabled:opacity-40 aria-pressed:text-lira-accent'
 const modes = ['En vol', 'Réservoirs vides', 'Sans réservoir quantique', 'À pied', 'Figer le flux']
 
-export default function Fuel({ settings }) {
+export default function Fuel({ onCommands }) {
   const [data, setData] = useState({ status: 'Déconnecté' })
-  const [slot, setSlot] = useState(1)
+  const [slot, setSlot] = useState(readDeckSlot)
+  const [screensTab, setScreensTab] = useState(false)
   const [screens, setScreens] = useState([])
   const [display, setDisplay] = useState('')
   async function refreshScreens() {
@@ -133,27 +134,36 @@ export default function Fuel({ settings }) {
   }
 
   return (
-    <section className="deck-console h-full overflow-auto px-6 py-6 text-lira-text">
+    <section className="work-area deck-console">
       <SharedStyles />
-      <div className="mx-auto max-w-5xl space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="work-content">
+        <div className="work-head">
           <div>
-            <div className="text-xs uppercase tracking-widest text-lira-accent">
-              Lira Deck · Compatible avec Star Citizen · Non officiel
-            </div>
-            <h1 className="mt-1 text-3xl font-semibold">Cockpit</h1>
+            <p className="eyebrow">STAR CITIZEN / INTÉGRATION NON OFFICIELLE</p>
+            <h1>Cockpit</h1>
           </div>
+          <span className={'signal ' + (ready ? 'online' : '')}>
+            {data.simulation ? 'Simulation' : ready ? 'Jeu connecté' : 'Hors jeu'}
+          </span>
         </div>
-        <div className="deck-banner rounded-2xl">
-          <div className="relative overflow-hidden p-6">
+        <nav className="work-tabs" aria-label="Cockpit">
+          <button aria-pressed={!screensTab} onClick={() => setScreensTab(false)}>
+            Poste de pilotage
+          </button>
+          <button aria-pressed={screensTab} onClick={() => setScreensTab(true)}>
+            Écrans et réseau{lan?.clients?.length ? ' · ' + lan.clients.length : ''}
+          </button>
+        </nav>
+        <div className={'deck-banner rounded-2xl' + (screensTab ? ' screen-mode' : '')}>
+          <div className="relative overflow-hidden p-6" hidden={screensTab}>
             <img src="./deck/altair.svg" alt="" />
             <div className="relative max-w-[62%]">
               <h2 className="my-2 text-3xl font-semibold tracking-tight">
                 Lira <span className="font-light text-lira-accent">Deck</span>
               </h2>
               <p className="mb-4 text-sm text-slate-300">
-                Personnalise tes HUD, tes boutons et tes pages. Choisis un numéro différent pour chaque
-                fenêtre à afficher sur tes écrans.
+                Choisis un cockpit pour cet écran. Ouvre un autre numéro pour afficher plusieurs postes à la
+                fois.
               </p>
               <label className="persona-btn relative mr-2 inline-flex items-center gap-3 focus-within:ring-2 focus-within:ring-lira-accent">
                 <span aria-hidden="true">Cockpit {slot} ▾</span>
@@ -161,7 +171,10 @@ export default function Fuel({ settings }) {
                   className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                   aria-label="Fenêtre du Deck"
                   value={slot}
-                  onChange={(event) => setSlot(Number(event.target.value))}
+                  onChange={(event) => {
+                    setSlot(Number(event.target.value))
+                    localStorage.setItem(deckSlotKey, event.target.value)
+                  }}
                 >
                   {Array.from({ length: 8 }, (_, i) => (
                     <option className="bg-slate-900" key={i} value={i + 1}>
@@ -183,9 +196,17 @@ export default function Fuel({ settings }) {
             className="relative border-t border-cyan-900 bg-slate-950/60 px-6 py-4 text-sm space-y-3"
             aria-live="polite"
           >
-            <button type="button" className={btn} onClick={() => api.configureActions(slot)}>
-              Configurer les actions
-            </button>
+            <div className="quick-links" hidden={screensTab}>
+              <button type="button" onClick={() => onCommands('buttons', slot)}>
+                Affecter les boutons →
+              </button>
+              <button type="button" onClick={() => onCommands('voice', slot)}>
+                Phrases vocales →
+              </button>
+              <button type="button" onClick={() => api.configureActions(slot)}>
+                Modifier la disposition ↗
+              </button>
+            </div>
             {!ready ? (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <strong className="text-slate-200">En attente du jeu</strong>
@@ -231,349 +252,349 @@ export default function Fuel({ settings }) {
             )}
           </div>
         </div>
-        <DeckVoice
-          settings={settings}
-          model={data.model}
-          controls={data.controls}
-          active={data.voiceActive}
-        />
-        <div className="module flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-60 flex-1">
-            <h2 className="font-semibold">Instruments de vol · Lecture seule</h2>
-            <p className="text-sm text-slate-400">
-              Affiche les deux carburants, le boost, la vitesse, le cap et l’altitude sans boutons de
-              commande.
+        <div className="space-y-4" hidden={screensTab}>
+          <div className="module space-y-3 text-sm">
+            <h2 className="font-semibold text-base">Connexion au jeu</h2>
+            <p className="text-slate-300">
+              Dans Star Citizen, choisis <b>Local Only</b> et active <b>Game Telemetry</b>. Pour utiliser les
+              boutons, active aussi <b>Game Telemetry Actions</b>.
             </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <select
-              className="persona-btn"
-              aria-label="Écran des jauges"
-              value={display}
-              onChange={(e) => setDisplay(e.target.value)}
-            >
-              <option value="">Écran automatique</option>
-              {screens.map((d, i) => (
-                <option key={d.id} value={d.id}>
-                  {d.label || 'Écran ' + (i + 1)} · {d.size.width} × {d.size.height}
-                </option>
-              ))}
-            </select>
-            <button className={btn} onClick={refreshScreens}>
-              Actualiser les écrans
-            </button>
-            <button
-              type="button"
-              className="persona-btn"
-              onClick={() => api.openPanel(display === '' ? undefined : Number(display))}
-            >
-              Ouvrir les jauges ↗
-            </button>
-          </div>
-          <details className="w-full text-slate-300">
-            <summary className="cursor-pointer">Autre option · écran sans fil Windows</summary>
-            <p>
-              Sur ton deuxième PC compatible Miracast, active « Projection sur ce PC » et ouvre Affichage sans
-              fil. Sur le PC de jeu, fais Windows + K et choisis ton écran. Avec Windows + P, sélectionne
-              Étendre. Actualise les écrans ici, choisis le deuxième écran et ouvre les jauges. Affiche-les
-              uniquement sur ton propre périphérique.
-            </p>
-          </details>
-        </div>
-        <div className="module space-y-3 text-sm">
-          <h2 className="font-semibold text-base">Connexion au jeu</h2>
-          <p>
-            LiraOS et Lira Deck sont gratuits, indépendants et non officiels. Ils ne sont affiliés ni à Cloud
-            Imperium Games (CIG), ni à Roberts Space Industries (RSI), ni à l’équipe de Star Citizen. CIG et
-            RSI ne les approuvent pas et n’en assurent pas le support.
-          </p>
-          <p>
-            Connexion au jeu sur ce PC uniquement. Le partage facultatif par URL montre uniquement une image
-            des jauges ou du cockpit sur tes écrans locaux confirmés. Dans les options du jeu, sélectionne{' '}
-            <b>Local Only</b> et active <b>Game Telemetry</b>. Pour les boutons API, active aussi{' '}
-            <b>Game Telemetry Actions</b>.
-          </p>
-          <form onSubmit={connect} autoComplete="off" className="flex flex-wrap items-center gap-2">
-            <input
-              type="password"
-              className="input min-w-48 flex-1"
-              name="phrase"
-              spellCheck={false}
-              aria-label="Phrase de télémétrie"
-              placeholder={
-                data.phraseState?.saved
-                  ? 'Phrase mémorisée · laisser vide pour la réutiliser'
-                  : 'Game Telemetry Passphrase'
-              }
-              maxLength={128}
-              required={!data.phraseState?.saved}
-              autoComplete="off"
-            />
-            <button className={btn} type="submit">
-              Connecter au jeu
-            </button>
-            <button
-              className={btn}
-              type="button"
-              disabled={!data.active && data.retryIn == null}
-              onClick={api.disconnect}
-            >
-              Déconnecter
-            </button>
-            {data.phraseState?.available && (
-              <label className="w-full">
-                <input type="checkbox" name="remember" /> Mémoriser la nouvelle phrase avec mon compte Windows
-                après connexion
-              </label>
-            )}
-            {data.phraseState?.saved && (
-              <>
-                <span>Phrase mémorisée · laisse le champ vide pour la réutiliser.</span>
-                <button type="button" className={btn} onClick={api.forgetPhrase}>
-                  Oublier la phrase
-                </button>
-              </>
-            )}
-            {data.phraseState?.error && <span role="alert">{data.phraseState.error}</span>}
-          </form>
-          <p className="text-xs text-slate-400">
-            Sans mémorisation, la phrase reste en mémoire uniquement · 127.0.0.1:2942 · En cas de coupure,
-            Lira tente de se reconnecter cinq fois. Déconnecter annule les essais. Les commandes restent
-            verrouillées après une coupure.
-          </p>
-        </div>
-        <div role="status" className="flex items-center gap-3 text-sm">
-          <span className={data.simulation ? 'text-amber-400' : 'text-lira-accent'}>
-            {data.simulation ? 'SIMULATION' : 'JEU LOCAL'}
-          </span>
-          {data.status}
-          {data.retryIn != null && <span>Nouvel essai dans {data.retryIn} s</span>}
-        </div>
-        {data.frameAge != null && (
-          <div className="flex flex-wrap gap-4 text-xs tabular-nums text-slate-300">
-            <span>Fréquence · {data.hz ?? '—'} Hz</span>
-            <span>Dernière trame · {data.frameAge} ms</span>
-            <span title="Aller-retour entre l’interface et le processus local de Lira">
-              Latence locale Lira · {data.roundTrip} ms
-            </span>
-          </div>
-        )}
-        <div className="grid gap-3 md:grid-cols-2">
-          <Gauge
-            key={data.model + String(data.simulation)}
-            label="Hydrogène"
-            value={data.hydrogen}
-            color="bg-lira-accent"
-          />
-          <Gauge
-            key={'qt' + data.model + String(data.simulation)}
-            label="Carburant quantique"
-            value={data.quantum}
-            color="bg-lira-accent2"
-          />
-        </div>
-        <p className="text-sm text-slate-400">Un tiret indique une valeur indisponible.</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-2 text-sm">Simulation</span>
-          {modes.map((name) => (
-            <button
-              key={name}
-              className={btn}
-              aria-pressed={data.mode === name}
-              disabled={(!data.simulation && data.active) || (!data.simulation && name === 'Figer le flux')}
-              onClick={() => api.simulate(name)}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        <div className="module space-y-3 text-sm">
-          <h2 className="font-semibold text-base">Écran réseau · Jauges et cockpit par URL</h2>
-          <p>
-            Connecte le jeu ou choisis « En vol ». Sur ton réseau privé, associe uniquement tes propres écrans
-            de simulateur. Chaque écran confirmé démarre en lecture seule. Pour commander, active Game
-            Telemetry Actions dans le jeu puis autorise l’écran ici. Seuls les poussoirs et leviers associés à
-            l’API sont utilisables. Réserve ce mode à tes appareils de confiance. Le changement de source
-            coupe le partage. Cette utilisation sur PC autonome reste à confirmer auprès de RSI.
-          </p>
-          {!lan && (
-            <div className="flex flex-wrap gap-2 items-center">
-              <select
-                aria-label="Interface réseau"
-                className="persona-btn"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-              >
-                {networks.map((n) => (
-                  <option className="bg-slate-900" key={n.address} value={n.address}>
-                    {n.name} · {n.address}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Contenu partagé"
-                className="persona-btn"
-                value={shareSlot}
-                onChange={(e) => setShareSlot(Number(e.target.value))}
-              >
-                <option className="bg-slate-900" value="0">
-                  Jauges seules
-                </option>
-                {Array.from({ length: 8 }, (_, i) => (
-                  <option className="bg-slate-900" key={i} value={i + 1}>
-                    Jauges + cockpit {i + 1}
-                  </option>
-                ))}
-              </select>
-              <button className={btn} onClick={refreshNetworks}>
-                Actualiser
+            <form onSubmit={connect} autoComplete="off" className="flex flex-wrap items-center gap-2">
+              <input
+                type="password"
+                className="input min-w-48 flex-1"
+                name="phrase"
+                spellCheck={false}
+                aria-label="Phrase de télémétrie"
+                placeholder={
+                  data.phraseState?.saved
+                    ? 'Phrase mémorisée · laisser vide pour la réutiliser'
+                    : 'Game Telemetry Passphrase'
+                }
+                maxLength={128}
+                required={!data.phraseState?.saved}
+                autoComplete="off"
+              />
+              <button className={btn} type="submit">
+                Connecter au jeu
               </button>
-              {!address && <span>Aucune adresse IPv4 privée disponible.</span>}
+              <button
+                className={btn}
+                type="button"
+                disabled={!data.active && data.retryIn == null}
+                onClick={api.disconnect}
+              >
+                Déconnecter
+              </button>
+              {data.phraseState?.available && (
+                <label className="w-full">
+                  <input type="checkbox" name="remember" /> Mémoriser la nouvelle phrase avec mon compte
+                  Windows après connexion
+                </label>
+              )}
+              {data.phraseState?.saved && (
+                <>
+                  <span>Phrase mémorisée · laisse le champ vide pour la réutiliser.</span>
+                  <button type="button" className={btn} onClick={api.forgetPhrase}>
+                    Oublier la phrase
+                  </button>
+                </>
+              )}
+              {data.phraseState?.error && <span role="alert">{data.phraseState.error}</span>}
+            </form>
+            <details className="connection-help">
+              <summary>Confidentialité et reconnexion</summary>
+              <p>
+                Lira contacte le jeu sur ce PC uniquement (127.0.0.1:2942). Sans mémorisation, la phrase reste
+                en mémoire vive. L’option réseau partage une image sur les seuls écrans confirmés. En cas de
+                coupure, Lira tente cinq reconnexions et verrouille les commandes. Déconnecter annule les
+                essais.
+              </p>
+              <p>
+                LiraOS et Lira Deck sont gratuits et indépendants, sans affiliation à Cloud Imperium Games,
+                Roberts Space Industries ou Star Citizen. Ni CIG ni RSI ne les approuvent ou n’en assurent le
+                support.
+              </p>
+            </details>
+          </div>
+          <div role="status" className="flex items-center gap-3 text-sm">
+            <span className={data.simulation ? 'text-amber-400' : 'text-lira-accent'}>
+              {data.simulation ? 'SIMULATION' : 'JEU LOCAL'}
+            </span>
+            {data.status}
+            {data.retryIn != null && <span>Nouvel essai dans {data.retryIn} s</span>}
+          </div>
+          {data.frameAge != null && (
+            <div className="flex flex-wrap gap-4 text-xs tabular-nums text-slate-300">
+              <span>Fréquence · {data.hz ?? '—'} Hz</span>
+              <span>Dernière trame · {data.frameAge} ms</span>
+              <span title="Aller-retour entre l’interface et le processus local de Lira">
+                Latence locale Lira · {data.roundTrip} ms
+              </span>
             </div>
           )}
-          {!!(lan?.slot ?? shareSlot) && (
-            <p>
-              Cockpit {lan?.slot ?? shareSlot} · Les pages et libellés du profil Jeu local enregistré sont
-              visibles sur chaque écran, sans images personnelles. Chaque écran choisit sa page.
-            </p>
-          )}
-          <button
-            className={btn}
-            disabled={lanBusy || (!lan && (data.status !== 'Flux actif' || !address))}
-            data-sc-share=""
-            onClick={toggleLan}
-          >
-            {lanBusy ? 'Patiente…' : lan ? 'Arrêter le partage réseau' : 'Activer le partage réseau'}
-          </button>
-          {lanError && <p role="alert">Partage impossible. Vérifie l’interface et le port TCP 2944.</p>}
-          {lan && (
-            <>
-              <p>
-                Sur le second PC, ouvre <b className="select-text text-lira-accent">{lan.url}</b>
-              </p>
-              <details className="space-y-2">
-                <summary className="cursor-pointer">Afficher le QR code de connexion</summary>
-                <QRCodeSVG
-                  value={lan.url}
-                  size={188}
-                  marginSize={4}
-                  level="M"
-                  title="Adresse HTTPS de l’écran"
-                />
-                <p>
-                  Scanne avec la tablette sur le même réseau. Vérifie l’empreinte puis saisis le code à usage
-                  unique. Le QR code contient uniquement l’adresse.
-                </p>
-              </details>
-              <p>
-                Certificat local auto-signé. Avant de saisir le code, compare son empreinte SHA-256 dans le
-                navigateur. En cas de différence, ferme la page.
-              </p>
-              <code className="block select-text break-all text-xs">{lan.fingerprint}</code>
-              {remoteMessage && (
-                <p role="alert" className="text-amber-300">
-                  {remoteMessage}
-                </p>
-              )}
-              {lan.slot > 0 && (
-                <p>
-                  {!ready
-                    ? 'Simulation ou jeu indisponible · lecture seule.'
-                    : 'Dans le profil Jeu local du cockpit ' +
-                      lan.slot +
-                      ', associe une action du jeu à un poussoir ou un levier puis enregistre.'}
-                </p>
-              )}
-              {lan.clients.map((c) => (
-                <div key={c.id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    {c.name ? c.name + ' · ' : ''}
-                    {c.peer} · {c.id.slice(0, 8)} ·{' '}
-                    {c.approved
-                      ? c.actions
-                        ? 'Actions API autorisées'
-                        : 'Lecture seule'
-                      : 'Compare cet identifiant sur les deux écrans'}
-                  </span>
-                  {c.approved && !!lan.slot && (
-                    <label>
-                      Écran {c.id.slice(0, 8)} ·{' '}
-                      {c.page == null ? 'En pause' : c.page ? 'Page ' + c.page : 'Jauges'}{' '}
-                      <select
-                        className={btn}
-                        aria-label={'Page attribuée à ' + c.id.slice(0, 8)}
-                        value={c.pin}
-                        onChange={async (e) => {
-                          if (!(await api.lanAssign(c.id, Number(e.target.value))))
-                            setRemoteMessage('Page indisponible sur cet écran.')
-                        }}
-                      >
-                        <option className="bg-slate-900" value="0">
-                          Navigation libre
-                        </option>
-                        {Array.from(
-                          { length: c.count ?? lan.clients.find((other) => other.count)?.count ?? 1 },
-                          (_, i) => (
-                            <option className="bg-slate-900" key={i} value={i + 1}>
-                              Fixer la page {i + 1}
-                            </option>
-                          )
-                        )}
-                      </select>
-                    </label>
-                  )}
-                  {c.approved && !!lan.slot && (
-                    <button
-                      className={btn}
-                      disabled={
-                        waiting ||
-                        (!c.actions && (!ready || (!!data.controls && !data.controls.actions.length)))
-                      }
-                      data-activate={String(!data.controls)}
-
-                      data-sc-remote={c.id}
-                      data-enable={String(!c.actions)}
-                      onClick={() => toggleRemote(c.id)}
-                    >
-                      {c.actions
-                        ? 'Retirer les actions'
-                        : !data.controls
-                          ? 'Activer l’API et autoriser cet écran'
-                          : 'Autoriser les actions sur cet écran'}
-                    </button>
-                  )}
-                  {!c.approved && (
-                    <button className={btn} data-sc-screen={c.id} onClick={() => api.lanApprove(c.id)}>
-                      Confirmer cet écran
-                    </button>
-                  )}
-                  <button className={btn} onClick={() => api.lanRevoke(c.id)}>
-                    Déconnecter
-                  </button>
-                </div>
-              ))}
-              {lan.code ? (
-                <p>
-                  Code à usage unique · 5 minutes ·{' '}
-                  <strong className="select-text tracking-widest">{lan.code}</strong>
-                </p>
-              ) : (
-                lan.clients.length < 8 && (
-                  <button className={btn} onClick={() => api.lanInvite()}>
-                    Ajouter un appareil
-                  </button>
-                )
-              )}
-              <button className={btn} onClick={api.lanReset}>
-                {lan.peer ? 'Déconnecter et renouveler le code' : 'Renouveler le code'}
+          <div className="grid gap-3 md:grid-cols-2">
+            <Gauge
+              key={data.model + String(data.simulation)}
+              label="Hydrogène"
+              value={data.hydrogen}
+              color="bg-lira-accent"
+            />
+            <Gauge
+              key={'qt' + data.model + String(data.simulation)}
+              label="Carburant quantique"
+              value={data.quantum}
+              color="bg-lira-accent2"
+            />
+          </div>
+          <p className="text-sm text-slate-400">Un tiret indique une valeur indisponible.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-2 text-sm">Simulation</span>
+            {modes.map((name) => (
+              <button
+                key={name}
+                className={btn}
+                aria-pressed={data.mode === name}
+                disabled={(!data.simulation && data.active) || (!data.simulation && name === 'Figer le flux')}
+                onClick={() => api.simulate(name)}
+              >
+                {name}
               </button>
-              <p className="text-xs text-slate-400">
-                Jusqu’à huit appareils. Chaque ajout utilise un code distinct. Renouveler pour tous coupe les
-                sessions. Arrêt après 8 h maximum. Si Windows le demande, autorise uniquement les réseaux
-                privés.
+            ))}
+          </div>
+        </div>
+        <div className="space-y-4" hidden={!screensTab}>
+          <div className="module flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-60 flex-1">
+              <h2 className="font-semibold">Instruments de vol · Lecture seule</h2>
+              <p className="text-sm text-slate-400">
+                Affiche les deux carburants, le boost, la vitesse, le cap et l’altitude sans boutons de
+                commande.
               </p>
-            </>
-          )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <select
+                className="persona-btn"
+                aria-label="Écran des jauges"
+                value={display}
+                onChange={(e) => setDisplay(e.target.value)}
+              >
+                <option value="">Écran automatique</option>
+                {screens.map((d, i) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label || 'Écran ' + (i + 1)} · {d.size.width} × {d.size.height}
+                  </option>
+                ))}
+              </select>
+              <button className={btn} onClick={refreshScreens}>
+                Actualiser les écrans
+              </button>
+              <button
+                type="button"
+                className="persona-btn"
+                onClick={() => api.openPanel(display === '' ? undefined : Number(display))}
+              >
+                Ouvrir les jauges ↗
+              </button>
+            </div>
+            <details className="w-full text-slate-300">
+              <summary className="cursor-pointer">Autre option · écran sans fil Windows</summary>
+              <p>
+                Sur ton deuxième PC compatible Miracast, active « Projection sur ce PC » et ouvre Affichage
+                sans fil. Sur le PC de jeu, fais Windows + K et choisis ton écran. Avec Windows + P,
+                sélectionne Étendre. Actualise les écrans ici, choisis le deuxième écran et ouvre les jauges.
+                Affiche-les uniquement sur ton propre périphérique.
+              </p>
+            </details>
+          </div>
+          <div className="module space-y-3 text-sm">
+            <h2 className="font-semibold text-base">Écran réseau · Jauges et cockpit par URL</h2>
+            <p>
+              Connecte le jeu ou choisis « En vol ». Sur ton réseau privé, associe uniquement tes propres
+              écrans de simulateur. Chaque écran confirmé démarre en lecture seule. Pour commander, active
+              Game Telemetry Actions dans le jeu puis autorise l’écran ici. Seuls les poussoirs et leviers
+              associés à l’API sont utilisables. Réserve ce mode à tes appareils de confiance. Le changement
+              de source coupe le partage. Cette utilisation sur PC autonome reste à confirmer auprès de RSI.
+            </p>
+            {!lan && (
+              <div className="flex flex-wrap gap-2 items-center">
+                <select
+                  aria-label="Interface réseau"
+                  className="persona-btn"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                >
+                  {networks.map((n) => (
+                    <option className="bg-slate-900" key={n.address} value={n.address}>
+                      {n.name} · {n.address}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Contenu partagé"
+                  className="persona-btn"
+                  value={shareSlot}
+                  onChange={(e) => setShareSlot(Number(e.target.value))}
+                >
+                  <option className="bg-slate-900" value="0">
+                    Jauges seules
+                  </option>
+                  {Array.from({ length: 8 }, (_, i) => (
+                    <option className="bg-slate-900" key={i} value={i + 1}>
+                      Jauges + cockpit {i + 1}
+                    </option>
+                  ))}
+                </select>
+                <button className={btn} onClick={refreshNetworks}>
+                  Actualiser
+                </button>
+                {!address && <span>Aucune adresse IPv4 privée disponible.</span>}
+              </div>
+            )}
+            {!!(lan?.slot ?? shareSlot) && (
+              <p>
+                Cockpit {lan?.slot ?? shareSlot} · Les pages et libellés du profil Jeu local enregistré sont
+                visibles sur chaque écran, sans images personnelles. Chaque écran choisit sa page.
+              </p>
+            )}
+            <button
+              className={btn}
+              disabled={lanBusy || (!lan && (data.status !== 'Flux actif' || !address))}
+              data-sc-share=""
+              onClick={toggleLan}
+            >
+              {lanBusy ? 'Patiente…' : lan ? 'Arrêter le partage réseau' : 'Activer le partage réseau'}
+            </button>
+            {lanError && <p role="alert">Partage impossible. Vérifie l’interface et le port TCP 2944.</p>}
+            {lan && (
+              <>
+                <p>
+                  Sur le second PC, ouvre <b className="select-text text-lira-accent">{lan.url}</b>
+                </p>
+                <details className="space-y-2">
+                  <summary className="cursor-pointer">Afficher le QR code de connexion</summary>
+                  <QRCodeSVG
+                    value={lan.url}
+                    size={188}
+                    marginSize={4}
+                    level="M"
+                    title="Adresse HTTPS de l’écran"
+                  />
+                  <p>
+                    Scanne avec la tablette sur le même réseau. Vérifie l’empreinte puis saisis le code à
+                    usage unique. Le QR code contient uniquement l’adresse.
+                  </p>
+                </details>
+                <p>
+                  Certificat local auto-signé. Avant de saisir le code, compare son empreinte SHA-256 dans le
+                  navigateur. En cas de différence, ferme la page.
+                </p>
+                <code className="block select-text break-all text-xs">{lan.fingerprint}</code>
+                {remoteMessage && (
+                  <p role="alert" className="text-amber-300">
+                    {remoteMessage}
+                  </p>
+                )}
+                {lan.slot > 0 && (
+                  <p>
+                    {!ready
+                      ? 'Simulation ou jeu indisponible · lecture seule.'
+                      : 'Dans le profil Jeu local du cockpit ' +
+                        lan.slot +
+                        ', associe une action du jeu à un poussoir ou un levier puis enregistre.'}
+                  </p>
+                )}
+                {lan.clients.map((c) => (
+                  <div key={c.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      {c.name ? c.name + ' · ' : ''}
+                      {c.peer} · {c.id.slice(0, 8)} ·{' '}
+                      {c.approved
+                        ? c.actions
+                          ? 'Actions API autorisées'
+                          : 'Lecture seule'
+                        : 'Compare cet identifiant sur les deux écrans'}
+                    </span>
+                    {c.approved && !!lan.slot && (
+                      <label>
+                        Écran {c.id.slice(0, 8)} ·{' '}
+                        {c.page == null ? 'En pause' : c.page ? 'Page ' + c.page : 'Jauges'}{' '}
+                        <select
+                          className={btn}
+                          aria-label={'Page attribuée à ' + c.id.slice(0, 8)}
+                          value={c.pin}
+                          onChange={async (e) => {
+                            if (!(await api.lanAssign(c.id, Number(e.target.value))))
+                              setRemoteMessage('Page indisponible sur cet écran.')
+                          }}
+                        >
+                          <option className="bg-slate-900" value="0">
+                            Navigation libre
+                          </option>
+                          {Array.from(
+                            { length: c.count ?? lan.clients.find((other) => other.count)?.count ?? 1 },
+                            (_, i) => (
+                              <option className="bg-slate-900" key={i} value={i + 1}>
+                                Fixer la page {i + 1}
+                              </option>
+                            )
+                          )}
+                        </select>
+                      </label>
+                    )}
+                    {c.approved && !!lan.slot && (
+                      <button
+                        className={btn}
+                        disabled={
+                          waiting ||
+                          (!c.actions && (!ready || (!!data.controls && !data.controls.actions.length)))
+                        }
+                        data-activate={String(!data.controls)}
+
+                        data-sc-remote={c.id}
+                        data-enable={String(!c.actions)}
+                        onClick={() => toggleRemote(c.id)}
+                      >
+                        {c.actions
+                          ? 'Retirer les actions'
+                          : !data.controls
+                            ? 'Activer l’API et autoriser cet écran'
+                            : 'Autoriser les actions sur cet écran'}
+                      </button>
+                    )}
+                    {!c.approved && (
+                      <button className={btn} data-sc-screen={c.id} onClick={() => api.lanApprove(c.id)}>
+                        Confirmer cet écran
+                      </button>
+                    )}
+                    <button className={btn} onClick={() => api.lanRevoke(c.id)}>
+                      Déconnecter
+                    </button>
+                  </div>
+                ))}
+                {lan.code ? (
+                  <p>
+                    Code à usage unique · 5 minutes ·{' '}
+                    <strong className="select-text tracking-widest">{lan.code}</strong>
+                  </p>
+                ) : (
+                  lan.clients.length < 8 && (
+                    <button className={btn} onClick={() => api.lanInvite()}>
+                      Ajouter un appareil
+                    </button>
+                  )
+                )}
+                <button className={btn} onClick={api.lanReset}>
+                  {lan.peer ? 'Déconnecter et renouveler le code' : 'Renouveler le code'}
+                </button>
+                <p className="text-xs text-slate-400">
+                  Jusqu’à huit appareils. Chaque ajout utilise un code distinct. Renouveler pour tous coupe
+                  les sessions. Arrêt après 8 h maximum. Si Windows le demande, autorise uniquement les
+                  réseaux privés.
+                </p>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </section>

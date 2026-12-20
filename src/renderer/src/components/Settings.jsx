@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
-import { useDraft, ScreenShell, SaveBar, Collapsible, Field, AvatarRow } from './settingsUI.jsx'
+import { Children, useState, useEffect, useRef } from 'react'
+import { useDraft, SharedStyles, SaveBar, Field, AvatarRow } from './settingsUI.jsx'
+import { speak, stopSpeech } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
 import { blobToFloat32Mono16k, dataUrlToBlob, startRecording, beep, float32ToWav } from '../lib/mic.js'
 import { loadSTT, transcribe, getActiveDevice } from '../lib/stt.js'
@@ -36,7 +37,44 @@ const MODEL_SUGGESTIONS = {
   ollama: ['llama3.1', 'mistral', 'qwen2.5']
 }
 
-export default function Settings({ settings, onSave, gpu }) {
+function SettingsLayout({ title, children, initial, busy, onSave, saved }) {
+  const [current, select] = useState(initial)
+  const sections = Children.toArray(children)
+  const page = sections.find(item => item.props.id === current) || sections[0]
+  return (
+    <section className="work-area preferences">
+      <SharedStyles />
+      <div className="work-content">
+        <div className="work-head">
+          <div><p className="eyebrow">LIRA OS / SYSTÈME</p><h1>{title}</h1></div>
+        </div>
+        <div className="settings-layout">
+          <nav aria-label="Catégories de réglages">
+            {sections.map(({props})=>(
+              <button key={props.id} type="button" disabled={busy && props.id!==page.props.id}
+                aria-pressed={props.id===page.props.id} onClick={()=>select(props.id)}>{props.title}</button>
+            ))}
+          </nav>
+          <div className="settings-card">
+            {page}
+            <SaveBar onSave={onSave} saved={saved} />
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function SettingsPage({ title, subtitle, children }) {
+  return (
+    <div className="space-y-5">
+      <div className="category-head"><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
+      {children}
+    </div>
+  )
+}
+
+export default function Settings({ settings, onSave, gpu, initial='model' }) {
   const { draft, set, save, saved } = useDraft(settings, onSave)
   const t = useT()
 
@@ -75,9 +113,20 @@ export default function Settings({ settings, onSave, gpu }) {
   const [loadingVoices, setLoadingVoices] = useState(false)
   const [voicesError, setVoicesError] = useState(null)
   const [testingVoice, setTestingVoice] = useState(false)
+  const [previewNote, setPreviewNote] = useState('')
+  const previewing = useRef(false)
+  useEffect(() => () => {
+    if(previewing.current) stopSpeech()
+  }, [])
   const [capturingGlobal, setCapturingGlobal] = useState(false)
   const [sttTest, setSttTest] = useState({ running: false, recording: false, status: null, result: null, error: null })
   const recRef = useRef(null)
+  const micAttempt = useRef(0)
+  useEffect(() => () => {
+    ++micAttempt.current
+    recRef.current?.stop().catch(()=>{})
+    recRef.current=null
+  }, [])
   const globalInputRef = useRef(null)
   const [globalStatus, setGlobalStatus] = useState(null) // { key, ok }
   const [modelPrep, setModelPrep] = useState(null) // { status:'downloading'|'ready'|'error', percent, error }
@@ -140,11 +189,19 @@ export default function Settings({ settings, onSave, gpu }) {
   }
 
   async function testVoice() {
+    setVoicesError(null)
+    setPreviewNote('')
     setTestingVoice(true)
-    const res = await window.api.tts.speak(t('Bonjour, voici ma voix.'), draft.voice.name)
-    setTestingVoice(false)
-    if (res.ok) new Audio(res.dataUrl).play().catch(() => {})
-    else setVoicesError(res.error)
+    previewing.current = true
+    try {
+      const note = await speak(t('Bonjour, voici ma voix.'), draft.voice.name)
+      setPreviewNote(note || '')
+    } catch (error) {
+      setVoicesError(error.message)
+    } finally {
+      previewing.current = false
+      setTestingVoice(false)
+    }
   }
 
   async function pickAvatar(path) {
@@ -223,7 +280,10 @@ export default function Settings({ settings, onSave, gpu }) {
     setSttTest({ running: true, recording: true, status: t('🎤 Parle maintenant… puis clique « Arrêter ».'), result: null, error: null })
     try {
       if (draft.stt.beeps) beep('start')
-      recRef.current = await startRecording()
+      const attempt = ++micAttempt.current
+      const recorder = await startRecording()
+      if (attempt !== micAttempt.current) return recorder.stop().catch(()=>{})
+      recRef.current = recorder
     } catch (err) {
       recRef.current = null
       setSttTest({
@@ -241,8 +301,9 @@ export default function Settings({ settings, onSave, gpu }) {
     if (draft.stt.beeps) beep('stop')
     setSttTest((s) => ({ ...s, recording: false, status: t('Transcription…') }))
     try {
-      const blob = await recRef.current.stop()
+      const recorder = recRef.current
       recRef.current = null
+      const blob = await recorder.stop()
       const audio = await blobToFloat32Mono16k(blob)
       setSttTest((s) => ({ ...s, status: t('Transcription…') }))
       const text = await doTranscribe(audio, (p) => {
@@ -294,19 +355,19 @@ export default function Settings({ settings, onSave, gpu }) {
   const provider = PROVIDERS.find((p) => p.id === draft.provider)
 
   return (
-    <ScreenShell title={t('Réglages')}>
+    <SettingsLayout title={t('Réglages')} initial={initial} busy={sttTest.recording} onSave={save} saved={saved}>
       {/* Langue de l'interface */}
-      <Collapsible title={t('Langue')} subtitle={t("Langue de l'interface")} defaultOpen>
+      <SettingsPage id="language" title={t('Langue')} subtitle={t("Langue de l'interface")}>
         <Field label={t("Langue de l'interface")}>
           <select value={draft.language || 'fr'} onChange={(e) => changeLanguage(e.target.value)} className="input">
             <option value="fr">Français</option>
             <option value="en">English</option>
           </select>
         </Field>
-      </Collapsible>
+      </SettingsPage>
 
       {/* Connexion LLM */}
-      <Collapsible title={t('Connexion LLM')} subtitle={t('Quel cerveau alimente ton IA.')} defaultOpen>
+      <SettingsPage id="model" title={t('Connexion LLM')} subtitle={t('Choisis le fournisseur et le modèle utilisés dans le chat.')}>
         <Field label={t('Fournisseur')}>
           <select
             value={draft.provider}
@@ -423,10 +484,10 @@ export default function Settings({ settings, onSave, gpu }) {
           </p>
         </Field>
 
-      </Collapsible>
+      </SettingsPage>
 
       {/* Voix (TTS) */}
-      <Collapsible title={t('Voix')} subtitle={t('Edge TTS de Microsoft — naturel et gratuit.')}>
+      <SettingsPage id="voice" title={t('Voix')} subtitle={t('Teste la voix par défaut et choisis comment lire les réponses.')}>
         <label className="flex items-center gap-3">
           <input
             type="checkbox"
@@ -472,7 +533,7 @@ export default function Settings({ settings, onSave, gpu }) {
             {voices.length ? (
               <select
                 value={draft.voice.name}
-                onChange={(e) => set('voice.name', e.target.value)}
+                onChange={(e) => { set('voice.name', e.target.value); setPreviewNote(''); setVoicesError(null) }}
                 className="input flex-1"
               >
                 {voices.map((v) => (
@@ -484,7 +545,7 @@ export default function Settings({ settings, onSave, gpu }) {
             ) : (
               <input
                 value={draft.voice.name}
-                onChange={(e) => set('voice.name', e.target.value)}
+                onChange={(e) => { set('voice.name', e.target.value); setPreviewNote(''); setVoicesError(null) }}
                 placeholder="fr-FR-DeniseNeural"
                 className="input flex-1"
               />
@@ -496,15 +557,19 @@ export default function Settings({ settings, onSave, gpu }) {
               {testingVoice ? '…' : t('▶ Tester')}
             </button>
           </div>
-          {voicesError && <p className="mt-1 text-xs text-red-400">{voicesError}</p>}
+          {voicesError && <p role="alert" className="mt-1 text-sm text-red-300">{voicesError}</p>}
+          {!voicesError && previewNote && <p role="status" className="mt-1 text-sm text-lira-accent">{previewNote}</p>}
           <p className="mt-1 text-xs text-lira-muted">
-            {t('Chaque persona peut surcharger cette voix (écran Personas).')}
+            Edge TTS reçoit le texte à lire. En cas d’échec, Lira cherche une voix locale de la même langue sur ce PC.
+          </p>
+          <p className="mt-1 text-xs text-lira-muted">
+            {t('Tu peux aussi choisir une voix par personnage dans Personas.')}
           </p>
         </Field>
-      </Collapsible>
+      </SettingsPage>
 
       {/* Micro / dictée (STT) */}
-      <Collapsible title={t('Micro')} subtitle={t('Parle à ton IA — reconnaissance vocale locale (Whisper).')}>
+      <SettingsPage id="mic" title={t('Micro')} subtitle={t('Parle à ton IA — reconnaissance vocale locale (Whisper).')}>
         <Field label="Mode du micro">
           <select className="input h-11" aria-label="Mode du micro" value={draft.stt.hold ? 'hold' : 'toggle'} onChange={e => set('stt.hold', e.target.value === 'hold')}>
             <option value="toggle">Bascule · appuyer pour démarrer puis pour terminer</option>
@@ -803,10 +868,10 @@ export default function Settings({ settings, onSave, gpu }) {
         <p className="text-xs text-lira-muted">
           {t('Le modèle se télécharge une seule fois (au premier usage), puis tout est local et hors-ligne.')}
         </p>
-      </Collapsible>
+      </SettingsPage>
 
       {/* Utilisateur */}
-      <Collapsible title={t('Toi')} subtitle={t('Ton avatar et ton personnage dans la conversation.')}>
+      <SettingsPage id="me" title={t('Toi')} subtitle={t('Ton avatar et ton personnage dans la conversation.')}>
         <Field label={t('Ton avatar')}>
           <AvatarRow
             src={draft.userAvatar}
@@ -839,10 +904,10 @@ export default function Settings({ settings, onSave, gpu }) {
             <span className="font-mono">{'{{char}}'}</span> {t('dans les prompts des personas (compat cartes SillyTavern).')}
           </p>
         </Field>
-      </Collapsible>
+      </SettingsPage>
 
       {/* Apparence du chat */}
-      <Collapsible title={t('Apparence du chat')} subtitle={t('Image de fond derrière la conversation.')}>
+      <SettingsPage id="chat" title={t('Apparence du chat')} subtitle={t('Image de fond derrière la conversation.')}>
         <label className="flex items-start gap-3">
           <input
             type="checkbox"
@@ -896,10 +961,10 @@ export default function Settings({ settings, onSave, gpu }) {
             </p>
           </Field>
         )}
-      </Collapsible>
+      </SettingsPage>
 
       {/* Sauvegarde / transfert */}
-      <Collapsible
+      <SettingsPage id="backup"
         title={t('Sauvegarde / transfert')}
         subtitle={t('Exporte tous tes réglages et conversations pour les importer sur une autre machine.')}
       >
@@ -915,10 +980,10 @@ export default function Settings({ settings, onSave, gpu }) {
         <p className="text-xs text-lira-muted">
           {t('Inclut réglages, personas, outils, commandes et conversations. ⚠️ Le fichier contient tes clés API en clair — garde-le en lieu sûr. L\'import remplace la configuration actuelle.')}
         </p>
-      </Collapsible>
+      </SettingsPage>
 
       {/* À propos */}
-      <Collapsible title={t('À propos')}>
+      <SettingsPage id="about" title={t('À propos')}>
         <div className="flex items-center gap-3">
           <span className="rounded-md bg-lira-accent/15 px-3 py-1.5 text-sm font-semibold text-lira-accent">
             LiraOS v{version || '…'}
@@ -939,9 +1004,8 @@ export default function Settings({ settings, onSave, gpu }) {
             {t('Voir les versions')}
           </a>
         </p>
-      </Collapsible>
+      </SettingsPage>
 
-      <SaveBar onSave={save} saved={saved} />
-    </ScreenShell>
+    </SettingsLayout>
   )
 }

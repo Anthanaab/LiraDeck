@@ -1,6 +1,5 @@
-import { CommandVoice } from './DeckVoice.jsx'
 import { useState } from 'react'
-import { useDraft, ScreenShell, SaveBar, Section, Collapsible } from './settingsUI.jsx'
+import { useDraft, SaveBar, Section, Collapsible } from './settingsUI.jsx'
 import { useT } from '../lib/i18n.js'
 
 const ACTION_TYPES = [
@@ -62,9 +61,8 @@ export default function Commands({ settings, onSave }) {
   }
 
   return (
-    <ScreenShell title={t('Commandes vocales')}>
-      <CommandVoice settings={settings} />
-      <Section title="Commandes du chat" subtitle={t("Un mot-clé déclenche une action. Dis-le (ou tape-le) dans le chat : l'IA exécute l'action au lieu de répondre.")}>
+    <div className="general-commands space-y-6">
+      <Section title="Commandes du chat" subtitle={t("Associe un mot-clé à une application, une adresse web, un outil ou un message. Ces commandes restent indépendantes du jeu.")}>
         <label className="flex items-start gap-3 rounded-lg border border-lira-border p-3">
           <input
             type="checkbox"
@@ -73,13 +71,13 @@ export default function Commands({ settings, onSave }) {
             className="mt-0.5 h-4 w-4 accent-lira-accent"
           />
           <span className="flex-1 text-sm text-lira-text">
-            {t("L'IA confirme en personnage après une commande")}
+            {t("Mon personnage confirme les commandes")}
             <span className="block text-xs text-lira-muted">
-              {t("Après une action (URL, appli), l'IA réagit brièvement dans son rôle (« Systèmes lancés, Capitaine »). Sinon, juste une petite notification discrète.")}
+              {t("Décoche cette option pour afficher uniquement une notification.")}
             </span>
             {draft.commandsConfirm !== false && (
               <span className="mt-2 flex items-center gap-2 text-xs text-lira-muted">
-                {t('Longueur max (tokens) :')}
+                {t('Limite de réponse en tokens')}
                 <input
                   type="number"
                   min="20"
@@ -194,6 +192,6 @@ export default function Commands({ settings, onSave }) {
       </Section>
 
       <SaveBar onSave={save} saved={saved} />
-    </ScreenShell>
+    </div>
   )
 }

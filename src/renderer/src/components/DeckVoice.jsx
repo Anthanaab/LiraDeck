@@ -33,34 +33,22 @@ function draftOf(row) {
     refused: row.refused.join('\n')
   }
 }
-// Commandes et Cockpit partagent le même éditeur et le même stockage local.
-export function CommandVoice({ settings }) {
-  const [state, setState] = useState({})
-  useEffect(() => {
-    let mounted = true
-    async function update() {
-      const next = await api.voiceState()
-      if (mounted) setState(next)
-    }
-    update()
-    const timer = setInterval(update, 300)
-    return () => {
-      mounted = false
-      clearInterval(timer)
-    }
-  }, [])
-  return (
-    <DeckVoice settings={settings} model={state.model} controls={state.controls} active={state.voiceActive} />
-  )
-}
-
-export default function DeckVoice({ settings, model, controls, active }) {
+export default function DeckVoice({ settings, model, controls, active, initialAction, initialSlot }) {
   const { stt } = settings
   const [profiles, setProfiles] = useState(readProfiles)
-  const [slot, setSlot] = useState(readSlot)
-  const [scope, setScope] = useState('common')
-  const [ship, setShip] = useState('')
-  const [draft, setDraft] = useState(blank)
+  const [slot, setSlot] = useState(() => initialSlot || readSlot())
+  const [initial] = useState(() => {
+    const row = effective(profiles, slot, model).find((r) => r.action === initialAction)
+    if (row && model && localRows(profiles, slot, model).includes(row))
+      return { row, scope: 'ship', ship: model }
+    if (row && localRows(profiles, slot).includes(row)) return { row, scope: 'slot' }
+    return { row, scope: 'common' }
+  })
+  const [scope, setScope] = useState(initial.scope)
+  const [ship, setShip] = useState(initial.ship || '')
+  const [draft, setDraft] = useState(() =>
+    initial.row ? draftOf(initial.row) : { ...blank, action: initialAction || '' }
+  )
   const [diagnosis, setDiagnosis] = useState(null)
   const [training, setTraining] = useState(false)
   const [armed, setArmed] = useState(false)
@@ -87,7 +75,6 @@ export default function DeckVoice({ settings, model, controls, active }) {
   const [preview, setPreview] = useState('')
   const [message, setMessage] = useState('')
   const [phase, setPhase] = useState('')
-  const [open, setOpen] = useState(false)
   const current = useRef(null)
   const wasActive = useRef(false)
   const available = controls?.actions || []
@@ -95,7 +82,7 @@ export default function DeckVoice({ settings, model, controls, active }) {
   const eligible = rows.filter((row) => catalog.has(row.action))
   const busy = !!phase
   const editing = Object.values(draft).some(Boolean)
-  const enabled = armed && !!active && open && !training
+  const enabled = armed && !!active && !training
 
   function cancel() {
     const job = current.current
@@ -328,19 +315,14 @@ export default function DeckVoice({ settings, model, controls, active }) {
 
   const match = words.get(phraseKey(preview)) || (training ? chatIntent(words, wake, preview)?.action : null)
   return (
-    <details
-      className="module space-y-3 rounded-xl border border-lira-border bg-lira-panel/50 p-4 text-sm text-lira-text"
-      onToggle={(e) => {
-        setOpen(e.currentTarget.open)
-        if (!e.currentTarget.open) disable()
-      }}
-    >
-      <summary className="cursor-pointer font-semibold list-none">
-        Star Citizen · Commandes vocales <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-        <span className="ml-2 text-lira-accent">
-          {enabled ? 'Actives' : rows.length + ' action' + (rows.length === 1 ? '' : 's')}
+    <section className="voice-editor space-y-3">
+      <div className="hub-section">
+        <h2>{enabled ? 'Commandes vocales actives' : training ? 'Entraînement vocal' : 'Phrases vocales'}</h2>
+        <span>
+          {rows.length} action{rows.length <= 1 ? '' : 's'} ·{' '}
+          {settings.personas.find((p) => p.id === settings.activePersonaId)?.name}
         </span>
-      </summary>
+      </div>
       {!enabled && !training && (
         <>
           <fieldset
@@ -444,9 +426,9 @@ export default function DeckVoice({ settings, model, controls, active }) {
           )}
           <fieldset
             disabled={busy || !!pendingImport || (scope === 'ship' && !targetModel)}
-            className="space-y-2"
+            className="phrase-form space-y-3"
           >
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <label>
                 Action API
                 <input
@@ -508,7 +490,7 @@ export default function DeckVoice({ settings, model, controls, active }) {
               </>
             )}
             <div className="flex flex-wrap gap-2">
-              <button className={btn} disabled={!action.trim() || !phrase.trim()} onClick={store}>
+              <button className="primary" disabled={!action.trim() || !phrase.trim()} onClick={store}>
                 Enregistrer la phrase
               </button>
               {editing && (
@@ -527,7 +509,7 @@ export default function DeckVoice({ settings, model, controls, active }) {
       )}
       {!editing && (
         <>
-          <div className="max-h-52 overflow-auto">
+          <div className="voice-rows max-h-52 overflow-auto">
             {(enabled ? eligible : training ? rows : display).map((row) => (
               <div
                 key={row.action}
@@ -558,9 +540,12 @@ export default function DeckVoice({ settings, model, controls, active }) {
               </div>
             ))}
           </div>
-          <p className="text-xs text-lira-accent">
-            Profil utilisé · Cockpit {slot} · {selectedModel || 'tous vaisseaux'}
-          </p>
+          <div className="hub-section">
+            <h2>{enabled ? 'Micro en jeu' : 'Essai hors jeu'}</h2>
+            <span>
+              Cockpit {slot} · {selectedModel || 'tous vaisseaux'}
+            </span>
+          </div>
           {wrongShip && <p>Ce modèle n’est pas détecté. Seul l’entraînement est disponible.</p>}
           {!!rows.length && !enabled && (
             <label className="block">
@@ -578,14 +563,12 @@ export default function DeckVoice({ settings, model, controls, active }) {
               )}
             </label>
           )}
-          <p className="text-slate-300">
-            Whisper local uniquement. Teste le micro avant le premier vol pour préparer le modèle. Reste sur
-            cet écran.{' '}
+          <p className="work-hint">
+            Whisper fonctionne sur ce PC. Reste sur cet écran pendant l’écoute.{' '}
             {stt.hold
               ? 'Maintiens le micro et relâche pour terminer.'
               : 'Appuie pour parler puis de nouveau pour terminer.'}{' '}
-            Au bout de 10 s, l’écoute est annulée. La reconnaissance peut se tromper. Fonction expérimentale,
-            sans validation de CIG.
+            Limite de 10 s. Reconnaissance expérimentale, sans validation de CIG.
           </p>
           {!enabled && !training && (
             <label className="block rounded-lg bg-lira-bg/60 p-3 text-xs text-slate-300">
@@ -725,6 +708,6 @@ export default function DeckVoice({ settings, model, controls, active }) {
           </p>
         </>
       )}
-    </details>
+    </section>
   )
 }

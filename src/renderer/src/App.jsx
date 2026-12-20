@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import Chat from './components/Chat.jsx'
 import Personas from './components/Personas.jsx'
 import Tools from './components/Tools.jsx'
-import Commands from './components/Commands.jsx'
+import CommandCenter from './components/CommandCenter.jsx'
 import Advanced from './components/Advanced.jsx'
 import Settings from './components/Settings.jsx'
 import Lore from './components/Lore.jsx'
@@ -16,6 +16,16 @@ import remarkGfm from 'remark-gfm'
 
 export default function App() {
   const [view, setView] = useState('chat')
+  const [entry,setEntry]=useState(null)
+  const [settingsSection, setSettingsSection] = useState('model')
+  function openSettings(section='model') {
+    setSettingsSection(section)
+    setView('settings')
+  }
+  function showCommands(tab='buttons',slot){
+    setEntry({tab,slot})
+    setView('commands')
+  }
   const [settings, setSettings] = useState(null)
   const [update, setUpdate] = useState(null) // { progress } puis { ready, version, notes }
   const [showNotes, setShowNotes] = useState(false) // changelog déplié ?
@@ -202,24 +212,29 @@ export default function App() {
         <div className="mb-4 text-lira-accent" title="LiraOS">
           <LogoMark /><b className="rail-brand">LIRA<span>OS</span></b>
         </div>
+        <span className="rail-section">Espace de vol</span>
         <NavButton active={view === 'chat'} onClick={() => setView('chat')} label={t('Chat')} Icon={IconComms} />
         <NavButton active={view === 'fuel'} onClick={() => setView('fuel')} label="Cockpit" Icon={IconFuel} />
+        <NavButton active={view === 'commands'} onClick={() => showCommands()} label={t('Commandes')} Icon={IconBolt} />
+        <span className="rail-section">Bibliothèque</span>
         <NavButton active={view === 'personas'} onClick={() => setView('personas')} label={t('Personas')} Icon={IconHelmet} />
         <NavButton active={view === 'lore'} onClick={() => setView('lore')} label={t('Lore')} Icon={IconLore} />
         <NavButton active={view === 'tools'} onClick={() => setView('tools')} label={t('Outils')} Icon={IconModule} />
         <NavButton active={view === 'gallery'} onClick={() => setView('gallery')} label={t('Galerie')} Icon={IconGallery} />
-        <NavButton active={view === 'commands'} onClick={() => setView('commands')} label={t('Commandes')} Icon={IconBolt} />
+        <span className="rail-section">Système</span>
         <NavButton active={view === 'advanced'} onClick={() => setView('advanced')} label={t('Avancé')} Icon={IconCode} />
-        <NavButton active={view === 'settings'} onClick={() => setView('settings')} label={t('Réglages')} Icon={IconSliders} />
+        <NavButton active={view === 'settings'} onClick={() => openSettings()} label={t('Réglages')} Icon={IconSliders} />
         {version && <div className="mt-auto pt-2 text-[9px] text-lira-muted">v{version}</div>}
       </nav>
 
       <main className="flex-1 overflow-hidden">
         {view === 'chat' && (
           <Chat
+            onCommands={()=>showCommands('voice')}
+            onCockpit={()=>setView('fuel')}
             settings={settings}
             onSave={saveSettings}
-            onOpenSettings={() => setView('settings')}
+            onOpenSettings={() => openSettings()}
             pendingAsk={pendingAsk}
           />
         )}
@@ -227,10 +242,10 @@ export default function App() {
         {view === 'lore' && <Lore settings={settings} onSave={saveSettings} />}
         {view === 'tools' && <Tools settings={settings} onSave={saveSettings} />}
         {view === 'gallery' && <Gallery />}
-        {view === 'fuel' && <Fuel settings={settings} />}
-        {view === 'commands' && <Commands settings={settings} onSave={saveSettings} />}
+        {view === 'fuel' && <Fuel onCommands={showCommands} />}
+        {view === 'commands' && <CommandCenter onVoiceSettings={()=>openSettings('voice')} entry={entry} onCockpit={()=>setView('fuel')} settings={settings} onSave={saveSettings} />}
         {view === 'advanced' && <Advanced settings={settings} onSave={saveSettings} />}
-        {view === 'settings' && <Settings settings={settings} onSave={saveSettings} gpu={gpu} />}
+        {view === 'settings' && <Settings initial={settingsSection} settings={settings} onSave={saveSettings} gpu={gpu} />}
       </main>
       </div>
     </div>

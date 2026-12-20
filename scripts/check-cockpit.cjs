@@ -94,7 +94,56 @@ server.addService(
     assert.equal(migrated.groups, undefined)
     assert.equal(migrated.activePersonaId, 'lira')
     const mic = 'Control+Shift+F8'
-    await click('Réglages')
+    await click('Gérer les phrases →')
+    await click('Réglages de la voix →')
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('tts:speak')
+      ipcMain.handle('tts:speak', (_, clip) => ({
+        ok: false,
+        error: 'Edge TTS a refusé la connexion (403).',
+        fallbackText: clip.text
+      }))
+    })
+    await p.evaluate(() => {
+      window.testVoices = [{ name: 'Cloud', lang: 'fr-FR', localService: false }]
+      window.heard = []
+      Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true,
+        value: {
+          getVoices: () => window.testVoices,
+          speak: (utterance) => {
+            window.heard.push([utterance.voice.name, utterance.text])
+            queueMicrotask(() => utterance.onend())
+          },
+          cancel() {}
+        }
+      })
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+        configurable: true,
+        value: class {
+          constructor(text) {
+            this.text = text
+          }
+        }
+      })
+    })
+    await click('▶ Tester')
+    await p
+      .getByRole('alert')
+      .filter({ hasText: /403.*Aucune voix locale/ })
+      .waitFor()
+    await p.evaluate(() => window.testVoices.push({ name: 'Locale', lang: 'fr-FR', localService: true }))
+    await click('▶ Tester')
+    await p
+      .getByRole('status')
+      .filter({ hasText: /Lecture locale avec Locale/ })
+      .waitFor()
+    assert.deepEqual(await p.evaluate(() => window.heard), [['Locale', 'Bonjour, voici ma voix.']])
+    await p.evaluate(() => {
+      delete window.speechSynthesis
+      delete window.SpeechSynthesisUtterance
+    })
+    console.log('Réglages voix · 403 simulé, exclusion de la voix distante, lecture locale')
     await p.getByText('Micro', { exact: true }).click()
     await click('Modifier')
     const capture = p.locator('input:focus').first()
@@ -123,7 +172,29 @@ server.addService(
       }
     })
     await click('Commandes')
-    const voice = p.locator('summary').filter({ hasText: 'Star Citizen · Commandes vocales' })
+    const voice = p.getByRole('button', { name: 'Voix du jeu', exact: true })
+    const cockpit = p.getByLabel('Cockpit à configurer')
+    const binding = p.getByLabel('Action du jeu', { exact: true })
+    const saveBinding = async (target) => {
+      await binding.fill(target)
+      await click('Enregistrer l’affectation')
+      await p.getByText('Affectation enregistrée · aucun envoi au jeu').waitFor()
+      assert.equal(taps, 0)
+    }
+    await cockpit.selectOption('2')
+    const pageChoice = p.getByLabel('Page à configurer')
+    await pageChoice.selectOption('1')
+    await p.locator('.binding-item').nth(1).click()
+    await saveBinding(lights)
+    await click('Ajouter une phrase vocale ↗')
+    assert.equal(await p.getByLabel('Action API', { exact: true }).inputValue(), lights)
+    assert.equal(await p.getByLabel('Poste vocal').inputValue(), '2')
+    await click('Boutons du cockpit')
+    assert.equal(await pageChoice.inputValue(), '1')
+    assert.equal(await binding.inputValue(), lights)
+    await saveBinding('')
+    await cockpit.selectOption('1')
+    assert.equal(await binding.inputValue(), '')
     await voice.click()
     const spoken = 'Allume les phares'
     await p.getByLabel('Action API', { exact: true }).fill(lights)
@@ -223,7 +294,7 @@ server.addService(
       w.on('pageerror', (e) => console.error(e.message))
       return w
     }
-    const offline = await open('Configurer les actions')
+    const offline = await open('Modifier la disposition ↗')
     const action = offline.getByLabel('Action du jeu')
     await offline.locator('#element').selectOption('1')
     assert.equal(await action.inputValue(), '')
@@ -285,19 +356,21 @@ server.addService(
     assert.equal(await p.evaluate(() => window.api.starCitizen.lanStart('127.0.0.1')), null)
     await idle.waitFor()
     assert.equal(await activate.count(), 0)
-    const reopened = await open('Configurer les actions')
+    const reopened = await open('Modifier la disposition ↗')
     await reopened.locator('#element').selectOption('1')
     const savedKey = reopened.getByLabel('Action du jeu')
     assert.equal(await savedKey.inputValue(), '')
     await reopened.locator('#cancel').click()
-    await click('Configurer les actions')
+    await click('Modifier la disposition ↗')
     await reopened.locator('#element').selectOption('1')
     assert.equal(await savedKey.inputValue(), '')
     await reopened.locator('#save').click()
     await reopened.close()
     assert.equal(taps, 0)
+    await click('Écrans et réseau')
     const select = p.getByLabel('Écran des jauges')
     await select.selectOption({ index: 1 })
+    await click('Poste de pilotage')
     await p.getByLabel('Phrase de télémétrie').fill(phrase)
     await click('Connecter au jeu')
     await p.getByText('50 %', { exact: true }).waitFor()
@@ -308,7 +381,7 @@ server.addService(
     await active.waitFor()
     assert.equal(await banner.getByLabel('Clavier manuel').count(), 0)
     await p.getByText('Verrouiller les commandes').waitFor()
-    await voice.click()
+    await click('Phrases vocales →')
     assert.equal(await p.evaluate(() => window.api.starCitizen.voiceArm([])), false)
     await click('Activer la voix du jeu (1)')
     const talk = p.getByRole('button', { name: 'Parler au jeu' })
@@ -347,10 +420,10 @@ server.addService(
     await dictate(spoken, true)
     await p.waitForFunction(() => !!window.deliver)
     await click('Verrouiller les commandes')
-    await activate.waitFor()
+    await p.getByRole('button', { name: 'Activer les commandes', exact: true }).waitFor()
     await p.evaluate(() => window.deliver())
-    await activate.click()
-    await active.waitFor()
+    await click('Activer les commandes')
+    await p.getByText('Commandes actives', { exact: true }).waitFor()
     await click('Activer la voix du jeu (1)')
     await talk.waitFor()
     // Intercept the normal chat provider, never send a test utterance to an AI.
@@ -464,7 +537,9 @@ server.addService(
     taps = 0
     await click('Cockpit')
     await active.waitFor()
+    await click('Écrans et réseau')
     const panel = await open('Ouvrir les jauges ↗')
+    await click('Poste de pilotage')
     await panel.locator('[data-id=hydrogen] strong').getByText('50', { exact: true }).waitFor()
     await p.evaluate(() =>
       localStorage.setItem(
@@ -513,7 +588,19 @@ server.addService(
       console.log('Arc interpolé', selector, values.length, 'positions')
     }
     assert.equal(await d.locator('[data-zone]').count(), 0)
+    await click('Affecter les boutons →')
+    await p.locator('.binding-item').nth(1).click()
+    await saveBinding(lights)
+    const changedPad = d.locator('.pad').nth(1).locator('kbd')
+    await changedPad.filter({ hasText: /API/ }).waitFor()
+    await saveBinding('')
+    await changedPad.filter({ hasText: /À définir/ }).waitFor()
     await d.locator('#edit').click()
+    await p.getByText(/Édition ouverte dans le Deck/).waitFor()
+    await binding.fill(lights)
+    assert(await p.getByRole('button', { name: 'Enregistrer l’affectation' }).isDisabled())
+    await click('Cockpit')
+    console.log('Commandes · édition hors jeu, lien vocal, synchro et verrouillage du Deck')
     await d.locator('#element').selectOption('0')
     await d.getByLabel('Action du jeu').selectOption(lights)
     await d.locator('#tryPage').click()
@@ -607,6 +694,7 @@ server.addService(
     await d.getByRole('button', { name: 'Activer les actions', exact: true }).waitFor()
     assert(await pad.isDisabled())
     if (process.env.LIRA_TEST_BROWSER) {
+      await click('Écrans et réseau')
       await p.getByLabel('Interface réseau').selectOption('127.0.0.1')
       await p.getByLabel('Contenu partagé').selectOption('1')
       await click('Activer le partage réseau')
@@ -880,6 +968,7 @@ server.addService(
         await screen.locator('#pair input').waitFor()
         assert(await screen.evaluate(() => sessionStorage.length === 0))
         await click('Arrêter le partage réseau')
+        await click('Poste de pilotage')
         assert(!(await screen.locator('#image').isVisible()))
         console.log(
           'URL HTTPS OK · attente, identification, confirmation, JPEG, plein écran tactile, reprise après F5, révocation et arrêt'

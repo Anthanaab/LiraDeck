@@ -41,7 +41,7 @@ const SLASH_COMMANDS = [
   { name: 'stop', desc: 'Arrête la génération' }
 ]
 
-export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
+export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onCommands, onCockpit }) {
   const t = useT()
   const personas = settings.personas || []
   const activePersona =
@@ -824,8 +824,12 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
     else if (t.done) g.done++
   }
 
+  const welcome = !streaming && (!messages.length || (
+    messages.length === 1 && messages[0].role === 'assistant' &&
+    messages[0].content === activePersona.firstMessage && messages[0].content === 'Systèmes en ligne.'
+  ))
   return (
-    <div className="flex h-full">
+    <div className="flex h-full chat-area">
       {/* Panneau du personnage (coulissant à gauche) */}
       {showCharPanel && (
         <aside className="flex w-60 flex-col items-center gap-3 overflow-y-auto border-r border-lira-border bg-lira-panel/40 p-4">
@@ -855,7 +859,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
             <div className="text-center">
               <h2 className="text-sm font-semibold text-lira-text">{activePersona.name || t('Assistant')}</h2>
               <p className="text-xs text-lira-muted">
-                {settings.provider} · {settings.model}
+                {settings.model ? settings.provider + ' · ' + settings.model : 'Modèle à configurer'}
               </p>
               {activePersona.live2dModel && live2dError && (
                 <p className="mt-1 text-xs text-red-400">{t('Live2D : {error}', { error: live2dError })}</p>
@@ -891,7 +895,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
               <h1 className="text-sm font-semibold text-lira-text">{headerName || t('Assistant')}</h1>
             )}
             <p className="text-xs text-lira-muted">
-              {settings.provider} · {settings.model}
+              {settings.model ? settings.provider + ' · ' + settings.model : 'Modèle à configurer'}
             </p>
           </div>
         </div>
@@ -946,7 +950,20 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
           </>
         )}
         <div ref={scrollRef} className="relative h-full space-y-4 overflow-y-auto px-5 py-6">
-        {messages.map((m, i) =>
+        {welcome && (
+          <section className="chat-welcome">
+            <div className="voice-orbit" aria-hidden="true">{[8,14,25,12,32,46,22,55,34,17,31,16,10].map((h,i)=><i key={i} style={{height:h}} />)}</div>
+            <p className="eyebrow">{messages[0]?.content || 'Conversation'}</p>
+            <h2>{headerName || t('Assistant')}</h2>
+            <p>Écris un message ou utilise le micro pour commencer.</p>
+            <div>
+              {!settings.model && <button className="primary" onClick={onOpenSettings}>Choisir un modèle</button>}
+              <button onClick={onCommands}>Configurer les phrases</button>
+              <button onClick={onCockpit}>Accéder au cockpit</button>
+            </div>
+          </section>
+        )}
+        {!welcome && messages.map((m, i) =>
           m.role === 'command' ? (
             <div key={i} className="flex justify-center">
               <span
@@ -1114,7 +1131,9 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
             ))}
           </div>
         )}
-        {deck.panel}
+        <div className="deck-chat-bar">{deck.panel}
+          <button type="button" onClick={onCommands}>Gérer les phrases →</button>
+        </div>
         {commandNotice && (
           <div className="mb-2 flex items-center gap-2 text-xs text-lira-accent2">
             <span>⚡</span>
@@ -1192,7 +1211,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
             }}
             onKeyDown={onKeyDown}
             rows={1}
-            placeholder={t('Parle à ton IA…  (Entrée pour envoyer, Maj+Entrée pour un retour à la ligne)')}
+            placeholder={t('Écrire un message…')} title="Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne"
             className="flex-1 resize-none rounded-lg border border-lira-border bg-lira-panel px-4 py-3 text-sm text-lira-text placeholder:text-lira-muted focus:border-lira-accent focus:outline-none"
           />
           {streaming ? (

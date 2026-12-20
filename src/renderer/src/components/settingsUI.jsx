@@ -53,9 +53,9 @@ export function useDraft(settings, onSave) {
 // En-tête d'écran avec bouton Enregistrer collant en bas géré par le parent.
 export function ScreenShell({ title, children }) {
   return (
-    <div className="h-full overflow-y-auto px-8 py-6">
-      <div className="mx-auto max-w-2xl space-y-8">
-        <h1 className="text-lg font-semibold text-lira-text">{title}</h1>
+    <div className="library-page work-area">
+      <div className="mx-auto max-w-4xl space-y-5">
+        <div className="work-head"><h1>{title}</h1></div>
         {children}
       </div>
       <SharedStyles />
@@ -66,7 +66,7 @@ export function ScreenShell({ title, children }) {
 export function SaveBar({ onSave, saved, label = 'Enregistrer' }) {
   const t = useT()
   return (
-    <div className="flex items-center gap-3 pb-8">
+    <div className="save-strip flex items-center gap-3">
       <button
         onClick={onSave}
         className="rounded-lg bg-lira-accent/20 px-5 py-2.5 text-sm font-medium text-lira-accent hover:bg-lira-accent/30"
@@ -83,10 +83,11 @@ export function SaveBar({ onSave, saved, label = 'Enregistrer' }) {
 export function Collapsible({ title, subtitle, defaultOpen = false, headerRight, children }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <section className="overflow-hidden rounded-lg border border-lira-border">
+    <section className="foldout overflow-hidden rounded-lg border border-lira-border">
       <div className="flex items-center justify-between gap-3 bg-lira-panel/40 px-4 py-3">
         <button
           type="button"
+          aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
           className="flex flex-1 items-center gap-2 text-left"
         >

@@ -10,12 +10,17 @@
 
 Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. Ferme LiraOS puis lance l’installateur. Si LiraOS est déjà installé, tu peux utiliser la mise à jour intégrée sur chaque PC.
 
-## Lira Deck · 0.1.49
+## Commandes et voix
 
-Dans **Commandes → Star Citizen · Commandes vocales**, associe plusieurs formulations à une action, par exemple « Allume les phares » et « Active les feux ». Écris les réponses du personnage en cas d’acceptation ou de refus. **Entraînement avec le personnage** permet de les essayer jeu fermé. Whisper reconnaît la voix sur le PC. Edge TTS reçoit les textes de confirmation pour préparer les sons.
+Ces parcours correspondent à la branche de développement. Dans la version publique 0.1.49, les boutons se règlent encore depuis le cockpit.
+
+Depuis **Commandes**, ouvre **Boutons du cockpit** pour affecter les actions, **Voix du jeu** pour les phrases et les essais, ou **Commandes du chat** pour tes applications et outils. Tu peux modifier un bouton et sa phrase sans ouvrir de fenêtre de pilotage.
+
+Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action, par exemple « Allume les phares » et « Active les feux ». Écris les réponses du personnage en cas d’acceptation ou de refus. **Entraînement avec le personnage** permet de les essayer jeu fermé. Whisper reconnaît la voix sur le PC. Edge TTS reçoit les textes de confirmation pour préparer les sons.
 
 - **Profils vocaux** — Les anciennes phrases forment le profil commun. Personnalise une action par cockpit ou modèle de vaisseau, puis exporte les phrases et réponses de ce profil en JSON.
 - **Micro** — Choisis **Bascule** ou **Maintien** dans **Réglages → Micro**. Le diagnostic local affiche la dernière commande entendue et le temps de reconnaissance.
+- **Voix de synthèse** — **Réglages → Voix → Tester** indique le résultat du test. Si Edge TTS est indisponible, Lira cherche une voix locale de la même langue. Sa disponibilité dépend du PC.
 - **Écrans** — Sur le Deck, un symbole indique le résultat et un micro signale une commande vocale. Dans le navigateur, **Écran** permet de nommer le poste, de choisir sa page d’ouverture, de régler sa teinte et sa luminosité et de consulter la qualité de connexion.
 
 **Pendant une conversation**, ouvre **Chat → Lira Deck · Commandes vocales**, choisis le mot déclencheur de ce personnage et clique sur **Activer dans le chat**. Avec « Nova » et la phrase « allume les phares », dis « Nova, allume les phares » au micro. Une question ordinaire reste une conversation. Chaque prise volontaire permet au plus une demande API, après autorisation pour la session. Les messages tapés ne pilotent jamais le jeu.
@@ -39,9 +44,11 @@ Dans **Commandes → Star Citizen · Commandes vocales**, associe plusieurs form
 
 ## Lira Deck
 
-**Prépare tes boutons hors jeu** dans **Cockpit → Configurer les actions**. Vérifie leur disposition et leurs voyants avec **Tester les boutons**. Pour associer une commande, active les actions en jeu et choisis une action API proposée pour la session. Lira Deck ne simule plus de frappe Windows. Tu peux toujours choisir ton raccourci micro dans les réglages de Lira.
+**Prépare tes boutons hors jeu** dans **Commandes → Boutons du cockpit**. Choisis un cockpit, un profil, une page et un bouton. Saisis un identifiant API connu ou choisis une action du catalogue du jeu après autorisation. **Enregistrer l’affectation** ne déclenche aucune action.
 
-![Encart Lira Deck hors jeu avec accès à la configuration des actions](docs/lira-deck-commandes.png)
+Pour placer les HUD et les boutons, utilise **Cockpit → Modifier la disposition**, puis **Tester les boutons** pour les essayer en simulation. Lira Deck ne simule plus de frappe Windows. Tu peux toujours choisir ton raccourci micro dans les réglages de Lira.
+
+![Affectation du bouton Phares et accès à sa phrase vocale](docs/lira-deck-commandes.png)
 
 ### Connecter Star Citizen
 
@@ -50,6 +57,8 @@ Dans **Commandes → Star Citizen · Commandes vocales**, associe plusieurs form
 3. Prends les commandes d’un vaisseau. **En attente du jeu** disparaît dès que Lira reçoit les mesures. Un tiret indique une valeur indisponible.
 
 ### Choisir un écran
+
+Dans **Cockpit**, **Poste de pilotage** ouvre le Deck et gère la connexion au jeu. **Écrans et réseau** regroupe les jauges détachées et l’association par URL.
 
 | Écran | Fonctionnement |
 | --- | --- |

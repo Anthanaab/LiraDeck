@@ -4,9 +4,13 @@
 
 ## Préparer les boutons hors jeu
 
-1. Dans **Cockpit**, sélectionne le numéro du cockpit puis **Configurer les actions**. Lira ouvre le profil de jeu en édition, même si les jauges sont en simulation.
-2. Modifie la disposition et les voyants. Les actions disponibles dépendent du catalogue du jeu après autorisation de la session.
-3. Clique sur **Enregistrer**. Les affectations restent sur ce PC dans le profil choisi. **Annuler** abandonne les changements. La simulation conserve sa propre disposition.
+1. Dans **Commandes → Boutons du cockpit**, choisis le cockpit, le profil et la page. Tu peux aussi partir de **Cockpit → Affecter les boutons**.
+2. Recherche un bouton par nom ou identifiant. Saisis un identifiant API connu hors jeu. En jeu, après autorisation, choisis une action proposée par la session. Une molette a deux affectations et un sélecteur en a une par cran. Un voyant seul indique un état.
+3. Clique sur **Enregistrer l’affectation** pour actualiser le profil sur ce PC sans exécuter l’action. Si le Deck est déjà en pilotage sur ce profil de jeu, la tuile change directement. Termine d’abord toute édition ouverte dans le Deck. Pour retirer une affectation, efface le champ puis enregistre.
+4. Clique sur **Ajouter une phrase vocale** ou sur la phrase existante pour ouvrir la fiche de la même action dans **Voix du jeu**. La sélection du cockpit de travail ne change pas la touche micro ni le poste vocal du chat.
+5. Pour changer la disposition ou les voyants, ouvre **Cockpit → Modifier la disposition**. Le Deck ouvre le profil de jeu en édition. La simulation conserve sa propre disposition.
+
+Les commandes de **Commandes du chat** continuent de gérer les outils, applications et textes du chat indépendamment du jeu.
 
 ### Éditeur et test local
 
@@ -36,7 +40,7 @@ Les voyants seuls restent en lecture seule. Pour les molettes, les sélecteurs, 
 
 ## Commander le jeu à la voix
 
-Dans **Commandes** ou **Cockpit**, ouvre **Star Citizen · Commandes vocales**. Les associations existantes sont conservées dans le profil commun. Choisis le **Poste vocal** que tu pilotes. Le profil de ce cockpit remplace les actions que tu personnalises. Le profil du modèle exact sur ce poste est prioritaire. Les autres actions restent héritées. Si tu supprimes une personnalisation, la version héritée revient. Le poste sélectionné est aussi proposé dans le chat.
+Ouvre **Commandes → Voix du jeu**, **Cockpit → Phrases vocales** ou **Chat → Gérer les phrases**. Les associations existantes sont conservées dans le profil commun. Choisis le **Poste vocal** que tu pilotes. Le profil de ce cockpit remplace les actions que tu personnalises. Le profil du modèle exact sur ce poste est prioritaire. Les autres actions restent héritées. Si tu supprimes une personnalisation, la version héritée revient. Le poste sélectionné est aussi proposé dans le chat.
 
 Pour préparer un vaisseau hors jeu, sélectionne **Ce cockpit et ce vaisseau** et saisis son identifiant de modèle exact. En jeu, le modèle détecté est proposé dans la liste. Une action de bascule inverse l’état actuel. Vérifie le sens de chaque action.
 
@@ -54,7 +58,7 @@ Pour préparer un vaisseau hors jeu, sélectionne **Ce cockpit et ce vaisseau** 
 
 Lira compare la transcription complète, en conservant les accents et en ignorant les majuscules, les espaces répétés et la ponctuation finale courante. « Sors le train si… » ne correspond pas à « sors le train ». Une transcription erronée peut néanmoins correspondre à une autre phrase. Évite les phrases proches et teste dans le bruit habituel du simulateur.
 
-Fermer le panneau, changer de rubrique, passer en édition du Deck ou perdre l’autorisation des commandes désactive la voix du jeu. Les messages tapés, les commandes générales de Lira, le pont VoiceAttack et le navigateur réseau ne peuvent pas lancer ces phrases. Aucune action n’est choisie par une IA de conversation, déclenchée par la télémétrie ou répétée automatiquement. L’utilisation en jeu reste à confirmer auprès de CIG.
+Changer d’onglet ou de rubrique, passer en édition du Deck ou perdre l’autorisation des commandes désactive la voix du jeu. Les messages tapés, les commandes générales de Lira, le pont VoiceAttack et le navigateur réseau ne peuvent pas lancer ces phrases. Aucune action n’est choisie par une IA de conversation, déclenchée par la télémétrie ou répétée automatiquement. L’utilisation en jeu reste à confirmer auprès de CIG.
 
 ### Parler au personnage et au Deck dans le chat
 
@@ -216,7 +220,7 @@ bouton plein écran. **Échap** quitte le plein écran.
   retrouver un bouton masqué ou recouvert. Chaque page accepte jusqu’à 48 boutons, deux
   instruments latéraux et le vaisseau central. **Enregistrer** valide les changements de toutes
   les pages. **Annuler** restaure la dernière disposition enregistrée.
-- Le PC de jeu conserve les dispositions par numéro de cockpit. Dans **Écran réseau**, ouvre le cockpit sur le navigateur puis choisis **Fixer la page** pour cet appareil. **Navigation libre** lui rend le choix de la page. **Immersion** masque la barre du navigateur Lira Deck. **☰** la rétablit.
+- Le PC de jeu conserve les dispositions par numéro de cockpit. Dans **Cockpit → Écrans et réseau**, ouvre le cockpit sur le navigateur puis choisis **Fixer la page** pour cet appareil. **Navigation libre** lui rend le choix de la page. **Immersion** masque la barre du navigateur Lira Deck. **☰** la rétablit.
 - Sur l’appareil distant, **Écran** ouvre les préférences du navigateur. Donne un nom au poste, règle la teinte et la luminosité, et sélectionne les jauges, une page ou la dernière page utilisée. Une page imposée par le PC reste prioritaire. Seules les demandes d’image sont relancées après une interruption. La lecture reprend tant que le PC reconnaît la session. Vérifie l’autorisation des boutons après une coupure.
   Le jeu et la simulation
   conservent leurs propres réglages et leur dernière page.
