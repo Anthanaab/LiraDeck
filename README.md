@@ -21,7 +21,7 @@ Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. F
 
 ## Lira Deck
 
-**Prépare tes boutons hors jeu** dans **Cockpit → Configurer les touches**. Choisis un bouton, sélectionne une touche dans **Action du jeu** et enregistre. Les commandes restent verrouillées jusqu’à ton autorisation pour la session.
+**Prépare tes boutons hors jeu** dans **Cockpit → Configurer les touches**. Choisis un bouton, sélectionne une touche dans **Action du jeu** et enregistre. Utilise **Tester les boutons** pour vérifier les raccourcis et les voyants sans aucun envoi. Les commandes restent verrouillées jusqu’à ton autorisation pour la session.
 
 ![Encart Lira Deck avec le bouton Configurer les touches disponible en attente du jeu](docs/lira-deck-commandes.png)
 

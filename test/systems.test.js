@@ -73,7 +73,7 @@ test('Changement de modèle et perte de flux verrouillent les commandes et effac
   const s = createSession(
     (_, cb) => {
       push = cb
-      return Object.assign(()=>{},{list:async()=>[{name:'v_deploy_landing_system'}]})
+      return Object.assign(() => {}, { list: async () => [{ name: 'v_deploy_landing_system' }] })
     },
     () => time
   )
@@ -84,7 +84,7 @@ test('Changement de modèle et perte de flux verrouillent les commandes et effac
       vehicle: { model, flight: { instruments: {} }, indicators: { weapons: true } }
     })
   frame(1, 'A')
-  await s.enable({api:true})
+  await s.enable({ api: true })
   assert.ok(s.deck('owner').controls)
   assert.match(await s.trigger('desktop', { circuit: 'engines' }), /verrouillée/)
   frame(2, 'B')
@@ -130,6 +130,14 @@ test('Fichier partagé : aucune affectation active ou clé, rejet des données i
   }
   const clean = () => portable(layout, { bolt: 'Énergie' }, ['blue'])
   assert.doesNotMatch(JSON.stringify(clean()), /bindings|gameAction|manualKey|chord|shieldBindings/)
+  layout.pages[0][0].idleColor = '#789abc'
+  layout.pages[0][0].activeColor = '#ff8800'
+  layout.details[0].hud[0].brightness = 65
+  assert.equal(clean().pages[0][0].activeColor, '#ff8800')
+  assert.equal(clean().pages[0][0].idleColor, '#789abc')
+  assert.equal(clean().details[0].hud[0].brightness, 65)
+  layout.pages[0][0].activeColor = 'url(example)'
+  assert.equal(clean().pages[0][0].activeColor, undefined)
   layout.theme = 'drake'
   assert.equal(clean().theme, 'drake')
   layout.theme = '__proto__'

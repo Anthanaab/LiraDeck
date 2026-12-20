@@ -16,9 +16,15 @@ const demo = {
   'À pied': null
 }
 
-export function createSession(connect = subscribe, now = () => performance.now()) {
+export function createSession(connect = subscribe, now = () => performance.now(), timers = globalThis) {
   let latest = null
   let stop
+  let generation = 0,
+    retry,
+    watchdog,
+    retryAt,
+    attempts = 0
+  let arrivals = []
   let status = 'Déconnecté'
   let simulation = false
   let mode = ''
@@ -27,6 +33,11 @@ export function createSession(connect = subscribe, now = () => performance.now()
     ready: () => !!stop && !simulation && fuelView(latest, now()).status === 'Flux actif'
   })
   function reset(message = 'Déconnecté') {
+    generation++
+    timers.clearTimeout(retry)
+    timers.clearTimeout(watchdog)
+    retry = watchdog = retryAt = undefined
+    arrivals = []
     controls.lock()
     stop?.()
     stop = undefined
@@ -38,6 +49,8 @@ export function createSession(connect = subscribe, now = () => performance.now()
   function update(frame) {
     const next = receiveFuel(latest, frame, now())
     if (!next || next === latest) return
+    arrivals.push(next.received)
+    while (arrivals.length > 256 || arrivals[0] < next.received - 2000) arrivals.shift()
     const panel = frame.vehicle?.flight?.instruments
     const valid = (value, min, max) => (Number.isFinite(value) && value >= min && value <= max ? value : null)
     if (
@@ -65,6 +78,43 @@ export function createSession(connect = subscribe, now = () => performance.now()
       boost: valid(panel?.boost?.reserves, 0, 1)
     }
   }
+  function open(phrase) {
+    const id = ++generation
+    status = attempts ? 'Reconnexion…' : 'Connexion…'
+    retryAt = retry = undefined
+    function lost(reason, retryable = true) {
+      if (id !== generation) return
+      reset(reason)
+      if (!retryable || !phrase || reason === 'Phrase refusée ou renouvelée' || attempts >= 5) return
+      const delay = [2000, 4000, 8000, 16000, 30000][attempts++]
+      const token = generation
+      retryAt = now() + delay
+      retry = timers.setTimeout(() => {
+        if (token === generation) open(phrase)
+      }, delay)
+      retry.unref?.()
+    }
+    try {
+      const close = connect(
+        phrase,
+        (frame) => {
+          if (id !== generation) return
+          const previous = latest
+          update(frame)
+          if (previous === latest) return
+          attempts = 0
+          timers.clearTimeout(watchdog)
+          watchdog = timers.setTimeout(() => lost('Flux figé'), 5000)
+          watchdog.unref?.()
+        },
+        lost
+      )
+      if (id === generation) stop = close
+      else close?.()
+    } catch {
+      if (id === generation) reset('Vérifie la phrase de connexion')
+    }
+  }
   return {
     enable: (options) => controls.enable(options, stop),
     lock: controls.lock,
@@ -74,12 +124,9 @@ export function createSession(connect = subscribe, now = () => performance.now()
     },
     disconnect: () => reset(),
     start(phrase) {
-      reset('Connexion…')
-      try {
-        stop = connect(phrase, update, reset)
-      } catch {
-        reset('Vérifie la phrase de connexion')
-      }
+      reset()
+      attempts = 0
+      open(phrase)
     },
     simulate(name) {
       if (name === 'Figer le flux' && simulation) {
@@ -101,7 +148,8 @@ export function createSession(connect = subscribe, now = () => performance.now()
       stop = () => clearInterval(timer)
     },
     snapshot() {
-      const view = fuelView(latest, now())
+      const time = now()
+      const view = fuelView(latest, time)
       if (!latest) view.status = status
       const data = view.status === 'Données périmées' ? null : latest
       return {
@@ -113,6 +161,12 @@ export function createSession(connect = subscribe, now = () => performance.now()
         simulation,
         mode,
         active: !!stop,
+        retryIn: retryAt == null ? null : Math.max(0, Math.ceil((retryAt - time) / 1000)),
+        frameAge: !simulation && data ? Math.round(time - data.received) : null,
+        hz:
+          !simulation && data && arrivals.length > 1 && data.received > arrivals[0]
+            ? Math.round((10000 * (arrivals.length - 1)) / (data.received - arrivals[0])) / 10
+            : null,
         shield: data?.shield ?? null,
         faceCount: data?.faceCount ?? 0,
         faces: data?.faces ?? [],

@@ -1,3 +1,4 @@
+import { captureKey, conflicts, targets, explain, presets, matchProfile } from './workshop.js'
 import { shortcutGroups } from './chords.js'
 import { instruments, flightFrame, fuelScale } from './flight.js'
 import { themes, themeChoice, identify } from './themes.js'
@@ -45,6 +46,14 @@ const paths = {
   system: 'M3 7h3m4 0h11M3 17h11m4 0h3M6 4h4v6H6zM14 14h4v6h-4z',
   fuel: 'M3 21V4h11v17M2 21h13M6 7h5v5H6zM14 13h2q1 0 1 2v2a2 2 0 0 0 4 0V9l-4-4M18 7v3h3',
   bolt: 'M14 2 4 14h7l-1 8 10-13h-7z',
+  cargo: 'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7 5l9 5',
+  fan: 'M10 10Q3 0 12 2Q17 3 14 10Q24 4 22 13Q21 17 14 14Q20 24 11 22Q7 21 10 14Q0 20 2 11Q3 7 10 10Z',
+  antenna: 'M12 9v12M8 21h8M9 6q-4 4 0 8M15 6q4 4 0 8M6 3q-7 7 0 14M18 3q7 7 0 14',
+  anchor: 'M12 7a2.5 2.5 0 1 1 .01 0M12 7v14M7 10h10M3 14q9 14 18 0M3 18v-4h4M17 14h4v4',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  medical: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  orbit: 'M12 19a7 7 0 1 1 .01 0M6 10C-8 26 19 17 22 7Q23 3 16 6',
+  wrench: 'M21 5l-5 5-3-3 5-5a6 6 0 0 0-8 8l-8 8 4 4 8-8a6 6 0 0 0 7-9Z',
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7'
 }
@@ -62,7 +71,17 @@ const symbols = {
   shield: 'Bouclier',
   target: 'Cible',
   nav: 'Route',
-  bolt: 'Énergie'
+  bolt: 'Énergie',
+  fuel: 'Carburant',
+  system: 'Réglages',
+  cargo: 'Fret',
+  fan: 'Ventilation',
+  antenna: 'Radio',
+  anchor: 'Amarrage',
+  lock: 'Verrou',
+  medical: 'Soins',
+  orbit: 'Orbite',
+  wrench: 'Entretien'
 }
 const pages = [
   ['pilot', 'Vol'],
@@ -238,6 +257,7 @@ $('theme').onchange = () => {
   config.theme = themeChoice($('theme').value)
   applyTheme()
   paintHud()
+  bootTheme = null
   updateStatus()
   persist()
 }
@@ -363,6 +383,72 @@ $('overlay').onclick = async () => {
   $('overlay').textContent = on ? 'Masquer le HUD transparent' : 'Afficher le HUD transparent'
 }
 
+function previews() {
+  const grid = $('minis')
+  grid.replaceChildren()
+  function mini(name, layout, action, open, index = 0) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    const title = document.createElement('strong')
+    title.textContent = name
+    const map = document.createElement('div')
+    map.className = 'miniMap'
+    const detail = layout.details[index] || layout.details[0]
+    const theme = themeChoice(layout.theme)
+    map.style.setProperty('--mini', (themes[theme] || themes.lira)[1])
+    const keys = layout.pages[index] || layout.pages[0]
+    const screens = [...detail.hud, detail.center || { source: 6 }]
+    detail.boxes.forEach((box, i) => {
+      if (detail.hidden?.includes(i)) return
+      const tile = document.createElement('span')
+      const hud = screens[i - keys.length]
+      if (hud) tile.innerHTML = icon(readings[hud.source][1])
+      else tile.className = 'miniPad'
+      Object.assign(tile.style, {
+        left: box.x + '%',
+        top: box.y + '%',
+        width: box.w + '%',
+        height: box.h + '%'
+      })
+      map.append(tile)
+    })
+    const hint = document.createElement('small')
+    hint.setAttribute('role', 'status')
+    hint.textContent = action
+    button.append(title, map, hint)
+    button.onclick = open
+    grid.append(button)
+  }
+  book(live).entries.forEach((entry, i) =>
+    mini(
+      entry.name,
+      entry.layout,
+      'Ouvrir',
+      () => {
+        switchProfile(i)
+        $('fleet').close()
+      },
+      entry.last
+    )
+  )
+  for (const [name, theme, career, , [left, right]] of presets) {
+    const layout = careerLayout(career, upgrade(fresh()))
+    layout.theme = theme
+    const first = layout.details[0]
+    first.hud[0].source = left
+    first.hud[1].source = right
+    mini(name, layout, 'Créer · ' + career, () => {
+      const entries = book(live).entries
+      if (live) for (const p of entries) if (p.autoShip === name) delete p.autoShip
+      entries.push({ name, layout, last: 0, ...(live ? { autoShip: name } : {}) })
+      switchProfile(entries.length - 1)
+      $('fleet').close()
+    })
+  }
+}
+$('hangar').ontoggle = () => {
+  if ($('hangar').open) previews()
+}
 function fleet() {
   applyTheme()
   const entry = profile(live)
@@ -377,8 +463,11 @@ function fleet() {
   if (telemetry?.device) $('shipInfo').textContent += ' · Écran ' + telemetry.device
   $('deleteProfile').disabled = book(live).entries.length === 1
   $('linkModel').hidden = !live
-  $('linkModel').disabled = !telemetry?.model && !entry.model
-  $('linkModel').textContent = entry.model ? 'Dissocier ce vaisseau' : 'Associer au vaisseau actuel'
+  if ($('hangar').open && $('fleet').open) previews()
+  $('linkModel').disabled = !telemetry?.model && !entry.model && !entry.autoShip
+  $('linkModel').textContent =
+    entry.model || entry.autoShip ? 'Dissocier ce vaisseau' : 'Associer au vaisseau actuel'
+  if (live && entry.autoShip) $('shipInfo').textContent += ' · Rappel automatique pour ' + entry.autoShip
   $('profiles').textContent = 'Profils · ' + entry.name
 }
 $('profiles').onclick = () => {
@@ -386,8 +475,10 @@ $('profiles').onclick = () => {
   fleet()
   if (live) window.liraDeck?.edit(true)
   $('fleet').showModal()
+  if ($('hangar').open) previews()
 }
 $('fleet').onclose = () => {
+  if (!editing) wake()
   if (live && !editing) window.liraDeck?.edit(false)
 }
 $('done').onclick = () => $('fleet').close()
@@ -415,8 +506,10 @@ $('deleteProfile').onclick = () => {
 }
 $('linkModel').onclick = () => {
   const entry = profile(live)
-  if (entry.model) delete entry.model
-  else if (telemetry?.model) {
+  if (entry.model || entry.autoShip) {
+    delete entry.model
+    delete entry.autoShip
+  } else if (telemetry?.model) {
     for (const p of book(live).entries) if (p.model === telemetry.model) delete p.model
     entry.model = telemetry.model
   }
@@ -534,10 +627,39 @@ function actionSelect(item, title = 'Action proposée par le jeu') {
     select.add(option)
     select.value = option.value
   }
+  const capture = document.createElement('button')
+  capture.textContent = 'Saisir au clavier'
+  capture.onclick = () => {
+    capture.focus()
+    capture.textContent = 'Appuie sur une touche · Échap annule'
+    capture.onkeydown = (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (e.key === 'Escape') return capture.blur()
+      const chord = captureKey(e)
+      if (chord === undefined) return
+      if (!chord) {
+        capture.textContent = 'Touche refusée · réessaie'
+        return
+      }
+      select.value = '@key:' + chord
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      capture.blur()
+    }
+  }
+  capture.onblur = () => {
+    capture.onkeydown = null
+    capture.textContent = 'Saisir au clavier'
+  }
   const hint = document.createElement('small')
+  hint.setAttribute('role', 'status')
   function refreshHint() {
-    hint.hidden = !item.manualKey || allowed.has(item.manualKey)
-    hint.textContent = 'À autoriser dans Cockpit après connexion. Aucun envoi pour le moment.'
+    const duplicates = conflicts(config, item)
+    hint.hidden = false
+    hint.classList.toggle('conflict', duplicates.length > 0)
+    hint.textContent =
+      explain(item, controls(), telemetry?.status) +
+      (duplicates.length ? ' · Doublon avec ' + duplicates.join(', ') : '')
   }
   select.onchange = () => {
     delete item.gameAction
@@ -550,7 +672,7 @@ function actionSelect(item, title = 'Action proposée par le jeu') {
   }
   label.append(select)
   refreshHint()
-  $('fields').append(label, hint)
+  $('fields').append(label, capture, hint)
 }
 async function request(command) {
   return command ? window.liraDeck.tap(command) : window.liraDeck.read()
@@ -561,7 +683,7 @@ async function press(item, button) {
   const ticket = controls().ticket
   const origin = epoch
   pending = true
-  button.classList.add('on')
+  button.classList.add('sending')
   $('feedback').textContent = 'Envoi…'
   try {
     const result = await request({ ...action, ticket })
@@ -570,7 +692,7 @@ async function press(item, button) {
     if (origin === epoch) $('feedback').textContent = 'Résultat inconnu · vérifie dans le jeu'
   } finally {
     pending = false
-    button.classList.remove('on')
+    button.classList.remove('sending')
   }
 }
 function source(next, reason) {
@@ -593,8 +715,12 @@ function source(next, reason) {
   window.liraDeck?.edit(!live)
   render()
   if (reason) $('feedback').textContent = reason
-  if (live) poll(epoch)
+  if (live) {
+    pendingModel = null
+    poll(epoch)
+  }
 }
+let pendingModel = null
 async function poll(origin) {
   try {
     const snapshot = await request()
@@ -609,8 +735,12 @@ async function poll(origin) {
     if (previous?.model !== data.model) {
       checks.clear()
       document.querySelector('.shipname').textContent = data.name || 'JEU LOCAL'
-      const index = data.model ? book(true).entries.findIndex((p) => p.model === data.model) : -1
-      if (index >= 0 && !editing && !$('fleet').open && index !== book(true).active) switchProfile(index)
+      pendingModel = data.model
+    }
+    if (pendingModel && !editing && !$('fleet').open) {
+      const index = matchProfile(book(true).entries, pendingModel)
+      pendingModel = null
+      if (index >= 0 && index !== book(true).active) switchProfile(index)
     }
     const changed =
       !previous ||
@@ -1121,27 +1251,65 @@ let effectsAudio,
   bootTheme,
   damageStage = 0
 function wake() {
+  if ($('fleet').open) return
   const theme = document.documentElement.dataset.theme
   if (bootTheme === theme) return
   bootTheme = theme
   if (!$('effects').checked || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  $('boot')
+    .getAnimations()
+    .forEach((animation) => animation.cancel())
   $('boot').textContent = themes[theme][0] + '  /  INITIALISATION'
   $('boot').animate(
     [{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 1, offset: 0.62 }, { opacity: 0 }],
     { duration: 1150 }
   )
+  const brandIndex = Object.keys(themes).indexOf(theme)
+  $('board')
+    .getAnimations()
+    .forEach((a) => {
+      if (a.id === 'deck-start') a.cancel()
+    })
+  $('board').animate(
+    [
+      { outline: '2px solid transparent' },
+      { outline: '2px solid ' + themes[theme][1], offset: 0.4 },
+      { outline: '2px solid transparent' }
+    ],
+    { id: 'deck-start', duration: 650 + brandIndex * 22 }
+  )
   const finish = themes[theme][4]
   const effect = {
-    industrial: [{ opacity: 0.35 }, { opacity: 0.66 }, { opacity: 0.6 }, { opacity: 1 }],
-    technical: [{ clipPath: 'inset(49% 0)' }, { clipPath: 'inset(0)' }],
-    luxury: [
-      { opacity: 0.3, filter: 'blur(3px)' },
-      { opacity: 1, filter: 'blur(0px)' }
+    drake: [
+      { filter: 'brightness(.2)' },
+      { filter: 'brightness(1.35)' },
+      { filter: 'brightness(.45)' },
+      { filter: 'brightness(1)' }
     ],
-    sport: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }]
-  }[finish] || [{ opacity: 0.4 }, { opacity: 1 }]
+    rsi: [{ clipPath: 'inset(48% 49%)' }, { clipPath: 'inset(48% 0)' }, { clipPath: 'inset(0)' }],
+    anvil: [{ clipPath: 'inset(0 46%)' }, { clipPath: 'inset(0)' }],
+    origin: [
+      { opacity: 0, transform: 'scale(.94)' },
+      { opacity: 1, transform: 'scale(1)' }
+    ],
+    aegis: [{ clipPath: 'inset(100% 0 0)' }, { clipPath: 'inset(0)' }]
+  }[theme] ||
+    {
+      industrial: [{ opacity: 0.35 }, { opacity: 0.66 }, { opacity: 0.6 }, { opacity: 1 }],
+      technical: [{ clipPath: 'inset(49% 0)' }, { clipPath: 'inset(0)' }],
+      luxury: [
+        { opacity: 0.3, filter: 'blur(3px)' },
+        { opacity: 1, filter: 'blur(0px)' }
+      ],
+      sport: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }]
+    }[finish] || [{ opacity: 0.4 }, { opacity: 1 }]
   Array.from($('hud').children).forEach((el, i) =>
-    el.animate(effect, { delay: i * 105, duration: 620, fill: 'backwards', easing: 'ease-out' })
+    el.animate(effect, {
+      delay: (brandIndex % 2 ? 2 - i : i) * (75 + brandIndex * 4),
+      duration: 560 + brandIndex * 12,
+      fill: 'backwards',
+      easing: 'ease-out'
+    })
   )
 }
 function damage() {
@@ -1373,6 +1541,8 @@ function paintHud() {
     const h = screenList(config.details[page])[i]
     const tile = document.createElement(editing ? 'button' : 'div')
     tile.dataset.screen = i
+    if (Number.isFinite(h.brightness))
+      tile.style.filter = 'brightness(' + Math.max(20, Math.min(100, h.brightness)) + '%)'
     tile.className = 'instrument ' + h.color
     if (h.source === 4) powerPanel(tile, h)
     else if (h.source === 5) energyPanel(tile, h)
@@ -1416,6 +1586,15 @@ function paint() {
   config.pages[page].forEach((item, i) => {
     const button = document.createElement('button')
     button.className = 'pad ' + item.color
+    for (const [key, css] of [
+      ['activeColor', 'active'],
+      ['idleColor', 'idle']
+    ]) {
+      if (/^#[0-9a-f]{6}$/i.test(item[key])) {
+        button.style.setProperty('--' + css, item[key])
+        button.classList.add('custom-' + css)
+      }
+    }
     button.classList.toggle('on', !live && states.has(item))
     button.classList.toggle('selected', editing && selected === i)
     button.setAttribute('aria-pressed', editing ? selected === i : !live && states.has(item))
@@ -1727,6 +1906,67 @@ $('clearPicture').onclick = () => {
   delete config.pages[page][selected].picture
   render()
 }
+let clipboardPad
+function duplicate(item) {
+  if (!editing || !item || count() >= 48) return
+  selected = count()
+  changeButtons(config, page, selected, structuredClone(item))
+  render()
+  trackEdit()
+}
+$('copyPad').onclick = () => {
+  clipboardPad = { live, item: structuredClone(config.pages[page][selected]) }
+  $('pastePad').disabled = count() >= 48
+  $('heading').textContent = 'Bouton copié · colle-le sur la page de ton choix'
+}
+$('pastePad').onclick = () => {
+  if (clipboardPad?.live === live) duplicate(clipboardPad.item)
+}
+$('duplicatePad').onclick = () => duplicate(config.pages[page][selected])
+
+// Le banc d’essai vit hors de #pads. Seuls des libellés et des états locaux y sont modifiés.
+$('tryPage').onclick = () => {
+  if (!editing) return
+  $('trials').replaceChildren()
+  if (!config.pages[page].length) $('trials').textContent = 'Ajoute un bouton à cette page pour commencer.'
+  $('result').textContent = 'Page · ' + config.details[page].name
+  for (const item of config.pages[page]) {
+    const card = document.createElement('article')
+    const name = document.createElement('strong')
+    name.textContent = item.label
+    card.append(name)
+    for (const [side, target] of targets(item)) {
+      const sample = document.createElement('button')
+      sample.textContent = side || 'Essayer'
+      const note = document.createElement('small')
+      note.textContent = explain(target, controls(), telemetry?.status)
+      if (conflicts(config, target).length) note.textContent += ' · Doublon'
+      sample.onclick = () => {
+        const action = target?.manualKey || target?.gameAction || 'Sans affectation'
+        $('result').textContent = [item.label, side, action, 'Aucun envoi'].filter(Boolean).join(' · ')
+      }
+      card.append(sample, note)
+    }
+    const lamp = document.createElement('button')
+    let state = 0
+    lamp.textContent = 'Voyant · —'
+    lamp.onclick = () => {
+      state = (state + 1) % 3
+      lamp.textContent = 'Voyant · ' + ['—', 'ON', 'OFF'][state]
+      lamp.classList.toggle('glow', state === 1)
+      lamp.style.setProperty(
+        '--lamp',
+        state === 1 ? item.activeColor || 'var(--cyan)' : item.idleColor || '#9cb0c1'
+      )
+      $('result').textContent = item.label + ' · ' + lamp.textContent + ' · Simulation'
+    }
+    card.append(lamp)
+    $('trials').append(card)
+  }
+  $('bench').showModal()
+  $('bench').scrollTop = 0
+}
+$('leaveBench').onclick = () => $('bench').close()
 function configureSelector(item) {
   const n = item.steps || 3
   selectField('Nombre de crans', { 3: '3', 5: '5', 7: '7' }, n, (v) => {
@@ -1774,8 +2014,27 @@ function inspector() {
   )
   $('element').value = selected
   $('fields').replaceChildren()
+  $('copyPad').disabled = isHud
+  $('duplicatePad').disabled = isHud || count() >= 48
+  $('pastePad').disabled = !clipboardPad || clipboardPad.live !== live || count() >= 48
 
   if (isHud) {
+    const light = document.createElement('label')
+    const level = document.createElement('span')
+    const slider = document.createElement('input')
+    slider.type = 'range'
+    slider.min = 20
+    slider.max = 100
+    slider.value = item.brightness ?? 100
+    slider.setAttribute('aria-label', 'Luminosité de cet instrument')
+    level.textContent = 'Luminosité · ' + slider.value + ' %'
+    slider.oninput = () => {
+      item.brightness = Number(slider.value)
+      level.textContent = 'Luminosité · ' + slider.value + ' %'
+      paintHud()
+    }
+    light.append(level, slider)
+    $('fields').append(light)
     input(
       'Donnée affichée',
       item,
@@ -1814,6 +2073,33 @@ function inspector() {
       item.signal = v
       paint()
     })
+    const palette = document.createElement('div')
+    palette.className = 'palette'
+    for (const [prop, title, initial] of [
+      ['idleColor', 'Au repos', '#59e5ff'],
+      ['activeColor', 'Actif', '#78ffd1']
+    ]) {
+      const label = document.createElement('label')
+      label.textContent = title
+      const picker = document.createElement('input')
+      picker.type = 'color'
+      picker.value = item[prop] || initial
+      picker.oninput = () => {
+        item[prop] = picker.value
+        paint()
+      }
+      label.append(picker)
+      palette.append(label)
+    }
+    const reset = document.createElement('button')
+    reset.textContent = 'Couleurs du thème'
+    reset.onclick = () => {
+      delete item.activeColor
+      delete item.idleColor
+      render()
+    }
+    palette.append(reset)
+    $('fields').append(palette)
     if (item.mechanism === 'selector') return configureSelector(item)
     if (item.mechanism === 'lamp') return
     const symbolsList = Object.entries(symbols).map(([id, name]) => [id, name, icon(id)])
@@ -1909,6 +2195,7 @@ function render() {
 }
 function finish(save) {
   if (!editing) return
+  $('bench').close()
   if (!save) {
     config = backup
     page = currentPage(live)
@@ -1966,6 +2253,9 @@ $('edit').onclick = () => {
     redo = []
     lastEdit = null
     editing = true
+    $('boot')
+      .getAnimations()
+      .forEach((animation) => animation.cancel())
     if (live) window.liraDeck?.edit(true)
     render()
   }

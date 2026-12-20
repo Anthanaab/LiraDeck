@@ -90,13 +90,13 @@ export function subscribe(passphrase, onFrame, onClose) {
   let stream
   let closed = false
   const timer = setTimeout(() => finish('Jeu sans réponse'), 8000)
-  function finish(reason) {
+  function finish(reason, retryable = true) {
     if (closed) return
     closed = true
     clearTimeout(timer)
     stream?.cancel()
     client.close()
-    if (reason) onClose(reason)
+    if (reason) onClose(reason, retryable)
   }
   try {
     stream = client.makeServerStreamRequest(
@@ -112,9 +112,16 @@ export function subscribe(passphrase, onFrame, onClose) {
     })
     stream.on('error', (error) =>
       finish(
-        error.code === grpc.status.UNAUTHENTICATED
+        [grpc.status.UNAUTHENTICATED, grpc.status.PERMISSION_DENIED].includes(error.code)
           ? 'Phrase refusée ou renouvelée'
-          : 'Flux interrompu ou jeu indisponible'
+          : 'Flux interrompu ou jeu indisponible',
+        [
+          grpc.status.UNAVAILABLE,
+          grpc.status.DEADLINE_EXCEEDED,
+          grpc.status.CANCELLED,
+          grpc.status.UNKNOWN,
+          grpc.status.INTERNAL
+        ].includes(error.code)
       )
     )
     stream.on('end', () => finish('Déconnecté'))

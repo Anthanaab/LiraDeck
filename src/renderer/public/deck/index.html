@@ -31,9 +31,20 @@
       <div id="sources"></div>
       <button id="closeScreens">Annuler</button>
     </dialog>
+    <dialog id="bench">
+      <div class="section">TEST LOCAL · AUCUN ENVOI<i></i><button id="leaveBench">Fermer</button></div>
+      <p>Choisis un bouton pour lire son affectation. Touche son voyant pour simuler un état.</p>
+      <output id="result" aria-live="polite">Aucune commande exécutée</output>
+      <div id="trials"></div>
+    </dialog>
     <dialog id="fleet">
       <div class="section">PROFILS DE VAISSEAU<i></i><button id="done">Fermer</button></div>
       <p id="shipInfo"></p>
+      <details id="hangar">
+        <summary>Aperçu des profils et modèles de vaisseaux</summary>
+        <p>Choisis un profil existant ou crée une disposition sans commandes. En jeu, un modèle associé rappelle son profil.</p>
+        <div id="minis"></div>
+      </details>
       <details id="crew">
         <summary>Équipage et profils du PC</summary>
         <label
@@ -118,6 +129,7 @@
             ><button id="clearPicture">Retirer l’icône</button>
           </div>
         </details>
+        <button id="tryPage">Tester les boutons</button>
         <div class="pageTools">
           <label>Nom de la page<input id="pageName" maxlength="24" /></label>
           <div class="row">
@@ -126,6 +138,10 @@
           <label>Élément<select id="element"></select></label>
           <div class="row"><button id="addPad">+ Bouton</button><button id="deletePad">Retirer</button></div>
           <div class="row"><button id="visibility"></button><button id="snap">Grille 2 %</button></div>
+        </div>
+        <div id="copies">
+          <button id="copyPad">Copier</button><button id="pastePad">Coller</button>
+          <button id="duplicatePad">Dupliquer le bouton</button>
         </div>
         <div id="fields"></div>
         <div class="save"><button id="cancel">Annuler</button><button id="save">Enregistrer</button></div>

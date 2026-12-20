@@ -114,8 +114,10 @@ export default function Fuel() {
   useEffect(() => {
     let alive = true
     async function read() {
+      const started = performance.now()
       const current = await api.snapshot()
-      if (alive && current) setData(current)
+      if (alive && current)
+        setData({ ...current, roundTrip: Math.round((performance.now() - started) * 10) / 10 })
     }
     refreshScreens()
     refreshNetworks()
@@ -352,12 +354,18 @@ export default function Fuel() {
             <button className={btn} type="submit">
               Connecter au jeu
             </button>
-            <button className={btn} type="button" disabled={!data.active} onClick={api.disconnect}>
+            <button
+              className={btn}
+              type="button"
+              disabled={!data.active && data.retryIn == null}
+              onClick={api.disconnect}
+            >
               Déconnecter
             </button>
           </form>
           <p className="text-xs text-slate-400">
-            Phrase en mémoire uniquement · 127.0.0.1:2942 · Le flux reste actif en changeant d’onglet.
+            Phrase en mémoire uniquement · 127.0.0.1:2942 · En cas de coupure, Lira tente de se reconnecter
+            cinq fois. Déconnecter annule les essais. Les commandes restent verrouillées après une coupure.
           </p>
         </div>
         <div role="status" className="flex items-center gap-3 text-sm">
@@ -365,7 +373,17 @@ export default function Fuel() {
             {data.simulation ? 'SIMULATION' : 'JEU LOCAL'}
           </span>
           {data.status}
+          {data.retryIn != null && <span>Nouvel essai dans {data.retryIn} s</span>}
         </div>
+        {data.frameAge != null && (
+          <div className="flex flex-wrap gap-4 text-xs tabular-nums text-slate-300">
+            <span>Fréquence · {data.hz ?? '—'} Hz</span>
+            <span>Dernière trame · {data.frameAge} ms</span>
+            <span title="Aller-retour entre l’interface et le processus local de Lira">
+              Latence locale Lira · {data.roundTrip} ms
+            </span>
+          </div>
+        )}
         <div className="grid gap-3 md:grid-cols-2">
           <Gauge
             key={data.model + String(data.simulation)}

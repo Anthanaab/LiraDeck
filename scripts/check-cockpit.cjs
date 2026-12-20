@@ -9,7 +9,9 @@ const phrase = require('node:crypto').randomUUID()
 const server = new grpc.Server()
 const lights = 'v_test_landing_lights'
 const encoded = Buffer.from([10, lights.length, ...Buffer.from(lights)])
-let taps = 0
+let taps = 0,
+  interruptStream,
+  lightsOn = true
 const rpc = (name) => ({
   path: '/sc.game.telemetry.v1.GameTelemetryService/' + name,
   requestStream: false,
@@ -23,10 +25,15 @@ server.addService(
     stream(call) {
       let i = 0
       const t = setInterval(() => {
-        const b = Buffer.from('0a0208011a10120e420c1a0a150000003f1d00000000', 'hex')
+        const b = Buffer.from('0a0208011a1212102801420c1a0a150000003f1d00000000', 'hex')
+        b[9] = Number(lightsOn)
         b[3] = ++i
         call.write(b)
       }, 200)
+      interruptStream = () => {
+        clearInterval(t)
+        call.end()
+      }
       call.on('cancelled', () => clearInterval(t))
     },
     list(call, cb) {
@@ -96,10 +103,50 @@ server.addService(
     const offline = await open('Configurer les touches')
     const action = offline.getByLabel('Action du jeu')
     await offline.locator('#element').selectOption('1')
-    await action.selectOption('@key:CTRL+G')
+    const capture = offline.getByRole('button', { name: 'Saisir au clavier' })
+    await capture.click()
+    await offline.keyboard.press('Control+g')
+    assert.equal(await action.inputValue(), '@key:CTRL+G')
+    await offline.locator('#copyPad').click()
+    await offline.locator('#pastePad').click()
+    await offline.locator('.conflict').waitFor()
+    assert.equal(await offline.locator('#pads .pad').count(), 7)
+    await offline.locator('#duplicatePad').click()
+    assert.equal(await offline.locator('#pads .pad').count(), 8)
+    await offline.locator('#deletePad').click()
+    await offline.locator('#deletePad').click()
+    assert.equal(await offline.locator('#pads .pad').count(), 6)
+    await offline.locator('#element').selectOption('1')
+    assert.equal(await offline.locator('.symbols button').count(), 20)
+    await offline.getByLabel('Actif', { exact: true }).fill('#ee9900')
+    await offline.locator('#tryPage').click()
+    const sample = offline.locator('#trials article').nth(1)
+    await sample.getByText('Essayer').click()
+    assert.match(await offline.locator('#result').innerText(), /CTRL\+G · Aucun envoi/)
+    await sample.getByText('Voyant · —').click()
+    await sample.getByText('Voyant · ON').waitFor()
+    await offline.locator('#leaveBench').click()
+    await offline.locator('#element').selectOption('6')
+    await offline.getByLabel('Luminosité de cet instrument').fill('65')
+    assert.equal(
+      await offline
+        .locator('[data-screen="0"]')
+        .first()
+        .evaluate((el) => el.style.filter),
+      'brightness(65%)'
+    )
+    await offline.locator('#element').selectOption('1')
     await offline.locator('#save').click()
     assert(await offline.locator('.pad').nth(1).isDisabled())
     assert.equal(await offline.evaluate(async () => (await window.liraDeck.read()).controls), null)
+    await offline.locator('#profiles').click()
+    await offline.locator('#hangar summary').click()
+    await offline.locator('#minis button').first().waitFor()
+    assert.equal(await offline.locator('#minis button').count(), 8)
+    await offline.locator('#minis button').filter({ hasText: 'Drake Vulture' }).click()
+    assert.match(await offline.locator('#profiles').innerText(), /Drake Vulture/)
+    await offline.locator('#profiles').click()
+    await offline.locator('#minis button').first().click()
     await offline.close()
     await click('En vol')
     await p.getByText('72 %', { exact: true }).waitFor()
@@ -163,11 +210,24 @@ server.addService(
     await d.locator('#edit').click()
     await d.locator('#element').selectOption('0')
     await d.getByLabel('Action du jeu').selectOption(lights)
+    await d.locator('#tryPage').click()
+    await d.locator('#trials article').first().getByText('Essayer').click()
+    assert.match(await d.locator('#result').innerText(), /v_test_landing_lights/)
+    assert.equal(taps, 0)
+    await d.locator('#leaveBench').click()
     await d.locator('#element').selectOption('1')
     assert.equal(await d.getByLabel('Action du jeu').inputValue(), '@key:CTRL+G')
     await d.locator('#save').click()
     const keyboardPad = d.locator('.pad').nth(1)
     assert.equal(await keyboardPad.locator('kbd').textContent(), 'PC · CTRL+G')
+    await d.locator('#pads .pad:nth-child(2)[data-state=true]').waitFor()
+    assert.equal(await keyboardPad.evaluate((el) => el.style.getPropertyValue('--active')), '#ee9900')
+    assert.equal(
+      await d.locator('#hud [data-screen="0"]').evaluate((el) => el.style.filter),
+      'brightness(65%)'
+    )
+    lightsOn = false
+    await d.locator('#pads .pad:nth-child(2)[data-state=false]').waitFor()
     const pad = d.locator('.pad').first()
     await pad.evaluate((el) => el.click())
     assert.match(
@@ -189,7 +249,12 @@ server.addService(
       await d.getByText('Clavier réservé à Windows x64', { exact: true }).waitFor()
       assert.equal(taps, 1)
     }
-    await click('Verrouiller les commandes')
+    await p.getByText(/Fréquence · [0-9]/).waitFor()
+    interruptStream()
+    await p.getByText(/Nouvel essai dans/).waitFor()
+    await activate.waitFor()
+    assert.equal(await p.evaluate(async () => (await window.api.starCitizen.snapshot()).controls), null)
+    assert.equal(taps, 1)
     await d.getByText('Lecture seule', { exact: true }).first().waitFor()
     assert(await pad.isDisabled())
     assert(await keyboardPad.isDisabled())
@@ -238,6 +303,9 @@ server.addService(
     await idle.waitFor()
     assert.equal(await activate.count(), 0)
     assert.equal(taps, 1)
+    console.log(
+      'Atelier OK · capture, copie, doublons, essai isolé, profils, voyants, luminosité et reconnexion verrouillée'
+    )
     console.log(
       'Electron OK · 50 %, zéro, deux fenêtres, refus vocal et clic synthétique, un seul appel, verrouillage et déconnexion'
     )

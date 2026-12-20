@@ -2435,3 +2435,207 @@ html[data-theme] #board .pad[data-mechanism='lamp']:is(.on, [data-state='true'])
     display: none;
   }
 }
+
+/* Atelier et essais isolés */
+#tryPage,
+#copies button,
+#fields > button,
+.palette button,
+#bench button {
+  background: #102533;
+  border: 1px solid var(--line);
+  color: var(--cyan);
+  min-height: 38px;
+  padding: 6px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+#tryPage {
+  border-color: var(--cyan);
+}
+#copies,
+.palette,
+#minis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+#duplicatePad,
+.palette button {
+  grid-column: 1/-1;
+}
+.palette input {
+  padding: 2px;
+  height: 36px;
+}
+#fields small {
+  line-height: 1.55;
+  text-transform: none;
+  letter-spacing: normal;
+  color: #afc6d6;
+}
+#fields small.conflict {
+  color: #ffd184;
+}
+#fields input[type='range'] {
+  accent-color: var(--cyan);
+  padding: 0;
+}
+#bench {
+  background: #091824;
+  color: #d9ecf8;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  width: min(760px, 94vw);
+  padding: 18px;
+}
+#bench::backdrop {
+  background: #010810eb;
+}
+#bench p,
+#hangar p {
+  font-size: 13px;
+  color: #a9c5d5;
+}
+#bench output {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 14px;
+  background: #102e38;
+  color: var(--cyan);
+  font: 600 14px var(--mono);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+#trials {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+#trials article {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+#trials article button:last-child {
+  color: var(--lamp, #b6cede);
+  margin-top: auto;
+}
+#trials .glow {
+  border-color: var(--lamp);
+  box-shadow: inset 0 0 16px color-mix(in srgb, var(--lamp) 35%, transparent);
+}
+#hangar summary {
+  color: var(--cyan);
+  cursor: pointer;
+  padding: 9px 0;
+}
+#minis {
+  margin-top: 12px;
+}
+#fleet #minis button {
+  height: auto;
+  min-width: 0;
+  padding: 9px;
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.miniMap {
+  position: relative;
+  aspect-ratio: 1.9;
+  background: #07121c;
+}
+.miniMap span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--mini);
+  color: var(--mini);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--mini) 12%, transparent);
+  overflow: hidden;
+}
+.miniMap .miniPad {
+  opacity: 0.55;
+}
+.miniMap .icon {
+  width: 80%;
+  max-width: 22px;
+  height: 100%;
+}
+html[data-theme] #board .pad.custom-idle:not(.on, [data-state='true']) :is(.icon, .keyname, .mechanical, em) {
+  color: var(--idle) !important;
+}
+html[data-theme] #board .pad.custom-idle:not(.on, [data-state='true']) {
+  border-color: var(--idle);
+}
+html[data-theme] #board .pad.custom-active:is(.on, [data-state='true']) {
+  background: linear-gradient(color-mix(in srgb, var(--active) 28%, #08121c), #08121c) !important;
+  border-color: var(--active) !important;
+}
+html[data-theme]
+  #board
+  .pad.custom-active:is(.on, [data-state='true'])
+  :is(.icon, .keyname, .mechanical, em) {
+  color: var(--active) !important;
+}
+html[data-theme] #board .pad.custom-active:is(.on, [data-state='true']):before {
+  background: var(--active) !important;
+  box-shadow: 0 0 14px var(--active) !important;
+}
+#board .pad[data-state='true'] {
+  box-shadow: inset 0 0 26px color-mix(in srgb, var(--active, var(--cyan)) 24%, transparent);
+}
+#board .pad[data-state='true'] .icon {
+  filter: drop-shadow(0 0 5px currentColor);
+}
+#board [data-mechanism='lever'] .mechanical {
+  background: linear-gradient(90deg, #acb5bd, #434d55 13%, #05080b 22% 78%, #46535b 86%, #a7acb4);
+  box-shadow:
+    inset 0 3px 6px #000,
+    0 1px 1px #ffffff42;
+}
+#board [data-mechanism='lever'] .mechanical:after {
+  background: linear-gradient(#d3d8da, #555e66 18%, #252a31 40%, currentColor 45% 56%, #676e71 60%, #171a1c);
+  transition: transform 0.23s cubic-bezier(0.15, 0.83, 0.3, 1.35);
+}
+#board [data-mechanism='dial'] .mechanical:after {
+  transition: transform 0.21s ease-out;
+}
+#board [data-mechanism='guard'] .mechanical {
+  transition: transform 0.26s ease-out;
+  border-top: 3px ridge #aab4bd;
+}
+@media (prefers-reduced-motion: reduce) {
+  #board .mechanical,
+  #board .mechanical:after,
+  #board .rotor {
+    transition: none !important;
+  }
+}
+
+#board .pad.sending {
+  outline: 2px solid var(--cyan);
+  outline-offset: -3px;
+}
+#board .pad.custom-idle:not(.on, [data-state='true']):before {
+  background: var(--idle) !important;
+}
+#board .pad.custom-idle:not(.on, [data-state='true']) .mechanical {
+  color: var(--idle);
+}
+#fields .symbols {
+  gap: 4px;
+}
+#fields .symbols button {
+  padding: 0;
+  min-width: 0;
+}

@@ -8,6 +8,13 @@
 2. Choisis un bouton puis une touche ou une combinaison dans **Action du jeu**. Pour une molette, configure chaque sens. Pour un sélecteur, choisis le cran à modifier.
 3. Clique sur **Enregistrer**. Les affectations restent sur ce PC dans le profil choisi. **Annuler** abandonne les changements. La simulation conserve sa propre disposition.
 
+### Éditeur et test local
+
+- Dans **Édition**, sélectionne **Saisir au clavier**, puis presse une combinaison. **Échap** annule la capture. Un avertissement mentionne les autres boutons du profil utilisant la même touche, y compris les crans et rotations. Tu peux conserver un doublon volontaire.
+- **Dupliquer le bouton** crée une copie sur la page en cours. **Copier** puis **Coller** permet aussi de passer sur une autre page. La copie reste dans la fenêtre et dans le même mode. Elle conserve l’affectation sans donner d’autorisation supplémentaire.
+- **Tester les boutons** affiche une fiche par bouton de la page, même quand les commandes sont verrouillées. Appuie sur **Essayer**, un sens ou un cran pour consulter l’affectation. Le voyant passe de l’état inconnu à ON puis OFF. Les tests ne déclenchent aucune frappe ni requête de commande et ne modifient pas les mesures.
+- Le diagnostic distingue un bouton vide, un flux absent, des commandes verrouillées, une touche non autorisée ou une action absente du catalogue. Le jeu peut encore refuser une action selon le contexte.
+
 ## Activer les commandes locales
 
 1. Dans **Cockpit**, choisis les permissions de la session sur l’encart Lira Deck. Pour les actions API, active aussi **Game Telemetry Actions** dans le jeu.
@@ -17,6 +24,12 @@
 Avec **Clavier manuel**, **Reprendre les touches du cockpit** remplit la liste à partir de toutes les pages du profil actif enregistré pour ce numéro. Vérifie la liste avant de cliquer sur **Activer les commandes**. L’autorisation concerne les fenêtres locales de la session. Enregistrer un nouveau raccourci ne l’ajoute pas à cette autorisation.
 
 L’option expérimentale **Clavier manuel** accepte jusqu’à 24 raccourcis séparés par des virgules, par exemple `N, L, Ctrl+G`. Laisse-la désactivée en jeu en attendant une clarification de CIG. Consulte les [limites du clavier](cockpit-local.md) avant tout essai.
+
+## Vérifier la connexion
+
+Dans **Cockpit**, la fréquence en Hz compte les nouvelles trames sur les deux dernières secondes. L’âge de la dernière trame mesure le temps écoulé depuis sa réception. La latence locale mesure l’aller-retour entre l’interface et le processus de Lira. Le ping du serveur de jeu reste inconnu.
+
+Après une coupure temporaire, la télémétrie peut reprendre seule. Aucune commande ne sera rejouée. Vérifie le vaisseau et le profil avant de réactiver les commandes. **Déconnecter** annule toute reconnexion.
 
 ## Lire les instruments
 
@@ -49,6 +62,8 @@ vitesse verticale. Les angles absolus nécessaires à un horizon artificiel manq
 [les instruments de vol RSI](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleflightinstruments/).
 
 ## Atelier et immersion
+
+Chaque instrument dispose de sa propre luminosité de 20 à 100 % dans l’éditeur. Pour un bouton, règle **Au repos** et **Actif** ou restaure les **Couleurs du thème**. Le rétroéclairage suit le voyant choisi quand le jeu en fournit l’état. Le contour bref d’une commande en cours ne confirme pas son exécution.
 
 Dans **Édition → Composants et images**, touche un composant ou dépose-le à la position
 souhaitée. Un voyant affiche un état sans envoyer d’action. Le sélecteur possède 3, 5 ou
@@ -93,6 +108,8 @@ le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 [Voir les cockpits de référence des constructeurs](cockpits.md)
 
 ## Profils, édition et partage
+
+Ouvre **Profils → Aperçu des profils et modèles de vaisseaux**. Les miniatures montrent la disposition de chaque poste. Les modèles Cutlass Black, Aurora MR, Gladius, Prospector, Vulture, Carrack et C2 Hercules créent chacun un profil sans commandes préaffectées. Dans **Jeu local**, le profil créé est rappelé à la détection du modèle. Une association manuelle exacte reste prioritaire. Si le jeu utilise un autre identifiant, associe le profil manuellement.
 
 - Dans **Profils**, duplique la disposition actuelle et renomme la copie. En jeu,
   **Associer au vaisseau actuel** rappelle ce profil à la prochaine détection du

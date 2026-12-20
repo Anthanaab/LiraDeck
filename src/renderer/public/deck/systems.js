@@ -70,6 +70,12 @@ export function portable(layout, symbols, colors) {
           typeof b.mechanism === 'string' && Object.hasOwn(mechanisms, b.mechanism) ? b.mechanism : 'key',
         symbol: b.symbol,
         color: color(b.color),
+        ...(typeof b.activeColor === 'string' && /^#[0-9a-f]{6}$/i.test(b.activeColor)
+          ? { activeColor: b.activeColor }
+          : {}),
+        ...(typeof b.idleColor === 'string' && /^#[0-9a-f]{6}$/i.test(b.idleColor)
+          ? { idleColor: b.idleColor }
+          : {}),
         signal: Object.hasOwn(indicatorNames, b.signal)
           ? b.signal
           : b.signal === undefined && Object.hasOwn(defaultSignals, b.label)
@@ -84,7 +90,14 @@ export function portable(layout, symbols, colors) {
     check(Array.isArray(d.hud) && d.hud.length === 2)
     const cleanHud = (h) => {
       check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 10)
-      return { source: h.source, color: color(h.color), style: h.style === 'Bar' ? 'Bar' : 'Arc' }
+      return {
+        source: h.source,
+        color: color(h.color),
+        ...(Number.isInteger(h.brightness) && h.brightness >= 20 && h.brightness <= 100
+          ? { brightness: h.brightness }
+          : {}),
+        style: h.style === 'Bar' ? 'Bar' : 'Arc'
+      }
     }
     const hud = d.hud.map(cleanHud)
     const center = d.center ? cleanHud(d.center) : { source: 6, color: 'blue', style: 'Arc' }
