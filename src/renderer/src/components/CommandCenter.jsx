@@ -185,18 +185,43 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
   const [search, setSearch] = useState('')
   const profiles = useMemo(readProfiles, [visible])
   const phrases = useMemo(() => effective(profiles, slot, state.model), [profiles, slot, state.model])
+  const assigned = (button) => deck.targets(button).filter(([, target]) => target?.gameAction)
+  const matches = (button) =>
+    normal([button.label, ...assigned(button).map(([, v]) => v.gameAction)].join(' ')).includes(
+      normal(search)
+    )
   useEffect(() => {
     function refresh(e) {
       if (e.key !== key && e.key !== null) return
       const next = read()
+      const position = deck.selectionAfterSave(book, next.book, { index, page, selected })
+      const before = book?.entries[index].layout.pages[page][selected]
+      const after = next.book?.entries[position.index].layout.pages[position.page][position.selected]
       setSource(next)
-      setIndex(next.book?.active)
-      applyPage(0)
-      setMessage('Profil actualisé depuis le cockpit. Vérifie tes affectations.')
+      setIndex(position.index)
+      setPage(position.page)
+      setSelected(position.selected)
+      if (!position.matched || (matches(before) && !matches(after))) setSearch('')
+      // Garder le brouillon uniquement si le même bouton et ses affectations sont intacts.
+      const unchanged =
+        position.matched &&
+        before.mechanism === after.mechanism &&
+        before.steps === after.steps &&
+        deck
+          .targets(before)
+          .every(([, target], i) => target?.gameAction === deck.targets(after)[i][1]?.gameAction)
+      if (!unchanged) setDraft(null)
+      setMessage(
+        !position.matched && before
+          ? 'Sélection supprimée dans le cockpit. Vérifie le nouvel élément.'
+          : draft && !unchanged
+            ? 'Affectation modifiée dans le cockpit. Brouillon annulé.'
+            : 'Profil actualisé depuis le cockpit.'
+      )
     }
     window.addEventListener('storage', refresh)
     return () => window.removeEventListener('storage', refresh)
-  }, [key])
+  }, [key, book, index, page, selected, search, draft])
   if (!book)
     return (
       <div role="alert" className="work-warning">
@@ -213,15 +238,10 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
   const choices = item ? deck.targets(item) : []
   const offered = state.controls?.actions || []
   const editing = state.editingSlots?.includes(slot)
-  const assigned = (button) => deck.targets(button).filter(([, target]) => target?.gameAction)
   const current = choices.map(([, target]) => target?.gameAction || '')
   const values = draft || current
   const dirty = values.some((v, i) => current[i] !== v.trim())
-  const filtered = rows
-    .map((b, i) => ({ b, i }))
-    .filter(({ b }) =>
-      normal([b.label, ...assigned(b).map(([, v]) => v.gameAction)].join(' ')).includes(normal(search))
-    )
+  const filtered = rows.map((b, i) => ({ b, i })).filter(({ b }) => matches(b))
   const count = rows.filter((b) => assigned(b).length > 0).length
   function updateField(i, value) {
     setDraft(values.map((v, j) => (j === i ? value : v)))
@@ -350,7 +370,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
             const names = assigned(b).map(([, v]) => v.gameAction)
             return (
               <button
-                key={i}
+                key={b.localId}
                 className="binding-item"
                 aria-pressed={selected === i}
                 disabled={saving}

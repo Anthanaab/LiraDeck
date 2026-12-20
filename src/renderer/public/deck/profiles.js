@@ -148,6 +148,49 @@ const fresh = () => ({
 
 export { paths, icon, colors, colorNames, symbols, pages, readings, upgrade, fresh }
 
+// Même ordre initial dans les deux fenêtres, y compris avant le premier enregistrement
+// d’un ancien profil. Les identifiants sont locaux et ne figurent pas dans les exports.
+export function identifyControls(book) {
+  if (!Number.isSafeInteger(book.nextLocalId)) book.nextLocalId = 1
+  function identify(item) {
+    if (item.localId == null) item.localId = book.nextLocalId++
+  }
+  for (const entry of book.entries) {
+    identify(entry)
+    entry.layout.details.forEach(identify)
+    for (const buttons of entry.layout.pages) buttons.forEach(identify)
+  }
+  return book
+}
+
+// Une copie de page ou de profil peut conserver les mêmes identifiants enfants.
+// Ne rechercher un élément que dans son parent d’origine.
+export function selectionAfterSave(previous, next, { index, page, selected }) {
+  const entry = previous?.entries[index]
+  const profileIndex = next?.entries.findIndex((p) => p.localId === entry?.localId) ?? -1
+  if (profileIndex < 0) return { index: next?.active ?? 0, page: 0, selected: 0, matched: false }
+
+  const before = entry.layout
+  const after = next.entries[profileIndex].layout
+  const pageIndex = after.details.findIndex((d) => d.localId === before.details[page].localId)
+  if (pageIndex < 0)
+    return {
+      index: profileIndex,
+      page: Math.min(page, after.pages.length - 1),
+      selected: 0,
+      matched: false
+    }
+  const buttons = after.pages[pageIndex]
+  const id = before.pages[page][selected]?.localId
+  const position = buttons.findIndex((b) => b.localId === id)
+  return {
+    index: profileIndex,
+    page: pageIndex,
+    selected: position >= 0 ? position : Math.max(0, Math.min(selected, buttons.length - 1)),
+    matched: position >= 0
+  }
+}
+
 // Les deux éditeurs utilisent les mêmes profils, y compris les migrations hors jeu.
 export function profileStore(slot) {
   const legacyName = (real) => (real ? 'lira-deck-game-v1' : 'lira-deck-demo-v1')
@@ -217,7 +260,7 @@ export function profileStore(slot) {
           )
         if (!valid) throw Error('Profil illisible')
       }
-      if (saved?.entries?.[saved.active]) return saved
+      if (saved?.entries?.[saved.active]) return identifyControls(saved)
     } catch (error) {
       if (strict) throw error
     }
@@ -226,7 +269,7 @@ export function profileStore(slot) {
     try {
       last = Number(localStorage.getItem(storageName(real) + '-page')) || 0
     } catch {}
-    return { localActions: 1, active: 0, entries: [{ name: 'Standard', layout, last }] }
+    return identifyControls({ localActions: 1, active: 0, entries: [{ name: 'Standard', layout, last }] })
   }
 
   return { bookKey, bookFor, readLocal }

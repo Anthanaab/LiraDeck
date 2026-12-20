@@ -30,7 +30,8 @@ import {
   readings,
   upgrade,
   fresh,
-  profileStore
+  profileStore,
+  identifyControls
 } from './profiles.js'
 const requestedSlot = Number(new URLSearchParams(location.search).get('slot'))
 const slot = Number.isInteger(requestedSlot) && requestedSlot >= 1 && requestedSlot <= 8 ? requestedSlot : 1
@@ -54,7 +55,7 @@ const book = (real) => books[Number(real)]
 const profile = (real) => book(real).entries[book(real).active]
 function persist() {
   try {
-    localStorage.setItem(bookKey(live), JSON.stringify(book(live)))
+    localStorage.setItem(bookKey(live), JSON.stringify(identifyControls(book(live))))
     return true
   } catch {
     $('fleetNotice').textContent = $('feedback').textContent =
@@ -1929,7 +1930,9 @@ let clipboardPad
 function duplicate(item) {
   if (!editing || !item || count() >= 48) return
   selected = count()
-  changeButtons(config, page, selected, structuredClone(item))
+  const copy = structuredClone(item)
+  delete copy.localId
+  changeButtons(config, page, selected, copy)
   render()
   trackEdit()
 }
@@ -2176,6 +2179,7 @@ $('pageName').oninput = (e) => {
 $('copyPage').onclick = () => {
   config.pages.push(structuredClone(config.pages[page]))
   const detail = structuredClone(config.details[page])
+  delete detail.localId
   detail.name = 'Page ' + config.pages.length
   config.details.push(detail)
   page = config.pages.length - 1

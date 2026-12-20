@@ -10,6 +10,8 @@
 4. Clique sur **Ajouter une phrase vocale** ou sur la phrase existante pour ouvrir la fiche de la même action dans **Voix du jeu**. La sélection du cockpit de travail ne change pas la touche micro ni le poste vocal du chat.
 5. Pour changer la disposition ou les voyants, ouvre **Cockpit → Modifier la disposition**. Le Deck ouvre le profil de jeu en édition. La simulation conserve sa propre disposition.
 
+Si **Boutons du cockpit** reste ouvert, enregistrer dans le Deck conserve le profil, la page et le bouton que tu consultes, même après un renommage. Si tu supprimes ce bouton, Lira sélectionne le suivant ou, en fin de liste, le précédent. Le brouillon reste sur son bouton tant que le mécanisme et les affectations ne changent pas.
+
 Les commandes de **Commandes du chat** continuent de gérer les outils, applications et textes du chat indépendamment du jeu.
 
 ### Éditeur et test local
