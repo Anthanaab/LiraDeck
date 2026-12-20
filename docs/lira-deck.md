@@ -17,6 +17,19 @@
 
 ## Activer les commandes locales
 
+Un voyant **ON** ou **OFF** affiche ce que le jeu transmet. **À définir** indique que le bouton attend une affectation. Un bouton peut donc être allumé sans pouvoir encore agir.
+
+### Depuis le Deck sur le PC de jeu
+
+1. Dans les options de Star Citizen, active **Game Telemetry Actions**. Dans le Deck, passe en **Jeu local** et choisis **Pilotage**.
+2. En haut, touche **Activer les actions**, puis **Activer les actions API**. Cette autorisation concerne les fenêtres locales de la session. Elle laisse le clavier désactivé.
+3. Choisis une action proposée par le jeu pour chaque bouton souhaité, puis **Enregistrer**. Par exemple, pour le train, cherche `v_deploy_landing_system` si le jeu le propose. Aucun envoi ne se produit pendant le réglage.
+4. Appuie sur un bouton affecté pour demander l’action. Une tuile simple **À définir** ouvre les réglages. **Jeu · actif** permet de revoir les affectations ou de verrouiller les commandes.
+
+Les voyants seuls restent en lecture seule. Pour les molettes, les sélecteurs et les boutons ayant déjà un raccourci clavier, utilise **Édition**. Le partage par URL reste limité aux jauges.
+
+### Depuis la fenêtre principale
+
 1. Dans **Cockpit**, choisis les permissions de la session sur l’encart Lira Deck. Pour les actions API, active aussi **Game Telemetry Actions** dans le jeu.
 2. Clique sur **Activer les commandes**. Dans **Lira Deck → Jeu local → Édition**, sélectionne un bouton, puis **Action du jeu**. Choisis une action disponible et enregistre. **Aucune affectation** efface ton choix.
 3. En pilotage, un appui manuel envoie au plus une demande. **Verrouiller les commandes** coupe les envois. Après une perte du flux, une sortie du véhicule ou un changement de modèle, autorise à nouveau la session.

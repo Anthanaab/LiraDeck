@@ -1,9 +1,13 @@
 const { contextBridge, ipcRenderer } = require('electron')
 // Dans le contexte isolé, une seule demande pendant la propagation du clic physique.
-let gesture
+let gesture, consent
 window.addEventListener(
   'click',
   (event) => {
+    consent =
+      event.isTrusted && event.detail === 1 && event.target.closest?.('#commands[open] #authorizeApi:enabled')
+        ? event
+        : null
     gesture =
       event.isTrusted && event.detail === 1 && event.target.closest?.('#pads .pad:enabled') ? event : null
   },
@@ -17,6 +21,12 @@ contextBridge.exposeInMainWorld('liraDeck', {
   shared: (role) => ipcRenderer.invoke('sc:deckShared', role),
   overlay: (show) => ipcRenderer.invoke('sc:deckOverlay', show),
   read: () => ipcRenderer.invoke('sc:deckRead'),
+  authorizeApi: () => {
+    if (!consent?.eventPhase) return Promise.resolve('Confirmation locale requise')
+    consent = null
+    return ipcRenderer.invoke('sc:deckAuthorizeApi')
+  },
+  lock: () => ipcRenderer.invoke('sc:deckLock'),
   tap: (command) => {
     if (!gesture?.eventPhase) return Promise.resolve('Appui direct requis')
     gesture = null

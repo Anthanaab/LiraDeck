@@ -2639,3 +2639,78 @@ html[data-theme] #board .pad.custom-active:is(.on, [data-state='true']):before {
   padding: 0;
   min-width: 0;
 }
+
+/* Actions du jeu sur les fenêtres locales */
+header #commandStatus:disabled {
+  background: none;
+  border-color: transparent;
+  opacity: 1;
+  padding-inline: 0;
+}
+header #commandStatus:enabled {
+  color: #ffd58d;
+  border-color: #d99742;
+  background: #362813;
+}
+header #commandStatus[data-active='true']:enabled {
+  color: #91f8cd;
+  border-color: #3b967c;
+  background: #103128;
+}
+#board .canAssign kbd {
+  border: 1px dashed currentColor;
+  color: var(--cyan);
+}
+#commands {
+  width: min(650px, 95vw);
+  max-height: 90vh;
+  background: #091824;
+  border: 1px solid var(--cyan);
+  border-radius: 14px;
+  color: #e6f4fa;
+  padding: 22px;
+}
+#commands::backdrop {
+  background: #020811db;
+}
+#commands p {
+  line-height: 1.55;
+  font-size: 14px;
+  color: #bfd0de;
+}
+#commands button {
+  min-height: 44px;
+  background: #102533;
+  color: var(--cyan);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+#commands :is(#authorizeApi, #saveCommands) {
+  background: var(--cyan);
+  color: #061320;
+  font-weight: bold;
+}
+#commands #commandNotice {
+  color: #ffcf80;
+}
+#commands #actionRows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 14px;
+  max-height: 48vh;
+  overflow: auto;
+  padding: 5px;
+}
+#actionRows label {
+  min-width: 0;
+}
+#actionRows .chosen {
+  color: var(--cyan);
+}
+#actionRows .chosen select {
+  border-color: var(--cyan);
+}
+#commands [hidden] {
+  display: none !important;
+}

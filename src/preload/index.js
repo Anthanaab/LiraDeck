@@ -3,7 +3,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 
 // Pont sécurisé entre le renderer (React) et le main process (Node).
 // Le renderer n'a jamais accès direct à Node : tout passe par cette API.
-// Seul le bouton d’autorisation dans la fenêtre principale peut armer le Deck.
+// Seule la fenêtre principale peut autoriser des touches. Le Deck local peut demander les actions API seules.
 ipcRenderer.on('sc:draw', (_,id,data) => {
   ipcRenderer.send('sc:image',id,drawGauges(data))
 })

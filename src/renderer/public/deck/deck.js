@@ -583,10 +583,133 @@ const info = () =>
   !live
     ? 'Aucun envoi au jeu'
     : controls()
-      ? 'Choisis les commandes en édition'
+      ? 'À définir · touche la tuile pour choisir son action'
       : telemetry?.status === 'Flux actif'
-        ? 'Commandes verrouillées sur le PC'
+        ? 'Voyants actifs · touche Activer les actions'
         : telemetry?.status || 'Connexion…'
+let authorizing = false
+function commandStatus() {
+  const button = $('commandStatus')
+  const ready = live && telemetry?.status === 'Flux actif'
+  button.textContent = !live
+    ? 'Simulation'
+    : !ready
+      ? 'Lecture seule'
+      : controls()
+        ? 'Jeu · actif'
+        : 'Activer les actions'
+  button.disabled = !ready || editing
+  button.dataset.active = String(!!controls())
+}
+function openCommands(index) {
+  if (editing || !live || telemetry?.status !== 'Flux actif') return
+  window.liraDeck.edit(true)
+  $('commandNotice').textContent = ''
+  $('commands').showModal()
+  drawCommands(index)
+}
+function drawCommands(index) {
+  const access = controls()
+  const offered = access?.actions || []
+  const rows = $('actionRows')
+  rows.replaceChildren()
+  $('authorizeApi').hidden = !!access
+  $('authorizeApi').disabled = authorizing
+  $('lockCommands').hidden = !access
+  $('saveCommands').hidden = true
+  if (!access) {
+    $('commandHelp').textContent =
+      'Les voyants affichent l’état du vaisseau. Dans Star Citizen, active Game Telemetry Actions. Autorise ensuite les actions hors combat pour cette session sur les fenêtres locales de ce PC. Le clavier reste désactivé.'
+    return
+  }
+  if (!offered.length) {
+    $('commandHelp').textContent =
+      'Aucune action API disponible. Pour changer de mode, verrouille les commandes puis active les actions API.'
+    return
+  }
+  $('commandHelp').textContent =
+    offered.length +
+    ' action' +
+    (offered.length > 1 ? 's' : '') +
+    ' disponible' +
+    (offered.length > 1 ? 's' : '') +
+    ' · ' +
+    config.details[page].name +
+    '. Choisis une action par bouton. Enregistrer ne déclenche rien. Les touches clavier et mécanismes complexes se règlent en Édition.'
+  const changes = []
+  const suggestions = { Train: 'v_deploy_landing_system', Ping: 'v_invoke_ping' }
+  const buttons = config.pages[page]
+  buttons.forEach((item, i) => {
+    if (item.manualKey || ['lamp', 'dial', 'selector'].includes(item.mechanism)) return
+    const label = document.createElement('label')
+    label.textContent = item.label || 'Bouton ' + (i + 1)
+    const select = document.createElement('select')
+    select.add(new Option('À définir', ''))
+    const groups = new Map()
+    for (const action of offered) {
+      if (!groups.has(action.group)) {
+        const group = document.createElement('optgroup')
+        group.label = action.group
+        groups.set(action.group, group)
+        select.append(group)
+      }
+      const suggestion = suggestions[item.label] === action.name
+      groups
+        .get(action.group)
+        .append(new Option((suggestion ? 'Suggestion · ' : '') + action.name, action.name))
+    }
+    if (item.gameAction && !offered.some((a) => a.name === item.gameAction)) {
+      const old = new Option('Indisponible · ' + item.gameAction, '@old')
+      old.disabled = true
+      select.add(old)
+      select.value = '@old'
+    } else select.value = item.gameAction || ''
+    if (i === index) label.className = 'chosen'
+    label.append(select)
+    rows.append(label)
+    changes.push({ item, select })
+  })
+  if (!changes.length)
+    $('commandNotice').textContent =
+      'Cette page ne contient aucun bouton simple sans raccourci. Utilise Édition pour changer une affectation existante.'
+  $('saveCommands').hidden = !changes.length
+  $('saveCommands').onclick = () => {
+    if (!controls() || config.pages[page] !== buttons || !live || editing) return
+    for (const { item, select } of changes) {
+      if (select.value === '') delete item.gameAction
+      else if (controls().actions.some((a) => a.name === select.value)) item.gameAction = select.value
+    }
+    $('commands').close()
+    render()
+    if (persist()) $('feedback').textContent = 'Affectations enregistrées · appuie pour commander'
+  }
+  rows.querySelector('.chosen select')?.focus()
+}
+$('commandStatus').onclick = () => openCommands()
+$('closeCommands').onclick = () => $('commands').close()
+$('commands').onclose = () => {
+  if (live && !editing) window.liraDeck.edit(false)
+}
+$('authorizeApi').onclick = async () => {
+  if (authorizing || controls()) return
+  authorizing = true
+  $('commandNotice').textContent = 'Lecture des actions proposées par Star Citizen…'
+  try {
+    const pending = window.liraDeck.authorizeApi()
+    $('authorizeApi').disabled = true
+    const message = await pending
+    $('commandNotice').textContent = message || ''
+  } catch {
+    $('commandNotice').textContent = 'Connexion impossible. Vérifie Game Telemetry Actions dans le jeu.'
+  } finally {
+    authorizing = false
+    $('authorizeApi').disabled = false
+  }
+}
+$('lockCommands').onclick = async () => {
+  await window.liraDeck.lock()
+  $('commands').close()
+}
 function binding(item) {
   if (item?.manualKey) {
     if (item.gameAction || !controls()?.manualKeys?.includes(item.manualKey)) return null
@@ -702,6 +825,7 @@ function source(next, reason) {
   checks.clear()
   if (editing) finish(false)
   $('fleet').close()
+  $('commands').close()
   $('screens').close()
   immersion(false)
   live = next
@@ -737,6 +861,8 @@ async function poll(origin) {
       document.querySelector('.shipname').textContent = data.name || 'JEU LOCAL'
       pendingModel = data.model
     }
+    if ($('commands').open && (data.status !== 'Flux actif' || previous?.model !== data.model))
+      $('commands').close()
     if (pendingModel && !editing && !$('fleet').open) {
       const index = matchProfile(book(true).entries, pendingModel)
       pendingModel = null
@@ -753,7 +879,11 @@ async function poll(origin) {
       JSON.stringify(previous.controls?.manualKeys) !== JSON.stringify(data.controls?.manualKeys) ||
       JSON.stringify(previous.controls?.actions) !== JSON.stringify(data.controls?.actions)
     if (changed) {
-      document.querySelector('.sim').textContent = controls() ? 'Jeu · actif' : 'Lecture seule'
+      if (
+        $('commands').open &&
+        JSON.stringify(previous?.controls?.actions) !== JSON.stringify(data.controls?.actions)
+      )
+        drawCommands()
       render()
     } else if (!editing) refreshInstruments()
     setTimeout(() => poll(origin), 200)
@@ -1624,7 +1754,10 @@ function paint() {
         item.gameAction ||
         item.manualKey ||
         (item.mechanism === 'dial' && (item.minus?.gameAction || item.minus?.manualKey))
-      button.disabled = !editing && !assigned
+      const quick =
+        controls()?.actions.length && !configured && !['lamp', 'dial', 'selector'].includes(item.mechanism)
+      button.disabled = !editing && !assigned && !quick
+      if (quick && !editing) button.classList.add('canAssign')
       badge.textContent = assigned
         ? (minus === assigned ? '− ' : '') +
           (assigned.kind === 'key' ? 'PC · ' + assigned.value : 'Jeu · API')
@@ -1659,6 +1792,7 @@ function paint() {
       if (editing) return event.detail ? undefined : selectItem(i)
       if (!event.isTrusted || event.detail !== 1) return
       if (item.mechanism === 'lamp') return
+      if (button.classList.contains('canAssign')) return openCommands(i)
       soundEffect(item.mechanism)
       if (item.mechanism === 'selector') {
         const n = item.steps || 3,
@@ -2183,6 +2317,7 @@ function render() {
       : 'Glisse un élément · tire le coin pour le redimensionner'
     : 'Cockpit ' + slot + ' / ' + (config.details[page].name || 'Page ' + (page + 1))
   $('feedback').textContent = info()
+  commandStatus()
   $('source').disabled = editing
   $('profiles').disabled = $('immersive').disabled = editing
   fleet()

@@ -170,6 +170,12 @@ export function attachCockpit(owner) {
       }
       return data
     },
+    deckAuthorizeApi: () => {
+      if (session.deck('owner').controls)
+        return 'Session déjà active. Verrouille les commandes avant de changer de mode.'
+      return session.enable({ api: true })
+    },
+    deckLock: () => session.lock(),
     deckTap: ({ editing }, cmd) => (editing ? 'Édition en cours' : session.trigger('desktop', cmd)),
     deckEdit: (entry, value) => {
       entry.editing = value === true

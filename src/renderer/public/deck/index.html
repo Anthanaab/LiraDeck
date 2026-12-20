@@ -19,13 +19,24 @@
       </div>
       <span id="themeBadge"></span>
       <span class="shipname">ARV–07 &nbsp; / &nbsp; ALTAÏR</span>
-      <span class="sim">Simulation</span>
+      <button class="sim" id="commandStatus" disabled>Simulation</button>
       <button id="profiles">Profils</button>
       <button id="immersive" title="Mode immersif">Immersion</button>
       <button id="source">Jeu local</button>
       <div class="switch"><button id="pilot">Pilotage</button><button id="edit">Édition</button></div>
       <button id="full" aria-label="Plein écran" title="Plein écran"></button>
     </header>
+    <dialog id="commands" aria-labelledby="commandsTitle">
+      <div class="section"><span id="commandsTitle">Commandes du jeu</span><i></i><button id="closeCommands">Fermer</button></div>
+      <p id="commandHelp"></p>
+      <button id="authorizeApi">Activer les actions API</button>
+      <div id="actionRows"></div>
+      <p id="commandNotice" role="status"></p>
+      <div class="row">
+        <button id="lockCommands">Verrouiller les commandes</button>
+        <button id="saveCommands">Enregistrer</button>
+      </div>
+    </dialog>
     <dialog id="screens">
       <h2>Écran multifonction</h2>
       <div id="sources"></div>
