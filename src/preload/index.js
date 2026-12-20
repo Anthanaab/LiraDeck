@@ -7,10 +7,12 @@ import { contextBridge, ipcRenderer } from 'electron'
 ipcRenderer.on('sc:draw', (_,id,data) => {
   ipcRenderer.send('sc:image',id,drawGauges(data))
 })
+let screenActions
 let approveScreen
 let networkConsent
 let consent
 window.addEventListener('click', event => {
+  screenActions = event.isTrusted && event.target.closest?.('button[data-sc-remote]:enabled') ? event : null
   approveScreen = event.isTrusted && event.target.closest?.('button[data-sc-screen]:enabled') ? event : null
   networkConsent = event.isTrusted && event.target.closest?.('button[data-sc-share]:enabled') ? event : null
   consent = event.isTrusted && event.target.closest?.('button[data-sc-enable]:enabled') ? event : null
@@ -18,7 +20,14 @@ window.addEventListener('click', event => {
 const api = {
   starCitizen: {
     snapshot: () => ipcRenderer.invoke('sc:snapshot'),
-    start: phrase => ipcRenderer.invoke('sc:start', phrase),
+    start: (phrase, remember=false) => ipcRenderer.invoke('sc:start', {phrase, remember}),
+    forgetPhrase: () => ipcRenderer.invoke('sc:forgetPhrase'),
+    lanActions: id => {
+      const button=screenActions?.target.closest('[data-sc-remote]')
+      if(!screenActions?.eventPhase || button?.dataset.scRemote!==id)return Promise.resolve(false)
+      screenActions=null
+      return ipcRenderer.invoke('sc:lanActions',{id,enable:button.dataset.enable==='true'})
+    },
     disconnect: () => ipcRenderer.invoke('sc:disconnect'),
     simulate: name => ipcRenderer.invoke('sc:simulate', name),
     enable: (api, manualKeys) => {

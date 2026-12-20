@@ -331,14 +331,14 @@ server.addService(
         await screen.locator('input').fill(code)
         await screen.getByRole('button', { name: 'Associer' }).tap()
         await screen.getByText(/Confirme l’écran/).waitFor()
-        assert(!(await screen.locator('img').isVisible()))
+        assert(!(await screen.locator('#image').isVisible()))
         const id = await p.evaluate(async () => (await window.api.starCitizen.snapshot()).lan.clients[0].id)
         assert.equal(await p.evaluate((id) => window.api.starCitizen.lanApprove(id), id), false)
         assert((await screen.locator('#notice').innerText()).includes(id.slice(0, 8)))
         await click('Confirmer cet écran')
-        await screen.locator('img').waitFor()
+        await screen.locator('#image').waitFor()
         await screen.locator('#image[data-page="0"]').waitFor()
-        assert.equal(await screen.locator('img').evaluate((i) => i.naturalWidth), 1280)
+        assert.equal(await screen.locator('#image').evaluate((i) => i.width), 1280)
         // Count distinct cyan arc lengths in decoded JPEGs for a single source step.
         const frames = screen.locator('#image').evaluate(
           (img) =>
@@ -357,9 +357,9 @@ server.addService(
                 lengths.add(cyan)
                 received++
               }
-              img.addEventListener('load', measure)
+              img.addEventListener('frame', measure)
               setTimeout(() => {
-                img.removeEventListener('load', measure)
+                img.removeEventListener('frame', measure)
                 resolve([received, lengths.size])
               }, 1000)
             })
@@ -368,30 +368,86 @@ server.addService(
         const [received, distinct] = await frames
         console.log('JPEG en une seconde', received, 'tracés distincts', distinct)
         assert(distinct >= 3)
+        // A dropped request and a malformed JPEG must not blank the previous frame or unpair.
+        await screen.evaluate(() => {
+          window.blanked = false
+          const canvas = document.querySelector('#image')
+          window.observer = new MutationObserver(() => {
+            if (canvas.hidden) window.blanked = true
+          })
+          window.observer.observe(canvas, { attributes: true, attributeFilter: ['hidden'] })
+        })
+        let faults = 0
+        await screen.route('**/display', (route) => {
+          ++faults
+          if (faults === 1) return route.abort()
+          if (faults === 3) return route.fulfill({ status: 204, headers: { 'X-Lira-Wait': 'render' } })
+          if (faults === 2)
+            return route.fulfill({ status: 200, contentType: 'image/jpeg', body: 'incomplete' })
+          return route.continue()
+        })
+        await screen.waitForResponse((r) => faults > 3 && r.url().endsWith('/display') && r.ok())
+        await screen.unroute('**/display')
+        assert.equal(
+          await screen.evaluate(() => {
+            window.observer.disconnect()
+            return window.blanked
+          }),
+          false
+        )
         await screen.getByText('Plein écran', { exact: true }).tap()
         await screen.getByRole('button', { name: 'Quitter' }).waitFor()
-        await screen.locator('img').evaluate((i) => {
+        await screen.locator('#image').evaluate((i) => {
           if (i.getBoundingClientRect().height < innerHeight - 1) throw Error('Plein écran incomplet')
         })
         if (process.env.LIRA_TEST_SCREENSHOT)
           await screen.screenshot({ path: process.env.LIRA_TEST_SCREENSHOT })
         await screen.getByRole('button', { name: 'Cockpit 1', exact: true }).tap()
         await screen.locator('#image[data-page="1"]').waitFor()
-        assert.equal(await screen.locator('#image').evaluate((i) => i.naturalWidth), 1280)
+        assert.equal(await screen.locator('#image').evaluate((i) => i.width), 1280)
         if (process.env.LIRA_DECK_SCREENSHOT)
           await screen.screenshot({ path: process.env.LIRA_DECK_SCREENSHOT })
+        const target = screen.getByRole('button', { name: 'Action API 1', exact: true })
+        assert.equal(await target.count(), 0)
+        await activate.click()
+        await active.waitFor()
+        assert.equal(await p.evaluate((id) => window.api.starCitizen.lanActions(id), id), false)
+        await click('Autoriser les actions sur cet écran')
+        await target.waitFor()
+        assert.equal(await screen.locator('#targets button').count(), 1)
+        assert(
+          await screen.evaluate(
+            () =>
+              document.querySelector('header').getBoundingClientRect().bottom <=
+              document.querySelector('#image').getBoundingClientRect().top + 1
+          )
+        )
+        if (process.env.LIRA_DECK_SCREENSHOT)
+          await screen.screenshot({ path: process.env.LIRA_DECK_SCREENSHOT })
+        await target.evaluate((b) => b.click())
+        assert.equal(taps, 2)
+        await target.tap()
+        await screen.getByText('Action acceptée', { exact: true }).waitFor()
+        assert.equal(taps, 3)
+        await click('Retirer les actions')
+        await target.waitFor({ state: 'detached' })
+        await click('Autoriser les actions sur cet écran')
+        await target.waitFor()
+        await banner.getByRole('button', { name: 'Verrouiller les commandes' }).click()
+        await target.waitFor({ state: 'detached' })
+        assert.equal(taps, 3)
         await screen.getByRole('button', { name: 'Page suivante' }).tap()
         await screen.locator('#image[data-page="2"]').waitFor()
         frozen = true
         await screen.getByText('En attente du signal', { exact: true }).waitFor()
-        assert(!(await screen.locator('img').isVisible()))
+        assert(!(await screen.locator('#image').isVisible()))
         frozen = false
         await screen.locator('#image[data-page="2"]').waitFor()
         await screen.getByRole('button', { name: 'Jauges' }).tap()
         await screen.locator('#image[data-page="0"]').waitFor()
         await click('Arrêter le partage réseau')
         await screen.getByText(/Écran déconnecté/).waitFor()
-        assert(!(await screen.locator('img').isVisible()))
+        assert(!(await screen.locator('#image').isVisible()))
         console.log('URL HTTPS OK · attente, identification, confirmation, JPEG, plein écran tactile, arrêt')
       } finally {
         await browser.close()
@@ -406,7 +462,7 @@ server.addService(
     )
     await idle.waitFor()
     assert.equal(await activate.count(), 0)
-    assert.equal(taps, 2)
+    assert.equal(taps, process.env.LIRA_TEST_BROWSER ? 3 : 2)
     console.log(
       'Atelier OK · capture, copie, doublons, essai isolé, profils, voyants, luminosité et reconnexion verrouillée'
     )

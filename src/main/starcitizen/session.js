@@ -78,7 +78,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
       boost: valid(panel?.boost?.reserves, 0, 1)
     }
   }
-  function open(phrase) {
+  function open(phrase, accepted) {
     const id = ++generation
     status = attempts ? 'Reconnexion…' : 'Connexion…'
     retryAt = retry = undefined
@@ -90,7 +90,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
       const token = generation
       retryAt = now() + delay
       retry = timers.setTimeout(() => {
-        if (token === generation) open(phrase)
+        if (token === generation) open(phrase, accepted)
       }, delay)
       retry.unref?.()
     }
@@ -99,6 +99,8 @@ export function createSession(connect = subscribe, now = () => performance.now()
         phrase,
         (frame) => {
           if (id !== generation) return
+          accepted?.()
+          accepted = undefined
           const previous = latest
           update(frame)
           if (previous === latest) return
@@ -119,14 +121,15 @@ export function createSession(connect = subscribe, now = () => performance.now()
     enable: (options) => controls.enable(options, stop),
     lock: controls.lock,
     trigger: controls.trigger,
+    remote: controls.remote,
     deck(source) {
       return { ...this.snapshot(), controls: controls.info(source) }
     },
     disconnect: () => reset(),
-    start(phrase) {
+    start(phrase, accepted) {
       reset()
       attempts = 0
-      open(phrase)
+      open(phrase, accepted)
     },
     simulate(name) {
       if (name === 'Figer le flux' && simulation) {

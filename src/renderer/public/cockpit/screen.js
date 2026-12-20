@@ -1,6 +1,10 @@
 const pair = document.querySelector('#pair')
 const notice = document.querySelector('#notice')
 const image = document.querySelector('#image')
+const ctx = image.getContext('2d', { alpha: false })
+let painted = '',
+  failures = 0,
+  staleTimer
 const full = document.querySelector('#full')
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) clear('En pause')
@@ -32,23 +36,116 @@ byId('gauges').onclick = () => select(0)
 byId('cockpit').onclick = () => select(page || 1)
 byId('prev').onclick = () => select(page === 1 ? count : page - 1)
 byId('next').onclick = () => select(page === count ? 1 : page + 1)
+const targets = byId('targets')
+const result = byId('result')
+let ticket = '',
+  layout = '',
+  sending = false,
+  feedbackTimer
+function resetTargets() {
+  ticket = layout = ''
+  targets.replaceChildren()
+  clearTimeout(feedbackTimer)
+  result.textContent = ''
+}
+function showTargets(response, token) {
+  const next = response.headers.get('X-Lira-Ticket')
+  const boxes = response.headers.get('X-Lira-Buttons') || '[]'
+  const version = response.headers.get('X-Lira-Layout') || 'locked'
+  if (!page || document.hidden) return resetTargets()
+  if (layout !== version) {
+    resetTargets()
+    layout = version
+    const buttons = JSON.parse(boxes)
+    result.textContent = !next
+      ? 'Lecture seule'
+      : buttons.length
+        ? 'API · boutons encadrés'
+        : 'Aucun bouton API sur cette page'
+    buttons.forEach(([x, y, w, h], index) => {
+      const button = document.createElement('button')
+      button.setAttribute('aria-label', 'Action API ' + (index + 1))
+      button.textContent = 'API'
+      Object.assign(button.style, {
+        left: x / 100 + '%',
+        top: y / 100 + '%',
+        width: w / 100 + '%',
+        height: h / 100 + '%'
+      })
+      button.onclick = async (event) => {
+        if (
+          !event.isTrusted ||
+          event.detail !== 1 ||
+          !ticket ||
+          document.hidden ||
+          sending ||
+          !button.isConnected
+        )
+          return
+        const current = ticket
+        ticket = ''
+        sending = true
+        result.textContent = 'Envoi…'
+        let message = 'Résultat inconnu · vérifie dans le jeu'
+        try {
+          const answer = await fetch('/press', {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer ' + token,
+              'Content-Type': 'application/json',
+              'X-Lira-Ticket': current,
+              'X-Lira-Button': String(index)
+            },
+            redirect: 'error',
+            cache: 'no-store',
+            signal: AbortSignal.timeout(2200)
+          })
+          if (answer.ok) message = (await answer.json()).message
+          else if (answer.status === 403) message = 'Commande expirée ou verrouillée'
+        } catch {
+        } finally {
+          sending = false
+        }
+        if (!button.isConnected) return
+        result.textContent = message
+        clearTimeout(feedbackTimer)
+        feedbackTimer = setTimeout(() => {
+          result.textContent = 'API · boutons encadrés'
+        }, 2300)
+      }
+      targets.append(button)
+    })
+  }
+  ticket = next || ''
+}
 function clear(message) {
+  resetTargets()
+  painted = ''
   delete image.dataset.page
-  if (image.src) URL.revokeObjectURL(image.src)
-  image.removeAttribute('src')
+  clearTimeout(staleTimer)
+  ctx.clearRect(0, 0, image.width, image.height)
   image.hidden = true
   notice.textContent = message
 }
+function fresh() {
+  clearTimeout(staleTimer)
+  staleTimer = setTimeout(() => clear('Signal interrompu · reconnexion…'), 1100)
+}
 async function watch(token, screen) {
+  if (document.hidden) return setTimeout(() => watch(token, screen), 400)
   try {
     const start = performance.now()
     const requested = page
     const response = await fetch(page ? '/display/cockpit/' + page : '/display', {
-      headers: { Authorization: 'Bearer ' + token },
+      headers: { Authorization: 'Bearer ' + token, 'X-Lira-Frame': painted },
       signal: AbortSignal.timeout(1600),
       redirect: 'error',
       cache: 'no-store'
     })
+    if (response.status === 401 || response.status === 403) {
+      failures = 5
+      throw Error()
+    }
     if (requested !== page || response.status === 429) return setTimeout(() => watch(token, screen), 60)
     const slot = Number(response.headers.get('X-Lira-Slot'))
     if (slot) {
@@ -57,8 +154,14 @@ async function watch(token, screen) {
     }
     if (response.status === 202)
       clear('Confirme l’écran ' + screen + ' sur le PC de jeu dans les deux minutes.')
-    else if (response.status === 204) clear('En attente du signal')
-    else if (response.status === 200 && response.headers.get('Content-Type') === 'image/jpeg') {
+    else if (response.status === 204) {
+      if (painted && response.headers.get('X-Lira-Frame') === painted) {
+        fresh()
+        showTargets(response, token)
+      } else if (response.headers.get('X-Lira-Wait') === 'render' && !image.hidden) {
+        resetTargets()
+      } else clear('En attente du signal')
+    } else if (response.status === 200 && response.headers.get('Content-Type') === 'image/jpeg') {
       const blob = await response.blob()
       if (requested !== page) return setTimeout(() => watch(token, screen), 60)
       if (page) {
@@ -68,25 +171,32 @@ async function watch(token, screen) {
           select(page > count ? 1 : page)
         }
       }
-      const previous = image.src
-      image.src = URL.createObjectURL(blob)
-      if (previous) URL.revokeObjectURL(previous)
-      const url = image.src
+      // Decode off-screen, then replace the entire frame in one paint.
+      const bitmap = await createImageBitmap(blob)
       try {
-        await image.decode()
-      } catch (error) {
-        if (image.src === url) throw error
+        if (requested !== page || document.hidden) return setTimeout(() => watch(token, screen), 60)
+        ctx.drawImage(bitmap, 0, 0, image.width, image.height)
+      } finally {
+        bitmap.close()
       }
-      if (image.src !== url) return setTimeout(() => watch(token, screen), 60)
+      painted = response.headers.get('X-Lira-Frame') || ''
+      fresh()
+      showTargets(response, token)
       image.dataset.page = page
-      image.hidden = document.hidden
+      image.hidden = false
+      image.dispatchEvent(new Event('frame'))
       notice.textContent = ''
     } else throw Error()
+    failures = 0
     setTimeout(
       () => watch(token, screen),
       response.status === 202 ? 600 : Math.max(0, 60 - (performance.now() - start))
     )
   } catch {
+    // Retry only reads. Never replay a press or revive revoked credentials.
+    resetTargets()
+    if (++failures <= 4) return setTimeout(() => watch(token, screen), 150 * failures)
+    failures = 0
     nav.hidden = true
     count = 1
     select(0)

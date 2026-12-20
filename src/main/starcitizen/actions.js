@@ -71,7 +71,18 @@ export function createControls({ now, ready, sendKey = pressChord }) {
     }
     if (expected !== generation || !ready()) return 'Session interrompue'
     if (!actions.length && !keys.size) return 'Aucune action compatible proposée par le jeu.'
-    permissions = { actions, rpc, keys }
+    const allowed = new Set(actions.map((a) => a.name))
+    const remote = actions.length
+      ? {
+          allows: (value) => allowed.has(value),
+          send(value) {
+            const p = current()
+            if (p?.remote !== remote || !allowed.has(value)) return 'Commande verrouillée'
+            return dispatch(p, { kind: 'api', value })
+          }
+        }
+      : null
+    permissions = { actions, rpc, keys, remote }
     return ''
   }
   function info(source) {
@@ -91,11 +102,15 @@ export function createControls({ now, ready, sendKey = pressChord }) {
     if (!p || !ticket || ticket.source !== source || now() - ticket.at > 1500)
       return 'Commande expirée ou verrouillée'
     tickets.delete(request.ticket)
+    if (Object.keys(request).length !== 3) return 'Commande non autorisée'
+    return dispatch(p, request)
+  }
+  async function dispatch(p, request) {
     if (busy || now() - last < 250) return 'Commande trop rapide'
     const { kind, value } = request
     const chord = kind === 'key' && p.keys.get(value)
     const api = kind === 'api' && p.actions.some((a) => a.name === value)
-    if (Object.keys(request).length !== 3 || (!api && !chord)) return 'Commande non autorisée'
+    if (!api && !chord) return 'Commande non autorisée'
     busy = true
     last = now()
     try {
@@ -108,5 +123,5 @@ export function createControls({ now, ready, sendKey = pressChord }) {
       busy = false
     }
   }
-  return { enable, lock, info, trigger }
+  return { enable, lock, info, trigger, remote: () => current()?.remote ?? null }
 }

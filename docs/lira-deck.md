@@ -26,7 +26,7 @@ Un voyant **ON** ou **OFF** affiche ce que le jeu transmet. **À définir** indi
 3. Choisis une action proposée par le jeu pour chaque bouton souhaité, puis **Enregistrer**. Par exemple, pour le train, cherche `v_deploy_landing_system` si le jeu le propose. Aucun envoi ne se produit pendant le réglage.
 4. Appuie sur un bouton affecté pour demander l’action. Une tuile simple **À définir** ouvre les réglages. **Jeu · actif** permet de revoir les affectations ou de verrouiller les commandes.
 
-Les voyants seuls restent en lecture seule. Pour les molettes, les sélecteurs et les boutons ayant déjà un raccourci clavier, utilise **Édition**. Sur un [écran réseau](cockpit-local.md#deuxième-écran-et-confidentialité), tu peux feuilleter les pages du cockpit partagé et lire ses voyants. Les commandes de jeu et l’édition restent sur le PC hôte.
+Les voyants seuls restent en lecture seule. Pour les molettes, les sélecteurs et les boutons ayant déjà un raccourci clavier, utilise **Édition**. Sur un [écran réseau](cockpit-local.md#deuxième-écran-et-confidentialité), tu peux feuilleter les pages du cockpit partagé et lire ses voyants. Une autorisation distincte sur le PC permet d’utiliser les poussoirs et leviers API encadrés sur cet écran. L’édition et les raccourcis clavier restent sur le PC hôte.
 
 ### Depuis la fenêtre principale
 

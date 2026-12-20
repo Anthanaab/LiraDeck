@@ -2414,7 +2414,8 @@ if (window.liraProjection) {
   document.body.classList.add('projection', 'immersed')
   $('effects').checked = $('sounds').checked = false
   live = true
-  let dirty = true
+  let dirty = true,
+    targets = []
   window.addEventListener('storage', (event) => {
     if (event.key === bookKey(true) || event.key === null) dirty = true
   })
@@ -2433,10 +2434,39 @@ if (window.liraProjection) {
       config = portable(profile(true).layout, symbols, colors)
       page = requested <= config.pages.length ? requested - 1 : 0
       render()
+      // Keep bindings on the host. Exclude covered controls and multi-step mechanisms.
+      const pads = [...$('pads').children]
+      const tiles = [...pads, ...$('hud').children].filter((el) => !el.hidden)
+      targets = []
+      profile(true).layout.pages[page].forEach((item, i) => {
+        const el = pads[i]
+        if (
+          !item.gameAction ||
+          item.manualKey ||
+          el.hidden ||
+          !['key', 'lever'].includes(item.mechanism || 'key')
+        )
+          return
+        const r = el.getBoundingClientRect()
+        if (
+          !r.width ||
+          !r.height ||
+          tiles.some((other) => {
+            if (other === el) return false
+            const b = other.getBoundingClientRect()
+            return b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top
+          })
+        )
+          return
+        const box = [r.x / innerWidth, r.y / innerHeight, r.width / innerWidth, r.height / innerHeight].map(
+          (n) => Math.round(n * 10000)
+        )
+        targets.push({ action: item.gameAction, box })
+      })
       dirty = false
     } else refreshInstruments()
-    $('feedback').textContent = data.simulation ? 'Simulation · Lecture seule' : 'Lecture seule'
-    return config.pages.length
+    $('feedback').textContent = data.simulation ? 'Simulation · Lecture seule' : 'Écran réseau'
+    return { count: config.pages.length, targets }
   })
 } else if (window.liraDeck && new URLSearchParams(location.search).has('overlay')) {
   document.documentElement.classList.add('glassMode')

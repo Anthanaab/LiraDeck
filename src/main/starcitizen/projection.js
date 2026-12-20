@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
 
@@ -43,7 +44,7 @@ export function createProjection(directory, cockpitContents) {
       })
     return view
   }
-  async function rendered(event, id, count) {
+  async function rendered(event, id, count, targets) {
     const view = [...views.values()].find(
       (v) => !v.window.isDestroyed() && v.window.webContents === event.sender
     )
@@ -54,7 +55,9 @@ export function createProjection(directory, cockpitContents) {
       event.senderFrame !== event.sender.mainFrame ||
       !Number.isInteger(count) ||
       count < 1 ||
-      count > 24
+      count > 24 ||
+      !Array.isArray(targets) ||
+      targets.length > 48
     )
       return
     const { at } = view.pending
@@ -62,7 +65,9 @@ export function createProjection(directory, cockpitContents) {
       const image = await event.sender.capturePage(undefined, { stayHidden: true, stayAwake: true })
       if (view.pending?.id !== id || image.isEmpty()) return
       const surface = image.getSize().width === 1280 ? image : image.resize({ width: 1280 })
-      view.frame = { at, count, jpeg: surface.toJPEG(82) }
+      const layout = JSON.stringify(targets)
+      const version = view.frame?.layout === layout ? view.frame.version : randomUUID()
+      view.frame = { at, count, targets, layout, version, jpeg: surface.toJPEG(82) }
     } catch {
       view.frame = null
     } finally {

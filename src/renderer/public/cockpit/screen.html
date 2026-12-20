@@ -10,6 +10,7 @@
         <small>LIRA DECK · STAR CITIZEN · NON AFFILIÉ À CIG OU RSI</small>
         <h1>Écran réseau</h1>
       </div>
+      <output id="result" aria-live="polite"></output>
       <nav hidden aria-label="Affichage">
         <button id="gauges" aria-pressed="true">Jauges</button>
         <button id="cockpit" aria-pressed="false">Cockpit</button>
@@ -38,7 +39,10 @@
       </p>
     </form>
     <p id="notice" role="status"></p>
-    <img hidden id="image" alt="Instruments de vol en lecture seule" />
+    <div id="surface">
+      <canvas hidden id="image" width="1280" height="720" role="img" aria-label="Instruments de vol"></canvas>
+      <div id="targets"></div>
+    </div>
     <script src="screen.js"></script>
   </body>
 </html>

@@ -133,7 +133,7 @@ export default function Fuel() {
   async function connect(event) {
     event.preventDefault()
     const input = event.currentTarget.elements.phrase
-    const request = api.start(input.value)
+    const request = api.start(input.value, event.currentTarget.elements.remember?.checked === true)
     input.value = ''
     await request
   }
@@ -347,9 +347,13 @@ export default function Fuel() {
               name="phrase"
               spellCheck={false}
               aria-label="Phrase de télémétrie"
-              placeholder="Game Telemetry Passphrase"
+              placeholder={
+                data.phraseState?.saved
+                  ? 'Phrase mémorisée · laisser vide pour la réutiliser'
+                  : 'Game Telemetry Passphrase'
+              }
               maxLength={128}
-              required
+              required={!data.phraseState?.saved}
               autoComplete="off"
             />
             <button className={btn} type="submit">
@@ -363,10 +367,26 @@ export default function Fuel() {
             >
               Déconnecter
             </button>
+            {data.phraseState?.available && (
+              <label className="w-full">
+                <input type="checkbox" name="remember" /> Mémoriser la nouvelle phrase avec mon compte Windows
+                après connexion
+              </label>
+            )}
+            {data.phraseState?.saved && (
+              <>
+                <span>Phrase mémorisée · laisse le champ vide pour la réutiliser.</span>
+                <button type="button" className={btn} onClick={api.forgetPhrase}>
+                  Oublier la phrase
+                </button>
+              </>
+            )}
+            {data.phraseState?.error && <span role="alert">{data.phraseState.error}</span>}
           </form>
           <p className="text-xs text-slate-400">
-            Phrase en mémoire uniquement · 127.0.0.1:2942 · En cas de coupure, Lira tente de se reconnecter
-            cinq fois. Déconnecter annule les essais. Les commandes restent verrouillées après une coupure.
+            Sans mémorisation, la phrase reste en mémoire uniquement · 127.0.0.1:2942 · En cas de coupure,
+            Lira tente de se reconnecter cinq fois. Déconnecter annule les essais. Les commandes restent
+            verrouillées après une coupure.
           </p>
         </div>
         <div role="status" className="flex items-center gap-3 text-sm">
@@ -418,8 +438,10 @@ export default function Fuel() {
           <h2 className="font-semibold text-base">Écran réseau · Jauges et cockpit par URL</h2>
           <p>
             Connecte le jeu ou choisis « En vol ». Sur ton réseau privé, associe uniquement tes propres écrans
-            de simulateur. Chaque écran confirmé reçoit des images en lecture seule. Le changement de source
-            coupe le partage. Cette utilisation sur PC autonome reste à confirmer auprès de RSI.
+            de simulateur. Chaque écran confirmé démarre en lecture seule. Pour commander, active les actions
+            du jeu puis autorise cet écran sur le PC. Seuls les poussoirs et leviers associés à l’API sont
+            utilisables. Réserve ce mode à tes appareils de confiance. Le changement de source coupe le
+            partage. Cette utilisation sur PC autonome reste à confirmer auprès de RSI.
           </p>
           {!lan && (
             <div className="flex flex-wrap gap-2 items-center">
@@ -500,8 +522,23 @@ export default function Fuel() {
                 <div key={c.id} className="flex items-center justify-between gap-2">
                   <span>
                     {c.peer} · {c.id.slice(0, 8)} ·{' '}
-                    {c.approved ? 'Lecture seule' : 'Compare cet identifiant sur les deux écrans'}
+                    {c.approved
+                      ? c.actions
+                        ? 'Actions API autorisées'
+                        : 'Lecture seule'
+                      : 'Compare cet identifiant sur les deux écrans'}
                   </span>
+                  {c.approved && !!lan.slot && (
+                    <button
+                      className={btn}
+                      disabled={!c.actions && !data.controls?.actions?.length}
+                      data-sc-remote={c.id}
+                      data-enable={String(!c.actions)}
+                      onClick={() => api.lanActions(c.id)}
+                    >
+                      {c.actions ? 'Retirer les actions' : 'Autoriser les actions sur cet écran'}
+                    </button>
+                  )}
                   {!c.approved && (
                     <button className={btn} data-sc-screen={c.id} onClick={() => api.lanApprove(c.id)}>
                       Confirmer cet écran

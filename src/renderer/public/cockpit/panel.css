@@ -223,7 +223,7 @@ path.marks {
 .viewer form {
   width: min(100%, 960px);
 }
-.viewer img {
+.viewer #image {
   width: 100%;
   max-height: calc(100dvh - 150px);
   object-fit: contain;
@@ -231,20 +231,20 @@ path.marks {
 .viewer #notice:empty {
   display: none;
 }
-:fullscreen .viewer:has(img:not([hidden])) {
+:fullscreen .viewer:has(#image:not([hidden])) {
   padding: 0;
 }
-:fullscreen .viewer:has(img:not([hidden])) header {
+:fullscreen .viewer:has(#image:not([hidden])) header {
   position: absolute;
   bottom: 0;
   right: 0;
   width: auto;
   opacity: 0.5;
 }
-:fullscreen .viewer:has(img:not([hidden])) header div {
+:fullscreen .viewer:has(#image:not([hidden])) header div {
   display: none;
 }
-:fullscreen .viewer img {
+:fullscreen .viewer #image {
   max-height: 100dvh;
 }
 .viewer header {
@@ -265,4 +265,69 @@ path.marks {
 :fullscreen .viewer header:focus-within,
 :fullscreen .viewer header:hover {
   opacity: 1;
+}
+.viewer #surface {
+  position: relative;
+  width: min(100%, calc((100dvh - 150px) * 16 / 9));
+}
+.viewer #image:not([hidden]) {
+  display: block;
+}
+:fullscreen .viewer #surface {
+  width: min(100%, calc(100dvh * 16 / 9));
+}
+:fullscreen .viewer header {
+  z-index: 3;
+}
+:fullscreen .viewer:has(#image[data-page]:not([data-page='0'])) {
+  --bar: 56px;
+  gap: 0;
+}
+:fullscreen .viewer:has(#image[data-page]:not([data-page='0'])) header {
+  position: static;
+  width: 100%;
+  height: var(--bar);
+  opacity: 1;
+  justify-content: center;
+}
+:fullscreen .viewer:has(#image[data-page]:not([data-page='0'])) #surface {
+  width: min(100%, calc((100dvh - var(--bar)) * 16 / 9));
+}
+@media (max-width: 720px) {
+  :fullscreen .viewer:has(#image[data-page]:not([data-page='0'])) {
+    --bar: 92px;
+  }
+  .viewer #result:not(:empty) {
+    flex-basis: 100%;
+    text-align: center;
+  }
+  .viewer header button {
+    padding: 6px;
+    min-height: 36px;
+  }
+}
+.viewer #targets button {
+  position: absolute;
+  min-height: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  border: 2px solid #61f6e3;
+  color: #90fff6;
+  font: 700 clamp(8px, 1vw, 13px) monospace;
+  text-shadow: 0 1px 3px black;
+  touch-action: manipulation;
+}
+.viewer #targets button:active {
+  background: #61f6e344;
+}
+.viewer #result:not(:empty) {
+  flex: 1;
+  pointer-events: none;
+  background: #06101bee;
+  padding: 4px 10px;
+  color: #91f6e9;
+  font: bold clamp(10px, 1.1vw, 15px) monospace;
 }

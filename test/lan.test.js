@@ -26,6 +26,15 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
   let time = 0,
     calls = 0
   const address = '127.0.0.1'
+  const sent = []
+  let access = {
+    allows: (name) => name === 'v_lights',
+    send: (action) => {
+      sent.push(action)
+      return 'OK'
+    }
+  }
+  let layout = 'initial'
   const lan = createLan(
     'src/renderer/public/cockpit',
     () => {
@@ -33,7 +42,17 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
       return Buffer.from('image')
     },
     {
-      readCockpit: (page) => ({ jpeg: Buffer.from('page ' + page), count: 4 }),
+      remote: () => access,
+      readCockpit: (page) => ({
+        jpeg: Buffer.from('page ' + page),
+        count: 4,
+        layout,
+        version: layout,
+        targets: [
+          { action: 'v_lights', box: [1, 2, 3, 4] },
+          { action: 'not_allowed', box: [2, 3, 4, 5] }
+        ]
+      }),
       port: 0,
       interfaces: () => [{ address, netmask: '255.0.0.0' }],
       now: () => time
@@ -131,6 +150,47 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
     lan.current().clients.map((c) => c.page),
     [2, 0]
   )
+  const ack = { 'x-lira-frame': result.headers['x-lira-frame'] }
+  time += 65
+  const unchanged = await call(page, { ...headers, ...ack })
+  assert.equal(unchanged.status, 204)
+  assert.equal(unchanged.headers['x-lira-frame'], ack['x-lira-frame'])
+  assert.equal(unchanged.data, '')
+  time += 65
+  assert.equal((await call(page, { authorization: 'Bearer ' + second, ...ack })).status, 200)
+  assert.equal(result.headers['x-lira-ticket'], undefined)
+  assert(lan.authorize({ id, enable: true }))
+  async function ticket() {
+    time += 65
+    const response = await call(page, headers)
+    assert.equal(response.headers['x-lira-buttons'], '[[1,2,3,4]]')
+    assert(!JSON.stringify(response).includes('v_lights'))
+    return {
+      ...headers,
+      origin,
+      'content-type': 'application/json',
+      'x-lira-ticket': response.headers['x-lira-ticket'],
+      'x-lira-button': '0'
+    }
+  }
+  const press = (h) => call('/press', h, 'POST')
+  const h = await ticket()
+  assert.equal((await press({ ...h, origin: 'https://example.org' })).status, 403)
+  assert.equal((await press({ ...h, authorization: 'Bearer ' + second })).status, 403)
+  assert.equal((await press(h)).status, 200)
+  assert.equal((await press(h)).status, 403)
+  assert.equal((await press({ ...(await ticket()), 'x-lira-button': '1' })).status, 403)
+  const moved = await ticket()
+  layout = 'new'
+  assert.equal((await press(moved)).status, 403)
+  const expiredPress = await ticket()
+  time += 1500
+  assert.equal((await press(expiredPress)).status, 403)
+  const old = await ticket()
+  access = { ...access }
+  assert.equal((await press(old)).status, 403)
+  assert.equal(lan.current().clients[0].actions, false)
+  assert.deepEqual(sent, ['v_lights'])
   time += 2100
   assert.equal(lan.current().clients[0].page, null)
   lan.revoke(id)

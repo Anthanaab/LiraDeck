@@ -28,7 +28,7 @@ Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. F
 ### Connecter Star Citizen
 
 1. Dans les options du jeu, règle **Local Services Access** sur **Local Only** et active **Game Telemetry**. Pour afficher les jauges seules, laisse **Game Telemetry Actions** désactivé.
-2. Dans **Cockpit**, saisis la **Game Telemetry Passphrase** et clique sur **Connecter au jeu**. N’utilise jamais le mot de passe de ton compte.
+2. Dans **Cockpit**, saisis la **Game Telemetry Passphrase** et clique sur **Connecter au jeu**. Sur Windows, coche **Mémoriser la nouvelle phrase** pour la réutiliser ensuite en laissant le champ vide. N’utilise jamais le mot de passe de ton compte.
 3. Prends les commandes d’un vaisseau. **En attente du jeu** disparaît dès que Lira reçoit les mesures. Un tiret indique une valeur indisponible.
 
 ### Choisir un écran
@@ -37,11 +37,11 @@ Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. F
 | --- | --- |
 | Moniteur du PC de jeu | **Ouvrir les jauges** affiche l’hydrogène, le carburant quantique, la vitesse, le cap, l’altitude et le boost. |
 | Écran tactile ou secondaire du même PC | **Ouvrir Lira Deck** donne accès aux HUD, boutons et pages. Choisis un numéro différent pour chaque fenêtre. |
-| Autre PC ou tablette | **Écran réseau** projette les jauges et, sur option, un cockpit par URL ou QR code en lecture seule. Chaque écran choisit sa page. [Consulter les étapes de connexion](docs/cockpit-local.md#deuxième-écran-et-confidentialité). |
+| Autre PC ou tablette | **Écran réseau** projette les jauges et, sur option, un cockpit par URL ou QR code. Chaque écran choisit sa page et démarre en lecture seule. Les boutons API nécessitent ton autorisation sur le PC pour cet écran. [Consulter les étapes de connexion](docs/cockpit-local.md#deuxième-écran-et-confidentialité). |
 
 [Personnaliser les boutons, profils, écrans multifonctions et thèmes](docs/lira-deck.md)
 
-> **Fonctions expérimentales** — L’autorisation du clavier manuel hors API et de la projection des données du jeu sur un autre appareil reste à confirmer. En attendant, laisse le clavier désactivé et réserve le partage réseau à la simulation.
+> **Fonctions expérimentales** — L’autorisation du clavier manuel hors API et du cockpit réseau interactif sur un autre appareil reste à confirmer. En attendant, laisse le clavier désactivé et réserve le partage réseau à la simulation.
 
 ## Aide et développement
 

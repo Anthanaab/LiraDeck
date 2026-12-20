@@ -1,6 +1,7 @@
 import { createProjection } from './projection.js'
 import { addresses, createLan } from './lan.js'
-import { BrowserWindow, ipcMain, screen } from 'electron'
+import { phraseVault } from './phrase.js'
+import { app, safeStorage, BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
 import { createSession } from './session.js'
 const cockpitContents = new WeakSet()
@@ -11,6 +12,8 @@ export function isCockpitWindow(contents) {
 
 export function attachCockpit(owner) {
   const session = createSession()
+  const vault = phraseVault(app.getPath('userData'), safeStorage)
+  const decks = new Map()
   const published = new Map()
   session.shared = (role) => published.get(['Pilote', 'Ingénieur', 'Copilote'][role] ?? role) ?? null
   const directory = process.env.ELECTRON_RENDERER_URL
@@ -27,7 +30,11 @@ export function attachCockpit(owner) {
         return null
       return frame.jpeg
     },
-    { readCockpit: (page) => (session.snapshot().status === 'Flux actif' ? projection.read(page) : null) }
+    {
+      signalActive: () => session.snapshot().status === 'Flux actif',
+      remote: (slot) => (decks.get(slot)?.editing ? null : session.remote()),
+      readCockpit: (page) => (session.snapshot().status === 'Flux actif' ? projection.read(page) : null)
+    }
   )
   function stopScreens() {
     pending = frame = null
@@ -89,7 +96,6 @@ export function attachCockpit(owner) {
   }
   ipcMain.on('sc:image', acceptImage)
   let livePanel
-  const decks = new Map()
   function openWindow(preview, slot = 1, displayId, configure = false) {
     const target = screen.getAllDisplays().find((d) => d.id === displayId)
     if (!Number.isInteger(slot) || slot < 1 || slot > 8) return
@@ -204,12 +210,14 @@ export function attachCockpit(owner) {
   }
   const actions = {
     ...deckActions,
-    snapshot: () => ({ ...session.deck('owner'), lan: lan.current() }),
+    snapshot: () => ({ ...session.deck('owner'), phraseState: vault.status(), lan: lan.current() }),
     screens: () => screen.getAllDisplays().map(({ id, label, size }) => ({ id, label, size })),
     lanList: addresses,
     lanStart: ({ address, slot }) =>
       session.snapshot().status === 'Flux actif' ? lan.open(address, slot) : null,
     lanApprove: lan.approve,
+    lanActions: lan.authorize,
+    forgetPhrase: vault.forget,
     lanStop: stopScreens,
     lanReset: () => {
       pending = frame = null
@@ -220,9 +228,9 @@ export function attachCockpit(owner) {
     lanRevoke: lan.revoke,
     enable: session.enable,
     lock: session.lock,
-    start: (phrase) => {
+    start: ({ phrase, remember }) => {
       stopScreens()
-      session.start(phrase)
+      vault.connect(session, phrase, remember === true)
     },
     disconnect: () => {
       stopScreens()

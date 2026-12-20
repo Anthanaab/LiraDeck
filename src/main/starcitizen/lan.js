@@ -5,7 +5,7 @@ import { randomBytes, randomUUID, randomInt, X509Certificate } from 'node:crypto
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// Le serveur ne reçoit ni session, ni phrase, ni accès aux commandes.
+// Seuls les fichiers de la visionneuse sont servis.
 function panelFiles(directory) {
   return new Map(
     ['screen.html', 'screen.js', 'panel.css'].map((name) => {
@@ -58,7 +58,14 @@ async function certificate(ip) {
 export function createLan(
   directory,
   readImage,
-  { readCockpit, interfaces = addresses, port = 2944, now = Date.now } = {}
+  {
+    signalActive = () => false,
+    readCockpit,
+    remote = () => null,
+    interfaces = addresses,
+    port = 2944,
+    now = Date.now
+  } = {}
 ) {
   let active = null
   function invite() {
@@ -81,6 +88,20 @@ export function createLan(
     client.until = now() + 900000
     return true
   }
+  function disarm(client) {
+    client.access = null
+    client.tap = null
+  }
+  function authorize({ id, enable }) {
+    const client = current() && [...active.clients.values()].find((c) => c.id === id)
+    if (!client?.approved || !active.slot) return false
+    disarm(client)
+    if (enable === true) {
+      client.granted = now()
+      client.access = remote(active.slot)
+    }
+    return !!client.access
+  }
   function revoke(id) {
     if (!active) return
     for (const [token, c] of active.clients) if (c.id === id) active.clients.delete(token)
@@ -102,7 +123,11 @@ export function createLan(
     }
     if (now() >= s.until) s.code = null
     for (const [token, c] of s.clients) if (now() >= c.until) s.clients.delete(token)
-    const clients = [...s.clients.values()].map(({ id, peer, approved, page, last }) => ({
+    for (const c of s.clients.values())
+      if (c.access && (c.access !== remote(s.slot) || now() - Math.max(c.last ?? 0, c.granted) > 10000))
+        disarm(c)
+    const clients = [...s.clients.values()].map(({ id, peer, approved, page, last, access }) => ({
+      actions: !!access,
       id,
       peer,
       approved,
@@ -183,18 +208,77 @@ export function createLan(
           const valid = () =>
             active === s && current() && client && client.peer === peer && s.clients.get(token) === client
           if (!valid()) return reject(401)
+          if (post && req.url === '/press') {
+            if (
+              !client.approved ||
+              !client.access ||
+              !client.tap ||
+              h['transfer-encoding'] ||
+              h['content-length'] !== '0' ||
+              h['x-lira-ticket'] !== client.tap.id ||
+              !/^(?:0|[1-9]\d?)$/.test(h['x-lira-button'])
+            )
+              return reject(403)
+            const ticket = client.tap
+            client.tap = null
+            const view = readCockpit(client.page)
+            const target = ticket.targets[Number(h['x-lira-button'])]
+            if (
+              !target ||
+              now() - ticket.at > 1200 ||
+              !view ||
+              view.layout !== ticket.layout ||
+              !client.access.allows(target.action)
+            )
+              return reject(403)
+            // One use, no retry. Only the server knows the actual action.
+            try {
+              const message = await client.access.send(target.action)
+              if (!valid()) return reject(401)
+              return res.end(JSON.stringify({ message }))
+            } catch {
+              return reject(503)
+            }
+          }
           const page = s.slot && Number(/^\/display\/cockpit\/([1-9]|1\d|2[0-4])$/.exec(req.url)?.[1])
           if (req.method !== 'GET' || (!page && req.url !== '/display')) return reject(403)
           if (!client.approved) return reject(202)
           if (client.last !== undefined && now() - client.last < 45) return reject(429)
           client.last = now()
           client.until = now() + 900000
+          if (client.page !== page) client.tap = null
           client.page = page || 0
           res.setHeader('X-Lira-Slot', s.slot)
           const view = page ? readCockpit(page) : null
           if (view) res.setHeader('X-Lira-Pages', view.count)
           const jpeg = page ? view?.jpeg : readImage()
-          if (!Buffer.isBuffer(jpeg)) return reject(204)
+          if (!Buffer.isBuffer(jpeg)) {
+            client.tap = null
+            client.frame = null
+            if (signalActive()) res.setHeader('X-Lira-Wait', 'render')
+            return reject(204)
+          }
+          if (view && client.access) {
+            const targets = view.targets.filter((t) => client.access.allows(t.action))
+            if (!client.tap || client.tap.layout !== view.layout || now() - client.tap.at > 1000) {
+              client.tap = { id: randomUUID(), at: now(), layout: view.layout, targets }
+            }
+            res.setHeader('X-Lira-Layout', view.version)
+            res.setHeader('X-Lira-Ticket', client.tap.id)
+            res.setHeader('X-Lira-Buttons', JSON.stringify(targets.map((t) => t.box)))
+          }
+          // Only omit the payload when this viewer confirms it painted this very image.
+          if (
+            client.frame &&
+            h['x-lira-frame'] === client.frame.id &&
+            client.frame.page === client.page &&
+            client.frame.jpeg.equals(jpeg)
+          ) {
+            res.setHeader('X-Lira-Frame', client.frame.id)
+            return reject(204)
+          }
+          client.frame = { id: randomUUID(), jpeg, page: client.page }
+          res.setHeader('X-Lira-Frame', client.frame.id)
           res.setHeader('Content-Type', 'image/jpeg')
           return res.end(jpeg)
         }
@@ -232,5 +316,5 @@ export function createLan(
       return null
     }
   }
-  return { open, close, current, reset, invite, revoke, approve }
+  return { open, close, current, reset, invite, revoke, approve, authorize }
 }
