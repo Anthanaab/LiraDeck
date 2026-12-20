@@ -29,17 +29,35 @@ export function createSession(connect = subscribe, now = () => performance.now()
   let status = 'Déconnecté'
   let simulation = false
   let mode = ''
+  let automatic = false
+  let locked = false
+  let catalog = null
   const controls = createControls({
     now,
     ready: () => !!stop && !simulation && fuelView(latest, now()).status === 'Flux actif'
   })
+  function invalidate() {
+    catalog = null
+    controls.lock()
+  }
+  async function enable(options) {
+    const attempt = { pending: true, error: '' }
+    catalog = attempt
+    const error = await controls.enable(options, stop)
+    if (catalog === attempt) {
+      attempt.pending = false
+      attempt.error = error
+      if (!error) locked = false
+    }
+    return error
+  }
   function reset(message = 'Déconnecté') {
     generation++
     timers.clearTimeout(retry)
     timers.clearTimeout(watchdog)
     retry = watchdog = retryAt = undefined
     arrivals = []
-    controls.lock()
+    invalidate()
     stop?.()
     stop = undefined
     latest = null
@@ -57,10 +75,11 @@ export function createSession(connect = subscribe, now = () => performance.now()
     const valid = (value, min, max) => (Number.isFinite(value) && value >= min && value <= max ? value : null)
     if (
       !panel ||
+      fuelView(next, now()).status !== 'Flux actif' ||
       (latest && latest.model !== (frame.vehicle?.model || null)) ||
       (latest && now() - latest.received >= 2000)
     )
-      controls.lock()
+      invalidate()
     const shield = frame.vehicle?.shields
     const ratio = (value) => valid(value, 0, 1)
     // Rate of change of speed, averaged over at least 150 ms. Never bridge a gap.
@@ -119,6 +138,10 @@ export function createSession(connect = subscribe, now = () => performance.now()
           const previous = latest
           update(frame)
           if (previous === latest) return
+          // Redemander uniquement le catalogue à l’entrée dans un véhicule ou au retour
+          // du flux. Pas de nouvelle tentative par trame, ni d’action déclenchée ici.
+          if (automatic && !locked && !catalog && stop && fuelView(latest, now()).status === 'Flux actif')
+            void enable({ api: true })
           attempts = 0
           timers.clearTimeout(watchdog)
           watchdog = timers.setTimeout(() => lost('Flux figé'), 5000)
@@ -133,16 +156,21 @@ export function createSession(connect = subscribe, now = () => performance.now()
     }
   }
   return {
-    enable: (options) => controls.enable(options, stop),
-    lock: controls.lock,
+    enable,
+    lock() {
+      locked = true
+      invalidate()
+    },
     trigger: controls.trigger,
     remote: controls.remote,
     deck(source) {
       return { ...this.snapshot(), controls: controls.info(source) }
     },
     disconnect: () => reset(),
-    start(phrase, accepted) {
+    start(phrase, accepted, autoActions = true) {
       reset()
+      automatic = autoActions === true
+      locked = false
       attempts = 0
       open(phrase, accepted)
     },
@@ -172,6 +200,8 @@ export function createSession(connect = subscribe, now = () => performance.now()
       const data = view.status === 'Données périmées' ? null : latest
       return {
         ...view,
+        actionsPending: !!catalog?.pending,
+        actionsError: catalog?.error || '',
         manufacturer: data?.manufacturer ?? null,
         model: data?.model ?? null,
         name: data?.name ?? null,

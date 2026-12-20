@@ -28,7 +28,7 @@ Un voyant **ON** ou **OFF** affiche ce que le jeu transmet. **À définir** indi
 ### Depuis le Deck sur le PC de jeu
 
 1. Dans les options de Star Citizen, active **Game Telemetry Actions**. Dans le Deck, passe en **Jeu local** et choisis **Pilotage**.
-2. En haut, touche **Activer les actions**, puis **Activer les actions API**. Cette autorisation concerne les fenêtres locales de la session.
+2. Par défaut, le catalogue local se charge dès que le jeu fournit des instruments valides. Si tu as verrouillé les commandes, touche **Activer les actions**, puis **Activer les actions API**.
 3. Choisis une action proposée par le jeu pour chaque bouton souhaité, puis **Enregistrer**. Par exemple, pour le train, cherche `v_deploy_landing_system` si le jeu le propose. Aucun envoi ne se produit pendant le réglage.
 4. Appuie sur un bouton affecté pour demander l’action. Une tuile simple **À définir** ouvre les réglages. **Jeu · actif** permet de revoir les affectations ou de verrouiller les commandes.
 
@@ -37,8 +37,8 @@ Les voyants seuls restent en lecture seule. Pour les molettes, les sélecteurs, 
 ### Depuis la fenêtre principale
 
 1. Active **Game Telemetry Actions** dans le jeu puis ouvre **Cockpit** dans Lira.
-2. Clique sur **Activer les commandes**. Dans **Lira Deck → Jeu local → Édition**, sélectionne un bouton, puis **Action du jeu**. Choisis une action disponible et enregistre. **Aucune affectation** efface ton choix.
-3. En pilotage, un appui manuel envoie au plus une demande. **Verrouiller les commandes** coupe les envois. Après une perte du flux, une sortie du véhicule ou un changement de modèle, autorise à nouveau la session.
+2. Laisse **Activer les actions API locales à la connexion** coché et clique sur **Connecter au jeu**. Pour une connexion en lecture seule, décoche cette option avant de te connecter. Lira mémorise ton choix sur ce PC. Si le catalogue est indisponible, vérifie le réglage côté jeu puis utilise **Activer les commandes** pour réessayer. Dans **Lira Deck → Jeu local → Édition**, sélectionne un bouton, puis **Action du jeu**. Choisis une action disponible et enregistre. **Aucune affectation** efface ton choix.
+3. En pilotage, un appui manuel envoie au plus une demande. **Verrouiller les commandes** coupe les envois. Le verrouillage manuel reste prioritaire après une coupure, jusqu’à une nouvelle activation ou une nouvelle connexion manuelle.
 
 ## Commander le jeu à la voix
 
@@ -46,16 +46,16 @@ Ouvre **Commandes → Voix du jeu**, **Cockpit → Phrases vocales** ou **Chat �
 
 Pour préparer un vaisseau hors jeu, sélectionne **Ce cockpit et ce vaisseau** et saisis son identifiant de modèle exact. En jeu, le modèle détecté est proposé dans la liste. Une action de bascule inverse l’état actuel. Vérifie le sens de chaque action.
 
-1. Pour charger le catalogue, active **Game Telemetry Actions** dans le jeu, connecte le vaisseau et choisis **Activer les commandes** dans **Cockpit**. Hors jeu, tu peux saisir un identifiant connu, par exemple `v_deploy_landing_system`, ou modifier une phrase existante.
+1. Pour charger le catalogue, active **Game Telemetry Actions** dans le jeu, connecte le vaisseau et vérifie **Commandes actives** dans **Cockpit**. Hors jeu, tu peux saisir un identifiant connu, par exemple `v_deploy_landing_system`, ou modifier une phrase existante.
 2. Choisis **Action API** et saisis ta **Phrase vocale**. Dans **Autres formulations**, écris jusqu’à onze variantes supplémentaires, une par ligne. Ajoute jusqu’à six réponses en cas d’acceptation et six en cas de refus. Les variantes alternent à chaque résultat du même type pendant la session. Les champs vides gardent les messages standard. Clique sur **Enregistrer la phrase**. Une même formulation ne peut désigner deux actions du profil actif.
-3. Vérifie la correspondance avec **Essai écrit sans envoi** ou **Tester au micro** puis **Terminer le test**. Attends **Écoute en cours** avant de parler. Le premier essai peut télécharger le modèle Whisper choisi dans **Réglages → Micro**. Le chat peut utiliser un fournisseur vocal différent.
+3. Vérifie la correspondance avec **Essai écrit sans envoi** ou **Tester au micro** puis **Terminer le test**. Attends **Écoute en cours** avant de parler. Le chat, le Deck et les essais utilisent le moteur, la langue et le modèle enregistrés dans **Réglages → Micro**. En local, le premier essai peut télécharger le modèle Whisper. En ligne, l’audio est transmis au service choisi, y compris pour les essais hors jeu. En cas d’erreur, vérifie ces réglages. Lira ne lance pas Whisper à la place du service.
 4. Pour une session réelle, ferme les éditeurs du Deck et vérifie les lignes **Disponible**. Seules celles-ci participent à **Activer la voix du jeu**. Garde le panneau ouvert dans la fenêtre principale de Lira sur le PC hôte.
 5. Dans **Réglages → Micro**, choisis **Bascule** pour commencer et terminer par deux appuis ou **Maintien** pour parler en gardant le bouton enfoncé. Le réglage s’applique aussi au chat et au raccourci micro global sous Windows. En maintien, relâche la touche principale de la combinaison pour terminer. Si tu relâches avant que le micro soit prêt, recommence. **Annuler l’écoute** interrompt la prise. La limite de dix secondes annule la prise du Deck sans envoi. Un résultat reçu plus de six secondes après l’arrêt est refusé.
 
 ### Préparer et essayer son profil hors jeu
 
 - **Entraînement avec le personnage** utilise la même voix et les mêmes formulations. Prononce une phrase avec ou sans le mot déclencheur du personnage. Coche **Simuler un refus** pour entendre ce cas. Tu peux aussi saisir une formulation dans **Essai écrit sans envoi** puis écouter la réponse. Décoche **Réponses vocales du personnage** avant de démarrer si tu préfères garder seulement le retour visuel. L’entraînement ne demande aucune autorisation de commande et ne transmet rien au jeu.
-- **Afficher le diagnostic local** montre la dernière transcription, l’action reconnue et le délai entre la fin de la prise et le résultat de Whisper. Le diagnostic est temporaire. Aucun historique de ces commandes n’est écrit.
+- **Afficher le diagnostic local** montre la dernière transcription, l’action reconnue et le délai entre la fin de la prise et le résultat de la transcription. Le diagnostic est temporaire. Aucun historique de ces commandes n’est écrit.
 - **Exporter le profil** crée un JSON lisible contenant uniquement les associations propres au niveau choisi. Son contenu inclut les identifiants API, les phrases et les réponses. Les associations héritées, le mot déclencheur, les droits et la phrase de connexion en sont exclus. **Importer** montre un aperçu avant remplacement du niveau sélectionné. Vérifie les textes avant de confirmer. L’import ne donne aucune autorisation. Un profil actif peut utiliser jusqu’à 96 textes de réponse distincts.
 
 Lira compare la transcription complète, en conservant les accents et en ignorant les majuscules, les espaces répétés et la ponctuation finale courante. « Sors le train si… » ne correspond pas à « sors le train ». Une transcription erronée peut néanmoins correspondre à une autre phrase. Évite les phrases proches et teste dans le bruit habituel du simulateur.
@@ -65,7 +65,7 @@ Changer d’onglet ou de rubrique, passer en édition du Deck ou perdre l’auto
 ### Parler au personnage et au Deck dans le chat
 
 1. Dans **Commandes → Voix du jeu**, associe « Allume les phares » à l’action des phares, sans mettre « Lira » dans la phrase. Un seul enregistrement suffit. Tu peux essayer les deux ordres hors jeu avec **Entraînement avec le personnage**.
-2. Dans **Cockpit**, connecte le jeu et active les commandes. Garde chaque Deck en pilotage. Dans **Chat**, le bandeau **Deck vocal** au-dessus du micro indique ce qu’il reste à faire. Clique sur **Activer** et vérifie que le bandeau affiche **Activé**.
+2. Dans **Cockpit**, connecte le jeu et vérifie **Commandes actives**. Garde chaque Deck en pilotage. Dans **Chat**, le bandeau **Deck vocal** au-dessus du micro indique ce qu’il reste à faire. Clique sur **Activer** et vérifie que le bandeau affiche **Activé**.
 3. Démarre et termine chaque prise avec le bouton micro ou ton raccourci habituel. Dis une seule phrase en dix secondes maximum. Le mot déclencheur se place une seule fois, au début ou à la fin.
 
 | Exemple de dictée | Résultat |
@@ -87,7 +87,7 @@ Si le jeu accepte la demande, le personnage utilise l’une des confirmations pr
 
 Dans **Cockpit**, la fréquence en Hz compte les nouvelles trames sur les deux dernières secondes. L’âge de la dernière trame mesure le temps écoulé depuis sa réception. La latence locale mesure l’aller-retour entre l’interface et le processus de Lira. Le ping du serveur de jeu reste inconnu.
 
-Après une coupure temporaire, la télémétrie peut reprendre seule. Aucune commande ne sera rejouée. Vérifie le vaisseau et le profil avant de réactiver les commandes. **Déconnecter** annule toute reconnexion.
+Après une coupure temporaire, la télémétrie peut reprendre seule. Aucune commande ne sera rejouée. Si l’activation automatique est cochée, Lira redemande le catalogue local, sauf après un verrouillage manuel. Réactive séparément la voix et les droits des écrans réseau. **Déconnecter** annule toute reconnexion.
 
 ## Lire les instruments
 
@@ -173,8 +173,8 @@ Ouvre **Profils → Aperçu des profils et modèles de vaisseaux**. Les miniatur
 
 - Dans **Profils**, duplique la disposition actuelle et renomme la copie. En jeu,
   **Associer au vaisseau actuel** rappelle ce profil à la prochaine détection du
-  modèle. Chaque fenêtre conserve ses profils locaux. Changer de modèle verrouille
-  les commandes. Le changement de profil ne déclenche aucune action.
+  modèle. Chaque fenêtre conserve ses profils locaux. Changer de modèle invalide
+  le catalogue précédent. En mode automatique, Lira demande la nouvelle liste. Le changement de profil ne déclenche aucune action.
 - **Exporter** crée un fichier JSON du profil actif avec ses pages, positions,
   couleurs et voyants. **Importer** crée un profil distinct. Les raccourcis,
   commandes, associations de modèle, autorisations, codes et relevés de jeu
@@ -207,7 +207,7 @@ visibles en immersion et ne déclenchent aucune action.
 
 En **Pilotage**, touche la face à renforcer ou le cercle au centre du vaisseau
 pour rééquilibrer. Un bouclier à deux faces propose uniquement l’avant et l’arrière.
-Une bulle unique reste en lecture seule. La simulation permet d'essayer les trois
+Avec quatre faces, la gauche et la droite sont également disponibles. Une bulle unique reste en lecture seule. En jeu, Lira affiche les niveaux fournis par le vaisseau. Une mesure de bouclier ne garantit pas la disponibilité d’une action API de répartition. La simulation permet d'essayer les trois
 configurations en sélectionnant le vaisseau dans **Édition**.
 
 ## Plusieurs écrans et pages
@@ -231,5 +231,5 @@ bouton plein écran. **Échap** quitte le plein écran.
   Le jeu et la simulation
   conservent leurs propres réglages et leur dernière page.
 - Les arcs autour du vaisseau montrent les [boucliers par face](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleshields/).
-  L’avant est en haut. Le niveau global apparaît sous le vaisseau. Une mesure absente
+  L’avant est en haut. Sous le vaisseau, le niveau global est suivi de **Bulle**, **2 faces** ou **4 faces** selon la configuration transmise par le jeu. Une mesure absente
   affiche un tiret.

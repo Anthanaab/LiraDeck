@@ -67,7 +67,10 @@ export default function App() {
   // = on réessaiera au prochain lancement.
   useEffect(() => {
     if (!settings || !settings.onboarded || settings.sttPrefetched) return
-    if ((settings.stt?.provider || 'local') !== 'local') return // moteur cloud : pas de modèle local à charger
+    if ((settings.stt?.provider || 'local') !== 'local') {
+      setVoicePrep(null)
+      return
+    }
     let cancelled = false
     ;(async () => {
       try {
@@ -89,7 +92,7 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [settings?.onboarded, settings?.sttPrefetched])
+  }, [settings?.onboarded, settings?.sttPrefetched, settings?.stt?.provider, settings?.stt?.model, settings?.stt?.acceleration])
 
   useEffect(() => {
     const offAvailable = window.api.update.onAvailable(({ version, notes }) =>
@@ -236,6 +239,7 @@ export default function App() {
             onSave={saveSettings}
             onOpenSettings={() => openSettings()}
             pendingAsk={pendingAsk}
+            onAskConsumed={(ask) => setPendingAsk((current) => current === ask ? null : current)}
           />
         )}
         {view === 'personas' && <Personas settings={settings} onSave={saveSettings} />}

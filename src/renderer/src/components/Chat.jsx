@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import Avatar from './Avatar.jsx'
 import Live2DStage from './Live2DStage.jsx'
 import { speak, startStream, stopSpeech } from '../lib/speech.js'
-import { startRecording, blobToFloat32Mono16k, beep, warmAudio, float32ToWav } from '../lib/mic.js'
-import { loadSTT, transcribe } from '../lib/stt.js'
+import { startRecording, blobToFloat32Mono16k, beep, warmAudio } from '../lib/mic.js'
+import { dictate, localMic } from '../lib/dictation.js'
 import { matchCommand } from '../lib/commands.js'
 import { applyRegex } from '../lib/regex.js'
 import { emotionsFor } from '../lib/expressions.js'
@@ -41,7 +41,7 @@ const SLASH_COMMANDS = [
   { name: 'stop', desc: 'Arrête la génération' }
 ]
 
-export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onCommands, onCockpit }) {
+export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onAskConsumed, onCommands, onCockpit }) {
   const t = useT()
   const personas = settings.personas || []
   const activePersona =
@@ -156,6 +156,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onC
   useEffect(() => {
     if (!pendingAsk || pendingAsk.ts === lastAskTsRef.current) return
     lastAskTsRef.current = pendingAsk.ts
+    onAskConsumed(pendingAsk)
     if (isStreamingRef.current) return // occupé : on ignore cette requête
     send(pendingAsk.text)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -584,7 +585,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onC
   }
   useEffect(() => () => abortMic(), [chatId])
   const deck = useChatDeck({
-    persona: chatId, voiceName, busy: recording || transcribing, abortMic, onCommands, onCockpit
+    persona: chatId, voiceName, stt: settings.stt, busy: recording || transcribing, abortMic, onCommands, onCockpit
   })
 
   async function startMic(source) {
@@ -653,29 +654,16 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onC
         return
       if (audio.length >= 1600) {
         // >= ~0,1 s : on transcrit (sinon rien à faire)
-        if (job.take || (stt.provider || 'local') === 'local') {
-          setSttStatus(t('Préparation du modèle vocal…'))
-          await loadSTT(stt.model, stt.acceleration || 'auto', (p) => {
+        setSttStatus(localMic(stt) ? t('Préparation du modèle vocal…') : t('Transcription…'))
+        clean = await dictate(audio, stt, {
+          deck: !!job.take,
+          current: () => micJob.current === job,
+          onProgress: (p) => {
             if (micJob.current === job && p.status === 'progress' && typeof p.progress === 'number') {
               setSttStatus(t('Téléchargement du modèle vocal… {pct}%', { pct: Math.round(p.progress) }))
             }
-          })
-          if (micJob.current !== job) return
-          setSttStatus(t('Transcription…'))
-          const text = await transcribe(audio, {
-            model: stt.model,
-            language: stt.language || undefined,
-            accel: stt.acceleration || 'auto'
-          })
-          clean = (text || '').trim()
-        } else {
-          // Moteur cloud : on envoie un WAV au main, qui interroge l'API.
-          setSttStatus(t('Transcription…'))
-          const wav = float32ToWav(audio, 16000)
-          const res = await window.api.stt.transcribeCloud(wav)
-          if (!res.ok) throw new Error(res.error)
-          clean = (res.text || '').trim()
-        }
+          }
+        })
       }
       if (micJob.current !== job) return
       if (job.take && (await deck.consume(job.take, clean, performance.now() - started))) return

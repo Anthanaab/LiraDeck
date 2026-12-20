@@ -88,6 +88,7 @@ export default function Fuel({ onCommands }) {
     }
   }
   const [notice, setNotice] = useState('')
+  const [autoActions, setAutoActions] = useState(() => localStorage.getItem('lira-auto-actions') !== 'off')
   const [waiting, setWaiting] = useState(false)
   const ready = !data.simulation && data.status === 'Flux actif'
   useEffect(() => {
@@ -127,8 +128,11 @@ export default function Fuel({ onCommands }) {
 
   async function connect(event) {
     event.preventDefault()
-    const input = event.currentTarget.elements.phrase
-    const request = api.start(input.value, event.currentTarget.elements.remember?.checked === true)
+    const form = event.currentTarget.form
+    if (!form.reportValidity()) return
+    const input = form.elements.phrase
+    setNotice('')
+    const request = api.start(input.value, form.elements.remember?.checked === true, autoActions)
     input.value = ''
     await request
   }
@@ -216,6 +220,8 @@ export default function Fuel({ onCommands }) {
                     : 'Connecte le jeu et prends les commandes d’un vaisseau.'}
                 </span>
               </div>
+            ) : data.actionsPending ? (
+              <span>Vérification des actions proposées par le jeu…</span>
             ) : data.controls ? (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="min-w-0 flex-auto">
@@ -243,9 +249,9 @@ export default function Fuel({ onCommands }) {
                   </span>
                 </div>
 
-                {notice && (
+                {(notice || data.actionsError) && (
                   <p role="alert" className="text-amber-300">
-                    {notice}
+                    {notice || data.actionsError}
                   </p>
                 )}
               </>
@@ -259,7 +265,7 @@ export default function Fuel({ onCommands }) {
               Dans Star Citizen, choisis <b>Local Only</b> et active <b>Game Telemetry</b>. Pour utiliser les
               boutons, active aussi <b>Game Telemetry Actions</b>.
             </p>
-            <form onSubmit={connect} autoComplete="off" className="flex flex-wrap items-center gap-2">
+            <form onSubmit={(event) => event.preventDefault()} autoComplete="off" className="flex flex-wrap items-center gap-2">
               <input
                 type="password"
                 className="input min-w-48 flex-1"
@@ -275,7 +281,7 @@ export default function Fuel({ onCommands }) {
                 required={!data.phraseState?.saved}
                 autoComplete="off"
               />
-              <button className={btn} type="submit">
+              <button className={btn} type="submit" data-sc-connect="" onClick={connect}>
                 Connecter au jeu
               </button>
               <button
@@ -286,6 +292,18 @@ export default function Fuel({ onCommands }) {
               >
                 Déconnecter
               </button>
+              <label className="w-full">
+                <input
+                  type="checkbox"
+                  checked={autoActions}
+                  onChange={(event) => {
+                    const checked = event.target.checked
+                    setAutoActions(checked)
+                    localStorage.setItem('lira-auto-actions', checked ? 'on' : 'off')
+                  }}
+                />{' '}
+                Activer les actions API locales à la connexion
+              </label>
               {data.phraseState?.available && (
                 <label className="w-full">
                   <input type="checkbox" name="remember" /> Mémoriser la nouvelle phrase avec mon compte
@@ -307,7 +325,9 @@ export default function Fuel({ onCommands }) {
               <p>
                 Lira contacte le jeu sur ce PC uniquement (127.0.0.1:2942). Sans mémorisation, la phrase reste
                 en mémoire vive. L’option réseau partage une image sur les seuls écrans confirmés. En cas de
-                coupure, Lira tente cinq reconnexions et verrouille les commandes. Déconnecter annule les
+                coupure, Lira tente cinq reconnexions. Si l’activation automatique est cochée à la connexion,
+                Lira redemande les actions disponibles au jeu. Un verrouillage manuel reste prioritaire.
+                La voix et les commandes réseau nécessitent une nouvelle autorisation. Déconnecter annule les
                 essais.
               </p>
               <p>

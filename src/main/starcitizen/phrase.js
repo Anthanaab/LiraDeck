@@ -27,7 +27,7 @@ export function phraseVault(directory, crypto, platform = process.platform) {
   return {
     forget,
     status: () => ({ available: available(), saved: existsSync(file), error }),
-    connect(session, phrase, remember) {
+    connect(session, phrase, remember, autoActions = false) {
       const id = ++revision
       error = ''
       if (phrase === '') {
@@ -44,17 +44,21 @@ export function phraseVault(directory, crypto, platform = process.platform) {
         error = 'Phrase invalide.'
         return
       }
-      session.start(phrase, () => {
-        if (id !== revision || !remember) return
-        try {
-          if (!available()) throw Error()
-          const bytes = crypto.encryptString(phrase)
-          writeFileSync(temp, bytes, { mode: 0o600 })
-          renameSync(temp, file)
-        } catch {
-          error = 'Connexion active mais la nouvelle phrase n’a pas pu être mémorisée.'
-        }
-      })
+      session.start(
+        phrase,
+        () => {
+          if (id !== revision || !remember) return
+          try {
+            if (!available()) throw Error()
+            const bytes = crypto.encryptString(phrase)
+            writeFileSync(temp, bytes, { mode: 0o600 })
+            renameSync(temp, file)
+          } catch {
+            error = 'Connexion active mais la nouvelle phrase n’a pas pu être mémorisée.'
+          }
+        },
+        autoActions
+      )
     }
   }
 }

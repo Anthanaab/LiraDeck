@@ -2,7 +2,7 @@ import { micButton } from '../lib/micButton.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { dictionary, phraseKey, chatIntent } from '../../../shared/deckVoice.js'
 import { startRecording, blobToFloat32Mono16k, beep } from '../lib/mic.js'
-import { loadSTT, transcribe } from '../lib/stt.js'
+import { dictate, localMic, micLabel, prepareMic } from '../lib/dictation.js'
 
 import { localRows, effective, replaceProfile, imported, exported } from '../../../shared/copilot.js'
 import {
@@ -210,7 +210,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
       const rec = job.rec
       job.rec = null
       clearTimeout(job.timer)
-      setPhase('Transcription locale…')
+      setPhase('Transcription…')
       try {
         const started = performance.now()
         const finish = job.live ? api.voiceFinish(job.id) : Promise.resolve(true)
@@ -223,11 +223,11 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
           setMessage('Voix trop faible ou durée incorrecte. Aucun envoi.')
           return
         }
-        const text = await transcribe(audio, {
-          model: stt.model,
-          language: stt.language || undefined,
-          accel: stt.acceleration
+        const text = await dictate(audio, stt, { prepared: true, deck: true }).catch((error) => {
+          if (current.current === job) setMessage(error.message || 'Transcription impossible.')
+          return null
         })
+        if (text === null) return
         if (current.current !== job) return
         const name =
           job.words.get(phraseKey(text)) || (training ? chatIntent(job.words, wake, text)?.action : null)
@@ -236,7 +236,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
           setMessage('Phrase non reconnue. Aucun envoi.')
           return
         }
-        setPhase(job.live ? 'Demande en cours…' : 'Essai local…')
+        setPhase(job.live ? 'Demande en cours…' : 'Essai hors jeu…')
         const result = job.live ? await api.voiceSubmit(job.id, text) : 'Essai · aucun envoi'
         if (current.current !== job) return
         const status = job.live
@@ -267,7 +267,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
     setDiagnosis(null)
     current.current = next
     setMessage('')
-    setPhase('Préparation de Whisper…')
+    setPhase(localMic(stt) ? 'Préparation de Whisper…' : 'Préparation du micro…')
     try {
       if (next.live) {
         next.id = await api.voiceBegin()
@@ -283,7 +283,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
           api.voiceOff()
         }, 2000)
       }
-      await loadSTT(stt.model, stt.acceleration)
+      await prepareMic(stt)
       if (current.current !== next) return
       const rec = await startRecording()
       clearTimeout(next.timer)
@@ -302,7 +302,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
     } catch {
       if (current.current === next) {
         cancel()
-        setMessage('Micro, modèle local ou session indisponible.')
+        setMessage('Micro ou session indisponible. Vérifie Réglages → Micro.')
       }
     }
   }
@@ -567,7 +567,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
             </label>
           )}
           <p className="work-hint">
-            Whisper fonctionne sur ce PC. Reste sur cet écran pendant l’écoute.{' '}
+            <strong>{micLabel(stt)}</strong> · Réglages → Micro. Reste sur cet écran pendant l’écoute.{' '}
             {stt.hold
               ? 'Maintiens le micro et relâche pour terminer.'
               : 'Appuie pour parler puis de nouveau pour terminer.'}{' '}

@@ -9,7 +9,9 @@ const phrase = require('node:crypto').randomUUID()
 const server = new grpc.Server()
 const lights = 'v_test_landing_lights'
 const encoded = Buffer.from([10, lights.length, ...Buffer.from(lights)])
-let taps = 0,
+let shieldFaces = 0,
+  lists = 0,
+  taps = 0,
   actionResult = 1,
   interruptStream,
   frozen = false,
@@ -29,7 +31,15 @@ server.addService(
       let i = 0
       const t = setInterval(() => {
         if (frozen) return
-        const b = Buffer.from('0a0208011a1212102801420c1a0a150000003f1d00000000', 'hex')
+        let b = Buffer.from('0a0208011a1212102801420c1a0a150000003f1d00000000', 'hex')
+        if (shieldFaces) {
+          const values = Buffer.alloc(4 * shieldFaces)
+          for (let j = 0; j < shieldFaces; j++) values.writeFloatLE(j / 4, j * 4)
+          const protection = Buffer.concat([Buffer.from([82, values.length + 2, 18, values.length]), values])
+          b[5] += protection.length
+          b[7] += protection.length
+          b = Buffer.concat([b, protection])
+        }
         b.writeFloatLE(fuel, 15)
         b[9] = Number(lightsOn)
         b[3] = ++i
@@ -43,6 +53,7 @@ server.addService(
       call.on('cancelled', () => clearInterval(t))
     },
     list(call, cb) {
+      lists++
       assert(call.metadata.get('authorization')[0] === 'Bearer ' + phrase)
       cb(null, Buffer.from([10, encoded.length, ...encoded]))
     },
@@ -171,8 +182,10 @@ server.addService(
     })
     // Keep audio capture/decoding real, substitute only Whisper's result.
     await p.evaluate(() => {
+      window.whisperCalls = 0
       window.Worker = class {
         postMessage({ type, id, audio }) {
+          window.whisperCalls++
           if (type === 'transcribe' && !audio?.length) throw Error('Missing audio')
           const respond = () =>
             this.onmessage({ data: { id, type: 'result', result: { text: window.spoken } } })
@@ -422,15 +435,32 @@ server.addService(
     const select = p.getByLabel('Écran des jauges')
     await select.selectOption({ index: 1 })
     await click('Poste de pilotage')
+    const auto = p.getByLabel('Activer les actions API locales à la connexion')
+    assert(await auto.isChecked())
+    assert.equal(await p.evaluate(() => window.api.starCitizen.start('', false, true)), false)
+    await auto.uncheck()
+    await click('Chat')
+    await click('Cockpit')
+    assert.equal(await auto.isChecked(), false)
     await p.getByLabel('Phrase de télémétrie').fill(phrase)
     await click('Connecter au jeu')
+    await activate.waitFor()
+    assert.equal(lists, 0)
+    await click('Déconnecter')
+    await idle.waitFor()
+    await auto.check()
+    await p.getByLabel('Phrase de télémétrie').fill(phrase)
+    await p.getByLabel('Phrase de télémétrie').press('Enter')
     await p.getByText('50 %', { exact: true }).waitFor()
     await p.getByText('0 %', { exact: true }).waitFor()
     assert(await p.evaluate(() => window.api.starCitizen.enable()))
     assert.equal(await p.evaluate(async () => (await window.api.starCitizen.snapshot()).lan), null)
-    await activate.click()
     await active.waitFor()
+    assert.equal(lists, 1)
+    assert.equal(taps, 0)
+    assert.equal(await p.evaluate(async () => (await window.api.starCitizen.voiceState()).voiceActive), false)
     assert.equal(await banner.getByLabel('Clavier manuel').count(), 0)
+    console.log('Connexion · API active par défaut, lecture seule mémorisée, aucun appui automatique')
     await p.getByText('Verrouiller les commandes').waitFor()
     await click('Phrases vocales →')
     assert.equal(await p.evaluate(() => window.api.starCitizen.voiceArm([])), false)
@@ -631,6 +661,97 @@ server.addService(
     await activate.click()
     await active.waitFor()
     console.log('Chat · désactivation automatique après verrouillage et retour au cockpit')
+    // Endpoint de transcription compatible OpenAI, entièrement synthétique sur loopback.
+    const localCalls = await p.evaluate(() => window.whisperCalls)
+    assert(localCalls > 0)
+    let reply = spoken,
+      failure = false,
+      delayed,
+      audioCalls = 0
+    const service = require('node:http').createServer(async (req, res) => {
+      const chunks = []
+      for await (const chunk of req) chunks.push(chunk)
+      const body = Buffer.concat(chunks).toString('latin1')
+      assert.equal(req.url, '/v1/audio/transcriptions')
+      assert(body.includes('RIFF') && body.includes('WAVE'))
+      assert(body.includes('name="model"\r\n\r\nmodel-test'))
+      assert(body.includes('name="language"\r\n\r\nfr'))
+      assert(!body.includes(phrase) && !body.includes(lights))
+      audioCalls++
+      const send = () => {
+        res.writeHead(failure ? 503 : 200, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ text: reply }))
+      }
+      if (reply === 'delay') delayed = send
+      else send()
+    })
+    await new Promise((ok) => service.listen(0, '127.0.0.1', ok))
+    const chooseProvider = async (value) => {
+      await click('Réglages')
+      await p.getByText('Micro', { exact: true }).click()
+      await p.getByLabel('Moteur de reconnaissance').selectOption(value)
+      if (value === 'custom') {
+        await p
+          .getByPlaceholder('https://mon-serveur/v1')
+          .fill('http://127.0.0.1:' + service.address().port + '/v1')
+        await p.getByPlaceholder('clé du service').fill('synthetic')
+        await p.getByPlaceholder('whisper-1').fill('model-test')
+      }
+      await click('Enregistrer')
+      await p.waitForFunction(async (v) => (await window.api.settings.get()).stt.provider === v, value)
+    }
+    try {
+      await chooseProvider('custom')
+      await click('Commandes')
+      await voice.click()
+      await p.getByText('Audio envoyé à ton serveur personnalisé', { exact: true }).waitFor()
+      await click('Tester au micro')
+      await listen.waitFor()
+      await p.waitForTimeout(1250)
+      await click('Terminer le test')
+      await p.getByText(/Essai · aucun envoi/).waitFor()
+      assert.equal(taps, 4)
+      await click('Activer la voix du jeu (1)')
+      await dictate('aucune phrase locale')
+      await p.getByText(/Action acceptée/).waitFor()
+      assert.equal(taps, 5)
+      await click('Chat')
+      await voiceBar.getByText(/Audio envoyé à ton serveur personnalisé/).waitFor()
+      await click('Activer')
+      await checkVoice(true)
+      reply = spoken + ' Nova'
+      await say('aucune phrase locale')
+      await voiceBar.getByText('Action acceptée', { exact: true }).waitFor()
+      assert.equal(taps, 6)
+      failure = true
+      await say(order)
+      await p.getByText(/HTTP 503/).waitFor()
+      failure = false
+      assert.equal(taps, 6)
+      reply = 'delay'
+      await chatMic.click()
+      await p.getByText('Écoute en cours…', { exact: true }).waitFor()
+      await p.waitForTimeout(1250)
+      await chatMic.click()
+      for (let i = 0; i < 35 && !delayed; i++) await p.waitForTimeout(80)
+      assert(delayed)
+      await click('Désactiver')
+      await checkVoice(false)
+      reply = order
+      delayed()
+      await p.waitForTimeout(300)
+      assert.equal(taps, 6)
+      assert.equal(audioCalls, 5)
+      assert.equal(await p.evaluate(() => window.whisperCalls), localCalls)
+      assert.equal(await app.evaluate(() => globalThis.syntheticChat), 6)
+      await chooseProvider('local')
+      await click('Cockpit')
+      await active.waitFor()
+      console.log('Micro · modèle et langue en ligne, essai, Deck, chat, erreur et annulation sans Whisper')
+    } finally {
+      service.close()
+      service.closeAllConnections()
+    }
     taps = 0
     await click('Écrans et réseau')
     const panel = await open('Ouvrir les jauges ↗')
@@ -682,7 +803,20 @@ server.addService(
       assert.ok(values.filter((v) => v > 50 && v < 75).length >= 3, JSON.stringify(values))
       console.log('Arc interpolé', selector, values.length, 'positions')
     }
-    assert.equal(await d.locator('[data-zone]').count(), 0)
+    for (const [count, label] of [
+      [1, 'BULLE'],
+      [2, '2 FACES'],
+      [4, '4 FACES'],
+      [0, '']
+    ]) {
+      shieldFaces = count
+      const total = d.locator('#hud .total')
+      if (count) await total.filter({ hasText: label }).waitFor()
+      else await total.filter({ hasNotText: /FACES|BULLE/ }).waitFor()
+      assert.equal(await d.locator('#hud [data-face]').count(), count)
+      assert.equal(await d.locator('[data-zone]').count(), 0)
+    }
+    console.log('Boucliers · bulle, 2 faces, 4 faces et absence de données sans cible fictive')
     await click('Affecter les boutons →')
     await p.locator('.binding-item').nth(1).click()
     await saveBinding(lights)
@@ -734,9 +868,18 @@ server.addService(
     await d.waitForTimeout(500)
     assert.equal(taps, 1)
     await p.getByText(/Fréquence · [0-9]/).waitFor()
+    const previousLists = lists
+    interruptStream()
+    await p.getByText(/Nouvel essai dans/).waitFor()
+    await active.waitFor()
+    assert.equal(lists, previousLists + 1)
+    assert.equal(taps, 1)
+    await banner.getByRole('button', { name: 'Verrouiller les commandes' }).click()
+    await activate.waitFor()
     interruptStream()
     await p.getByText(/Nouvel essai dans/).waitFor()
     await activate.waitFor()
+    assert.equal(lists, previousLists + 1)
     assert.equal(await p.evaluate(async () => (await window.api.starCitizen.snapshot()).controls), null)
     assert.equal(taps, 1)
     await d.getByRole('button', { name: 'Activer les actions', exact: true }).waitFor()
@@ -1083,7 +1226,7 @@ server.addService(
     assert.equal(await activate.count(), 0)
     assert.equal(taps, process.env.LIRA_TEST_BROWSER ? 4 : 3)
     console.log(
-      'Atelier OK · touche micro, copie, API seule, essai isolé, profils, voyants, luminosité et reconnexion verrouillée'
+      'Atelier OK · touche micro, copie, API seule, essai isolé, profils, voyants, luminosité, reconnexion et verrouillage manuel'
     )
     console.log(
       'Electron OK · 50 %, zéro, deux fenêtres, refus des commandes génériques et du clic synthétique, un seul appel, verrouillage et déconnexion'

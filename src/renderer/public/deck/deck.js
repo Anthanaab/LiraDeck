@@ -880,10 +880,19 @@ function configureShields(detail) {
         demoFaces = n === 1 ? [0.77] : n === 2 ? [0.94, 0.6] : [0.94, 0.76, 0.38, 1]
       }
     )
-    $('fields').append('En pilotage, touche un côté pour le renforcer et le centre pour équilibrer.')
+    $('fields').append(
+      faceCount() === 1
+        ? 'Bulle unique · aucune répartition possible.'
+        : 'En pilotage, touche un côté pour le renforcer et le centre pour équilibrer.'
+    )
     return
   }
-  $('fields').append('Boucliers en lecture seule dans le jeu.')
+  const layout = {
+    1: 'Bulle unique · aucune répartition possible.',
+    2: '2 faces · avant et arrière.',
+    4: '4 faces · avant, arrière, gauche et droite.'
+  }
+  $('fields').append((layout[faceCount()] || 'Répartition inconnue.') + ' Lecture seule en jeu.')
 }
 function shieldTargets(tile) {
   if (live || editing) return
@@ -1449,7 +1458,9 @@ function updateRadar(tile) {
     group.querySelector('text').setAttribute('fill', color)
     group.querySelector('text').textContent = label
   }
-  tile.querySelector('.total').textContent = 'BOUCLIERS ' + (live ? measured('shield', '%') : '77%')
+  const count = faceCount()
+  const layout = count === 1 ? ' · BULLE' : count ? ' · ' + count + ' FACES' : ''
+  tile.querySelector('.total').textContent = 'BOUCLIERS ' + (live ? measured('shield', '%') : '77%') + layout
   tile.querySelector('.speed').textContent = live ? measured('speed', '') : '247'
   tile.querySelector('.heading').textContent = live ? measured('heading', '°') : '063°'
   tile

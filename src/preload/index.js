@@ -22,6 +22,7 @@ let screenActions
 let approveScreen
 let networkConsent
 let consent
+let connectionClick
 for (const name of ['pointerdown', 'pointerup', 'keydown', 'keyup']) {
   window.addEventListener(name, event => {
     voiceClick = event.isTrusted && !event.repeat && event.target.closest?.('button[data-sc-voice=record][data-hold]:enabled') ? event : null
@@ -32,6 +33,7 @@ window.addEventListener('click', event => {
   screenActions = event.isTrusted && event.target.closest?.('button[data-sc-remote]:enabled') ? event : null
   approveScreen = event.isTrusted && event.target.closest?.('button[data-sc-screen]:enabled') ? event : null
   networkConsent = event.isTrusted && event.target.closest?.('button[data-sc-share]:enabled') ? event : null
+  connectionClick = event.isTrusted && event.target.closest?.('button[data-sc-connect]:enabled') ? event : null
   consent = event.isTrusted && event.target.closest?.('button[data-sc-enable]:enabled') ? event : null
 }, true)
 const api = {
@@ -53,7 +55,11 @@ const api = {
       return () => ipcRenderer.removeListener('stt:toggle', fn)
     },
     snapshot: () => ipcRenderer.invoke('sc:snapshot'),
-    start: (phrase, remember=false) => ipcRenderer.invoke('sc:start', {phrase, remember}),
+    start: (phrase, remember=false, autoActions=false) => {
+      if (!connectionClick?.eventPhase) return Promise.resolve(false)
+      connectionClick = null
+      return ipcRenderer.invoke('sc:start', { phrase, remember, autoActions })
+    },
     forgetPhrase: () => ipcRenderer.invoke('sc:forgetPhrase'),
     lanActions: id => {
       const button=screenActions?.target.closest('[data-sc-remote]')
@@ -182,7 +188,7 @@ const api = {
       ipcRenderer.on('stt:globalStatus', fn)
       return () => ipcRenderer.removeListener('stt:globalStatus', fn)
     },
-    transcribeCloud: (wavBuffer) => ipcRenderer.invoke('stt:transcribeCloud', wavBuffer)
+    transcribeCloud: (wavBuffer, options) => ipcRenderer.invoke('stt:transcribeCloud', wavBuffer, options)
   },
   usage: {
     get: () => ipcRenderer.invoke('usage:get'),

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { chatIntent, chatPhrase, dictionary, wakeKey } from '../../../shared/deckVoice.js'
+import { localMic, micLabel } from '../lib/dictation.js'
 import { stopSpeech } from '../lib/speech.js'
 import { effective } from '../../../shared/copilot.js'
 import {
@@ -26,7 +27,7 @@ function chatRows(rows, actions, wake) {
   })
 }
 
-export function useChatDeck({ persona, voiceName, busy, abortMic, onCommands, onCockpit }) {
+export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommands, onCockpit }) {
   const [wake, setWake] = useState(() => readWake(persona))
   const [audioEnabled, setAudioEnabled] = useState(() => audioPreference(persona))
   useEffect(() => {
@@ -78,6 +79,8 @@ export function useChatDeck({ persona, voiceName, busy, abortMic, onCommands, on
         model: state?.model || '',
         connected: state?.status === 'Flux actif' && !state.simulation,
         editing: !!state?.editingSlots?.length,
+        pending: !!state?.actionsPending,
+        error: state?.actionsError || '',
         actions: state?.controls?.actions?.map((a) => a.name) || []
       }
       const signature = JSON.stringify(next)
@@ -150,7 +153,9 @@ export function useChatDeck({ persona, voiceName, busy, abortMic, onCommands, on
     if (!game.connected)
       return ['Connecte Star Citizen pour utiliser tes phrases.', 'Ouvrir le cockpit', onCockpit]
     if (game.editing) return ['Repasse en pilotage sur chaque écran du Deck.']
-    if (!game.actions.length) return ['Active les commandes dans le cockpit.', 'Ouvrir le cockpit', onCockpit]
+    if (game.pending) return ['Vérification des actions du jeu…']
+    if (!game.actions.length)
+      return [game.error || 'Active les commandes dans le cockpit.', 'Ouvrir le cockpit', onCockpit]
     if (!rows.length)
       return [
         'Aucune phrase pour ce poste. Choisis un autre cockpit dans les options.',
@@ -225,6 +230,7 @@ export function useChatDeck({ persona, voiceName, busy, abortMic, onCommands, on
                 </>
               ))}
           </p>
+          {!localMic(stt) && <p className="text-xs">{micLabel(stt)} · Réglages → Micro</p>}
         </div>
         <div className="deck-chat-actions">
           {armed ? (
@@ -340,7 +346,7 @@ export function useChatDeck({ persona, voiceName, busy, abortMic, onCommands, on
             </ul>
           )}
           <p className="text-lira-muted">
-            Whisper local · 10 s maximum par prise. Les conversations suivent les réglages du chat. Si les
+            {micLabel(stt)} · 10 s maximum par prise. Les conversations suivent les réglages du chat. Si les
             réponses vocales sont cochées, Edge TTS reçoit les textes de confirmation à l’activation, même si
             la lecture automatique est coupée.
           </p>

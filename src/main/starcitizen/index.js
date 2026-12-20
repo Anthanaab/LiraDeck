@@ -233,9 +233,11 @@ export function attachCockpit(owner) {
   const actions = {
     ...deckActions,
     voiceState: () => {
-      const { model, controls, simulation, status } = session.deck('owner')
+      const { model, controls, simulation, status, actionsPending, actionsError } = session.deck('owner')
       return {
         model,
+        actionsPending,
+        actionsError,
         controls,
         simulation,
         status,
@@ -292,9 +294,9 @@ export function attachCockpit(owner) {
     lanRevoke: lan.revoke,
     enable: session.enable,
     lock: session.lock,
-    start: ({ phrase, remember }) => {
+    start: ({ phrase, remember, autoActions }) => {
       stopScreens()
-      vault.connect(session, phrase, remember === true)
+      vault.connect(session, phrase, remember === true, autoActions === true)
     },
     disconnect: () => {
       stopScreens()

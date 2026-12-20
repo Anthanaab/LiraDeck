@@ -20,7 +20,7 @@ const ISO = {
 }
 
 // Endpoint compatible OpenAI /audio/transcriptions (OpenAI, Groq, custom).
-async function viaWhisperApi(wavBuffer, { url, key, model, language }) {
+async function viaWhisperApi(wavBuffer, { url, key, model, language, signal }) {
   const form = new FormData()
   form.append('file', new Blob([wavBuffer], { type: 'audio/wav' }), 'audio.wav')
   form.append('model', model)
@@ -28,21 +28,23 @@ async function viaWhisperApi(wavBuffer, { url, key, model, language }) {
   form.append('response_format', 'json')
   const res = await fetch(url, {
     method: 'POST',
+    signal,
     headers: { Authorization: `Bearer ${key}` },
     body: form
   })
-  if (!res.ok) throw new Error(`Erreur ${res.status} : ${await res.text().catch(() => res.statusText)}`)
+  if (!res.ok) throw new Error(`Transcription refusée (HTTP ${res.status}). Vérifie Réglages → Micro.`)
   const json = await res.json()
   return (json.text || '').trim()
 }
 
 // OpenRouter : pas d'endpoint de transcription dédié → on envoie l'audio à un
 // modèle multimodal (Gemini…) via chat/completions et on lui demande de transcrire.
-async function viaOpenRouter(wavBuffer, { key, model, language }) {
+async function viaOpenRouter(wavBuffer, { key, model, language, signal }) {
   const b64 = Buffer.from(wavBuffer).toString('base64')
   const langHint = language ? ` La langue parlée est : ${language}.` : ''
   const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
+    signal,
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${key}`,
@@ -65,12 +67,23 @@ async function viaOpenRouter(wavBuffer, { key, model, language }) {
       ]
     })
   })
-  if (!res.ok) throw new Error(`Erreur ${res.status} : ${await res.text().catch(() => res.statusText)}`)
+  if (!res.ok) throw new Error(`Transcription refusée (HTTP ${res.status}). Vérifie Réglages → Micro.`)
   const json = await res.json()
   return (json?.choices?.[0]?.message?.content || '').trim()
 }
 
-export async function transcribeCloud(wavBuffer, settings) {
+export async function transcribeCloud(wavBuffer, settings, deck = false) {
+  try {
+    return await requestTranscript(wavBuffer, settings, AbortSignal.timeout(deck ? 6000 : 60000))
+  } catch (error) {
+    if (error.name === 'TimeoutError') throw Error('Transcription trop lente. Réessaie au micro.')
+    if (error instanceof TypeError || error instanceof SyntaxError)
+      throw Error('Transcription indisponible. Vérifie Réglages → Micro.')
+    throw error
+  }
+}
+
+async function requestTranscript(wavBuffer, settings, signal) {
   const stt = settings.stt || {}
   const model = stt.cloudModel || DEFAULT_MODELS[stt.provider] || ''
   const language = stt.language || ''
@@ -81,7 +94,8 @@ export async function transcribeCloud(wavBuffer, settings) {
         url: 'https://api.groq.com/openai/v1/audio/transcriptions',
         key: stt.groqKey,
         model,
-        language
+        language,
+        signal
       })
     case 'openai':
       if (!settings.apiKeys?.openai) throw new Error('Clé API OpenAI manquante.')
@@ -89,11 +103,12 @@ export async function transcribeCloud(wavBuffer, settings) {
         url: 'https://api.openai.com/v1/audio/transcriptions',
         key: settings.apiKeys.openai,
         model,
-        language
+        language,
+        signal
       })
     case 'openrouter':
       if (!settings.apiKeys?.openrouter) throw new Error('Clé API OpenRouter manquante.')
-      return viaOpenRouter(wavBuffer, { key: settings.apiKeys.openrouter, model, language })
+      return viaOpenRouter(wavBuffer, { key: settings.apiKeys.openrouter, model, language, signal })
     case 'custom': {
       const base = (stt.customUrl || '').replace(/\/$/, '')
       if (!base) throw new Error("URL de l'endpoint personnalisé manquante.")
@@ -102,7 +117,8 @@ export async function transcribeCloud(wavBuffer, settings) {
         url: `${base}/audio/transcriptions`,
         key: stt.customKey,
         model: model || 'whisper-1',
-        language
+        language,
+        signal
       })
     }
     default:

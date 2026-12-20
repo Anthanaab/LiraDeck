@@ -105,8 +105,17 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
                       : 'Hors jeu'}
               </span>
               {connected ? (
-                <button className="secondary" data-sc-enable="" disabled={waiting} onClick={authorize}>
-                  {controls ? 'Verrouiller les commandes' : 'Activer les commandes'}
+                <button
+                  className="secondary"
+                  data-sc-enable=""
+                  disabled={waiting || state.actionsPending}
+                  onClick={authorize}
+                >
+                  {controls
+                    ? 'Verrouiller les commandes'
+                    : state.actionsPending
+                      ? 'Activation…'
+                      : 'Activer les commandes'}
                 </button>
               ) : (
                 <button className="secondary" onClick={onCockpit}>

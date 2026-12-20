@@ -2,8 +2,9 @@ import { Children, useState, useEffect, useRef } from 'react'
 import { useDraft, SharedStyles, SaveBar, Field, AvatarRow } from './settingsUI.jsx'
 import { speak, stopSpeech } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
-import { blobToFloat32Mono16k, dataUrlToBlob, startRecording, beep, float32ToWav } from '../lib/mic.js'
-import { loadSTT, transcribe, getActiveDevice } from '../lib/stt.js'
+import { blobToFloat32Mono16k, dataUrlToBlob, startRecording, beep } from '../lib/mic.js'
+import { loadSTT, getActiveDevice } from '../lib/stt.js'
+import { dictate } from '../lib/dictation.js'
 
 const PROVIDERS = [
   { id: 'openrouter', label: 'OpenRouter', needsKey: true },
@@ -263,15 +264,7 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
 
   // Transcrit un Float32 via le moteur choisi (local Whisper ou cloud) — tests.
   async function doTranscribe(audio, onProgress) {
-    if ((draft.stt.provider || 'local') === 'local') {
-      const accel = draft.stt.acceleration || 'auto'
-      await loadSTT(draft.stt.model, accel, onProgress)
-      return transcribe(audio, { model: draft.stt.model, language: draft.stt.language || undefined, accel })
-    }
-    const wav = float32ToWav(audio, 16000)
-    const res = await window.api.stt.transcribeCloud(wav)
-    if (!res.ok) throw new Error(res.error)
-    return res.text || ''
+    return dictate(audio, draft.stt, { onProgress })
   }
 
   // Vrai test micro : on enregistre pendant que l'utilisateur parle, puis on
@@ -609,6 +602,7 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
 
         <Field label={t('Moteur de reconnaissance')}>
           <select
+            aria-label="Moteur de reconnaissance"
             value={draft.stt.provider || 'local'}
             onChange={(e) => set('stt.provider', e.target.value)}
             className="input"
@@ -620,7 +614,7 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
             <option value="custom">{t('Personnalisé (compatible API OpenAI)')}</option>
           </select>
           <p className="mt-1 text-xs text-lira-muted">
-            {t('Les moteurs cloud (Groq/OpenAI/OpenRouter) sont bien plus rapides et précis, mais envoient ta voix au service. Le Local reste 100% hors-ligne et privé.')}
+            Ce choix s’applique au chat, au Deck vocal et aux essais. En ligne, chaque prise audio est envoyée au service choisi. Enregistre le réglage avant un essai.
           </p>
         </Field>
 

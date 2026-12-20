@@ -731,6 +731,7 @@
   display: none;
 }
 .voice-editor .work-hint {
+  font-family: 'Segoe UI', Arial, sans-serif;
   margin-bottom: 12px;
 }
 .voice-editor > label:last-of-type {

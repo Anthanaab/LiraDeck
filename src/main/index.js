@@ -495,9 +495,12 @@ ipcMain.handle('gallery:clear', () => gallery.clearImages())
 
 // Transcription via un moteur cloud (Groq/OpenAI/OpenRouter/custom). Reçoit un
 // WAV (ArrayBuffer) ; renvoie le texte. La clé reste côté main (jamais exposée).
-ipcMain.handle('stt:transcribeCloud', async (_e, wavBuffer) => {
+ipcMain.handle('stt:transcribeCloud', async (_e, wavBuffer, options) => {
   try {
-    return { ok: true, text: await transcribeCloud(wavBuffer, getSettings()) }
+    const settings = getSettings()
+    if (options?.provider !== settings.stt.provider)
+      return { ok: false, error: 'Enregistre le moteur choisi dans Réglages → Micro avant de parler.' }
+    return { ok: true, text: await transcribeCloud(wavBuffer, settings, options.deck === true) }
   } catch (err) {
     return { ok: false, error: err.message || String(err) }
   }

@@ -14,17 +14,17 @@ Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. F
 
 Depuis **Commandes**, ouvre **Boutons du cockpit** pour affecter les actions, **Voix du jeu** pour les phrases et les essais, ou **Commandes du chat** pour tes applications et outils. Tu peux modifier un bouton et sa phrase sans ouvrir de fenêtre de pilotage. Si le Deck est ouvert, le centre de commandes garde le profil, la page et le bouton sélectionnés quand tu enregistres la disposition.
 
-Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action, par exemple « Allume les phares » et « Active les feux ». Écris les réponses du personnage en cas d’acceptation ou de refus. **Entraînement avec le personnage** permet de les essayer jeu fermé. Whisper reconnaît la voix sur le PC. Edge TTS reçoit les textes de confirmation pour préparer les sons.
+Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action, par exemple « Allume les phares » et « Active les feux ». Écris les réponses du personnage en cas d’acceptation ou de refus. **Entraînement avec le personnage** permet de les essayer jeu fermé. Le chat, le Deck et les essais au micro suivent **Réglages → Micro**. Whisper local traite la voix sur le PC. Si tu choisis un moteur en ligne, chaque prise audio est envoyée au service choisi. Les confirmations via Edge TTS sont réglables séparément.
 
 - **Profils vocaux** — Les anciennes phrases forment le profil commun. Personnalise une action par cockpit ou modèle de vaisseau, puis exporte les phrases et réponses de ce profil en JSON.
 - **Micro** — Choisis **Bascule** ou **Maintien** dans **Réglages → Micro**. Le diagnostic local affiche la dernière commande entendue et le temps de reconnaissance.
 - **Voix de synthèse** — **Réglages → Voix → Tester** indique le résultat du test. Si Edge TTS est indisponible, Lira cherche une voix locale de la même langue. Sa disponibilité dépend du PC.
 - **Écrans** — Sur le Deck, un symbole indique le résultat et un micro signale une commande vocale. Dans le navigateur, **Écran** permet de nommer le poste, de choisir sa page d’ouverture, de régler sa teinte et sa luminosité et de consulter la qualité de connexion.
 
-**Deck vocal dans le chat · 0.1.51**
+**Deck vocal dans le chat · 0.1.52 en préparation**
 
 1. Enregistre **Allume les phares** une seule fois dans **Commandes → Voix du jeu**, sans le nom du personnage.
-2. Autorise les commandes dans **Cockpit**. Dans **Chat**, clique sur **Activer** au-dessus du micro. Le bandeau indique **Activé** ou te montre l’étape manquante.
+2. Connecte le jeu dans **Cockpit** et vérifie que **Commandes actives** apparaît. Dans **Chat**, clique sur **Activer** au-dessus du micro. Le bandeau indique **Activé** ou te montre l’étape manquante.
 3. Au micro, dis **« Lira, allume les phares »** ou **« Allume les phares, Lira »**. Les deux formulations fonctionnent aussi avec le mot choisi dans les options du Deck vocal.
 
 Chaque prise volontaire permet au plus une demande API. Les messages tapés restent dans le chat. Une question ordinaire reste une conversation.
@@ -58,7 +58,7 @@ Pour placer les HUD et les boutons, utilise **Cockpit → Modifier la dispositio
 
 1. Dans les options du jeu, règle **Local Services Access** sur **Local Only** et active **Game Telemetry**. Pour afficher les jauges seules, laisse **Game Telemetry Actions** désactivé.
 2. Dans **Cockpit**, saisis la **Game Telemetry Passphrase** et clique sur **Connecter au jeu**. Sur Windows, coche **Mémoriser la nouvelle phrase** pour la réutiliser ensuite en laissant le champ vide. N’utilise jamais le mot de passe de ton compte.
-3. Prends les commandes d’un vaisseau. **En attente du jeu** disparaît dès que Lira reçoit les mesures. Un tiret indique une valeur indisponible.
+3. Prends les commandes d’un vaisseau. Si **Game Telemetry Actions** est activé dans le jeu, Lira charge automatiquement les actions API locales disponibles. Pour rester en lecture seule, décoche **Activer les actions API locales à la connexion** avant de te connecter. Lira mémorise ce choix sur ce PC. La voix et les commandes des écrans réseau restent à activer séparément.
 
 ### Choisir un écran
 

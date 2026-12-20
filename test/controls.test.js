@@ -121,3 +121,103 @@ test('Flux périmé, sortie du véhicule, déconnexion et simulation verrouillen
   assert.ok(await session.enable({ api: true }))
   assert.equal(session.deck('desktop').controls, null)
 })
+
+test('API par défaut · une liste par véhicule, zéro action et priorité au verrouillage manuel', async (t) => {
+  let seq = 0,
+    calls = 0,
+    sent = 0,
+    now = 0,
+    push
+  const session = createSession(
+    (_, frame) => {
+      push = frame
+      return Object.assign(() => {}, {
+        list: async () => {
+          calls++
+          return [{ name: calls === 1 ? gear : ping }, { name: 'v_fire' }]
+        },
+        trigger: async () => {
+          sent++
+          return 1
+        }
+      })
+    },
+    () => now
+  )
+  t.after(session.disconnect)
+  const frame = async (model) => {
+    push({ header: { sequence: ++seq }, vehicle: model ? { model, flight: { instruments: {} } } : null })
+    await new Promise((resolve) => setImmediate(resolve))
+  }
+  session.start('synthetic')
+  await frame(null)
+  assert.equal(calls, 0)
+  await frame('A')
+  await frame('A')
+  const original = session.remote()
+  assert.equal(calls, 1)
+  assert(original.allows(gear))
+  assert(!original.allows('v_fire'))
+  now = 2001
+  assert.equal(session.remote(), null)
+  await frame('A')
+  assert.equal(calls, 2)
+  assert.equal(await original.send(gear), 'Commande verrouillée')
+  assert(session.remote().allows(ping))
+  await frame('B')
+  assert.equal(calls, 3)
+  session.lock()
+  await frame(null)
+  await frame('A')
+  assert.equal(session.remote(), null)
+  assert.equal(calls, 3)
+  session.start('synthetic', undefined, false)
+  await frame('B')
+  assert.equal(calls, 3)
+  assert.equal(session.remote(), null)
+  assert.equal(await session.enable({ api: true }), '')
+  assert.ok(session.remote())
+  session.simulate('En vol')
+  assert.equal(session.remote(), null)
+  assert.equal(calls, 4)
+  assert.equal(sent, 0)
+})
+
+test('API par défaut · liste refusée ou tardive, aucun déverrouillage ni boucle de requêtes', async (t) => {
+  let push,
+    resolve,
+    attempts = 0
+  const session = createSession((_, frame) => {
+    push = frame
+    return Object.assign(() => {}, {
+      list: () => {
+        attempts++
+        if (attempts === 1) throw Error()
+        return new Promise((done) => {
+          resolve = done
+        })
+      }
+    })
+  })
+  t.after(session.disconnect)
+  const frame = (sequence) => push({ header: { sequence }, vehicle: { flight: { instruments: {} } } })
+  session.start('synthetic')
+  frame(1)
+  await new Promise((done) => setImmediate(done))
+  frame(2)
+  assert.equal(attempts, 1)
+  assert.match(session.snapshot().actionsError, /Game Telemetry Actions/)
+  assert.equal(session.remote(), null)
+  session.start('synthetic')
+  frame(1)
+  frame(2)
+  assert.equal(attempts, 2)
+  assert(session.snapshot().actionsPending)
+  session.lock()
+  resolve([{ name: gear }])
+  await new Promise((done) => setImmediate(done))
+  frame(3)
+  assert.equal(attempts, 2)
+  assert.equal(session.remote(), null)
+  assert(!session.snapshot().actionsPending)
+})
