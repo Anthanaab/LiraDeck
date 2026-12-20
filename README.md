@@ -10,7 +10,7 @@
 
 Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. Ferme LiraOS puis lance l’installateur. Si LiraOS est déjà installé, tu peux utiliser la mise à jour intégrée sur chaque PC.
 
-## Lira Deck · 0.1.49 en préparation
+## Lira Deck · 0.1.49
 
 Dans **Commandes → Star Citizen · Commandes vocales**, associe plusieurs formulations à une action, par exemple « Allume les phares » et « Active les feux ». Écris les réponses du personnage en cas d’acceptation ou de refus. **Entraînement avec le personnage** permet de les essayer jeu fermé. Whisper reconnaît la voix sur le PC. Edge TTS reçoit les textes de confirmation pour préparer les sons.
 
