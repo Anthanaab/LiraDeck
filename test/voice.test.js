@@ -1,0 +1,92 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createVoice } from '../src/main/starcitizen/voice.js'
+import { dictionary, phraseKey } from '../src/shared/deckVoice.js'
+import { createControls } from '../src/main/starcitizen/actions.js'
+const action = 'v_lights'
+const text = 'Allume les phares'
+const rows = [{ action, phrase: text }]
+test('Correspondance complète, accents et doublons', () => {
+  const words = dictionary(rows)
+  assert.equal(words.get(phraseKey('ALLUME   les phares.')), action)
+  assert.equal(phraseKey("L'éclairage"), phraseKey('l’éclairage !'))
+  assert.notEqual(phraseKey('côté'), phraseKey('cote'))
+  for (const phrase of [
+    '',
+    null,
+    'allume les phares si…',
+    'allume les phares et coupe le moteur',
+    '!',
+    'allume les phares, puis allume les phares',
+    text + ' ' + text
+  ]) {
+    assert.equal(words.get(phraseKey(phrase)), undefined)
+  }
+  assert.throws(() => dictionary([...rows, { action: 'v_gear', phrase: 'ALLUME les phares!' }]))
+  assert.throws(() => dictionary([...rows, { action, phrase: 'autre phrase' }]))
+  assert.throws(() => dictionary([{ action, phrase: '  ' }]))
+})
+async function setup() {
+  let now = 0,
+    ready = true
+  const sent = []
+  const controls = createControls({ now: () => now, ready: () => ready })
+  const connect = () =>
+    controls.enable(
+      { api: true },
+      {
+        list: async () => [{ name: action }, { name: 'v_fire' }],
+        trigger: async (name) => {
+          sent.push(name)
+          return 1
+        }
+      }
+    )
+  await connect()
+  const voice = createVoice(controls.remote, () => now)
+  const advance = (ms) => {
+    now += ms
+  }
+  return { voice, controls, connect, sent, advance, lose: () => (ready = false) }
+}
+test('Une seule demande, même en cas de double résultat', async () => {
+  const { voice, sent, advance } = await setup()
+  assert.equal(voice.begin(), null)
+  for (const name of ['v_fire', 'v_unknown', 'N'])
+    assert.equal(voice.arm([{ action: name, phrase: text }]), false)
+  assert(voice.arm(rows))
+  const id = voice.begin()
+  advance(800)
+  assert(voice.finish(id))
+  await Promise.all([voice.submit({ id, text }), voice.submit({ id, text })])
+  assert.deepEqual(sent, [action])
+})
+test('Pas de reprise après changement de session, résultat périmé, partiel ou verrouillage', async () => {
+  for (const mode of [
+    'session',
+    'lock',
+    'loss',
+    'timeout',
+    'prefix',
+    'partial',
+    'off',
+    'new',
+    'early',
+    'long'
+  ]) {
+    const { voice, sent, advance, controls, connect, lose } = await setup()
+    assert(voice.arm(rows))
+    const id = voice.begin()
+    advance(mode === 'early' ? 10 : mode === 'long' ? 13000 : 400)
+    if (mode !== 'partial') voice.finish(id)
+    if (mode === 'session') await connect()
+    if (mode === 'lock') controls.lock()
+    if (mode === 'loss') lose()
+    if (mode === 'timeout') advance(6100)
+    if (mode === 'off') voice.disable()
+    if (mode === 'new') voice.begin()
+    await voice.submit({ id, text: mode === 'prefix' ? text + ' si' : text })
+    await voice.submit({ id, text })
+    assert.deepEqual(sent, [], mode)
+  }
+})

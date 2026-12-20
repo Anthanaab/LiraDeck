@@ -3,15 +3,27 @@ import { contextBridge, ipcRenderer } from 'electron'
 
 // Pont sécurisé entre le renderer (React) et le main process (Node).
 // Le renderer n'a jamais accès direct à Node : tout passe par cette API.
-// Seule la fenêtre principale peut autoriser des touches. Le Deck local peut demander les actions API seules.
+// La voix du cockpit est réservée à la fenêtre principale. Le Deck local peut demander les actions API seules.
 ipcRenderer.on('sc:draw', (_,id,data) => {
   ipcRenderer.send('sc:image',id,drawGauges(data))
 })
+let voiceClick
+let micEdge = false
+function voiceGesture(name) {
+  if (name === 'record' && micEdge) {
+    micEdge = false
+    return true
+  }
+  if (!voiceClick?.eventPhase || voiceClick.target.closest('[data-sc-voice]')?.dataset.scVoice !== name) return false
+  voiceClick = null
+  return true
+}
 let screenActions
 let approveScreen
 let networkConsent
 let consent
 window.addEventListener('click', event => {
+  voiceClick = event.isTrusted && event.target.closest?.('button[data-sc-voice]:enabled') ? event : null
   screenActions = event.isTrusted && event.target.closest?.('button[data-sc-remote]:enabled') ? event : null
   approveScreen = event.isTrusted && event.target.closest?.('button[data-sc-screen]:enabled') ? event : null
   networkConsent = event.isTrusted && event.target.closest?.('button[data-sc-share]:enabled') ? event : null
@@ -19,6 +31,21 @@ window.addEventListener('click', event => {
 }, true)
 const api = {
   starCitizen: {
+    voiceState: () => ipcRenderer.invoke('sc:voiceState'),
+    voiceArm: rows => voiceGesture('arm') ? ipcRenderer.invoke('sc:voiceArm', rows) : Promise.resolve(false),
+    voiceBegin: () => voiceGesture('record') ? ipcRenderer.invoke('sc:voiceBegin') : Promise.resolve(null),
+    voiceFinish: id => voiceGesture('record') ? ipcRenderer.invoke('sc:voiceFinish', id) : Promise.resolve(false),
+    voiceSubmit: (id, text) => ipcRenderer.invoke('sc:voiceSubmit', { id, text }),
+    voiceOff: () => ipcRenderer.invoke('sc:voiceOff'),
+    voiceCancel: id => ipcRenderer.invoke('sc:voiceCancel', id),
+    onVoiceMic: cb => {
+      const fn = () => {
+        micEdge = true
+        try { cb() } finally { micEdge = false }
+      }
+      ipcRenderer.on('stt:toggle', fn)
+      return () => ipcRenderer.removeListener('stt:toggle', fn)
+    },
     snapshot: () => ipcRenderer.invoke('sc:snapshot'),
     start: (phrase, remember=false) => ipcRenderer.invoke('sc:start', {phrase, remember}),
     forgetPhrase: () => ipcRenderer.invoke('sc:forgetPhrase'),

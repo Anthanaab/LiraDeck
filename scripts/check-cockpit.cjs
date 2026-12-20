@@ -64,6 +64,7 @@ server.addService(
     path.join(temp, 'data', 'settings.json'),
     JSON.stringify({
       onboarded: true,
+      sttPrefetched: true,
       groups: [{ id: 'legacy', memberIds: ['lira'] }],
       activePersonaId: 'legacy',
       commands: [{ action: { type: 'key', value: 'N' } }],
@@ -72,7 +73,13 @@ server.addService(
   )
   const app = await _electron.launch({
     executablePath: require('electron'),
-    args: ['--no-sandbox', '--disable-gpu', '--user-data-dir=' + temp, '.'],
+    args: [
+      '--use-fake-device-for-media-stream',
+      '--no-sandbox',
+      '--disable-gpu',
+      '--user-data-dir=' + temp,
+      '.'
+    ],
     timeout: 15000
   })
   try {
@@ -94,6 +101,35 @@ server.addService(
     await p.getByText(/Raccourci micro .* actif/).waitFor()
     assert.equal(await p.evaluate(async () => (await window.api.settings.get()).stt.globalKey), mic)
     assert(await app.evaluate(({ globalShortcut }, key) => globalShortcut.isRegistered(key), mic))
+    // Keep audio capture/decoding real, substitute only Whisper's result.
+    await p.evaluate(() => {
+      window.Worker = class {
+        postMessage({ type, id, audio }) {
+          if (type === 'transcribe' && !audio?.length) throw Error('Missing audio')
+          const respond = () =>
+            this.onmessage({ data: { id, type: 'result', result: { text: window.spoken } } })
+          if (type === 'transcribe' && window.hold) window.deliver = respond
+          else queueMicrotask(respond)
+        }
+      }
+    })
+    await click('Commandes')
+    const voice = p.locator('summary').filter({ hasText: 'Star Citizen · Commandes vocales' })
+    await voice.click()
+    const spoken = 'Allume les phares'
+    await p.getByLabel('Action API', { exact: true }).fill(lights)
+    await p.getByLabel('Phrase vocale').fill(spoken)
+    await click('Enregistrer la phrase')
+    await p.getByLabel('Essai écrit sans envoi').fill(spoken)
+    await p.getByText(lights, { exact: true }).waitFor()
+    await p.evaluate((text) => (window.spoken = text), spoken)
+    await click('Tester au micro')
+    const listen = p.getByText('Écoute en cours', { exact: true })
+    await listen.waitFor()
+    await p.waitForTimeout(1250)
+    await click('Terminer le test')
+    await p.getByText(/Essai · aucun envoi/).waitFor()
+    assert.equal(taps, 0)
     await click('Cockpit')
     const banner = p.locator('.deck-banner')
     const idle = banner.getByText('En attente du jeu', { exact: true })
@@ -201,6 +237,76 @@ server.addService(
     await active.waitFor()
     assert.equal(await banner.getByLabel('Clavier manuel').count(), 0)
     await p.getByText('Verrouiller les commandes').waitFor()
+    await voice.click()
+    assert.equal(await p.evaluate(() => window.api.starCitizen.voiceArm([])), false)
+    await click('Activer la voix du jeu (1)')
+    const talk = p.getByRole('button', { name: 'Parler au jeu' })
+    await talk.waitFor()
+    assert.equal(await p.evaluate(() => window.api.starCitizen.voiceBegin()), null)
+    const dictate = async (text, hold = false) => {
+      await p.evaluate(
+        ({ text, hold }) => {
+          window.spoken = text
+          window.hold = hold
+        },
+        { text, hold }
+      )
+      await talk.click()
+      await listen.waitFor()
+      await p.waitForTimeout(1250)
+      await click('Terminer et envoyer')
+    }
+    await dictate(spoken + ' si tu veux')
+    await p.getByText(/Phrase non reconnue/).waitFor()
+    assert.equal(taps, 0)
+    const micToggle = () =>
+      app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('stt:toggle'))
+    await p.evaluate((text) => (window.spoken = text), spoken + '.')
+    await micToggle()
+    await listen.waitFor()
+    await p.waitForTimeout(1250)
+    await micToggle()
+    await p.getByText(/Action acceptée/).waitFor()
+    assert.equal(taps, 1)
+    await dictate(spoken, true)
+    await p.waitForFunction(() => !!window.deliver)
+    await click('Verrouiller les commandes')
+    await activate.waitFor()
+    await p.evaluate(() => window.deliver())
+    await activate.click()
+    await active.waitFor()
+    await click('Activer la voix du jeu (1)')
+    await talk.waitFor()
+    // Intercept the normal chat provider, never send a test utterance to an AI.
+    await app.evaluate(({ ipcMain, BrowserWindow }, text) => {
+      globalThis.syntheticChat = 0
+      ipcMain.removeAllListeners('chat:send')
+      ipcMain.on('chat:send', (e, messages) => {
+        if (messages.at(-1)?.content === text) globalThis.syntheticChat++
+        e.sender.send('chat:done', 'Chat simulé')
+      })
+      BrowserWindow.getAllWindows()[0].webContents.send('external:ask', { text })
+    }, spoken)
+    const expectChats = async (n) => {
+      for (let i = 0; i < 40; i++) {
+        if ((await app.evaluate(() => globalThis.syntheticChat)) === n) return
+        await p.waitForTimeout(100)
+      }
+      assert.equal(await app.evaluate(() => globalThis.syntheticChat), n)
+    }
+    await expectChats(1)
+    const chat = p.locator('textarea').first()
+    await chat.fill(spoken)
+    await chat.press('Enter')
+    await expectChats(2)
+    assert.equal(await p.evaluate(async () => (await window.api.starCitizen.voiceState()).voiceActive), false)
+    assert.equal(taps, 1)
+    console.log(
+      'Voix locale · essai, préfixe, verrouillage, chat et pont externe sans envoi, une prise valide = une action'
+    )
+    taps = 0
+    await click('Cockpit')
+    await active.waitFor()
     const panel = await open('Ouvrir les jauges ↗')
     await panel.locator('[data-id=hydrogen] strong').getByText('50', { exact: true }).waitFor()
     await p.evaluate(() =>
@@ -585,7 +691,7 @@ server.addService(
       'Atelier OK · touche micro, copie, API seule, essai isolé, profils, voyants, luminosité et reconnexion verrouillée'
     )
     console.log(
-      'Electron OK · 50 %, zéro, deux fenêtres, refus vocal et clic synthétique, un seul appel, verrouillage et déconnexion'
+      'Electron OK · 50 %, zéro, deux fenêtres, refus des commandes génériques et du clic synthétique, un seul appel, verrouillage et déconnexion'
     )
   } finally {
     await app.close()

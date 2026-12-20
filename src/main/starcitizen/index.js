@@ -1,3 +1,4 @@
+import { createVoice } from './voice.js'
 import { createProjection } from './projection.js'
 import { addresses, createLan } from './lan.js'
 import { phraseVault } from './phrase.js'
@@ -14,6 +15,7 @@ export function attachCockpit(owner) {
   const session = createSession()
   const vault = phraseVault(app.getPath('userData'), safeStorage)
   const decks = new Map()
+  const voice = createVoice(() => ([...decks.values()].some((d) => d.editing) ? null : session.remote()))
   const published = new Map()
   session.shared = (role) => published.get(['Pilote', 'Ingénieur', 'Copilote'][role] ?? role) ?? null
   const directory = process.env.ELECTRON_RENDERER_URL
@@ -198,19 +200,31 @@ export function attachCockpit(owner) {
     },
     deckRead: () => session.deck('desktop'),
     deckAuthorizeApi: () => {
-      if (session.deck('owner').controls)
-        return 'Les actions API sont déjà actives pour cette session.'
+      if (session.deck('owner').controls) return 'Les actions API sont déjà actives pour cette session.'
       return session.enable({ api: true })
     },
     deckLock: () => session.lock(),
     deckTap: ({ editing }, cmd) => (editing ? 'Édition en cours' : session.trigger('desktop', cmd)),
     deckEdit: (entry, value) => {
       entry.editing = value === true
+      if (entry.editing) voice.disable()
     }
   }
   const actions = {
     ...deckActions,
-    snapshot: () => ({ ...session.deck('owner'), phraseState: vault.status(), lan: lan.current() }),
+    voiceState: () => ({ controls: session.deck('owner').controls, voiceActive: voice.active() }),
+    voiceArm: voice.arm,
+    voiceBegin: voice.begin,
+    voiceFinish: voice.finish,
+    voiceSubmit: voice.submit,
+    voiceOff: voice.disable,
+    voiceCancel: voice.cancel,
+    snapshot: () => ({
+      ...session.deck('owner'),
+      voiceActive: voice.active(),
+      phraseState: vault.status(),
+      lan: lan.current()
+    }),
     screens: () => screen.getAllDisplays().map(({ id, label, size }) => ({ id, label, size })),
     lanList: addresses,
     lanStart: ({ address, slot }) =>
@@ -288,6 +302,7 @@ export function attachCockpit(owner) {
     })
   }
   function stop() {
+    voice.disable()
     stopScreens()
     session.disconnect()
     for (const window of [livePanel, ...Array.from(decks.values(), (entry) => entry.panel)])

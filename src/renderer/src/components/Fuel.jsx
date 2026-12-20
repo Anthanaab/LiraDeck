@@ -1,3 +1,4 @@
+import DeckVoice from './DeckVoice.jsx'
 import { QRCodeSVG } from 'qrcode.react'
 import { SharedStyles } from './settingsUI.jsx'
 import { useEffect, useState } from 'react'
@@ -39,7 +40,7 @@ const api = window.api.starCitizen
 const btn = 'persona-btn disabled:opacity-40 aria-pressed:text-lira-accent'
 const modes = ['En vol', 'Réservoirs vides', 'Sans réservoir quantique', 'À pied', 'Figer le flux']
 
-export default function Fuel() {
+export default function Fuel({stt}) {
   const [data, setData] = useState({ status: 'Déconnecté' })
   const [slot, setSlot] = useState(1)
   const [screens, setScreens] = useState([])
@@ -230,6 +231,7 @@ export default function Fuel() {
             )}
           </div>
         </div>
+        <DeckVoice stt={stt} controls={data.controls} active={data.voiceActive} />
         <div className="module flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-60 flex-1">
             <h2 className="font-semibold">Instruments de vol · Lecture seule</h2>

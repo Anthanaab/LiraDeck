@@ -10,9 +10,15 @@
 
 Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. Ferme LiraOS puis lance l’installateur. Si LiraOS est déjà installé, tu peux utiliser la mise à jour intégrée sur chaque PC.
 
-## Ce qui change en 0.1.47
+## Commandes vocales Star Citizen · 0.1.48
 
-- Les boutons de jeu passent exclusivement par les actions API proposées par Star Citizen. Une ancienne touche Windows redevient **À définir**. Pour le micro de Lira, ouvre **Réglages → Micro → Modifier**. Presse la combinaison puis clique sur **Enregistrer**. Ce raccourci active ou coupe la dictée, même en jeu.
+Ouvre **Commandes → Star Citizen · Commandes vocales** ou le même panneau dans **Cockpit**. Associe ta phrase à une action API et choisis **Tester au micro**. L’essai n’envoie rien au jeu. Le mode vocal du Deck utilise Whisper local et ta touche micro habituelle. Il faut l’autoriser pour chaque session.
+
+[Configurer une phrase et vérifier sa reconnaissance](docs/lira-deck.md#commander-le-jeu-à-la-voix). Fonction expérimentale dont l’utilisation en jeu reste à confirmer auprès de CIG.
+
+## Changements précédents · 0.1.47
+
+- Les boutons de jeu passent exclusivement par les actions API proposées par Star Citizen. Une ancienne touche Windows redevient **À définir**. Pour le micro de Lira, ouvre **Réglages → Micro → Modifier**. Presse la combinaison puis clique sur **Enregistrer**. Dans le chat, ce raccourci active ou coupe la dictée.
 - Le chat individuel et les personnages restent disponibles. La bêta **Groupes** est retirée. Les anciens échanges de groupe ne sont plus accessibles dans le chat. Les historiques existants restent dans le stockage local et dans l’export complet, qui contient aussi tes clés en clair. Garde cet export privé.
 - Le Deck propose 11 modèles personnalisables, un MFD **Trajectoire** et des alertes visuelles. Sur le réseau, tu peux fixer une page par appareil et masquer la navigation avec **Immersion**.
 

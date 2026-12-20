@@ -34,6 +34,20 @@ Les voyants seuls restent en lecture seule. Pour les molettes, les sélecteurs, 
 2. Clique sur **Activer les commandes**. Dans **Lira Deck → Jeu local → Édition**, sélectionne un bouton, puis **Action du jeu**. Choisis une action disponible et enregistre. **Aucune affectation** efface ton choix.
 3. En pilotage, un appui manuel envoie au plus une demande. **Verrouiller les commandes** coupe les envois. Après une perte du flux, une sortie du véhicule ou un changement de modèle, autorise à nouveau la session.
 
+## Commander le jeu à la voix
+
+Le même éditeur est disponible dans **Commandes** et **Cockpit**. Ouvre **Star Citizen · Commandes vocales**. Les associations sont communes aux cockpits de ce PC. Choisis des phrases distinctes, par exemple « Lira train », en vérifiant que le nom de l’action correspond au résultat voulu. Une action de bascule inverse l’état actuel.
+
+1. Pour charger le catalogue, active **Game Telemetry Actions** dans le jeu, connecte le vaisseau et choisis **Activer les commandes** dans **Cockpit**. Hors jeu, tu peux saisir un identifiant connu, par exemple `v_deploy_landing_system`, ou modifier une phrase existante.
+2. Choisis **Action API**, saisis ta **Phrase vocale** et clique sur **Enregistrer la phrase**. Une seule phrase est enregistrée par action. Les doublons sont refusés. **Modifier** permet de remplacer la phrase et **Supprimer** de l’effacer.
+3. Vérifie la correspondance avec **Essai écrit sans envoi** ou **Tester au micro** puis **Terminer le test**. Attends **Écoute en cours** avant de parler. Le premier essai peut télécharger le modèle Whisper choisi dans **Réglages → Micro**. Le chat peut utiliser un fournisseur vocal différent.
+4. Pour une session réelle, ferme les éditeurs du Deck et vérifie les lignes **Disponible**. Seules celles-ci participent à **Activer la voix du jeu**. Garde le panneau ouvert dans la fenêtre principale de Lira sur le PC hôte.
+5. Appuie sur **Parler au jeu** ou sur le raccourci micro configuré. Dis la phrase une fois puis appuie de nouveau sur le raccourci ou sur **Terminer et envoyer**. **Annuler l’écoute** interrompt la prise. La limite de dix secondes annule la prise sans envoi. Un résultat reçu plus de six secondes après l’arrêt est refusé.
+
+Lira compare la transcription complète, en conservant les accents et en ignorant les majuscules, les espaces répétés et la ponctuation finale courante. « Sors le train si… » ne correspond pas à « sors le train ». Une transcription erronée peut néanmoins correspondre à une autre phrase. Évite les phrases proches et teste dans le bruit habituel du simulateur.
+
+Fermer le panneau, changer de rubrique, passer en édition du Deck ou perdre l’autorisation des commandes désactive la voix du jeu. Le chat, les commandes générales de Lira, le pont VoiceAttack et le navigateur réseau ne peuvent pas lancer ces phrases. Aucune action n’est choisie par une IA de conversation, déclenchée par la télémétrie ou répétée automatiquement. L’utilisation en jeu reste à confirmer auprès de CIG.
+
 ## Vérifier la connexion
 
 Dans **Cockpit**, la fréquence en Hz compte les nouvelles trames sur les deux dernières secondes. L’âge de la dernière trame mesure le temps écoulé depuis sa réception. La latence locale mesure l’aller-retour entre l’interface et le processus de Lira. Le ping du serveur de jeu reste inconnu.
