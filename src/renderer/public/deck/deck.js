@@ -226,7 +226,8 @@ for (const [key, [name]] of Object.entries(themes)) $('theme').add(new Option(na
 $('theme').onchange = () => {
   config.theme = themeChoice($('theme').value)
   applyTheme()
-  refreshInstruments()
+  paintHud()
+  updateStatus()
   persist()
 }
 
@@ -657,7 +658,7 @@ async function poll(origin) {
       document.querySelector('.sim').textContent = controls() ? 'Jeu · actif' : 'Lecture seule'
       render()
     } else if (!editing) refreshInstruments()
-    setTimeout(() => poll(origin), 300)
+    setTimeout(() => poll(origin), 200)
   } catch (error) {
     if (origin === epoch && remote) lanToken = ''
     if (origin === epoch)
@@ -688,18 +689,40 @@ function measured(key, unit) {
   return Number.isFinite(value) ? Math.round(unit === '%' ? value * 100 : value) + unit : '—'
 }
 
+// Only animate the geometry. Numbers and alarms always use the latest sample.
+function setLevel(path, value) {
+  path.classList.toggle('smooth', value > 0 && path.hasAttribute('data-known'))
+  path.toggleAttribute('data-known', Number.isFinite(value))
+  path.setAttribute('visibility', value > 0 ? 'visible' : 'hidden')
+  path.setAttribute('stroke-dasharray', (value ?? 0) + ' 101')
+}
+
+function updateGauge(tile, h) {
+  const metric = ['hydrogen', 'quantum', 'shield', null][h.source]
+  const ratio = telemetry?.[metric]
+  const value = live ? (Number.isFinite(ratio) ? ratio * 100 : null) : readings[h.source][2]
+  setLevel(tile.querySelector('.level'), value)
+  tile.querySelector('.number').firstChild.nodeValue = value == null ? '—' : Math.round(value)
+  tile.querySelector('.aux b').textContent = live
+    ? [
+        measured('boost', '%'),
+        measured('altitude', ' m'),
+        measured('health', '%'),
+        measured('speed', ' m/s')
+      ][h.source]
+    : readings[h.source][4]
+  tile
+    .querySelectorAll('.tick')
+    .forEach((tick, i) =>
+      tick.setAttribute(
+        'stroke',
+        value > 0 && i / 44 <= value / 100 ? 'currentColor' : 'var(--hud-track, #405460)'
+      )
+    )
+}
+
 function gauge(h) {
-  let [name, symbol, value, aux, amount] = readings[h.source]
-  if (live) {
-    const metric = ['hydrogen', 'quantum', 'shield', null][h.source]
-    value = Number.isFinite(telemetry?.[metric]) ? Math.round(telemetry[metric] * 100) : null
-    amount = [
-      measured('boost', '%'),
-      measured('altitude', ' m'),
-      measured('health', '%'),
-      measured('speed', ' m/s')
-    ][h.source]
-  }
+  const [name, symbol, , aux] = readings[h.source]
   const arc = 'M36 164 A93 93 0 1 1 184 164'
   let marks = ''
   for (let i = 0; i <= 44; i++) {
@@ -709,47 +732,34 @@ function gauge(h) {
       (major ? 10 : 4) +
       '" transform="rotate(' +
       (i * 5.7 - 125.4) +
-      ' 110 108)" stroke="' +
-      (value > 0 && i / 44 <= value / 100 ? 'currentColor' : 'var(--hud-track, #405460)') +
-      '" stroke-width="' +
+      ' 110 108)" class="tick" stroke-width="' +
       (major ? 2 : 1) +
       '"/>'
   }
   const brand = document.documentElement.dataset.theme
   const dial =
     h.style === 'Arc' && instruments[brand]
-      ? fuelScale(brand, value)
+      ? fuelScale(brand, 0)
       : h.style === 'Arc'
         ? svg(arc, 'stroke="var(--hud-track, #243947)" stroke-width="8"') +
-          svg(
-            arc,
-            'stroke="currentColor" stroke-width="8" pathLength="100" stroke-dasharray="' +
-              (value || 0) +
-              ' 100"'
-          ) +
+          svg(arc, 'class="level" stroke="currentColor" stroke-width="8" pathLength="100"') +
           svg(arc, 'class="dialSlots" stroke-width="9" pathLength="100" stroke-dasharray="0.5 3.5"') +
           marks
-        : Array.from({ length: 25 }, (_, i) =>
-            svg(
-              'M' + (13 + i * 8) + ' 152v18',
-              'stroke-width="5" stroke="' +
-                (i * 4 < value ? 'currentColor' : 'var(--hud-track, #334651)') +
-                '"'
-            )
-          ).join('')
+        : svg('M10 161H210', 'stroke="var(--hud-track, #334651)" stroke-width="18"') +
+          svg('M10 161H210', 'class="level" stroke="currentColor" stroke-width="18" pathLength="100"') +
+          svg(
+            'M10 161H210',
+            'stroke="var(--base, #08131e)" stroke-width="19" pathLength="100" stroke-dasharray="1 3"'
+          )
   return (
     '<span class="hudLabel">' +
     icon(symbol) +
     name +
     '</span><div class="dial"><svg viewBox="0 0 220 190" fill="none">' +
     dial +
-    '</svg><div class="number">' +
-    (value ?? '—') +
-    '<span>%</span></div></div><div class="aux">' +
+    '</svg><div class="number">—<span>%</span></div></div><div class="aux">' +
     aux +
-    '<b>' +
-    amount +
-    '</b></div>'
+    '<b></b></div>'
   )
 }
 
@@ -1139,35 +1149,36 @@ function readout(tile, h) {
       ['Boucliers', data?.shield],
       ['Boost', data?.boost]
     ]
-    panel.innerHTML =
-      bars
-        .map(
-          ([name, v]) =>
-            '<div class="meter"><span>' +
-            name +
-            '</span><b>' +
-            pct(v) +
-            '</b><progress max="1" ' +
-            (Number.isFinite(v) ? 'value="' + v + '"' : 'hidden') +
-            '></progress></div>'
-        )
-        .join('') +
-      '<div class="circuits">' +
-      Object.entries(powerNames)
-        .map(([k, name]) => {
-          const state = data?.indicators?.[k]
-          return (
-            '<span data-live="' +
-            state +
-            '">' +
-            name +
-            ' <b>' +
-            (typeof state === 'boolean' ? (state ? 'ON' : 'OFF') : '—') +
-            '</b></span>'
+    if (!panel.children.length)
+      panel.innerHTML =
+        bars
+          .map(
+            ([name]) => `<div class="meter"><span>${name}</span><b></b><div class="track"><i></i></div></div>`
           )
-        })
-        .join('') +
-      '</div>'
+          .join('') + '<div class="circuits"></div>'
+    bars.forEach(([, value], i) => {
+      const meter = panel.children[i]
+      meter.querySelector('b').textContent = pct(value)
+      const track = meter.querySelector('.track')
+      const bar = track.firstChild
+      bar.classList.toggle('smooth', value > 0 && !track.hidden)
+      track.hidden = !Number.isFinite(value)
+      bar.style.transform = 'scaleX(' + (value ?? 0) + ')'
+    })
+    panel.querySelector('.circuits').innerHTML = Object.entries(powerNames)
+      .map(([k, name]) => {
+        const state = data?.indicators?.[k]
+        return (
+          '<span data-live="' +
+          state +
+          '">' +
+          name +
+          ' <b>' +
+          (typeof state === 'boolean' ? (state ? 'ON' : 'OFF') : '—') +
+          '</b></span>'
+        )
+      })
+      .join('')
   } else if (h.source === 8) {
     const series = live ? samples : demoSamples
     const mins = autonomy(series)
@@ -1332,9 +1343,9 @@ function refreshInstruments() {
     const h = screenList(config.details[page])[Number(tile.dataset.screen)]
     if (h.source === 4) updatePower(tile, h)
     else if (h.source === 5) updateEnergy(tile, h)
-    else if (h.source === 6) tile.querySelector('.readings').innerHTML = radar()
+    else if (h.source === 6) updateRadar(tile)
     else if (h.source >= 7) readout(tile, h)
-    else tile.querySelector('.gaugeBody').innerHTML = gauge(h)
+    else updateGauge(tile, h)
   }
   updateStatus()
 }
@@ -1360,16 +1371,30 @@ function chooseScreen(index) {
 $('closeScreens').onclick = () => $('screens').close()
 
 function shieldRing() {
-  const faces = live ? telemetry?.faces || [] : demoFaces
-  const total = live ? measured('shield', '%') : '77%'
   let ring = ''
-  for (const { index: i, name, angle, arc } of sectors(faceCount())) {
+  for (const { index: i, angle, arc } of sectors(faceCount())) {
     const [x, y] = [
       [0, -118],
       [0, 118],
       [-128, 0],
       [128, 0]
     ][i]
+    ring +=
+      `<g data-face="${i}"><g transform="rotate(${angle})" stroke-linecap="round" stroke-width="6">` +
+      svg(arc, 'stroke="var(--hud-track, #254051)"') +
+      svg(arc, 'class="level" pathLength="100"') +
+      `</g><g transform="translate(${x} ${y})"><title></title><rect x="-24" y="-11" width="48" height="22" rx="6" fill="var(--hud-shadow, #061321)"/><text y="5" font-size="15"></text></g></g>`
+  }
+  return (
+    '<g text-anchor="middle" font-family="monospace" font-weight="bold">' +
+    ring +
+    '<text class="total" x="0" y="153" fill="var(--hud-lit, #adeeff)" font-size="13"></text></g>'
+  )
+}
+function updateRadar(tile) {
+  const faces = live ? telemetry?.faces || [] : demoFaces
+  for (const { index: i, name } of sectors(faceCount())) {
+    const group = tile.querySelector('[data-face="' + i + '"]')
     const value = faces[i]
     const known = Number.isFinite(value)
     const level = known ? Math.round(value * 100) : 0
@@ -1381,47 +1406,33 @@ function shieldRing() {
           ? '#ffb554'
           : 'var(--shield-full, var(--hud-lit, #5eeaff))'
     const label = known ? level + '%' : '—'
-
-    ring +=
-      '<g transform="rotate(' +
-      angle +
-      ')" stroke-linecap="round" stroke-width="6">' +
-      svg(arc, 'stroke="var(--hud-track, #254051)"') +
-      (level
-        ? svg(arc, 'pathLength="100" stroke="' + color + '" stroke-dasharray="' + level + ' 100"')
-        : '') +
-      '</g>' +
-      '<g transform="translate(' +
-      x +
-      ' ' +
-      y +
-      ')"><title>' +
-      name +
-      ' · ' +
-      label +
-      '</title><rect x="-24" y="-11" width="48" height="22" rx="6" fill="var(--hud-shadow, #061321)" stroke="' +
-      color +
-      '"/><text y="5" font-size="15" fill="' +
-      color +
-      '">' +
-      label +
-      '</text></g>'
+    const path = group.querySelector('.level')
+    setLevel(path, known ? value * 100 : null)
+    path.setAttribute('stroke', color)
+    group.querySelector('title').textContent = name + ' · ' + label
+    group.querySelector('rect').setAttribute('stroke', color)
+    group.querySelector('text').setAttribute('fill', color)
+    group.querySelector('text').textContent = label
   }
-  return (
-    '<g text-anchor="middle" font-family="monospace" font-weight="bold">' +
-    ring +
-    '<text x="0" y="153" fill="var(--hud-lit, #adeeff)" font-size="13">BOUCLIERS ' +
-    total +
-    '</text></g>'
-  )
+  tile.querySelector('.total').textContent = 'BOUCLIERS ' + (live ? measured('shield', '%') : '77%')
+  tile.querySelector('.speed').textContent = live ? measured('speed', '') : '247'
+  tile.querySelector('.heading').textContent = live ? measured('heading', '°') : '063°'
+  tile
+    .querySelector('.pointer')
+    .setAttribute('visibility', !live || Number.isFinite(telemetry?.heading) ? 'visible' : 'hidden')
+  const frame = tile.querySelector('.flightFrame')
+  if (frame)
+    frame.innerHTML = flightFrame(
+      document.documentElement.dataset.theme,
+      live ? telemetry?.speed : 247,
+      live ? telemetry?.heading : 63
+    )
 }
 function radar() {
   const brand = document.documentElement.dataset.theme
   let ticks = ''
   for (let i = 0; i < 80; i++)
     ticks += svg('M0 -128v' + (i % 5 === 0 ? 8 : 3), 'transform="rotate(' + i * 4.5 + ')"')
-  const speed = live ? measured('speed', '') : '247'
-  const heading = live ? measured('heading', '°') : '063°'
   return (
     '<span class="unit">' +
     (live ? 'SC' : 'ARV–07') +
@@ -1429,7 +1440,7 @@ function radar() {
     (live ? (controls() ? 'ACTIF' : 'VERROUILLÉ') : 'NOMINAL') +
     '</span><svg viewBox="-250 -158 500 316" fill="none">' +
     (instruments[brand]
-      ? flightFrame(brand, live ? telemetry?.speed : 247, live ? telemetry?.heading : 63)
+      ? '<g class="flightFrame"></g>'
       : '<g stroke="var(--hud-track, #315568)"><circle r="104" stroke-dasharray="3 6"/><circle r="130"/>' +
         ticks +
         svg('M-205 0H205M0 -150V150', 'stroke-dasharray="4 7"') +
@@ -1438,21 +1449,15 @@ function radar() {
           'M-145 -68A160 160 0 0 0 -145 68M145 -68A160 160 0 0 1 145 68M-55 -130H-88L-126 -92M55 -130H88L126 -92',
           'stroke="var(--hud-hull, #4a8ba6)"'
         )) +
-    (!live || Number.isFinite(telemetry?.heading)
-      ? svg(
-          instruments[brand] ? 'M-6 -139H6L0 -132Z' : 'M-8 -145H8L0 -135Z',
-          'fill="var(--hud-lit, #62eaff)"'
-        )
-      : '') +
+    svg(
+      instruments[brand] ? 'M-6 -139H6L0 -132Z' : 'M-8 -145H8L0 -135Z',
+      'class="pointer" fill="var(--hud-lit, #62eaff)"'
+    ) +
     '<g transform="scale(.82)">' +
     airframe() +
     '</g>' +
     shieldRing() +
-    '<g text-anchor="middle" font-family="monospace"><g fill="var(--hud-legend, #a2c3d6)" font-size="12"><text x="-204" y="-25">VITESSE</text><text x="204" y="-25">CAP</text></g><g fill="var(--hud-digits, #edfaff)" font-size="28"><text x="-204" y="12">' +
-    speed +
-    '</text><text x="204" y="12">' +
-    heading +
-    '</text></g><g fill="var(--hud-lit, #62eaff)" font-size="13"><text x="-204" y="34">m/s</text><text x="204" y="34">' +
+    '<g text-anchor="middle" font-family="monospace"><g fill="var(--hud-legend, #a2c3d6)" font-size="12"><text x="-204" y="-25">VITESSE</text><text x="204" y="-25">CAP</text></g><g fill="var(--hud-digits, #edfaff)" font-size="28"><text class="speed" x="-204" y="12"></text><text class="heading" x="204" y="12"></text></g><g fill="var(--hud-lit, #62eaff)" font-size="13"><text x="-204" y="34">m/s</text><text x="204" y="34">' +
     (live ? '' : 'ENE') +
     '</text></g></g></svg>'
   )
@@ -1535,9 +1540,13 @@ function paintHud() {
     else if (h.source === 6) {
       tile.classList.add('radar')
       tile.innerHTML = '<div class="readings">' + radar() + '</div>'
+      updateRadar(tile)
       shieldTargets(tile)
     } else if (h.source >= 7) extraPanel(tile, h)
-    else tile.innerHTML = '<div class="gaugeBody">' + gauge(h) + '</div>'
+    else {
+      tile.innerHTML = '<div class="gaugeBody">' + gauge(h) + '</div>'
+      updateGauge(tile, h)
+    }
     if (!editing) {
       const menu = document.createElement('button')
       menu.className = 'mfdMenu'
@@ -1589,22 +1598,33 @@ function paint() {
       button.querySelector('svg').replaceWith(img)
     }
     button.querySelector('span').textContent = item.label || 'Sans nom'
-    button.querySelector('kbd').textContent = item.mode === 'Clavier' ? item.key || '—' : 'API'
+    const badge = button.querySelector('kbd')
     if (live) {
-      const assigned = binding(item)
-      button.disabled = !editing && !assigned && !(item.mechanism === 'dial' && binding(item.minus || {}))
-      button.querySelector('kbd').textContent = assigned
-        ? assigned.kind === 'key'
-          ? assigned.value
-          : 'API'
-        : '—'
-      button.title = assigned?.value || 'À affecter en édition'
+      const minus = item.mechanism === 'dial' && binding(item.minus || {})
+      const assigned = binding(item) || minus
+      const configured =
+        (item.method === 'Clavier' ? item.chord : item.gameAction) ||
+        (item.mechanism === 'dial' &&
+          (item.minus?.method === 'Clavier' ? item.minus.chord : item.minus?.gameAction))
+      button.disabled = !editing && !assigned
+      badge.textContent = assigned
+        ? (minus === assigned ? '− ' : '') +
+          (assigned.kind === 'key' ? 'PC · ' + assigned.value : 'Jeu · API')
+        : configured
+          ? 'Bloqué'
+          : 'À définir'
+      button.title =
+        assigned?.value || (configured ? 'Commande indisponible ou verrouillée' : 'À affecter en édition')
+    } else {
+      badge.textContent =
+        item.mode === 'Clavier' ? (item.key ? 'PC · ' + item.key : 'À définir') : 'Jeu · API'
     }
     if (item.mechanism === 'lamp') {
       button.disabled = !editing
       button.setAttribute('role', 'status')
       if (!live) button.classList.toggle('on', !!demoPower[signalOf(item)] || signalOf(item) === 'lights')
-      button.querySelector('kbd').textContent = 'ÉTAT'
+      badge.textContent = 'Voyant'
+      button.title = 'Voyant en lecture seule'
     }
     if (item.mechanism === 'selector') {
       button.disabled = false

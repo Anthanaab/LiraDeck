@@ -82,7 +82,7 @@ export function fuelScale(brand, value) {
   const fraction = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0
   const width = count ? 10 : 4
   return (
-    `<g stroke-width="${width}" stroke-linejoin="round"><path d="${path}" stroke="var(--hud-track)"/><path d="${path}" stroke="currentColor" pathLength="100" stroke-dasharray="${fraction} 101"/>` +
+    `<g stroke-width="${width}" stroke-linejoin="round"><path d="${path}" stroke="var(--hud-track)"/><path d="${path}" class="level" stroke="currentColor" pathLength="100" stroke-dasharray="${fraction} 101"/>` +
     (count
       ? `<path d="${path}" stroke="var(--base)" stroke-width="12" pathLength="${count}" stroke-dasharray=".14 .86"/>`
       : '') +

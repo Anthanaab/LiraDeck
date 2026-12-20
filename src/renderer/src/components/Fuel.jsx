@@ -21,7 +21,14 @@ function Gauge({ label, value, color }) {
           aria-valuemax={100}
           className="h-3 overflow-hidden rounded bg-lira-border"
         >
-          <div className={'h-full ' + color} style={{ width: percent + '%' }} />
+          <div
+            className={
+              'h-full origin-left ' +
+              color +
+              (value > 0 ? ' motion-safe:transition-transform duration-200 ease-linear' : '')
+            }
+            style={{ transform: 'scaleX(' + value + ')' }}
+          />
         </div>
       )}
     </div>
@@ -131,12 +138,6 @@ export default function Fuel() {
             </div>
             <h1 className="mt-1 text-3xl font-semibold">Cockpit</h1>
           </div>
-          <button
-            className="rounded-lg bg-lira-accent px-4 py-2 font-semibold text-lira-bg"
-            onClick={api.openPanel}
-          >
-            Ouvrir le cockpit ↗
-          </button>
         </div>
         <div className="deck-banner rounded-2xl p-6">
           <img src="./deck/altair.svg" alt="" />
@@ -148,25 +149,44 @@ export default function Fuel() {
               Lira <span className="font-light text-lira-accent">Deck</span>
             </h2>
             <p className="mb-4 text-sm text-slate-300">
-              Choisis un autre numéro pour ouvrir plusieurs cockpits à la fois. Chaque fenêtre conserve ses
-              pages et peut être déplacée sur un autre écran.
+              Personnalise tes HUD, tes boutons et tes pages. Choisis un numéro différent pour chaque fenêtre
+              à afficher sur tes écrans.
             </p>
-            <select
-              className="persona-btn mr-2"
-              aria-label="Fenêtre du Deck"
-              value={slot}
-              onChange={(event) => setSlot(Number(event.target.value))}
+            <label className="persona-btn relative mr-2 inline-flex items-center gap-3 focus-within:ring-2 focus-within:ring-lira-accent">
+              <span aria-hidden="true">Cockpit {slot} ▾</span>
+              <select
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                aria-label="Fenêtre du Deck"
+                value={slot}
+                onChange={(event) => setSlot(Number(event.target.value))}
+              >
+                {Array.from({ length: 8 }, (_, i) => (
+                  <option className="bg-slate-900" key={i} value={i + 1}>
+                    Cockpit {i + 1}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="rounded-lg bg-lira-accent px-4 py-2 font-semibold text-lira-bg"
+              onClick={() => api.openDeck(slot)}
             >
-              {Array.from({ length: 8 }, (_, i) => (
-                <option className="bg-slate-900" key={i} value={i + 1}>
-                  Cockpit {i + 1}
-                </option>
-              ))}
-            </select>
-            <button type="button" className="persona-btn" onClick={() => api.openDeck(slot)}>
-              Ouvrir Lira Deck ↗
+              Ouvrir Lira Deck {slot} ↗
             </button>
           </div>
+        </div>
+        <div className="module flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-60 flex-1">
+            <h2 className="font-semibold">Instruments de vol · Lecture seule</h2>
+            <p className="text-sm text-slate-400">
+              Affiche les deux carburants, le boost, la vitesse, le cap et l’altitude sans boutons de
+              commande.
+            </p>
+          </div>
+          <button type="button" className="persona-btn" onClick={api.openPanel}>
+            Ouvrir les jauges ↗
+          </button>
         </div>
         <div className="module space-y-3 text-sm">
           <h2 className="font-semibold text-base">Connexion au jeu</h2>
@@ -203,13 +223,20 @@ export default function Fuel() {
           {data.status}
         </div>
         <div className="grid gap-3 md:grid-cols-2">
-          <Gauge label="Hydrogène" value={data.hydrogen} color="bg-lira-accent" />
-          <Gauge label="Carburant quantique" value={data.quantum} color="bg-lira-accent2" />
+          <Gauge
+            key={data.model + String(data.simulation)}
+            label="Hydrogène"
+            value={data.hydrogen}
+            color="bg-lira-accent"
+          />
+          <Gauge
+            key={'qt' + data.model + String(data.simulation)}
+            label="Carburant quantique"
+            value={data.quantum}
+            color="bg-lira-accent2"
+          />
         </div>
-        <p className="text-sm text-slate-400">
-          Ouvre le cockpit pour ajouter la vitesse, le cap, l’altitude et la réserve de boost. Un tiret
-          indique une valeur indisponible.
-        </p>
+        <p className="text-sm text-slate-400">Un tiret indique une valeur indisponible.</p>
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-2 text-sm">Simulation</span>
           {modes.map((name) => (

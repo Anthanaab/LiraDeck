@@ -209,3 +209,9 @@ path.marks {
   stroke-width: 4;
   stroke-linecap: round;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  path.value.smooth {
+    transition: stroke-dasharray 210ms linear;
+  }
+}

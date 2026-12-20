@@ -95,6 +95,7 @@ function render() {
 }
 
 function paint(data) {
+  const previous = latest
   latest = data
   byId('status').classList.toggle('demo', !!data.simulation)
   byId('status').textContent = (data.simulation ? 'SIMULATION · ' : '') + (data.status || 'En attente')
@@ -107,6 +108,15 @@ function paint(data) {
       : '—'
     const arc = tile.querySelector('.value')
     const fill = percent ? value * 100 : id === 'heading' ? value / 3.6 : 0
+    arc.classList.toggle(
+      'smooth',
+      fill > 0 &&
+        Number.isFinite(previous[id]) &&
+        previous.model === data.model &&
+        previous.status === data.status &&
+        previous.simulation === data.simulation &&
+        (percent || (id === 'heading' && Math.abs(previous[id] - value) < 180))
+    )
     arc.setAttribute('visibility', fill > 0 ? 'visible' : 'hidden')
     arc.setAttribute('stroke-dasharray', fill + ' 100')
   }
@@ -174,7 +184,7 @@ async function refresh() {
       return
     }
   }
-  setTimeout(refresh, 250)
+  setTimeout(refresh, 200)
 }
 render()
 if (window.readPanel) refresh()

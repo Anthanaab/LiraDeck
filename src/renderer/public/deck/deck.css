@@ -744,7 +744,6 @@ main {
   }
 }
 @container (height < 106px) or (width < 90px) {
-  #board kbd,
   #board .dial svg {
     display: none;
   }
@@ -2245,11 +2244,11 @@ body:after {
   text-align: left;
   gap: 5px;
 }
-.meter progress {
+.meter .track {
   grid-column: 1/-1;
   width: 100%;
   height: 7px;
-  accent-color: var(--cyan);
+  background: var(--hud-track, #334651);
 }
 .circuits {
   display: grid;
@@ -2390,6 +2389,49 @@ html[data-theme] #board .pad[data-mechanism='lamp']:is(.on, [data-state='true'])
 #board .engineering .readout .circuits span {
   line-height: 1.35;
 }
-#board .engineering .readout progress:indeterminate {
-  display: none;
+.meter .track i {
+  display: block;
+  height: 100%;
+  background: var(--cyan);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  path.level.smooth {
+    transition: stroke-dasharray 210ms linear;
+  }
+  .meter .smooth {
+    transition: transform 210ms linear;
+  }
+}
+
+@container (height < 106px) or (width < 90px) {
+  #board .pad kbd {
+    font-size: 10px;
+    line-height: 1.1;
+    padding: 1px 2px;
+    min-height: 0;
+    min-width: 0;
+    white-space: normal;
+    flex-shrink: 0;
+  }
+  #board .pad .keyname {
+    overflow: hidden;
+    line-height: 1.15;
+  }
+  #board .pad .icon,
+  #board .pad .customIcon {
+    max-height: 22cqh;
+  }
+}
+@container (height < 78px) {
+  #board .pad .icon,
+  #board .pad .customIcon {
+    display: none;
+  }
+  #board .pad em {
+    position: static;
+  }
+  #board .pad em:empty {
+    display: none;
+  }
 }

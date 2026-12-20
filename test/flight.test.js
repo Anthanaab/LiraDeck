@@ -10,6 +10,7 @@ test('Chaque constructeur ajouté possède son cadre et sa jauge', () => {
   assert.equal(new Set(brands.map((b) => fuelScale(b, 100))).size, brands.length)
   for (const b of brands) {
     assert.match(fuelScale(b, 0), /dasharray="0 101"/)
+    assert.match(fuelScale(b, 20.125), /class="level".*dasharray="20\.125 101"/)
     assert.doesNotMatch(fuelScale(b, null), /NaN|undefined|null/)
   }
 })
