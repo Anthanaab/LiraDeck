@@ -42,26 +42,14 @@ const SLASH_COMMANDS = [
 export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
   const t = useT()
   const personas = settings.personas || []
-  const groups = settings.groups || []
-  // Le chat actif peut être un persona OU un groupe (même champ activePersonaId).
-  const activeGroup = groups.find((g) => g.id === settings.activePersonaId) || null
-  const members = activeGroup
-    ? activeGroup.memberIds.map((id) => personas.find((p) => p.id === id)).filter(Boolean)
-    : []
   const activePersona =
     personas.find((p) => p.id === settings.activePersonaId) || personas[0] || {}
-  // Identité affichée en en-tête (groupe ou persona).
-  const headerName = activeGroup ? activeGroup.name : activePersona.name
-  const headerAvatar = activeGroup ? members[0]?.avatar : activePersona.avatar
-  // Clé de stockage des conversations (id du persona OU du groupe).
-  const chatId = settings.activePersonaId
+  const headerName = activePersona.name
+  const headerAvatar = activePersona.avatar
+  const chatId = activePersona.id
   const voiceEnabled = settings.voice?.enabled
   const voiceStreaming = settings.voice?.streaming
-  // La persona peut surcharger la voix globale (en groupe : voix par membre au tour).
   const voiceName = activePersona.voiceName || settings.voice?.name
-  // Retrouve le persona d'un message assistant (pour avatar/nom en mode groupe).
-  const personaForMessage = (m) =>
-    activeGroup ? personas.find((p) => p.id === m.personaId) || members[0] || {} : activePersona
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
@@ -86,11 +74,8 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
   const [live2dError, setLive2dError] = useState(null)
   // Émotions à classer après une réponse : celles pour lesquelles le perso a une
   // image d'expression, OU toutes s'il a un modèle Live2D (qui a ses expressions).
-  // Désactivé en mode groupe (pas de panneau d'expression unique).
   const availableEmotionsRef = useRef([])
-  availableEmotionsRef.current = activeGroup
-    ? []
-    : activePersona.live2dModel
+  availableEmotionsRef.current = activePersona.live2dModel
       ? emotionsFor(activePersona)
       : emotionsFor(activePersona).filter((e) => activePersona.expressions?.[e.key])
   // Remet l'expression au neutre quand on change de persona.
@@ -118,10 +103,8 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
   const voiceEnabledRef = useRef(voiceEnabled)
   const voiceNameRef = useRef(voiceName)
   const ttsStreamRef = useRef(null) // SpeechStream actif pendant une réponse
-  const personaIdRef = useRef(chatId) // pour écrire dans le bon historique (persona ou groupe)
+  const personaIdRef = useRef(chatId) // pour écrire dans le bon historique
   personaIdRef.current = chatId
-  const turnResolveRef = useRef(null) // résout le tour en cours (orchestration de groupe)
-  const groupAbortRef = useRef(false) // demande d'arrêt de l'orchestration de groupe
   // Conversations multiples
   const [convs, setConvs] = useState([]) // [{id, title, updatedAt}]
   const [activeConvId, setActiveConvId] = useState(null)
@@ -130,7 +113,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
 
   function loadMessages(stored) {
     if (stored && stored.length) setMessages(stored)
-    else if (!activeGroup && activePersona.firstMessage)
+    else if (activePersona.firstMessage)
       setMessages([
         { role: 'assistant', content: applyVars(activePersona.firstMessage, settings.userName, activePersona.name) }
       ])
@@ -147,7 +130,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
     voiceNameRef.current = voiceName
   }, [voiceEnabled, voiceName])
 
-  // Quand le chat actif change (persona ou groupe) : charge ses conversations.
+  // Quand le chat actif change : charge ses conversations.
   useEffect(() => {
     if (!chatId) return
     stopSpeech()
@@ -236,12 +219,6 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
         // Mode classique : on lit le texte complet d'un bloc.
         speak(full, voiceNameRef.current).catch(() => {})
       }
-      // Orchestration de groupe : débloque le tour en cours.
-      if (turnResolveRef.current) {
-        const r = turnResolveRef.current
-        turnResolveRef.current = null
-        r(full)
-      }
     })
     const offImage = window.api.chat.onImage(({ dataUrl }) => {
       if (dataUrl) addImageMessage(dataUrl)
@@ -269,12 +246,6 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
       // Retire la bulle assistant vide créée pour le stream.
       setMessages((prev) => prev.filter((m, i) => !(i === prev.length - 1 && m.role === 'assistant' && m.content === '')))
       streamingRef.current = ''
-      // Orchestration de groupe : signale l'échec pour stopper la boucle.
-      if (turnResolveRef.current) {
-        const r = turnResolveRef.current
-        turnResolveRef.current = null
-        r(null)
-      }
     })
     return () => {
       offChunk()
@@ -511,12 +482,6 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
       )
     )
 
-    // Mode groupe : chaque membre répond à son tour.
-    if (activeGroup) {
-      sendGroup(text)
-      return
-    }
-
     const userMsg = { role: 'user', content: text }
     const history = [...messages, userMsg]
     // Ajoute une bulle assistant vide qui se remplira au fil du stream.
@@ -532,72 +497,16 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
     window.api.chat.send(history)
   }
 
-  // Fait parler un membre du groupe. `convo` = transcript courant (sans bulle vide).
-  // Renvoie le texte final, ou null si interrompu/erreur.
-  function runMember(member, convo) {
-    return new Promise((resolve) => {
-      setStreaming(true)
-      setToolCalls([])
-      streamingRef.current = ''
-      // Bulle vide taguée du membre qui parle.
-      setMessages([...convo, { role: 'assistant', content: '', personaId: member.id }])
-      // Voix propre au membre pour ce tour.
-      voiceNameRef.current = member.voiceName || settings.voice?.name
-      ttsStreamRef.current =
-        voiceEnabled && voiceStreaming ? startStream(voiceNameRef.current) : null
-      turnResolveRef.current = resolve
-      const histForModel = convo.filter((m) => m.role === 'user' || m.role === 'assistant')
-      window.api.chat.send(histForModel, {
-        personaId: member.id,
-        group: true,
-        groupMembers: members.map((m) => m.name)
-      })
-    })
-  }
-
-  // Orchestration : ajoute le message user, puis fait répondre chaque membre.
-  async function sendGroup(text, opts = {}) {
-    if (!members.length) {
-      addSystem(t('Ce groupe n’a aucun membre. Ajoute des personas dans l’écran Groupes.'))
-      return
-    }
-    groupAbortRef.current = false
-    setInput('')
-    if (settings.autoOpenCharPanel !== false) setShowCharPanel(true)
-    let convo = [...messages]
-    if (!opts.skipUser) {
-      convo = [...convo, { role: 'user', content: text }]
-      setMessages(convo)
-      saveCurrent(convo)
-    }
-    // L'ordre de parole peut être restreint (un seul membre ciblé).
-    const order = opts.only ? members.filter((m) => m.id === opts.only) : members
-    for (const member of order) {
-      if (groupAbortRef.current) break
-      const full = await runMember(member, convo)
-      if (full == null) break // interrompu / erreur
-      convo = [...convo, { role: 'assistant', content: full, personaId: member.id }]
-      saveCurrent(convo)
-    }
-    setStreaming(false)
-  }
-
   function stop() {
-    groupAbortRef.current = true
     window.api.chat.abort()
     stopSpeech()
     ttsStreamRef.current = null
-    if (turnResolveRef.current) {
-      const r = turnResolveRef.current
-      turnResolveRef.current = null
-      r(null)
-    }
   }
 
   function clearChat() {
     stopSpeech()
     const fresh =
-      !activeGroup && activePersona.firstMessage
+      activePersona.firstMessage
         ? [{ role: 'assistant', content: applyVars(activePersona.firstMessage, settings.userName, activePersona.name) }]
         : []
     setMessages(fresh)
@@ -616,13 +525,13 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
       .filter((m) => m.role !== 'system')
       .map((m) => {
         if (m.role === 'user') return `**${settings.userName || t('Toi')}** : ${m.content}`
-        if (m.role === 'assistant') return `**${personaForMessage(m).name || t('Assistant')}** : ${m.content}`
+        if (m.role === 'assistant') return `**${activePersona.name || t('Assistant')}** : ${m.content}`
         if (m.role === 'image')
           return `*(${t('image générée')}${m.content ? ' : ' + m.content : ''})*`
         if (m.role === 'command') return `*(${t('commande : {content}', { content: m.content })})*`
         return m.content
       })
-    const heading = activeGroup ? activeGroup.name : activePersona.name || t('Conversation')
+    const heading = activePersona.name || t('Conversation')
     const content = `# ${heading}\n\n` + lines.join('\n\n') + '\n'
     const title = convs.find((c) => c.id === activeConvId)?.title || heading
     window.api.conv.export({ title, content })
@@ -864,28 +773,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
       {/* Panneau du personnage (coulissant à gauche) */}
       {showCharPanel && (
         <aside className="flex w-60 flex-col items-center gap-3 overflow-y-auto border-r border-lira-border bg-lira-panel/40 p-4">
-          {activeGroup ? (
-            <>
-              <h2 className="text-sm font-semibold text-lira-text">{activeGroup.name}</h2>
-              <div className="w-full space-y-2">
-                {members.map((m) => (
-                  <div
-                    key={m.id}
-                    className="flex items-center gap-2 rounded-lg border border-lira-border bg-lira-panel/50 p-2"
-                  >
-                    <Avatar
-                      src={m.avatar}
-                      name={m.name}
-                      size={32}
-                      accent="accent"
-                      onClick={m.avatar ? () => setLightbox(m.avatar) : undefined}
-                    />
-                    <span className="text-sm text-lira-text">{m.name}</span>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : activePersona.live2dModel ? (
+          {activePersona.live2dModel ? (
             <div className="aspect-[3/4] w-full overflow-hidden rounded-xl border border-lira-border bg-lira-bg/40">
               <Live2DStage
                 key={activePersona.live2dModel}
@@ -908,7 +796,6 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
               {(activePersona.name?.trim()[0] || '?').toUpperCase()}
             </div>
           )}
-          {!activeGroup && (
             <div className="text-center">
               <h2 className="text-sm font-semibold text-lira-text">{activePersona.name || t('Assistant')}</h2>
               <p className="text-xs text-lira-muted">
@@ -918,7 +805,6 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
                 <p className="mt-1 text-xs text-red-400">{t('Live2D : {error}', { error: live2dError })}</p>
               )}
             </div>
-          )}
         </aside>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -933,7 +819,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
             onClick={() => setShowCharPanel((s) => !s)}
           />
           <div>
-            {personas.length > 1 || groups.length > 0 ? (
+            {personas.length > 1 ? (
               <select
                 value={settings.activePersonaId}
                 onChange={(e) => switchPersona(e.target.value)}
@@ -944,26 +830,12 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
                     {p.name}
                   </option>
                 ))}
-                {groups.length > 0 && (
-                  <option disabled className="bg-lira-panel text-lira-muted">
-                    ──── {t('Groupes')} ────
-                  </option>
-                )}
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id} className="bg-lira-panel text-lira-text">
-                    👥 {g.name}
-                  </option>
-                ))}
               </select>
             ) : (
               <h1 className="text-sm font-semibold text-lira-text">{headerName || t('Assistant')}</h1>
             )}
             <p className="text-xs text-lira-muted">
-              {activeGroup
-                ? t('Groupe · {members}', {
-                    members: members.map((m) => m.name).join(', ') || t('aucun membre')
-                  })
-                : `${settings.provider} · ${settings.model}`}
+              {settings.provider} · {settings.model}
             </p>
           </div>
         </div>
@@ -1089,11 +961,10 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
               content={applyVars(
                 applyRegex(m.content, m.role, 'display', settings.regexRules),
                 settings.userName,
-                personaForMessage(m).name
+                activePersona.name
               )}
               streaming={streaming && i === messages.length - 1}
-              persona={personaForMessage(m)}
-              showName={!!activeGroup && m.role === 'assistant'}
+              persona={activePersona}
               userAvatar={settings.userAvatar}
               onAvatarClick={setLightbox}
               onSpeak={() =>
@@ -1101,9 +972,9 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
                   applyVars(
                     applyRegex(m.content, m.role, 'display', settings.regexRules),
                     settings.userName,
-                    personaForMessage(m).name
+                    activePersona.name
                   ),
-                  personaForMessage(m).voiceName || voiceName
+                  activePersona.voiceName || voiceName
                 ).catch(() => {})
               }
               onEdit={() => beginEdit(i)}
@@ -1150,22 +1021,6 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
 
       {/* Zone de saisie */}
       <div className="relative border-t border-lira-border px-5 py-4">
-        {activeGroup && members.length > 0 && (
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-lira-muted">{t('Faire parler :')}</span>
-            {members.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => sendGroup(null, { skipUser: true, only: m.id })}
-                disabled={streaming}
-                className="flex items-center gap-1.5 rounded-full border border-lira-border bg-lira-panel px-2.5 py-1 text-xs text-lira-text hover:border-lira-accent hover:text-lira-accent disabled:opacity-40"
-              >
-                <Avatar src={m.avatar} name={m.name} size={18} accent="accent" />
-                {m.name}
-              </button>
-            ))}
-          </div>
-        )}
         {cmdSuggestions.length > 0 && (
           <div className="absolute bottom-full left-5 right-5 mb-1 overflow-hidden rounded-lg border border-lira-border bg-lira-panel shadow-lg">
             {cmdSuggestions.map((c, i) => (
@@ -1326,7 +1181,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
   )
 }
 
-function Bubble({ role, content, streaming, persona, showName, userAvatar, onAvatarClick, onSpeak, onEdit, onDelete }) {
+function Bubble({ role, content, streaming, persona, userAvatar, onAvatarClick, onSpeak, onEdit, onDelete }) {
   const t = useT()
   const isUser = role === 'user'
   const avatar = isUser ? (
@@ -1350,9 +1205,6 @@ function Bubble({ role, content, streaming, persona, showName, userAvatar, onAva
         isUser ? 'whitespace-pre-wrap bg-lira-accent/15 text-lira-text' : 'bg-lira-panel text-lira-text'
       }`}
     >
-      {showName && persona?.name && (
-        <div className="mb-0.5 text-xs font-semibold text-lira-accent">{persona.name}</div>
-      )}
       {content ? (
         isUser ? (
           content

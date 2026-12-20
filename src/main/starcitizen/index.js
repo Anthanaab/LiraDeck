@@ -39,9 +39,7 @@ export function attachCockpit(owner) {
             ? 'editing'
             : session.remote()
               ? 'approval'
-              : session.deck('owner').controls
-                ? 'keyboard'
-                : 'locked',
+              : 'locked',
       remote: (slot) => (decks.get(slot)?.editing ? null : session.remote()),
       readCockpit: (page) => (session.snapshot().status === 'Flux actif' ? projection.read(page) : null)
     }
@@ -117,7 +115,7 @@ export function attachCockpit(owner) {
         panel.setBounds(target.workArea)
       }
       if (configure) {
-        const edit = () => panel.webContents.send('sc:configureKeys')
+        const edit = () => panel.webContents.send('sc:configureActions')
         if (panel.webContents.isLoadingMainFrame()) panel.webContents.once('did-finish-load', edit)
         else edit()
       }
@@ -198,24 +196,16 @@ export function attachCockpit(owner) {
       overlay.loadFile(join(directory, '../deck/index.html'), { query: { overlay: '1' } })
       return true
     },
-    deckRead: ({ panel, editing }) => {
-      const data = session.deck('desktop')
-      if (process.platform === 'win32') {
-        const focusable = editing || !data.controls?.manualKeys.length
-        if (panel.isFocusable() !== focusable) panel.setFocusable(focusable)
-      }
-      return data
-    },
+    deckRead: () => session.deck('desktop'),
     deckAuthorizeApi: () => {
       if (session.deck('owner').controls)
-        return 'Session déjà active. Verrouille les commandes avant de changer de mode.'
+        return 'Les actions API sont déjà actives pour cette session.'
       return session.enable({ api: true })
     },
     deckLock: () => session.lock(),
     deckTap: ({ editing }, cmd) => (editing ? 'Édition en cours' : session.trigger('desktop', cmd)),
     deckEdit: (entry, value) => {
       entry.editing = value === true
-      if (process.platform === 'win32' && entry.editing) entry.panel.setFocusable(true)
     }
   }
   const actions = {
@@ -226,6 +216,7 @@ export function attachCockpit(owner) {
     lanStart: ({ address, slot }) =>
       session.snapshot().status === 'Flux actif' ? lan.open(address, slot) : null,
     lanApprove: lan.approve,
+    lanAssign: lan.assign,
     lanActions: async ({ id, enable, activate }) => {
       if (!enable) {
         lan.authorize({ id, enable: false })
@@ -269,7 +260,7 @@ export function attachCockpit(owner) {
       session.simulate(mode)
     },
     openPanel: (displayId) => openWindow(false, 1, displayId),
-    configureKeys: (slot) => openWindow(true, slot, undefined, true),
+    configureActions: (slot) => openWindow(true, slot, undefined, true),
     openDeck: (slot) => openWindow(true, slot)
   }
   for (const [name, handler] of Object.entries(actions)) {

@@ -7,10 +7,9 @@ import Commands from './components/Commands.jsx'
 import Advanced from './components/Advanced.jsx'
 import Settings from './components/Settings.jsx'
 import Lore from './components/Lore.jsx'
-import Groups from './components/Groups.jsx'
 import Gallery from './components/Gallery.jsx'
 import Onboarding from './components/Onboarding.jsx'
-import { IconFuel, LogoMark, IconComms, IconHelmet, IconGroup, IconModule, IconBolt, IconCode, IconLore, IconGallery, IconSliders } from './components/Icons.jsx'
+import { IconFuel, LogoMark, IconComms, IconHelmet, IconModule, IconBolt, IconCode, IconLore, IconGallery, IconSliders } from './components/Icons.jsx'
 import { I18nProvider, translate, useT } from './lib/i18n.js'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -206,7 +205,6 @@ export default function App() {
         <NavButton active={view === 'chat'} onClick={() => setView('chat')} label={t('Chat')} Icon={IconComms} />
         <NavButton active={view === 'fuel'} onClick={() => setView('fuel')} label="Cockpit" Icon={IconFuel} />
         <NavButton active={view === 'personas'} onClick={() => setView('personas')} label={t('Personas')} Icon={IconHelmet} />
-        <NavButton active={view === 'groups'} onClick={() => setView('groups')} label={t('Groupes')} Icon={IconGroup} badge="β" />
         <NavButton active={view === 'lore'} onClick={() => setView('lore')} label={t('Lore')} Icon={IconLore} />
         <NavButton active={view === 'tools'} onClick={() => setView('tools')} label={t('Outils')} Icon={IconModule} />
         <NavButton active={view === 'gallery'} onClick={() => setView('gallery')} label={t('Galerie')} Icon={IconGallery} />
@@ -226,7 +224,6 @@ export default function App() {
           />
         )}
         {view === 'personas' && <Personas settings={settings} onSave={saveSettings} />}
-        {view === 'groups' && <Groups settings={settings} onSave={saveSettings} />}
         {view === 'lore' && <Lore settings={settings} onSave={saveSettings} />}
         {view === 'tools' && <Tools settings={settings} onSave={saveSettings} />}
         {view === 'gallery' && <Gallery />}

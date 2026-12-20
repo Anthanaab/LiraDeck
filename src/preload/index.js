@@ -30,17 +30,18 @@ const api = {
     },
     disconnect: () => ipcRenderer.invoke('sc:disconnect'),
     simulate: name => ipcRenderer.invoke('sc:simulate', name),
-    enable: (api, manualKeys) => {
+    enable: () => {
       if (!consent?.eventPhase) return Promise.resolve('Confirmation locale requise')
       consent = null
-      return ipcRenderer.invoke('sc:enable', manualKeys === undefined ? { api } : { api, manualKeys })
+      return ipcRenderer.invoke('sc:enable', { api: true })
     },
     lock: ()=>ipcRenderer.invoke('sc:lock'),
-    configureKeys: (slot) => ipcRenderer.invoke('sc:configureKeys', slot),
+    configureActions: (slot) => ipcRenderer.invoke('sc:configureActions', slot),
     openDeck: (slot) => ipcRenderer.invoke('sc:openDeck',slot),
     openPanel: displayId => ipcRenderer.invoke('sc:openPanel',displayId),
     screens: () => ipcRenderer.invoke('sc:screens'),
     lanList: () => ipcRenderer.invoke('sc:lanList'),
+    lanAssign: (id, page) => ipcRenderer.invoke('sc:lanAssign', { id, page }),
     lanApprove: id => {
       if(!approveScreen?.eventPhase || approveScreen.target.closest('[data-sc-screen]').dataset.scScreen!==id) return Promise.resolve(false)
       approveScreen=null

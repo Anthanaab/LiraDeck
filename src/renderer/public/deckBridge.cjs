@@ -14,8 +14,8 @@ window.addEventListener(
   true
 )
 contextBridge.exposeInMainWorld('liraDeck', {
-  onConfigureKeys: (callback) => {
-    ipcRenderer.on('sc:configureKeys', () => callback())
+  onConfigureActions: (callback) => {
+    ipcRenderer.on('sc:configureActions', () => callback())
   },
   publish: (data) => ipcRenderer.invoke('sc:deckPublish', data),
   shared: (role) => ipcRenderer.invoke('sc:deckShared', role),

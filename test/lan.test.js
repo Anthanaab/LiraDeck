@@ -177,9 +177,20 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
   const h = await ticket()
   assert.equal((await press({ ...h, origin: 'https://example.org' })).status, 403)
   assert.equal((await press({ ...h, authorization: 'Bearer ' + second })).status, 403)
+  time += 960
+  const renewed = await ticket()
+  assert.notEqual(renewed['x-lira-ticket'], h['x-lira-ticket'])
   assert.equal((await press(h)).status, 200)
+  assert.equal((await press(renewed)).status, 403)
   assert.equal((await press(h)).status, 403)
   assert.equal((await press({ ...(await ticket()), 'x-lira-button': '1' })).status, 403)
+  const stale = await ticket()
+  assert.equal(lan.assign({ id, page: 5 }), false)
+  assert(lan.assign({ id, page: 1 }))
+  assert.equal((await press(stale)).status, 403)
+  time += 65
+  assert.equal((await call(page, headers)).headers['x-lira-pin'], '1')
+  assert(lan.assign({ id, page: 0 }))
   const moved = await ticket()
   layout = 'new'
   assert.equal((await press(moved)).status, 403)

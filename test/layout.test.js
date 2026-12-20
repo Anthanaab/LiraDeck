@@ -27,7 +27,10 @@ test('Les neuf éléments restent dans le cadre pendant le déplacement et le re
   assert.ok(!validBox({ x: 0, y: 0, w: 101, h: 25 }))
 })
 test('La migration supprime les raccourcis et sépare les HUD et positions par page', () => {
-  const old = { pages: [[{ gameAction: 'gear' }], [{ chord: 'N', manualKey: 'G' }]], hud: [{ source: 1 }, { source: 0 }] }
+  const old = {
+    pages: [[{ gameAction: 'gear' }], [{ chord: 'N', manualKey: 'G' }]],
+    hud: [{ source: 1 }, { source: 0 }]
+  }
   const layout = prepareLayout(old, ['Vol', 'Combat'])
   layout.details[1].hud[0].source = 2
   layout.details[1].boxes[0].x = 16
@@ -37,7 +40,7 @@ test('La migration supprime les raccourcis et sépare les HUD et positions par p
   assert.equal(layout.pages[1][0].chord, undefined)
   assert.equal(layout.pages[1][0].manualKey, undefined)
   layout.pages[1][0].manualKey = 'CTRL+G'
-  assert.equal(localLayout(layout).pages[1][0].manualKey, 'CTRL+G')
+  assert.equal(localLayout(layout).pages[1][0].manualKey, undefined)
   layout.pages[0][0].gameAction = 'v_invoke_ping'
   assert.equal(localLayout(layout).pages[0][0].gameAction, 'v_invoke_ping')
 })
@@ -70,4 +73,27 @@ test('Migration récursive sans repli clavier, même pour une action API masqué
     /Clavier|gameAction|chord|key|shieldBindings|energy|bindings|usb|lan/
   )
   assert.deepEqual(localLayout(structuredClone(migrated)), migrated)
+})
+
+test('Profils récents · conserve uniquement les affectations API non ambiguës', () => {
+  const saved = {
+    localActions: 1,
+    entries: [
+      {
+        layout: {
+          pages: [
+            [
+              {
+                gameAction: 'v_lights',
+                minus: { manualKey: 'N', gameAction: 'v_lights' },
+                positions: { 0: { manualKey: 'K' }, 1: { gameAction: '@key:N' } }
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  }
+  const [pad] = localLayout(saved).entries[0].layout.pages[0]
+  assert.deepEqual(pad, { gameAction: 'v_lights', minus: {}, positions: { 0: {}, 1: {} } })
 })

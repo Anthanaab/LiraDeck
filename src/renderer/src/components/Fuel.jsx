@@ -1,4 +1,3 @@
-import { profileKeys } from '../deckKeys.js'
 import { QRCodeSVG } from 'qrcode.react'
 import { SharedStyles } from './settingsUI.jsx'
 import { useEffect, useState } from 'react'
@@ -88,37 +87,18 @@ export default function Fuel() {
   }
   const [notice, setNotice] = useState('')
   const [waiting, setWaiting] = useState(false)
-  const [allowAPI, setAllowAPI] = useState(true)
-  const [manual, setManual] = useState(false)
-  const [keys, setKeys] = useState('')
   const ready = !data.simulation && data.status === 'Flux actif'
   useEffect(() => {
     if (!ready) {
       setNotice('')
-      setManual(false)
-      setKeys('')
-      setAllowAPI(true)
     }
   }, [ready])
 
-  function loadProfileKeys() {
-    const saved = profileKeys(localStorage, slot)
-    if (!saved.length) return setNotice('Aucune touche enregistrée dans ce profil.')
-    if (saved.length > 24)
-      return setNotice('Le profil dépasse 24 touches. Saisis celles à autoriser pour cette session.')
-    setNotice('')
-    setKeys(saved.join(', '))
-  }
   async function enable() {
     setWaiting(true)
     try {
-      const error = await api.enable(allowAPI, manual ? keys : undefined)
+      const error = await api.enable()
       setNotice(error)
-      if (!error) {
-        setManual(false)
-        setKeys('')
-        setAllowAPI(true)
-      }
     } catch {
       setNotice('Activation impossible. Vérifie la connexion au jeu.')
     } finally {
@@ -202,8 +182,8 @@ export default function Fuel() {
             className="relative border-t border-cyan-900 bg-slate-950/60 px-6 py-4 text-sm space-y-3"
             aria-live="polite"
           >
-            <button type="button" className={btn} onClick={() => api.configureKeys(slot)}>
-              Configurer les touches
+            <button type="button" className={btn} onClick={() => api.configureActions(slot)}>
+              Configurer les actions
             </button>
             {!ready ? (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -218,10 +198,7 @@ export default function Fuel() {
               <div className="flex flex-wrap items-center gap-3">
                 <div className="min-w-0 flex-auto">
                   <strong className="block text-emerald-300">Commandes actives</strong>
-                  <p className="text-slate-300">
-                    Actions API · {data.controls.actions.length} · Clavier manuel{' '}
-                    {data.controls.manualKeys.join(', ') || 'désactivé'}
-                  </p>
+                  <p className="text-slate-300">Actions API · {data.controls.actions.length}</p>
                 </div>
                 <button type="button" className={btn} onClick={api.lock}>
                   Verrouiller les commandes
@@ -233,60 +210,16 @@ export default function Fuel() {
                   <button
                     type="button"
                     className="rounded-lg bg-amber-300 px-4 py-2 font-semibold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
-                    disabled={waiting || (!allowAPI && !manual) || (manual && !keys.trim())}
+                    disabled={waiting}
                     data-sc-enable=""
                     onClick={enable}
                   >
                     {waiting ? 'Activation…' : 'Activer les commandes'}
                   </button>
                   <span className="text-slate-300">
-                    {!allowAPI && !manual
-                      ? 'Choisis au moins une option.'
-                      : manual && !keys.trim()
-                        ? 'Indique les touches à autoriser.'
-                        : 'Autorisation valable pour cette session sur ce PC.'}
+                    Actions hors combat proposées par le jeu pour cette session.
                   </span>
                 </div>
-                <fieldset disabled={waiting} className="flex flex-wrap gap-x-5 gap-y-2">
-                  <legend className="sr-only">Commandes de Lira Deck</legend>
-                  <label className="block">
-                    <input
-                      type="checkbox"
-                      checked={allowAPI}
-                      onChange={(e) => setAllowAPI(e.target.checked)}
-                    />{' '}
-                    Actions hors combat proposées par le jeu (API)
-                  </label>
-                  <label className="block">
-                    <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />{' '}
-                    Clavier manuel (Windows x64, hors API)
-                  </label>
-                </fieldset>
-                {manual && (
-                  <>
-                    <p className="text-amber-300">
-                      Autorisation de CIG non confirmée. Garde Star Citizen au premier plan et le chat fermé.
-                      Lira ignore quelle action est liée à chaque touche dans le jeu.
-                    </p>
-                    <label className="block">
-                      Touches autorisées
-                      <input
-                        className="block w-full bg-slate-900 rounded p-2"
-                        value={keys}
-                        maxLength={800}
-                        onChange={(e) => setKeys(e.target.value)}
-                        placeholder="N, L, Ctrl+G"
-                      />
-                    </label>
-                    <button className={btn} type="button" onClick={loadProfileKeys}>
-                      Reprendre les touches du cockpit {slot}
-                    </button>
-                    <p>
-                      Jusqu’à 24 raccourcis séparés par des virgules. A–Z, 0–9, F1–F12, Tab ou Space, avec
-                      Ctrl, Maj ou Alt.
-                    </p>
-                  </>
-                )}
 
                 {notice && (
                   <p role="alert" className="text-amber-300">
@@ -494,8 +427,7 @@ export default function Fuel() {
           {!!(lan?.slot ?? shareSlot) && (
             <p>
               Cockpit {lan?.slot ?? shareSlot} · Les pages et libellés du profil Jeu local enregistré sont
-              visibles sur chaque écran, sans images personnelles ni affectations de touches. Chaque écran
-              choisit sa page.
+              visibles sur chaque écran, sans images personnelles. Chaque écran choisit sa page.
             </p>
           )}
           <button
@@ -540,11 +472,9 @@ export default function Fuel() {
                 <p>
                   {!ready
                     ? 'Simulation ou jeu indisponible · lecture seule.'
-                    : data.controls && !data.controls.actions.length
-                      ? 'Clavier seul · verrouille les commandes locales pour passer à l’API.'
-                      : 'Dans le profil Jeu local du cockpit ' +
-                        lan.slot +
-                        ', associe une action du jeu à un poussoir ou un levier puis enregistre. Les touches PC restent locales.'}
+                    : 'Dans le profil Jeu local du cockpit ' +
+                      lan.slot +
+                      ', associe une action du jeu à un poussoir ou un levier puis enregistre.'}
                 </p>
               )}
               {lan.clients.map((c) => (
@@ -557,6 +487,33 @@ export default function Fuel() {
                         : 'Lecture seule'
                       : 'Compare cet identifiant sur les deux écrans'}
                   </span>
+                  {c.approved && !!lan.slot && (
+                    <label>
+                      Écran {c.id.slice(0, 8)} ·{' '}
+                      {c.page == null ? 'En pause' : c.page ? 'Page ' + c.page : 'Jauges'}{' '}
+                      <select
+                        className={btn}
+                        aria-label={'Page attribuée à ' + c.id.slice(0, 8)}
+                        value={c.pin}
+                        onChange={async (e) => {
+                          if (!(await api.lanAssign(c.id, Number(e.target.value))))
+                            setRemoteMessage('Page indisponible sur cet écran.')
+                        }}
+                      >
+                        <option className="bg-slate-900" value="0">
+                          Navigation libre
+                        </option>
+                        {Array.from(
+                          { length: c.count ?? lan.clients.find((other) => other.count)?.count ?? 1 },
+                          (_, i) => (
+                            <option className="bg-slate-900" key={i} value={i + 1}>
+                              Fixer la page {i + 1}
+                            </option>
+                          )
+                        )}
+                      </select>
+                    </label>
+                  )}
                   {c.approved && !!lan.slot && (
                     <button
                       className={btn}

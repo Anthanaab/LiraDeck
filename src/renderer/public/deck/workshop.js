@@ -1,15 +1,3 @@
-import { parseChord } from './chords.js'
-
-export function captureKey(e) {
-  if (e.repeat || ['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return undefined
-  if (e.metaKey || e.isComposing || e.getModifierState?.('AltGraph')) return null
-  const key = e.key === ' ' ? 'SPACE' : /^Digit[0-9]$/.test(e.code) ? e.code.slice(-1) : e.key
-  return (
-    parseChord([e.ctrlKey && 'CTRL', e.altKey && 'ALT', e.shiftKey && 'SHIFT', key].filter(Boolean).join('+'))
-      ?.name ?? null
-  )
-}
-
 export function targets(item) {
   if (item.mechanism === 'lamp') return []
   if (item.mechanism === 'dial')
@@ -26,12 +14,12 @@ export function targets(item) {
 }
 
 export function conflicts(layout, target) {
-  if (!target?.manualKey) return []
+  if (!target?.gameAction) return []
   const names = []
   layout.pages.forEach((row, p) =>
     row.forEach((button, i) => {
       for (const [suffix, other] of targets(button)) {
-        if (other !== target && target.manualKey === other?.manualKey)
+        if (other !== target && target.gameAction === other?.gameAction)
           names.push(
             [layout.details[p].name, i + 1 + ' · ' + button.label, suffix].filter(Boolean).join(' / ')
           )
@@ -42,19 +30,19 @@ export function conflicts(layout, target) {
 }
 
 export function explain(item, permissions, status) {
-  if (!item?.manualKey && !item?.gameAction) return 'Aucune affectation'
-  if (item.manualKey && item.gameAction) return 'Affectation ambiguë · choisis une seule commande'
+  if (!item?.gameAction) return 'Aucune affectation'
   if (status !== 'Flux actif') return 'En attente du jeu'
   if (!permissions) return 'Commandes verrouillées dans Cockpit'
-  if (item.manualKey)
-    return permissions.manualKeys.includes(item.manualKey)
-      ? 'Touche autorisée'
-      : 'Touche non autorisée pour cette session'
   return permissions.actions.some((a) => a.name === item.gameAction)
     ? 'Action API disponible'
     : 'Action absente du catalogue autorisé'
 }
 
+export function flightSlope(speed, vertical) {
+  if (!Number.isFinite(speed) || speed <= 0 || !Number.isFinite(vertical) || Math.abs(vertical) > speed)
+    return null
+  return (Math.asin(vertical / speed) * 180) / Math.PI
+}
 export const presets = [
   ['Drake Cutlass Black', 'drake', 'Transport', /\bcutlass black\b/, [0, 7]],
   ['RSI Aurora MR', 'rsi', 'Exploration', /\baurora mr\b/, [1, 10]],
@@ -62,6 +50,10 @@ export const presets = [
   ['MISC Prospector', 'misc', 'Minage', /\bprospector$/, [4, 8]],
   ['Drake Vulture', 'drake', 'Récupération', /\bvulture$/, [7, 4]],
   ['Anvil Carrack', 'anvil', 'Exploration', /\bcarrack$/, [8, 9]],
+  ['Origin 400i', 'origin', 'Exploration', /\b400i$/, [11, 8]],
+  ['Argo MOLE', 'argo', 'Minage', /\bmole$/, [4, 11]],
+  ['RSI Constellation Andromeda', 'rsi', 'Transport', /\bconstellation andromeda$/, [11, 7]],
+  ['Crusader Mercury Star Runner', 'crusader', 'Transport', /\bmercury( star runner)?$/, [8, 11]],
   ['Crusader C2 Hercules', 'crusader', 'Transport', /\b(c2 hercules|hercules c2|crus c2)$/, [10, 0]]
 ]
 export function matchProfile(entries, model) {

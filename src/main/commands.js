@@ -1,6 +1,13 @@
 // Ne pas réactiver de commandes obsolètes lors de l'import d'un ancien profil.
 export function cleanSettings(settings) {
   // Les autorisations du cockpit ne sont jamais importées ni exportées.
+  // L'ancien sélecteur de groupes partageait l'identifiant du personnage actif.
+  // Les conversations existantes restent dans leur stockage séparé.
+  delete settings.groups
+  if (settings.personas?.[0]?.id && Array.isArray(settings.personas) &&
+      !settings.personas.some(p => p?.id === settings.activePersonaId)) {
+    settings.activePersonaId = settings.personas[0].id
+  }
   delete settings.starCitizen
   delete settings.liraDeck
   delete settings.license

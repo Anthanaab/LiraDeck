@@ -82,17 +82,6 @@ export function IconLore({ size = 22 }) {
   )
 }
 
-// Groupes : deux silhouettes (équipage / conversation à plusieurs).
-export function IconGroup({ size = 22 }) {
-  return (
-    <svg width={size} height={size} {...base}>
-      <circle cx="9" cy="8.5" r="3" />
-      <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
-      <path d="M16 6.2a3 3 0 0 1 0 5.6M17.5 19a5.5 5.5 0 0 0-3-4.9" opacity="0.6" />
-    </svg>
-  )
-}
-
 // Galerie : cadre photo avec montagne + soleil (images générées).
 export function IconGallery({ size = 22 }) {
   return (

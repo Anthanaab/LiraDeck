@@ -2,18 +2,18 @@
 
 [Premiers pas](../README.md) · [Notice et partage réseau](cockpit-local.md)
 
-## Préparer les touches hors jeu
+## Préparer les boutons hors jeu
 
-1. Dans **Cockpit**, sélectionne le numéro du cockpit puis **Configurer les touches**. Lira ouvre le profil de jeu en édition, même si les jauges sont en simulation.
-2. Choisis un bouton puis une touche ou une combinaison dans **Action du jeu**. Pour une molette, configure chaque sens. Pour un sélecteur, choisis le cran à modifier.
+1. Dans **Cockpit**, sélectionne le numéro du cockpit puis **Configurer les actions**. Lira ouvre le profil de jeu en édition, même si les jauges sont en simulation.
+2. Modifie la disposition et les voyants. Les actions disponibles dépendent du catalogue du jeu après autorisation de la session.
 3. Clique sur **Enregistrer**. Les affectations restent sur ce PC dans le profil choisi. **Annuler** abandonne les changements. La simulation conserve sa propre disposition.
 
 ### Éditeur et test local
 
-- Dans **Édition**, sélectionne **Saisir au clavier**, puis presse une combinaison. **Échap** annule la capture. Un avertissement mentionne les autres boutons du profil utilisant la même touche, y compris les crans et rotations. Tu peux conserver un doublon volontaire.
+- L’éditeur signale les autres boutons du profil qui utilisent la même action API.
 - **Dupliquer le bouton** crée une copie sur la page en cours. **Copier** puis **Coller** permet aussi de passer sur une autre page. La copie reste dans la fenêtre et dans le même mode. Elle conserve l’affectation sans donner d’autorisation supplémentaire.
 - **Tester les boutons** affiche une fiche par bouton de la page, même quand les commandes sont verrouillées. Appuie sur **Essayer**, un sens ou un cran pour consulter l’affectation. Le voyant passe de l’état inconnu à ON puis OFF. Les tests ne déclenchent aucune frappe ni requête de commande et ne modifient pas les mesures.
-- Le diagnostic distingue un bouton vide, un flux absent, des commandes verrouillées, une touche non autorisée ou une action absente du catalogue. Le jeu peut encore refuser une action selon le contexte.
+- Le diagnostic distingue un bouton vide, un flux absent, des commandes verrouillées ou une action absente du catalogue. Le jeu peut encore refuser une action selon le contexte.
 
 ## Activer les commandes locales
 
@@ -22,21 +22,17 @@ Un voyant **ON** ou **OFF** affiche ce que le jeu transmet. **À définir** indi
 ### Depuis le Deck sur le PC de jeu
 
 1. Dans les options de Star Citizen, active **Game Telemetry Actions**. Dans le Deck, passe en **Jeu local** et choisis **Pilotage**.
-2. En haut, touche **Activer les actions**, puis **Activer les actions API**. Cette autorisation concerne les fenêtres locales de la session. Elle laisse le clavier désactivé.
+2. En haut, touche **Activer les actions**, puis **Activer les actions API**. Cette autorisation concerne les fenêtres locales de la session.
 3. Choisis une action proposée par le jeu pour chaque bouton souhaité, puis **Enregistrer**. Par exemple, pour le train, cherche `v_deploy_landing_system` si le jeu le propose. Aucun envoi ne se produit pendant le réglage.
 4. Appuie sur un bouton affecté pour demander l’action. Une tuile simple **À définir** ouvre les réglages. **Jeu · actif** permet de revoir les affectations ou de verrouiller les commandes.
 
-Les voyants seuls restent en lecture seule. Pour les molettes, les sélecteurs et les boutons ayant déjà un raccourci clavier, utilise **Édition**. Sur un [écran réseau](cockpit-local.md#deuxième-écran-et-confidentialité), tu peux feuilleter les pages du cockpit partagé et lire ses voyants. Sur le PC, dans **Écran réseau**, utilise **Activer l’API et autoriser cet écran** sur la ligne de l’écran confirmé. Les poussoirs et leviers associés à une action proposée par le jeu apparaissent encadrés sur cet écran. Si aucun bouton n’apparaît, vérifie le numéro du cockpit partagé, le profil Jeu local enregistré et les affectations API. Les boutons masqués ou recouverts sont exclus. L’édition et les raccourcis clavier restent sur le PC hôte.
+Les voyants seuls restent en lecture seule. Pour les molettes, les sélecteurs, utilise **Édition**. Sur un [écran réseau](cockpit-local.md#deuxième-écran-et-confidentialité), tu peux feuilleter les pages du cockpit partagé et lire ses voyants. Sur le PC, dans **Écran réseau**, utilise **Activer l’API et autoriser cet écran** sur la ligne de l’écran confirmé. Les poussoirs et leviers associés à une action proposée par le jeu apparaissent encadrés sur cet écran. Si aucun bouton n’apparaît, vérifie le numéro du cockpit partagé, le profil Jeu local enregistré et les affectations API. Les boutons masqués ou recouverts sont exclus. L’édition reste sur le PC hôte.
 
 ### Depuis la fenêtre principale
 
-1. Dans **Cockpit**, choisis les permissions de la session sur l’encart Lira Deck. Pour les actions API, active aussi **Game Telemetry Actions** dans le jeu.
+1. Active **Game Telemetry Actions** dans le jeu puis ouvre **Cockpit** dans Lira.
 2. Clique sur **Activer les commandes**. Dans **Lira Deck → Jeu local → Édition**, sélectionne un bouton, puis **Action du jeu**. Choisis une action disponible et enregistre. **Aucune affectation** efface ton choix.
 3. En pilotage, un appui manuel envoie au plus une demande. **Verrouiller les commandes** coupe les envois. Après une perte du flux, une sortie du véhicule ou un changement de modèle, autorise à nouveau la session.
-
-Avec **Clavier manuel**, **Reprendre les touches du cockpit** remplit la liste à partir de toutes les pages du profil actif enregistré pour ce numéro. Vérifie la liste avant de cliquer sur **Activer les commandes**. L’autorisation concerne les fenêtres locales de la session. Enregistrer un nouveau raccourci ne l’ajoute pas à cette autorisation.
-
-L’option expérimentale **Clavier manuel** accepte jusqu’à 24 raccourcis séparés par des virgules, par exemple `N, L, Ctrl+G`. Laisse-la désactivée en jeu en attendant une clarification de CIG. Consulte les [limites du clavier](cockpit-local.md) avant tout essai.
 
 ## Vérifier la connexion
 
@@ -53,7 +49,7 @@ progressivement entre les mesures. Les chiffres et les alertes suivent la derni�
 Une valeur absente ou périmée efface le remplissage immédiatement.
 
 Même sur une petite tuile, **Voyant** indique une simple lecture, **À définir** une commande
-sans affectation. Les mentions **Jeu · API** et **PC** distinguent une action du jeu d’une touche locale. **Bloqué** indique une action indisponible.
+sans affectation. **Jeu · API** indique une action du jeu. **Bloqué** indique une action indisponible.
 
 ## Équipage et mode ingénieur
 
@@ -122,7 +118,7 @@ le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
 ## Profils, édition et partage
 
-Ouvre **Profils → Aperçu des profils et modèles de vaisseaux**. Les miniatures montrent la disposition de chaque poste. Les modèles Cutlass Black, Aurora MR, Gladius, Prospector, Vulture, Carrack et C2 Hercules créent chacun un profil sans commandes préaffectées. Dans **Jeu local**, le profil créé est rappelé à la détection du modèle. Une association manuelle exacte reste prioritaire. Si le jeu utilise un autre identifiant, associe le profil manuellement.
+Ouvre **Profils → Aperçu des profils et modèles de vaisseaux**. Les miniatures montrent la disposition de chaque poste. Les modèles Cutlass Black, Aurora MR, Gladius, Prospector, Vulture, Carrack, Origin 400i, Argo MOLE, Constellation Andromeda, Mercury Star Runner et C2 Hercules créent chacun un profil sans commandes préaffectées. Dans **Jeu local**, le profil créé est rappelé à la détection du modèle. Filtre la liste par nom ou métier. Décoche **Charger le profil associé au changement de vaisseau** pour garder ta sélection. Une association manuelle exacte reste prioritaire. Si le jeu utilise un autre identifiant, associe le profil manuellement.
 
 - Dans **Profils**, duplique la disposition actuelle et renomme la copie. En jeu,
   **Associer au vaisseau actuel** rappelle ce profil à la prochaine détection du
@@ -137,7 +133,13 @@ Ouvre **Profils → Aperçu des profils et modèles de vaisseaux**. Les miniatur
   En **Pilotage**, **Immersion** masque les menus. Touche **Menu** ou presse
   **Échap** pour les retrouver.
 
+## Instruments de vol
+
+Choisis **MFD → Trajectoire**. En vol, Lira estime la pente à partir de la vitesse verticale et de la vitesse totale. La pente ne décrit pas l’orientation du nez du vaisseau. À l’arrêt ou si les données sont incohérentes, la pente disparaît. La variation de vitesse par seconde est estimée localement. Seule la simulation affiche un horizon artificiel fictif, car le flux utilisé ne fournit ni roulis ni tangage.
+
 ## Alimentation, voyants et alertes
+
+Une nouvelle alerte anime brièvement le bandeau, sauf si la réduction des animations est activée dans le système.
 
 Dans une jauge latérale, choisis **Donnée affichée → Alimentation**. Le panneau
 indique les états des [neuf circuits RSI](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehiclepowerstate/).
@@ -173,7 +175,7 @@ bouton plein écran. **Échap** quitte le plein écran.
   retrouver un bouton masqué ou recouvert. Chaque page accepte jusqu’à 48 boutons, deux
   instruments latéraux et le vaisseau central. **Enregistrer** valide les changements de toutes
   les pages. **Annuler** restaure la dernière disposition enregistrée.
-- Les dispositions restent locales à chaque appareil et chaque numéro de cockpit.
+- Le PC de jeu conserve les dispositions par numéro de cockpit. Dans **Écran réseau**, ouvre le cockpit sur le navigateur puis choisis **Fixer la page** pour cet appareil. **Navigation libre** lui rend le choix de la page. **Immersion** masque la barre du navigateur Lira Deck. **☰** la rétablit.
   Le jeu et la simulation
   conservent leurs propres réglages et leur dernière page.
 - Les arcs autour du vaisseau montrent les [boucliers par face](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleshields/).

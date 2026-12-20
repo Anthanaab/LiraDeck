@@ -209,9 +209,6 @@ const DEFAULT_SETTINGS = {
   // Bibliothèques de lore partagées : { id, name, entries:[{id,enabled,constant,keys,content}] }
   // Attachables à un ou plusieurs personas (via persona.lorebookIds).
   lorebooks: [],
-  // Chats de groupe : { id, name, memberIds:[personaId...] }. Sélectionnés comme
-  // un persona (activePersonaId = group.id) ; le chat orchestre les tours de parole.
-  groups: [],
   // Serveur local (VoiceAttack & co) : reçoit des phrases via http://127.0.0.1:port/ask.
   localApi: { enabled: false, port: 8123 },
   personas: [
@@ -272,8 +269,7 @@ export function getSettings() {
     commands: Array.isArray(stored.commands) ? stored.commands : [],
     quickReplies: Array.isArray(stored.quickReplies) ? stored.quickReplies : [],
     regexRules: Array.isArray(stored.regexRules) ? stored.regexRules : [],
-    lorebooks: Array.isArray(stored.lorebooks) ? stored.lorebooks : [],
-    groups: Array.isArray(stored.groups) ? stored.groups : []
+    lorebooks: Array.isArray(stored.lorebooks) ? stored.lorebooks : []
   }
 
   // Migration : ancien persona unique -> tableau de personas.

@@ -17,7 +17,8 @@ const demo = {
 }
 
 export function createSession(connect = subscribe, now = () => performance.now(), timers = globalThis) {
-  let latest = null
+  let latest = null,
+    baseline = null
   let stop
   let generation = 0,
     retry,
@@ -42,6 +43,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
     stop?.()
     stop = undefined
     latest = null
+    baseline = null
     simulation = false
     mode = ''
     status = message
@@ -61,6 +63,18 @@ export function createSession(connect = subscribe, now = () => performance.now()
       controls.lock()
     const shield = frame.vehicle?.shields
     const ratio = (value) => valid(value, 0, 1)
+    // Rate of change of speed, averaged over at least 150 ms. Never bridge a gap.
+    const speed = valid(panel?.speed, 0, Infinity)
+    const model = frame.vehicle?.model || null
+    const dt = next.received - baseline?.at
+    let acceleration = null
+    if (speed === null) baseline = null
+    else if (!baseline || baseline.model !== model || dt < 0 || dt > 1000)
+      baseline = { speed, model, at: next.received }
+    else if (dt >= 150) {
+      acceleration = ((speed - baseline.speed) * 1000) / dt
+      baseline = { speed, model, at: next.received }
+    } else acceleration = latest?.acceleration ?? null
     latest = {
       ...next,
       manufacturer: frame.vehicle?.manufacturer || null,
@@ -71,7 +85,8 @@ export function createSession(connect = subscribe, now = () => performance.now()
       faceCount: [1, 2, 4].includes(shield?.faces?.length) ? shield.faces.length : 0,
       faces: Array.from({ length: 4 }, (_, i) => ratio(shield?.faces?.[i])),
       health: ratio(frame.vehicle?.health),
-      speed: valid(panel?.speed, 0, Infinity),
+      speed,
+      acceleration,
       altitude: Number.isFinite(panel?.altitude) ? panel.altitude : null,
       verticalSpeed: Number.isFinite(panel?.verticalSpeed) ? panel.verticalSpeed : null,
       heading: valid(panel?.heading, 0, 360),
@@ -175,6 +190,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
         faces: data?.faces ?? [],
         health: data?.health ?? null,
         speed: data?.speed ?? null,
+        acceleration: data?.acceleration ?? null,
         altitude: data?.altitude ?? null,
         verticalSpeed: data?.verticalSpeed ?? null,
         heading: data?.heading ?? null,

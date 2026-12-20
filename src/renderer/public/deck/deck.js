@@ -1,5 +1,4 @@
-import { captureKey, conflicts, targets, explain, presets, matchProfile } from './workshop.js'
-import { shortcutGroups } from './chords.js'
+import { flightSlope, conflicts, targets, explain, presets, matchProfile } from './workshop.js'
 import { instruments, flightFrame, fuelScale } from './flight.js'
 import { themes, themeChoice, identify } from './themes.js'
 import { directions, sectors, redistribute, targetPath } from './shields.js'
@@ -134,7 +133,8 @@ const readings = [
   ['Diagnostic', 'bolt'],
   ['Autonomie', 'fuel'],
   ['Checklist', 'nav'],
-  ['Vol', 'vtol']
+  ['Vol', 'vtol'],
+  ['Trajectoire', 'vtol']
 ]
 const fresh = () => ({
   hud: [
@@ -383,6 +383,11 @@ $('overlay').onclick = async () => {
   $('overlay').textContent = on ? 'Masquer le HUD transparent' : 'Afficher le HUD transparent'
 }
 
+function filterShips() {
+  const q = $('findShip').value.toLocaleLowerCase().trim()
+  for (const b of $('minis').children) b.hidden = !b.textContent.toLocaleLowerCase().includes(q)
+}
+$('findShip').oninput = filterShips
 function previews() {
   const grid = $('minis')
   grid.replaceChildren()
@@ -445,6 +450,7 @@ function previews() {
       $('fleet').close()
     })
   }
+  filterShips()
 }
 $('hangar').ontoggle = () => {
   if ($('hangar').open) previews()
@@ -462,6 +468,8 @@ function fleet() {
     : 'Simulation · profils indépendants'
   if (telemetry?.device) $('shipInfo').textContent += ' · Écran ' + telemetry.device
   $('deleteProfile').disabled = book(live).entries.length === 1
+  $('autoLabel').hidden = !live
+  $('autoProfiles').checked = book(true).auto !== false
   $('linkModel').hidden = !live
   if ($('hangar').open && $('fleet').open) previews()
   $('linkModel').disabled = !telemetry?.model && !entry.model && !entry.autoShip
@@ -503,6 +511,12 @@ $('deleteProfile').onclick = () => {
     b.entries.splice(b.active, 1)
     switchProfile(0)
   }
+}
+$('autoProfiles').onchange = () => {
+  if (!live) return
+  book(true).auto = $('autoProfiles').checked
+  pendingModel = book(true).auto ? telemetry?.model : null
+  persist()
 }
 $('linkModel').onclick = () => {
   const entry = profile(live)
@@ -619,12 +633,12 @@ function drawCommands(index) {
   $('saveCommands').hidden = true
   if (!access) {
     $('commandHelp').textContent =
-      'Les voyants affichent l’état du vaisseau. Dans Star Citizen, active Game Telemetry Actions. Autorise ensuite les actions hors combat pour cette session sur les fenêtres locales de ce PC. Le clavier reste désactivé.'
+      'Les voyants affichent l’état du vaisseau. Dans Star Citizen, active Game Telemetry Actions. Autorise ensuite les actions hors combat pour cette session sur les fenêtres locales de ce PC.'
     return
   }
   if (!offered.length) {
     $('commandHelp').textContent =
-      'Aucune action API disponible. Pour changer de mode, verrouille les commandes puis active les actions API.'
+      'Aucune action disponible. Vérifie Game Telemetry Actions dans le jeu.'
     return
   }
   $('commandHelp').textContent =
@@ -635,12 +649,12 @@ function drawCommands(index) {
     (offered.length > 1 ? 's' : '') +
     ' · ' +
     config.details[page].name +
-    '. Choisis une action par bouton. Enregistrer ne déclenche rien. Les touches clavier et mécanismes complexes se règlent en Édition.'
+    '. Choisis une action par bouton. Enregistrer ne déclenche rien. Les mécanismes complexes se règlent en Édition.'
   const changes = []
   const suggestions = { Train: 'v_deploy_landing_system', Ping: 'v_invoke_ping' }
   const buttons = config.pages[page]
   buttons.forEach((item, i) => {
-    if (item.manualKey || ['lamp', 'dial', 'selector'].includes(item.mechanism)) return
+    if (['lamp', 'dial', 'selector'].includes(item.mechanism)) return
     const label = document.createElement('label')
     label.textContent = item.label || 'Bouton ' + (i + 1)
     const select = document.createElement('select')
@@ -671,7 +685,7 @@ function drawCommands(index) {
   })
   if (!changes.length)
     $('commandNotice').textContent =
-      'Cette page ne contient aucun bouton simple sans raccourci. Utilise Édition pour changer une affectation existante.'
+      'Cette page ne contient aucun bouton simple disponible. Utilise Édition pour changer une affectation existante.'
   $('saveCommands').hidden = !changes.length
   $('saveCommands').onclick = () => {
     if (!controls() || config.pages[page] !== buttons || !live || editing) return
@@ -711,10 +725,6 @@ $('lockCommands').onclick = async () => {
   $('commands').close()
 }
 function binding(item) {
-  if (item?.manualKey) {
-    if (item.gameAction || !controls()?.manualKeys?.includes(item.manualKey)) return null
-    return { kind: 'key', value: item.manualKey }
-  }
   const value = item?.gameAction
   if (!value || !controls()?.actions.some((a) => a.name === value)) return null
   return { kind: 'api', value }
@@ -734,45 +744,14 @@ function actionSelect(item, title = 'Action proposée par le jeu') {
     }
     groups.get(group).append(new Option(text, value))
   }
-  const allowed = new Set(controls()?.manualKeys || [])
-  for (const key of allowed) add('Clavier autorisé · PC', 'Clavier · ' + key, '@key:' + key)
   for (const a of controls()?.actions || []) add('API · ' + a.group, a.name, a.name)
-  for (const group of shortcutGroups) {
-    for (const key of group.names) {
-      if (!allowed.has(key)) add('Clavier · ' + group.label, 'Clavier · ' + key, '@key:' + key)
-    }
-  }
-  const saved = item.manualKey ? '@key:' + item.manualKey : item.gameAction
+  const saved = item.gameAction
   select.value = saved || ''
   if (saved && select.selectedIndex < 0) {
-    const option = new Option('Indisponible · ' + (item.manualKey || item.gameAction), 'blocked!')
+    const option = new Option('Indisponible · ' + item.gameAction, 'blocked!')
     option.disabled = true
     select.add(option)
     select.value = option.value
-  }
-  const capture = document.createElement('button')
-  capture.textContent = 'Saisir au clavier'
-  capture.onclick = () => {
-    capture.focus()
-    capture.textContent = 'Appuie sur une touche · Échap annule'
-    capture.onkeydown = (e) => {
-      e.preventDefault()
-      e.stopPropagation()
-      if (e.key === 'Escape') return capture.blur()
-      const chord = captureKey(e)
-      if (chord === undefined) return
-      if (!chord) {
-        capture.textContent = 'Touche refusée · réessaie'
-        return
-      }
-      select.value = '@key:' + chord
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-      capture.blur()
-    }
-  }
-  capture.onblur = () => {
-    capture.onkeydown = null
-    capture.textContent = 'Saisir au clavier'
   }
   const hint = document.createElement('small')
   hint.setAttribute('role', 'status')
@@ -786,16 +765,14 @@ function actionSelect(item, title = 'Action proposée par le jeu') {
   }
   select.onchange = () => {
     delete item.gameAction
-    delete item.manualKey
-    if (select.value.startsWith('@key:')) item.manualKey = select.value.slice(5)
-    else if (select.value) item.gameAction = select.value
+    if (select.value) item.gameAction = select.value
     refreshHint()
     paint()
     if (selected >= count()) inspector()
   }
   label.append(select)
   refreshHint()
-  $('fields').append(label, capture, hint)
+  $('fields').append(label, hint)
 }
 async function request(command) {
   return command ? window.liraDeck.tap(command) : window.liraDeck.read()
@@ -859,7 +836,7 @@ async function poll(origin) {
     if (previous?.model !== data.model) {
       checks.clear()
       document.querySelector('.shipname').textContent = data.name || 'JEU LOCAL'
-      pendingModel = data.model
+      pendingModel = book(true).auto !== false ? data.model : null
     }
     if ($('commands').open && (data.status !== 'Flux actif' || previous?.model !== data.model))
       $('commands').close()
@@ -876,7 +853,6 @@ async function poll(origin) {
       previous.manufacturer !== data.manufacturer ||
       previous.faceCount !== data.faceCount ||
       previous.faces.map(Number.isFinite).join() !== data.faces.map(Number.isFinite).join() ||
-      JSON.stringify(previous.controls?.manualKeys) !== JSON.stringify(data.controls?.manualKeys) ||
       JSON.stringify(previous.controls?.actions) !== JSON.stringify(data.controls?.actions)
     if (changed) {
       if (
@@ -1198,7 +1174,21 @@ const signalOf = (item) =>
 function updateStatus() {
   damage()
   const flags = warnings(live ? telemetry : { faces: demoFaces })
-  if (live && !editing) chime(newWarnings(previousFlags, flags))
+  if (!flags.length) for (const effect of $('alerts').getAnimations()) effect.cancel()
+  if (live && !editing) {
+    const added = newWarnings(previousFlags, flags)
+    if (added.length) {
+      chime(added)
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        $('alerts').animate(
+          [
+            { backgroundColor: '#853809', color: '#fff' },
+            { backgroundColor: '#361f16', color: '#ffba76' }
+          ],
+          { duration: 680, iterations: 2 }
+        )
+    }
+  }
   previousFlags = live ? flags : []
   $('alerts').textContent = flags.length ? '⚠ ' + flags.join(' · ') : ''
   $('alerts').hidden = !flags.length
@@ -1250,6 +1240,28 @@ function readout(tile, h) {
   const pct = (v) => (Number.isFinite(v) ? Math.round(v * 100) + ' %' : '—')
   const unit = (v, u) => (Number.isFinite(v) ? Math.round(v) + u : '—')
   const panel = tile.querySelector('.readout')
+  if (h.source === 11) {
+    const demo = !live || data?.simulation
+    const angle = demo ? 8 : flightSlope(data?.speed, data?.verticalSpeed)
+    if (!panel.children.length)
+      panel.innerHTML = `
+    <svg class="horizon" viewBox="-110 -61 220 122" aria-hidden="true">
+      <g><path fill="#18374d" d="M-150 -150H150V0H-150Z"/><path fill="#513628" d="M-150 0H150V150H-150Z"/>
+      <path stroke="currentColor" fill="none" d="M-140 0H140 M-30 -20H30 M-15 -10H15 M-15 10H15 M-30 20H30"/></g>
+      <path stroke="white" fill="none" stroke-width="3" d="M-56 0H-18L-10 6 0 -4 10 6 18 0H56"/>
+    </svg><b></b><span></span><span></span>`
+    const [svg, title, vv, acc] = panel.children
+    svg.firstElementChild.setAttribute(
+      'transform',
+      'rotate(' + (demo ? -12 : 0) + ') translate(0 ' + (angle ?? 0) * 0.62 + ')'
+    )
+    svg.firstElementChild.style.visibility = angle === null ? 'hidden' : 'visible'
+    title.textContent = (demo ? 'Horizon simulé · ' : 'Pente estimée · ') + unit(angle, '°')
+    vv.textContent = 'V. verticale · ' + unit(data?.verticalSpeed, ' m/s')
+    const a = demo ? 1.2 : data?.acceleration
+    acc.textContent = 'Accél. estimée · ' + (Number.isFinite(a) ? a.toFixed(1) + ' m/s²' : '—')
+    return
+  }
   if (h.source === 7) {
     const bars = [
       ['Coque', data?.health],
@@ -1751,21 +1763,16 @@ function paint() {
     if (live) {
       const minus = item.mechanism === 'dial' && binding(item.minus || {})
       const assigned = binding(item) || minus
-      const configured =
-        item.gameAction ||
-        item.manualKey ||
-        (item.mechanism === 'dial' && (item.minus?.gameAction || item.minus?.manualKey))
+      const configured = item.gameAction || (item.mechanism === 'dial' && item.minus?.gameAction)
       const quick =
         controls()?.actions.length && !configured && !['lamp', 'dial', 'selector'].includes(item.mechanism)
       button.disabled = !editing && !assigned && !quick
       if (quick && !editing) button.classList.add('canAssign')
       badge.textContent = assigned
-        ? (minus === assigned ? '− ' : '') +
-          (assigned.kind === 'key' ? 'PC · ' + assigned.value : 'Jeu · API')
+        ? (minus === assigned ? '− ' : '') + 'Jeu · API'
         : configured
           ? 'Bloqué'
           : 'À définir'
-      if (editing && item.manualKey) badge.textContent = item.manualKey
       button.title =
         assigned?.value || (configured ? 'Commande indisponible ou verrouillée' : 'À affecter en édition')
     } else {
@@ -2077,7 +2084,7 @@ $('tryPage').onclick = () => {
       note.textContent = explain(target, controls(), telemetry?.status)
       if (conflicts(config, target).length) note.textContent += ' · Doublon'
       sample.onclick = () => {
-        const action = target?.manualKey || target?.gameAction || 'Sans affectation'
+        const action = target?.gameAction || 'Sans affectation'
         $('result').textContent = [item.label, side, action, 'Aucun envoi'].filter(Boolean).join(' · ')
       }
       card.append(sample, note)
@@ -2314,7 +2321,7 @@ function render() {
   $('pilot').setAttribute('aria-pressed', !editing)
   $('heading').textContent = editing
     ? live && !controls()
-      ? 'Choisis un bouton puis une touche · envoi verrouillé'
+      ? 'Disposition et voyants · active les actions en pilotage'
       : 'Glisse un élément · tire le coin pour le redimensionner'
     : 'Cockpit ' + slot + ' / ' + (config.details[page].name || 'Page ' + (page + 1))
   $('feedback').textContent = info()
@@ -2402,7 +2409,7 @@ $('reset').onclick = () => {
   config.details[page].boxes = pack(count())
   render()
 }
-function configureKeys() {
+function configureActions() {
   if (editing && !live) {
     $('heading').textContent = 'Enregistre ou annule la simulation avant de choisir Jeu local.'
     return
@@ -2430,7 +2437,13 @@ if (window.liraProjection) {
       previous?.faceCount !== data.faceCount ||
       previous?.manufacturer !== data.manufacturer
     ) {
+      const active = books[1].active
       books[1] = bookFor(true)
+      if (!dirty && books[1].entries[active]) books[1].active = active
+      if (previous?.model !== data.model && books[1].auto !== false && !data.simulation) {
+        const index = matchProfile(books[1].entries, data.model)
+        if (index >= 0) books[1].active = index
+      }
       config = portable(profile(true).layout, symbols, colors)
       page = requested <= config.pages.length ? requested - 1 : 0
       render()
@@ -2440,13 +2453,7 @@ if (window.liraProjection) {
       targets = []
       profile(true).layout.pages[page].forEach((item, i) => {
         const el = pads[i]
-        if (
-          !item.gameAction ||
-          item.manualKey ||
-          el.hidden ||
-          !['key', 'lever'].includes(item.mechanism || 'key')
-        )
-          return
+        if (!item.gameAction || el.hidden || !['key', 'lever'].includes(item.mechanism || 'key')) return
         const r = el.getBoundingClientRect()
         if (
           !r.width ||
@@ -2474,7 +2481,7 @@ if (window.liraProjection) {
   overlayRead()
   setInterval(overlayRead, 400)
 } else {
-  window.liraDeck?.onConfigureKeys(configureKeys)
-  if (new URLSearchParams(location.search).get('configure') === '1') configureKeys()
+  window.liraDeck?.onConfigureActions(configureActions)
+  if (new URLSearchParams(location.search).get('configure') === '1') configureActions()
   else render()
 }

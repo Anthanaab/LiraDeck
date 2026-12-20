@@ -11,8 +11,9 @@ contextBridge.exposeInMainWorld('liraProjection', {
         clearTimeout(fallback)
         ipcRenderer.send('sc:projected', id, count, targets)
       }
-      const fallback = setTimeout(ready, 140)
-      requestAnimationFrame(() => requestAnimationFrame(ready))
+      const fallback = setTimeout(ready, 100)
+      // Defer until the frame has been committed without waiting another full refresh.
+      requestAnimationFrame(() => setTimeout(ready, 0))
     })
   }
 })

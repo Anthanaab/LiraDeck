@@ -2723,3 +2723,15 @@ body.projection :is(#leave, .mfdMenu, .pad kbd) {
 body.projection #board .pad:disabled {
   opacity: 1;
 }
+.readout svg.horizon {
+  max-height: 58%;
+  min-height: 44px;
+  background: none;
+}
+#fleet #minis button[hidden] {
+  display: none;
+}
+#findShip {
+  width: 100%;
+  margin-block: 8px;
+}

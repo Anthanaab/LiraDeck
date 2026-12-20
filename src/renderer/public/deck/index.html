@@ -54,6 +54,7 @@
       <details id="hangar">
         <summary>Aperçu des profils et modèles de vaisseaux</summary>
         <p>Choisis un profil existant ou crée une disposition sans commandes. En jeu, un modèle associé rappelle son profil.</p>
+        <input id="findShip" type="search" placeholder="Vaisseau ou métier" aria-label="Filtrer les profils et modèles" />
         <div id="minis"></div>
       </details>
       <details id="crew">
@@ -97,6 +98,7 @@
       <div id="preview"><i></i><i></i><span id="themeName"></span></div>
       <label>Nom du profil<input id="profileName" maxlength="36" /></label>
       <div class="row"><button id="rename">Renommer</button><button id="clone">Dupliquer</button></div>
+      <label id="autoLabel"><input type="checkbox" id="autoProfiles" /> Charger le profil associé au changement de vaisseau</label>
       <button id="linkModel"></button>
       <div class="row">
         <button id="exportFile">Exporter</button><button id="importFile">Importer</button>

@@ -22,6 +22,20 @@ document.onfullscreenchange = () => {
 }
 const nav = document.querySelector('nav')
 const byId = (id) => document.getElementById(id)
+let pin = 0,
+  immersed = false,
+  lastMetric = 0
+function immersion(on) {
+  immersed = on
+  document.body.classList.toggle('immersive', on)
+  byId('reveal').hidden = !on
+  if (connection) remember()
+}
+byId('immerse').onclick = () => immersion(true)
+byId('reveal').onclick = () => immersion(false)
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') immersion(false)
+})
 let page = 0,
   count = 1
 // Only this tab's session survives F5. The host still checks IP, approval and expiry.
@@ -29,7 +43,7 @@ const sessionKey = 'lira-deck-screen-v1'
 let connection = null
 function remember() {
   try {
-    if (connection) sessionStorage.setItem(sessionKey, JSON.stringify({ ...connection, page }))
+    if (connection) sessionStorage.setItem(sessionKey, JSON.stringify({ ...connection, page, immersed }))
     else sessionStorage.removeItem(sessionKey)
   } catch {} // Private browsing may disable storage. Live pairing still works.
 }
@@ -78,7 +92,6 @@ function showTargets(response, token) {
       ? {
           simulation: 'Simulation · lecture seule',
           editing: 'Sur le PC, termine l’édition du cockpit',
-          keyboard: 'Clavier seul · active les actions API sur le PC',
           approval: 'Sur le PC, choisis « Autoriser les actions sur cet écran »',
           locked: 'Sur le PC, choisis « Activer l’API et autoriser cet écran »'
         }[reason] || 'Lecture seule'
@@ -180,6 +193,20 @@ async function watch(token, screen) {
       throw Error()
     }
     if (requested !== page || response.status === 429) return setTimeout(() => watch(token, screen), 60)
+    if (response.status !== 202) {
+      byId('immerse').hidden = false
+      if (performance.now() - lastMetric > 800) {
+        lastMetric = performance.now()
+        byId('latency').hidden = false
+        byId('latency').textContent = Math.round(lastMetric - start) + ' ms'
+      }
+      pin = Number(response.headers.get('X-Lira-Pin'))
+      for (const name of ['prev', 'next', 'gauges', 'cockpit']) byId(name).disabled = !!pin
+      if (pin && page !== pin) {
+        select(pin)
+        return setTimeout(() => watch(token, screen), 55)
+      }
+    }
     const slot = Number(response.headers.get('X-Lira-Slot'))
     if (slot) {
       nav.hidden = false
@@ -229,9 +256,14 @@ async function watch(token, screen) {
   } catch {
     // Retry only reads. Never replay a press or revive revoked credentials.
     if (!image.classList.contains('paused')) resetTargets()
-    if (++failures <= 4) return setTimeout(() => watch(token, screen), 150 * failures)
+    if (connection && ++failures <= 8) {
+      if (failures >= 4) clear('Réseau interrompu · reconnexion…')
+      return setTimeout(() => watch(token, screen), Math.min(1200, 120 * failures))
+    }
     failures = 0
     connection = null
+    immersion(false)
+    byId('latency').hidden = byId('immerse').hidden = true
     nav.hidden = true
     count = 1
     select(0)
@@ -273,6 +305,7 @@ try {
     saved.page <= 24
   ) {
     resume(saved.token, saved.screen, saved.page)
+    if (saved.immersed === true) immersion(true)
   } else if (saved) remember()
 } catch {
   remember()

@@ -14,6 +14,8 @@ et ne fait pas partie du code libre du dépôt.
 
 Lance `node --test` puis `npm run build` avant de proposer tes changements.
 
+Pour tester le parcours complet, ferme le jeu, utilise une session graphique avec `playwright-core` disponible pour Node et lance `node scripts/check-cockpit.cjs`. Définis la variable `LIRA_TEST_BROWSER` avec le chemin de Chromium pour inclure deux navigateurs tactiles. Le test démarre un serveur synthétique sur 127.0.0.1:2942 et utilise un profil Electron temporaire. Il vérifie la migration des groupes, le raccourci micro, les autorisations API, la reprise après coupure et la révocation des écrans. Les délais mesurés en boucle locale ne prédisent pas ceux du Wi-Fi.
+
 - Développer sur `dev`, vérifier les tests et la compilation Windows, puis intégrer sur `main`.
 - Avant chaque nouvelle version, mettre à jour le numéro dans package.json et package-lock.json
   avec `npm version patch --no-git-tag-version` si nécessaire et intégrer les deux fichiers.

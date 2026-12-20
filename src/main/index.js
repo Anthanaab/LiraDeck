@@ -628,11 +628,7 @@ ipcMain.on('chat:send', async (event, messages, opts = {}) => {
   }
 
   try {
-    // En chat de groupe, opts.personaId désigne le perso qui DOIT parler ce tour.
-    const persona =
-      (opts?.personaId && settings.personas.find((p) => p.id === opts.personaId)) ||
-      getActivePersona(settings)
-    const isGroup = !!opts?.group
+    const persona = getActivePersona(settings)
     // On ignore les messages "système" (sorties de commandes slash, etc.) :
     // ils s'affichent mais ne font pas partie du contexte envoyé à l'IA.
     const chatMessages = messages.filter((m) => m.role === 'user' || m.role === 'assistant')
@@ -688,13 +684,7 @@ ipcMain.on('chat:send', async (event, messages, opts = {}) => {
         ? `[Utilisateur] Tu parles avec ${settings.userName || "l'utilisateur"}.` +
           (settings.userPersona ? ` ${settings.userPersona}` : '')
         : ''
-    // En groupe : dis au modèle qui il est et de ne répondre QUE pour ce perso.
-    const groupGuide = isGroup
-      ? `[Conversation de groupe] Tu es ${persona.name}. Participants : ${(opts.groupMembers || []).join(', ')}` +
-        (settings.userName ? ` (et l'utilisateur ${settings.userName})` : ' (et l\'utilisateur)') +
-        `. Réponds UNIQUEMENT en tant que ${persona.name}, à la première personne. N'écris JAMAIS les répliques des autres personnages et ne préfixe pas ton nom devant ta réponse. Reste naturel et concis, réagis à ce qui vient d'être dit.`
-      : ''
-    const systemRaw = [persona.systemPrompt, persona.lore, triggered, userBlock, groupGuide, imageGuide, actionGuide]
+    const systemRaw = [persona.systemPrompt, persona.lore, triggered, userBlock, imageGuide, actionGuide]
       .filter((s) => s && s.trim())
       .join('\n\n')
     // Remplace les placeholders {{user}} / {{char}} (compat cartes SillyTavern).
@@ -715,40 +705,10 @@ ipcMain.on('chat:send', async (event, messages, opts = {}) => {
     const limited = limit > 0 ? chatMessages.slice(-limit) : chatMessages
     const applyText = (content, role) =>
       applyVars(applyRegex(content, role, 'prompt', settings.regexRules), settings.userName, persona.name)
-    let promptMessages
-    if (isGroup) {
-      // Relabel : les répliques du perso qui parle restent 'assistant' ; celles des
-      // autres persos deviennent 'user' préfixées de leur nom ; on fusionne ensuite
-      // les rôles consécutifs (Anthropic exige une alternance user/assistant).
-      const mapped = limited.map((m) => {
-        if (m.role === 'assistant' && m.personaId === persona.id) {
-          return { role: 'assistant', content: applyText(m.content, 'assistant') }
-        }
-        if (m.role === 'assistant') {
-          const name = settings.personas.find((p) => p.id === m.personaId)?.name || 'Quelqu’un'
-          return { role: 'user', content: `${name}: ${applyText(m.content, 'assistant')}` }
-        }
-        // message utilisateur
-        const who = settings.userName ? `${settings.userName}: ` : ''
-        return { role: 'user', content: who + applyText(m.content, 'user') }
-      })
-      const merged = []
-      for (const m of mapped) {
-        const last = merged[merged.length - 1]
-        if (last && last.role === m.role) last.content += '\n' + m.content
-        else merged.push({ ...m })
-      }
-      // Le 1er message envoyé doit être 'user' (sinon Anthropic refuse).
-      if (merged.length && merged[0].role === 'assistant') {
-        merged.unshift({ role: 'user', content: '(Début de la conversation)' })
-      }
-      promptMessages = merged
-    } else {
-      promptMessages = limited.map((m) => ({
-        ...m,
-        content: applyText(m.content, m.role)
-      }))
-    }
+    const promptMessages = limited.map((m) => ({
+      ...m,
+      content: applyText(m.content, m.role)
+    }))
     // Paramètres de génération propres au perso actif (curseurs température, etc.).
     const genSettings = {
       ...settings,

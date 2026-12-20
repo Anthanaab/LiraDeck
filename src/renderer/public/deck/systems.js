@@ -89,7 +89,7 @@ export function portable(layout, symbols, colors) {
     check(Array.isArray(d.boxes) && d.boxes.length === pages[i].length + 3 && d.boxes.every(validBox))
     check(Array.isArray(d.hud) && d.hud.length === 2)
     const cleanHud = (h) => {
-      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 10)
+      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 11)
       return {
         source: h.source,
         color: color(h.color),

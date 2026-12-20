@@ -89,6 +89,21 @@ export function createLan(
     client.until = now() + 900000
     return true
   }
+  function assign({ id, page }) {
+    const client = current() && [...active.clients.values()].find((c) => c.id === id)
+    if (
+      !client?.approved ||
+      !active.slot ||
+      !Number.isInteger(page) ||
+      page < 0 ||
+      page > (client.count ?? 24)
+    )
+      return false
+    client.pin = page
+    client.tap = null
+    client.frame = null
+    return true
+  }
   function disarm(client) {
     client.access = null
     client.tap = null
@@ -127,13 +142,17 @@ export function createLan(
     for (const c of s.clients.values())
       if (c.access && (c.access !== remote(s.slot) || now() - Math.max(c.last ?? 0, c.granted) > 10000))
         disarm(c)
-    const clients = [...s.clients.values()].map(({ id, peer, approved, page, last, access }) => ({
-      actions: !!access,
-      id,
-      peer,
-      approved,
-      page: now() - last < 2000 ? page : null
-    }))
+    const clients = [...s.clients.values()].map(
+      ({ id, peer, approved, page, last, access, pin = 0, count }) => ({
+        pin,
+        count,
+        actions: !!access,
+        id,
+        peer,
+        approved,
+        page: now() - last < 2000 ? page : null
+      })
+    )
     return {
       slot: s.slot,
       url: s.url,
@@ -216,11 +235,12 @@ export function createLan(
               !client.tap ||
               h['transfer-encoding'] ||
               h['content-length'] !== '0' ||
-              h['x-lira-ticket'] !== client.tap.id ||
+              (h['x-lira-ticket'] !== client.tap.id &&
+                (!client.tap.previous || h['x-lira-ticket'] !== client.tap.previous.id)) ||
               !/^(?:0|[1-9]\d?)$/.test(h['x-lira-button'])
             )
               return reject(403)
-            const ticket = client.tap
+            const ticket = h['x-lira-ticket'] === client.tap.id ? client.tap : client.tap.previous
             client.tap = null
             const view = readCockpit(client.page)
             const target = ticket.targets[Number(h['x-lira-button'])]
@@ -247,11 +267,26 @@ export function createLan(
           if (client.last !== undefined && now() - client.last < 45) return reject(429)
           client.last = now()
           client.until = now() + 900000
+          if (client.pin) {
+            res.setHeader('X-Lira-Pin', client.pin)
+            if (page !== client.pin) {
+              client.tap = null
+              return reject(204)
+            }
+          }
           if (client.page !== page) client.tap = null
           client.page = page || 0
           res.setHeader('X-Lira-Slot', s.slot)
           const view = page ? readCockpit(page) : null
-          if (view) res.setHeader('X-Lira-Pages', view.count)
+          if (view) {
+            client.count = view.count
+            if (client.pin > view.count) {
+              client.pin = 0
+              client.tap = null
+              res.removeHeader('X-Lira-Pin')
+            }
+            res.setHeader('X-Lira-Pages', view.count)
+          }
           const jpeg = page ? view?.jpeg : readImage()
           if (!Buffer.isBuffer(jpeg)) {
             client.tap = null
@@ -263,7 +298,11 @@ export function createLan(
           if (view && client.access) {
             const targets = view.targets.filter((t) => client.access.allows(t.action))
             if (!client.tap || client.tap.layout !== view.layout || now() - client.tap.at > 1000) {
-              client.tap = { id: randomUUID(), at: now(), layout: view.layout, targets }
+              // A press can cross the next image response. Both tokens share one consumption.
+              const old = client.tap
+              const previous =
+                old?.layout === view.layout && now() - old.at <= 1200 ? { ...old, previous: null } : null
+              client.tap = { id: randomUUID(), at: now(), layout: view.layout, targets, previous }
             }
             res.setHeader('X-Lira-Layout', view.version)
             res.setHeader('X-Lira-Ticket', client.tap.id)
@@ -318,5 +357,5 @@ export function createLan(
       return null
     }
   }
-  return { open, close, current, reset, invite, revoke, approve, authorize }
+  return { open, close, current, reset, invite, revoke, approve, authorize, assign }
 }

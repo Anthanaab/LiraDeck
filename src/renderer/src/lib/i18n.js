@@ -17,7 +17,6 @@ export const EN = {
   'Démarrage de LiraOS…': 'Starting LiraOS…',
   Chat: 'Chat',
   Personas: 'Personas',
-  Groupes: 'Groups',
   Lore: 'Lore',
   Outils: 'Tools',
   Galerie: 'Gallery',
@@ -110,8 +109,6 @@ export const EN = {
   'Échec de la génération : {error}': 'Generation failed: {error}',
   'Commande inconnue : /{cmd}. Tape /help pour la liste.':
     'Unknown command: /{cmd}. Type /help for the list.',
-  'Ce groupe n’a aucun membre. Ajoute des personas dans l’écran Groupes.':
-    'This group has no members. Add personas in the Groups screen.',
   Toi: 'You',
   Assistant: 'Assistant',
   'image générée': 'generated image',
@@ -123,8 +120,6 @@ export const EN = {
   'Téléchargement du modèle vocal… {pct}%': 'Downloading speech model… {pct}%',
   'Transcription…': 'Transcribing…',
   'Transcription échouée : {error}': 'Transcription failed: {error}',
-  'Groupe · {members}': 'Group · {members}',
-  'aucun membre': 'no members',
   'Voix activée — cliquer pour couper': 'Voice on — click to mute',
   'Voix coupée — cliquer pour activer': 'Voice off — click to enable',
   'Exporter la conversation (Markdown)': 'Export conversation (Markdown)',
@@ -135,7 +130,6 @@ export const EN = {
   "Supprimer l'image": 'Delete image',
   '{n} en erreur': '{n} failed',
   'Ouvrir les réglages': 'Open settings',
-  'Faire parler :': 'Make speak:',
   'Écoute en cours…': 'Listening…',
   'Arrêter la dictée': 'Stop dictation',
   'Parler (ou raccourci {key})': 'Speak (or shortcut {key})',
@@ -722,25 +716,8 @@ export const EN = {
   Entrées: 'Entries',
   'Aucune entrée. Ajoute-en une.': 'No entry. Add one.',
 
-  // — Groups —
-  'Nouveau groupe': 'New group',
-  '(persona supprimé)': '(deleted persona)',
-  'Chats de groupe': 'Group chats',
-  "Réunis plusieurs personas dans une même conversation. Ils répondent chacun leur tour, dans l'ordre, et réagissent entre eux.":
-    'Bring several personas together in one conversation. They reply in turn, in order, and react to each other.',
-  'Crée au moins 2 personas (écran Personas) pour former un groupe.':
-    'Create at least 2 personas (Personas screen) to form a group.',
-  'Aucun groupe. Ajoute-en un ci-dessous.': 'No groups. Add one below.',
-  'Groupe sans nom': 'Untitled group',
-  'Nom du groupe': 'Group name',
-  "ex. L'équipage": 'e.g. The crew',
-  "Membres (l'ordre = ordre de réponse)": 'Members (order = reply order)',
   Monter: 'Move up',
   Descendre: 'Move down',
-  '+ Nouveau groupe': '+ New group',
-  "Dans le Chat, sélectionne le groupe dans le menu déroulant en haut (rubrique « Groupes »). À chaque message, chaque membre répond à son tour. Tu peux aussi faire parler un membre précis avec les boutons sous la saisie.":
-    'In Chat, select the group from the dropdown at the top (under "Groups"). For each message, every member replies in turn. You can also have a specific member speak using the buttons below the input.',
-
   // — Gallery —
   'Supprimer TOUTES les images de la galerie ? (irréversible)':
     'Delete ALL images from the gallery? (irreversible)',

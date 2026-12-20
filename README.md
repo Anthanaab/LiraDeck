@@ -10,6 +10,12 @@
 
 Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. Ferme LiraOS puis lance l’installateur. Si LiraOS est déjà installé, tu peux utiliser la mise à jour intégrée sur chaque PC.
 
+## Ce qui change en 0.1.47
+
+- Les boutons de jeu passent exclusivement par les actions API proposées par Star Citizen. Une ancienne touche Windows redevient **À définir**. Pour le micro de Lira, ouvre **Réglages → Micro → Modifier**. Presse la combinaison puis clique sur **Enregistrer**. Ce raccourci active ou coupe la dictée, même en jeu.
+- Le chat individuel et les personnages restent disponibles. La bêta **Groupes** est retirée. Les anciens échanges de groupe ne sont plus accessibles dans le chat. Les historiques existants restent dans le stockage local et dans l’export complet, qui contient aussi tes clés en clair. Garde cet export privé.
+- Le Deck propose 11 modèles personnalisables, un MFD **Trajectoire** et des alertes visuelles. Sur le réseau, tu peux fixer une page par appareil et masquer la navigation avec **Immersion**.
+
 ## Choisir ton premier essai
 
 | Tu veux… | Par où commencer |
@@ -21,9 +27,9 @@ Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. F
 
 ## Lira Deck
 
-**Prépare tes boutons hors jeu** dans **Cockpit → Configurer les touches**. Choisis un bouton, sélectionne une touche dans **Action du jeu** et enregistre. Utilise **Tester les boutons** pour vérifier les raccourcis et les voyants sans aucun envoi. Les commandes restent verrouillées jusqu’à ton autorisation pour la session.
+**Prépare tes boutons hors jeu** dans **Cockpit → Configurer les actions**. Vérifie leur disposition et leurs voyants avec **Tester les boutons**. Pour associer une commande, active les actions en jeu et choisis une action API proposée pour la session. Lira Deck ne simule plus de frappe Windows. Tu peux toujours choisir ton raccourci micro dans les réglages de Lira.
 
-![Encart Lira Deck avec le bouton Configurer les touches disponible en attente du jeu](docs/lira-deck-commandes.png)
+![Encart Lira Deck hors jeu avec accès à la configuration des actions](docs/lira-deck-commandes.png)
 
 ### Connecter Star Citizen
 
@@ -37,11 +43,11 @@ Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. F
 | --- | --- |
 | Moniteur du PC de jeu | **Ouvrir les jauges** affiche l’hydrogène, le carburant quantique, la vitesse, le cap, l’altitude et le boost. |
 | Écran tactile ou secondaire du même PC | **Ouvrir Lira Deck** donne accès aux HUD, boutons et pages. Choisis un numéro différent pour chaque fenêtre. |
-| Autre PC ou tablette | **Écran réseau** projette les jauges et, sur option, un cockpit par URL ou QR code. Chaque écran choisit sa page et démarre en lecture seule. Les boutons API nécessitent ton autorisation sur le PC pour cet écran. [Consulter les étapes de connexion](docs/cockpit-local.md#deuxième-écran-et-confidentialité). |
+| Autre PC ou tablette | **Écran réseau** projette les jauges et, sur option, un cockpit par URL ou QR code. Chaque écran démarre en lecture seule, avec navigation libre ou page imposée par le PC. Les boutons API nécessitent ton autorisation sur le PC pour cet écran. [Consulter les étapes de connexion](docs/cockpit-local.md#deuxième-écran-et-confidentialité). |
 
 [Personnaliser les boutons, profils, écrans multifonctions et thèmes](docs/lira-deck.md)
 
-> **Fonctions expérimentales** — L’autorisation du clavier manuel hors API et du cockpit réseau interactif sur un autre appareil reste à confirmer. En attendant, laisse le clavier désactivé et réserve le partage réseau à la simulation.
+> **Partage réseau expérimental** — L’utilisation sur un second appareil reste à confirmer auprès de CIG. En attendant, réserve le partage réseau à la simulation.
 
 ## Aide et développement
 
