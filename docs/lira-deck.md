@@ -64,20 +64,24 @@ Changer d’onglet ou de rubrique, passer en édition du Deck ou perdre l’auto
 
 ### Parler au personnage et au Deck dans le chat
 
-1. Configure et teste tes phrases dans **Commandes**. Active les actions API dans **Cockpit**. Garde le Deck en pilotage.
-2. Dans **Chat**, au-dessus du micro, ouvre **Lira Deck · Commandes vocales**. Choisis un mot sans espace ni ponctuation, par exemple « Nova ». Vérifie les phrases affichées puis clique sur **Activer dans le chat**. Le mot est mémorisé sur ce PC pour le personnage actif. Le mot des versions antérieures sert de valeur initiale. L’autorisation ne l’est pas.
-3. Démarre et termine chaque prise avec le bouton micro ou ton raccourci habituel. La prise est limitée à dix secondes dans ce mode. Dis le mot et la phrase ensemble, dans cet ordre.
+1. Dans **Commandes → Voix du jeu**, associe « Allume les phares » à l’action des phares, sans mettre « Lira » dans la phrase. Un seul enregistrement suffit. Tu peux essayer les deux ordres hors jeu avec **Entraînement avec le personnage**.
+2. Dans **Cockpit**, connecte le jeu et active les commandes. Garde chaque Deck en pilotage. Dans **Chat**, le bandeau **Deck vocal** au-dessus du micro indique ce qu’il reste à faire. Clique sur **Activer** et vérifie que le bandeau affiche **Activé**.
+3. Démarre et termine chaque prise avec le bouton micro ou ton raccourci habituel. Dis une seule phrase en dix secondes maximum. Le mot déclencheur se place une seule fois, au début ou à la fin.
 
 | Exemple de dictée | Résultat |
 | --- | --- |
-| « Nova, allume les phares » | Une demande si « allume les phares » est associée à une action disponible |
-| « Nova, allume les phares si tu veux » | Aucune demande |
-| « Nova, comment tu vas ? » | Conversation normale |
+| « Lira, allume les phares » | Une demande si l’action est disponible |
+| « Allume les phares, Lira » | La même demande |
+| « Lira, allume les phares si tu veux » | Aucune demande |
+| « Lira, allume les phares, Lira » | Aucune demande |
+| « Comment tu vas, Lira ? » | Conversation normale |
 | « Allume les phares » sans le mot | Traitement ordinaire du chat, aucune action du Deck |
+
+Avant l’activation, décoche **Réponses vocales via Edge TTS** pour garder les confirmations à l’écran uniquement. Le bouton à curseurs **Options du Deck vocal** permet de choisir le cockpit et le mot déclencheur. « Lira » est le mot par défaut. Si tu as déjà choisi « Nova » pour ce personnage, dis « Nova, allume les phares » ou « Allume les phares, Nova ». Le mot reste sur ce PC. Il faut renouveler l’autorisation à chaque session.
 
 Si le jeu accepte la demande, le personnage utilise l’une des confirmations prévues ou « Commande acceptée ». Un refus explicite utilise la réponse de refus. En cas de doute, le personnage indique « Commande non confirmée ». Un blocage local donne « Commande non envoyée ». Le résultat reste visible si le son est indisponible. Sur le bouton affecté, un micro accompagne le symbole ✓ pour une acceptation, × pour une demande refusée ou bloquée, ou ? pour une réponse incertaine. Vérifie toujours le voyant pour connaître l’état réel.
 
-**Désactiver le Deck vocal** rétablit la dictée habituelle. Changer de personnage, quitter le chat, passer en édition ou perdre l’autorisation interrompt aussi ce mode. Les phrases reconnues comme commandes du Deck ne sont pas ajoutées à la conversation. Les autres suivent les réglages ordinaires du chat, y compris les commandes générales et l’envoi automatique.
+**Désactiver** dans le bandeau rétablit la dictée habituelle. Changer de personnage, quitter le chat, passer en édition ou perdre l’autorisation interrompt aussi ce mode. Les phrases reconnues comme commandes du Deck ne sont pas ajoutées à la conversation. Les autres suivent les réglages ordinaires du chat, y compris les commandes générales et l’envoi automatique.
 
 ## Vérifier la connexion
 

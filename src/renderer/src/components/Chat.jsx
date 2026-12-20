@@ -583,7 +583,9 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onC
     setSttStatus(null)
   }
   useEffect(() => () => abortMic(), [chatId])
-  const deck = useChatDeck({ persona: chatId, voiceName, busy: recording || transcribing, abortMic })
+  const deck = useChatDeck({
+    persona: chatId, voiceName, busy: recording || transcribing, abortMic, onCommands, onCockpit
+  })
 
   async function startMic(source) {
     if (micJob.current || recordingRef.current || transcribing) return
@@ -1131,9 +1133,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onC
             ))}
           </div>
         )}
-        <div className="deck-chat-bar">{deck.panel}
-          <button type="button" onClick={onCommands}>Gérer les phrases →</button>
-        </div>
+        {deck.panel}
         {commandNotice && (
           <div className="mb-2 flex items-center gap-2 text-xs text-lira-accent2">
             <span>⚡</span>

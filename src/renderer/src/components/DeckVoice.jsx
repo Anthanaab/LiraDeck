@@ -463,6 +463,9 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                 />
               </label>
             </div>
+            <p className="text-xs text-slate-300">
+              Enregistre la phrase sans « {wake} ». Dans le chat, dis « {wake} » au début ou à la fin.
+            </p>
             {editing && (
               <>
                 <p className="text-xs text-slate-300">
@@ -606,7 +609,9 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
               </button>
               {training && (
                 <>
-                  <strong>Simulation · aucun envoi au jeu · « {wake} » facultatif</strong>
+                  <strong>
+                    Simulation · aucun envoi au jeu · « {wake} » facultatif au début ou à la fin
+                  </strong>
                   <label>
                     <input
                       type="checkbox"

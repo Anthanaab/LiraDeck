@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { chatIntent, dictionary, wakeKey } from '../../../shared/deckVoice.js'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { chatIntent, chatPhrase, dictionary, wakeKey } from '../../../shared/deckVoice.js'
 import { stopSpeech } from '../lib/speech.js'
 import { effective } from '../../../shared/copilot.js'
 import {
@@ -15,35 +15,44 @@ import {
 } from '../lib/copilot.js'
 
 const api = window.api.starCitizen
-const btn =
-  'rounded-lg bg-lira-accent/15 px-3 py-2 font-semibold text-lira-accent hover:bg-lira-accent/25 disabled:opacity-40'
 
-export function useChatDeck({ persona, voiceName, busy, abortMic }) {
+// Une seule phrase enregistrée sert dans les deux sens. Une variante
+// qui contient déjà le mot d’appel ne peut pas servir dans le chat.
+function chatRows(rows, actions, wake) {
+  return rows.flatMap((row) => {
+    if (!actions.has(row.action)) return []
+    const [phrase, ...aliases] = [row.phrase, ...row.aliases].filter((text) => chatPhrase(text, wake))
+    return phrase ? [{ ...row, phrase, aliases }] : []
+  })
+}
+
+export function useChatDeck({ persona, voiceName, busy, abortMic, onCommands, onCockpit }) {
   const [wake, setWake] = useState(() => readWake(persona))
   const [audioEnabled, setAudioEnabled] = useState(() => audioPreference(persona))
   useEffect(() => {
     setWake(readWake(persona))
     setAudioEnabled(audioPreference(persona))
-    setDiagnosis('')
+    setDiagnosis(null)
   }, [persona])
   const [slot, setSlot] = useState(readSlot)
   const [profiles] = useState(readProfiles)
-  const [model, setModel] = useState('')
-  const rows = effective(profiles, slot, model)
-  const [diagnosis, setDiagnosis] = useState('')
-  const [available, setAvailable] = useState([])
+  const [game, setGame] = useState(null)
+  const model = game?.model || ''
+  const rows = useMemo(() => effective(profiles, slot, model), [profiles, slot, model])
+  const [diagnosis, setDiagnosis] = useState(null)
   const [opened, setOpened] = useState(false)
   const [armed, setArmed] = useState(false)
   const [notice, setNotice] = useState('')
   const session = useRef(null)
-  const eligible = rows.filter((row) => available.some((a) => a.name === row.action))
+  const eligible = useMemo(() => chatRows(rows, new Set(game?.actions), wake), [rows, game, wake])
+  const hasProfiles = profiles.some((profile) => profile.rows.length > 0)
 
   function off(message = '') {
     const previous = session.current
     session.current = null
     if (previous) {
       previous.speaker?.dispose()
-      setDiagnosis('')
+      setDiagnosis(null)
       abortMic()
       api.voiceOff()
       stopSpeech()
@@ -58,27 +67,38 @@ export function useChatDeck({ persona, voiceName, busy, abortMic }) {
     [persona]
   )
   useEffect(() => {
-    if (!opened && !armed) return
+    if (!hasProfiles && !opened) return
     let mounted = true
+    let timer, lastState
     async function refresh() {
       const before = session.current?.ready ? session.current : null
       const state = await api.voiceState().catch(() => null)
       if (!mounted) return
-      setModel(state?.model || '')
-      setAvailable(state?.controls?.actions || [])
-      if (before?.ready && before === session.current && !state?.voiceActive) off('Voix du jeu verrouillée.')
+      const next = {
+        model: state?.model || '',
+        connected: state?.status === 'Flux actif' && !state.simulation,
+        editing: !!state?.editingSlots?.length,
+        actions: state?.controls?.actions?.map((a) => a.name) || []
+      }
+      const signature = JSON.stringify(next)
+      if (lastState !== signature) {
+        lastState = signature
+        setGame(next)
+      }
+      if (before && before === session.current && (!state?.voiceActive || before.model !== next.model))
+        off('Autorisation interrompue.')
+      timer = setTimeout(refresh, armed ? 400 : 1000)
     }
     refresh()
-    const timer = setInterval(refresh, 400)
     return () => {
       mounted = false
-      clearInterval(timer)
+      clearTimeout(timer)
     }
-  }, [opened, armed])
+  }, [hasProfiles, opened, armed])
 
   async function arm() {
-    if (session.current || busy || !eligible.length || !wakeKey(wake)) return
-    const grant = { wake, words: dictionary(rows) }
+    if (session.current || busy || !eligible.length || !wakeKey(wake) || game?.editing) return
+    const grant = { wake, model, words: dictionary(rows), allowed: new Set(eligible.map((r) => r.action)) }
     session.current = grant
     const ok = await api.voiceChat(phrasesOnly(eligible), wake).catch(() => false)
     if (session.current !== grant) return
@@ -100,7 +120,7 @@ export function useChatDeck({ persona, voiceName, busy, abortMic }) {
     if (!grant) return null
     if (!grant.ready) return { grant, id: null }
     grant.speaker?.stop()
-    setDiagnosis('')
+    setDiagnosis(null)
     stopSpeech()
     setNotice('')
     return { grant, id: api.voiceBegin() }
@@ -111,17 +131,9 @@ export function useChatDeck({ persona, voiceName, busy, abortMic }) {
     if (session.current !== grant) return true
     const intent = chatIntent(grant.words, grant.wake, text)
     if (!intent) return false
-    setDiagnosis(
-      'Entendu « ' +
-        text +
-        ' » · ' +
-        (intent.action || 'Sans correspondance') +
-        ' · ' +
-        Math.round(ms) +
-        ' ms'
-    )
+    setDiagnosis({ text, action: intent.action, ms: Math.round(ms) })
     const result =
-      intent.action && take.accepted
+      take.accepted && grant.allowed.has(intent.action)
         ? await api.voiceSubmit(id, text).catch(() => 'Résultat inconnu')
         : 'Commande non envoyée'
     if (session.current !== grant) return true
@@ -130,34 +142,158 @@ export function useChatDeck({ persona, voiceName, busy, abortMic }) {
     return true
   }
 
+  function nextStep() {
+    if (!wakeKey(wake))
+      return ['Choisis un seul mot, sans ponctuation.', 'Choisir le mot', () => setOpened(true)]
+    if (!hasProfiles) return ['Associe une phrase à une action du jeu.', 'Gérer les phrases', onCommands]
+    if (!game) return ['Vérification du cockpit…']
+    if (!game.connected)
+      return ['Connecte Star Citizen pour utiliser tes phrases.', 'Ouvrir le cockpit', onCockpit]
+    if (game.editing) return ['Repasse en pilotage sur chaque écran du Deck.']
+    if (!game.actions.length) return ['Active les commandes dans le cockpit.', 'Ouvrir le cockpit', onCockpit]
+    if (!rows.length)
+      return [
+        'Aucune phrase pour ce poste. Choisis un autre cockpit dans les options.',
+        'Gérer les phrases',
+        onCommands
+      ]
+    if (!eligible.length) {
+      const configured = rows.some((r) => game.actions.includes(r.action))
+      return [
+        configured
+          ? 'Enregistre tes phrases sans « ' + wake + ' ».'
+          : 'Le jeu ne propose aucune des actions associées.',
+        'Gérer les phrases',
+        onCommands
+      ]
+    }
+    return []
+  }
+  const [hint, label, navigate] = nextStep()
+  const example = eligible[0]?.phrase.replace(/[.!?…]+$/u, '').trim()
+  const audioOption = (
+    <label
+      className="deck-chat-audio"
+      title="À l’activation, Edge TTS reçoit les textes de confirmation du personnage."
+    >
+      <input
+        type="checkbox"
+        checked={audioEnabled}
+        onChange={(e) => {
+          saveAudio(persona, e.target.checked)
+          setAudioEnabled(e.target.checked)
+        }}
+      />
+      Réponses vocales via Edge TTS
+    </label>
+  )
   const panel = (
-    <div className="mb-2 text-xs">
-      <div className="flex flex-wrap items-center gap-3">
-        {armed ? (
-          <>
-            <strong className="text-lira-accent">Deck vocal · « {wake} »</strong>
-            <button type="button" className="underline" onClick={() => off()}>
-              Désactiver le Deck vocal
+    <section className="deck-chat-bar" aria-label="Deck vocal" data-active={armed}>
+      <div className="deck-chat-row">
+        <div className="deck-chat-info">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <div className="deck-chat-title" role="status">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M2 9v2M6 5v10M10 2v16M14 6v8M18 9v2" />
+              </svg>
+              Deck vocal
+              <strong>{armed ? 'Activé' : 'Désactivé'}</strong>
+            </div>
+            {!hint && !armed && audioOption}
+          </div>
+          <p>
+            {hint ||
+              (example && (
+                <>
+                  {armed ? 'Au micro, dis' : 'Après activation, dis'}{' '}
+                  <b>
+                    « {wake.trim()}, {example.toLowerCase()} »
+                  </b>{' '}
+                  ou{' '}
+                  <b>
+                    « {example}, {wake.trim()} »
+                  </b>
+                </>
+              ))}
+          </p>
+        </div>
+        <div className="deck-chat-actions">
+          {armed ? (
+            <button type="button" onClick={() => off()}>
+              Désactiver
             </button>
-          </>
-        ) : (
+          ) : hint ? (
+            label && (
+              <button type="button" onClick={navigate}>
+                {label}
+              </button>
+            )
+          ) : (
+            <button
+              type="button"
+              className="deck-chat-enable"
+              data-sc-voice="chat"
+              disabled={busy}
+              onClick={arm}
+            >
+              Activer
+            </button>
+          )}
           <button
             type="button"
+            aria-label="Options du Deck vocal"
+            title="Options du Deck vocal"
             aria-expanded={opened}
-            className="text-lira-muted hover:text-lira-accent"
             onClick={() => setOpened(!opened)}
           >
-            Lira Deck · Commandes vocales {opened ? '▴' : '▾'}
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M2 6h3m5 0h8M2 14h8m5 0h3" />
+              <circle cx="7.5" cy="6" r="2.5" />
+              <circle cx="12.5" cy="14" r="2.5" />
+            </svg>
           </button>
-        )}
-        <span role="status" className="text-lira-accent">
-          {notice}
-        </span>
+        </div>
       </div>
-      {diagnosis && <p className="break-words text-lira-muted">{diagnosis}</p>}
-      {opened && !armed && (
-        <div className="mt-2 space-y-2 rounded-xl border border-lira-border bg-lira-panel p-3">
-          <div className="flex flex-wrap items-center gap-3">
+      <div role="status" className="deck-chat-feedback">
+        {notice && <strong data-accepted={notice.startsWith('Action acceptée')}>{notice}</strong>}
+        {diagnosis && <span>Entendu « {diagnosis.text} »</span>}
+      </div>
+      {opened && (
+        <div className="deck-chat-options space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong>
+              {model || 'Tous vaisseaux'} · {eligible.length} action{eligible.length > 1 ? 's' : ''}{' '}
+              disponible{eligible.length > 1 ? 's' : ''}
+            </strong>
+            <button type="button" className="phrase-link" onClick={onCommands}>
+              Gérer les phrases →
+            </button>
+          </div>
+          {diagnosis && (
+            <p>
+              {diagnosis.action || 'Sans correspondance'} · {diagnosis.ms} ms
+            </p>
+          )}
+          {armed && <p>Désactive le Deck vocal pour modifier les options.</p>}
+          <fieldset disabled={armed} className="flex flex-wrap items-center gap-3">
             <label>
               Poste vocal
               <select
@@ -175,7 +311,6 @@ export function useChatDeck({ persona, voiceName, busy, abortMic }) {
                 ))}
               </select>
             </label>
-            <span>{model || 'Tous vaisseaux'}</span>
             <label>
               Mot déclencheur{' '}
               <input
@@ -189,50 +324,29 @@ export function useChatDeck({ persona, voiceName, busy, abortMic }) {
                 }}
               />
             </label>
-            <button
-              type="button"
-              className={btn}
-              data-sc-voice="chat"
-              disabled={busy || !wakeKey(wake) || !eligible.length}
-              onClick={arm}
-            >
-              Activer dans le chat ({eligible.length})
-            </button>
-          </div>
-          {!wakeKey(wake) ? (
-            <p>Choisis un mot sans espace ni ponctuation.</p>
-          ) : !eligible.length ? (
-            <p>Associe tes phrases dans Commandes, puis autorise les actions dans Cockpit.</p>
-          ) : (
-            <div className="max-h-20 overflow-auto">
-              {eligible.map((r) => (
-                <p key={r.action}>
-                  {[r.phrase, ...r.aliases].map((x) => '« ' + wake + ', ' + x + ' »').join(' / ')} →{' '}
-                  {r.action}
-                </p>
-              ))}
-            </div>
-          )}
-          <label className="block">
-            <input
-              type="checkbox"
-              checked={audioEnabled}
-              onChange={(e) => {
-                saveAudio(persona, e.target.checked)
-                setAudioEnabled(e.target.checked)
-              }}
-            />{' '}
-            Réponses vocales du personnage
-          </label>
+            {(hint || armed) && audioOption}
+          </fieldset>
           <p>
-            Micro du chat ou touche micro · Whisper local · 10 s maximum. Les conversations ordinaires suivent
-            tes réglages du chat. Le mot déclencheur est propre à ce personnage. Avec les réponses vocales,
-            Edge TTS prépare les confirmations standard et personnalisées à l’activation, même si la lecture
-            automatique est coupée.
+            Dis le mot déclencheur une seule fois, au début ou à la fin de la phrase. Il est mémorisé pour ce
+            personnage.
+          </p>
+          {eligible.length > 0 && (
+            <ul className="space-y-1">
+              {eligible.map((r) => (
+                <li key={r.action}>
+                  {[r.phrase, ...r.aliases].join(' / ')} → {r.action}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-lira-muted">
+            Whisper local · 10 s maximum par prise. Les conversations suivent les réglages du chat. Si les
+            réponses vocales sont cochées, Edge TTS reçoit les textes de confirmation à l’activation, même si
+            la lecture automatique est coupée.
           </p>
         </div>
       )}
-    </div>
+    </section>
   )
   return { panel, begin, consume }
 }

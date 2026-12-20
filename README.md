@@ -10,7 +10,7 @@
 
 Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. Ferme LiraOS puis lance l’installateur. Si LiraOS est déjà installé, tu peux utiliser la mise à jour intégrée sur chaque PC.
 
-## Commandes et voix · 0.1.50
+## Commandes et voix
 
 Depuis **Commandes**, ouvre **Boutons du cockpit** pour affecter les actions, **Voix du jeu** pour les phrases et les essais, ou **Commandes du chat** pour tes applications et outils. Tu peux modifier un bouton et sa phrase sans ouvrir de fenêtre de pilotage. Si le Deck est ouvert, le centre de commandes garde le profil, la page et le bouton sélectionnés quand tu enregistres la disposition.
 
@@ -21,7 +21,13 @@ Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action
 - **Voix de synthèse** — **Réglages → Voix → Tester** indique le résultat du test. Si Edge TTS est indisponible, Lira cherche une voix locale de la même langue. Sa disponibilité dépend du PC.
 - **Écrans** — Sur le Deck, un symbole indique le résultat et un micro signale une commande vocale. Dans le navigateur, **Écran** permet de nommer le poste, de choisir sa page d’ouverture, de régler sa teinte et sa luminosité et de consulter la qualité de connexion.
 
-**Pendant une conversation**, ouvre **Chat → Lira Deck · Commandes vocales**, choisis le mot déclencheur de ce personnage et clique sur **Activer dans le chat**. Avec « Nova » et la phrase « allume les phares », dis « Nova, allume les phares » au micro. Une question ordinaire reste une conversation. Chaque prise volontaire permet au plus une demande API, après autorisation pour la session. Les messages tapés ne pilotent jamais le jeu.
+**Deck vocal dans le chat · 0.1.51 en préparation**
+
+1. Enregistre **Allume les phares** une seule fois dans **Commandes → Voix du jeu**, sans le nom du personnage.
+2. Autorise les commandes dans **Cockpit**. Dans **Chat**, clique sur **Activer** au-dessus du micro. Le bandeau indique **Activé** ou te montre l’étape manquante.
+3. Au micro, dis **« Lira, allume les phares »** ou **« Allume les phares, Lira »**. Les deux formulations fonctionnent aussi avec le mot choisi dans les options du Deck vocal.
+
+Chaque prise volontaire permet au plus une demande API. Les messages tapés restent dans le chat. Une question ordinaire reste une conversation.
 
 [Configurer une phrase et vérifier sa reconnaissance](docs/lira-deck.md#commander-le-jeu-à-la-voix). Fonction expérimentale dont l’utilisation en jeu reste à confirmer auprès de CIG.
 

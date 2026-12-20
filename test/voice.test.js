@@ -91,7 +91,7 @@ test('Pas de reprise après changement de session, résultat périmé, partiel o
   }
 })
 
-test('Chat · le serveur impose le mot initial et une phrase exacte', async () => {
+test('Chat · le serveur impose un seul déclencheur en début ou fin et la phrase exacte', async () => {
   const { voice, advance, sent } = await setup()
   for (const wake of ['', 'deux mots', '!!', null, undefined])
     assert.equal(voice.armChat({ rows, wake }), false)
@@ -99,6 +99,15 @@ test('Chat · le serveur impose le mot initial et une phrase exacte', async () =
   for (const line of [
     text,
     'Novation ' + text,
+    text + ' Lira',
+    text + 'nova',
+    text + ' Novation',
+    'Allume Nova les phares',
+    'Nova ' + text + ' Nova',
+    'Nova, Nova, ' + text,
+    text + ' si possible, Nova',
+    text + ' et ' + text + ', Nova',
+    text + ' Nova puis continue',
     'Lira, ' + text,
     'Dis Nova ' + text,
     'Nova ' + text + ' si possible',
@@ -128,4 +137,48 @@ test('Chat · différencie la conversation, une phrase incomplète et une action
   assert.deepEqual(match('Nova, allume les phares, puis ferme les portes.'), { action: null })
   assert.deepEqual(match('Nova allume les'), { action: null })
   assert.deepEqual(match('Nova, allume les phares'), { action })
+})
+
+test('Chat · le micro autorise une seule demande dans les deux sens, y compris les variantes', async () => {
+  const { voice, advance, sent, controls } = await setup()
+  const phrases = [{ ...rows[0], aliases: ['Éclairage', 'Active les feux'] }]
+  assert(voice.armChat({ rows: phrases, wake: 'Lira' }))
+  async function take() {
+    const id = voice.begin()
+    advance(500)
+    assert(voice.finish(id))
+    return id
+  }
+  const lines = [
+    'allume les phares lira',
+    'Lira, allume les phares.',
+    'Éclairage, LIRA !',
+    'active les feux   Lira.'
+  ]
+  for (const line of lines) {
+    const sample = { id: await take(), text: line }
+    assert.equal(await voice.submit(sample), 'Action acceptée', line)
+    await voice.submit(sample)
+  }
+  const id = await take()
+  controls.lock()
+  await voice.submit({ id, text: lines[0] })
+  assert.deepEqual(
+    sent,
+    lines.map(() => action)
+  )
+})
+
+test('Chat · nom personnalisé à la fin, sans accepter deux déclencheurs ou une commande partielle', async () => {
+  const { chatIntent } = await import('../src/shared/deckVoice.js')
+  const words = dictionary([
+    { ...rows[0], aliases: ['Nova décolle', 'Décolle Nova', 'Allume Nova les phares'] }
+  ])
+  const match = (s) => chatIntent(words, 'Nova', s)
+  assert.deepEqual(match('Allume les phares, Nova !'), { action })
+  assert.deepEqual(match('Allume les, Nova'), { action: null })
+  assert.deepEqual(match('Allume les phares puis rentre, Nova'), { action: null })
+  assert.deepEqual(match('Nova décolle Nova'), { action: null })
+  assert.deepEqual(match('Allume Nova les phares Nova'), { action: null })
+  assert.equal(match('Tu vas bien, Nova ?'), null)
 })

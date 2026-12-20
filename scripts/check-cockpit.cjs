@@ -94,7 +94,17 @@ server.addService(
     assert.equal(migrated.groups, undefined)
     assert.equal(migrated.activePersonaId, 'lira')
     const mic = 'Control+Shift+F8'
-    await click('Gérer les phrases →')
+    const voiceBar = p.getByRole('region', { name: 'Deck vocal', exact: true })
+    const checkVoice = async (active) => {
+      await voiceBar.getByText(active ? 'Activé' : 'Désactivé', { exact: true }).waitFor()
+      assert.equal(await voiceBar.getAttribute('data-active'), String(active))
+      assert.equal(
+        await p.evaluate(async () => (await window.api.starCitizen.voiceState()).voiceActive),
+        active
+      )
+    }
+    await checkVoice(false)
+    await click('Gérer les phrases')
     await click('Réglages de la voix →')
     await app.evaluate(({ ipcMain }) => {
       ipcMain.removeHandler('tts:speak')
@@ -246,7 +256,7 @@ server.addService(
     }
     await mode('hold')
     await click('Entraînement avec le personnage')
-    await p.getByLabel('Essai écrit sans envoi').fill('Lira, ' + variant)
+    await p.getByLabel('Essai écrit sans envoi').fill(variant + ', Lira !')
     await click('Écouter la réponse à l’essai écrit')
     await p.getByText(/Essai écrit · /).waitFor()
     assert.equal(taps, 0)
@@ -510,23 +520,6 @@ server.addService(
         this.onended?.()
       }
     })
-    await p.getByText(/Lira Deck · Commandes vocales/).click()
-    await p.getByLabel('Mot déclencheur').fill('Nova')
-    await click('Activer dans le chat (1)')
-    await p.getByText(/Deck vocal · « Nova »/).waitFor()
-    const clips = await app.evaluate(() => globalThis.clips)
-    assert.equal(clips.length, 6)
-    assert(clips.every((c) => c.voice === 'test-voice' && !c.text.includes(spoken)))
-    const order = 'Nova, ' + spoken
-    await chat.fill(order)
-    await chat.press('Enter')
-    await expectChats(3)
-    await app.evaluate(
-      ({ BrowserWindow }, text) =>
-        BrowserWindow.getAllWindows()[0].webContents.send('external:ask', { text }),
-      order
-    )
-    await expectChats(4)
     const chatMic = p.locator('button[data-sc-voice=record]')
     const say = async (text, hotkey = false) => {
       await p.evaluate((s) => (window.spoken = s), text)
@@ -539,19 +532,66 @@ server.addService(
         document.querySelector('[data-sc-voice=record]').textContent.includes('🎤')
       )
     }
+    await checkVoice(false)
+    await voiceBar.getByText('« Lira, allume les phares »', { exact: true }).waitFor()
+    await voiceBar.getByText('« Allume les phares, Lira »', { exact: true }).waitFor()
+    const captureVoice = async (name) => {
+      if (process.env.LIRA_DECK_VOICE_SHOT)
+        await voiceBar
+          .locator('..')
+          .screenshot({ path: process.env.LIRA_DECK_VOICE_SHOT + '-' + name + '.png' })
+    }
+    await captureVoice('off')
+    await click('Activer')
+    await checkVoice(true)
+    await captureVoice('on')
+    await say('allume les phares lira')
+    await voiceBar.getByText('Action acceptée', { exact: true }).waitFor()
+    assert.equal(taps, 2)
+    await captureVoice('ok')
+    await say('Lira allume les phares Lira')
+    await voiceBar.getByText('Commande non envoyée', { exact: true }).waitFor()
+    assert.equal(taps, 2)
+    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 2)
+    await click('Désactiver')
+    await checkVoice(false)
+    await app.evaluate(() => {
+      globalThis.clips = []
+    })
+    await p.evaluate(() => {
+      window.played = []
+    })
+    await click('Options du Deck vocal')
+    await p.getByLabel('Mot déclencheur').fill('Nova')
+    await click('Activer')
+    await checkVoice(true)
+    await voiceBar.getByText('« Allume les phares, Nova »', { exact: true }).waitFor()
+    const clips = await app.evaluate(() => globalThis.clips)
+    assert.equal(clips.length, 6)
+    assert(clips.every((c) => c.voice === 'test-voice' && !c.text.includes(spoken)))
+    const order = 'Nova, ' + spoken
+    await chat.fill(spoken + ' Nova')
+    await chat.press('Enter')
+    await expectChats(3)
+    await app.evaluate(
+      ({ BrowserWindow }, text) =>
+        BrowserWindow.getAllWindows()[0].webContents.send('external:ask', { text }),
+      order
+    )
+    await expectChats(4)
     await say('Nova, comment tu vas ?')
     await expectChats(5)
     await say(spoken)
     await expectChats(6)
     await say(order + ' si tu veux')
-    assert.equal(taps, 1)
-    await say('Nova, ' + variant, true)
     assert.equal(taps, 2)
+    await say(variant + ', Nova !', true)
+    assert.equal(taps, 3)
     actionResult = 7
     await say(order)
     await p.getByText('Action bloquée par le jeu', { exact: true }).waitFor()
     actionResult = 1
-    assert.equal(taps, 3)
+    assert.equal(taps, 4)
     assert.equal(await app.evaluate(() => globalThis.syntheticChat), 6)
     assert.equal(await app.evaluate(() => globalThis.clips.length), 6)
     assert.deepEqual(
@@ -567,17 +607,31 @@ server.addService(
     await p.waitForTimeout(1250)
     await micToggle()
     await p.waitForFunction(() => !!window.deliver)
-    await click('Désactiver le Deck vocal')
+    await click('Désactiver')
+    await checkVoice(false)
     await p.evaluate(() => window.deliver())
     await p.waitForTimeout(250)
-    assert.equal(taps, 3)
+    assert.equal(taps, 4)
     assert.equal(await app.evaluate(() => globalThis.syntheticChat), 6)
     console.log(
-      'Chat · mot personnalisé, conversation, isolation, acceptation, refus et annulation pendant la transcription'
+      'Chat · activation directe, déclencheur au début ou à la fin, mot personnalisé, conversation, isolation, acceptation, refus et annulation pendant la transcription'
     )
-    taps = 0
-    await click('Cockpit')
+    const audio = voiceBar.getByLabel('Réponses vocales via Edge TTS')
+    await audio.uncheck()
+    await click('Activer')
+    await checkVoice(true)
+    await p.evaluate(() => window.api.starCitizen.lock())
+    await checkVoice(false)
+    await voiceBar.getByText('Active les commandes dans le cockpit.', { exact: true }).waitFor()
+    assert.equal(await app.evaluate(() => globalThis.clips.length), 6)
+    assert.equal(taps, 4)
+    await click('Options du Deck vocal')
+    await audio.check()
+    await click('Ouvrir le cockpit')
+    await activate.click()
     await active.waitFor()
+    console.log('Chat · désactivation automatique après verrouillage et retour au cockpit')
+    taps = 0
     await click('Écrans et réseau')
     const panel = await open('Ouvrir les jauges ↗')
     await click('Poste de pilotage')
