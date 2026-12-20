@@ -200,10 +200,15 @@ export default function Fuel() {
         <div className="module space-y-3 text-sm">
           <h2 className="font-semibold text-base">Connexion au jeu</h2>
           <p>
-            Module gratuit et indépendant, sans approbation ni assistance de RSI ou CIG. Connexion au jeu sur
-            ce PC uniquement. Le partage facultatif par URL montre uniquement une image des six jauges sur tes
-            écrans locaux confirmés. Dans les options du jeu, sélectionne <b>Local Only</b> et active{' '}
-            <b>Game Telemetry</b>. Pour les boutons API, active aussi <b>Game Telemetry Actions</b>.
+            LiraOS et Lira Deck sont gratuits, indépendants et non officiels. Ils ne sont affiliés ni à Cloud
+            Imperium Games (CIG), ni à Roberts Space Industries (RSI), ni à l’équipe de Star Citizen. CIG et
+            RSI ne les approuvent pas et n’en assurent pas le support.
+          </p>
+          <p>
+            Connexion au jeu sur ce PC uniquement. Le partage facultatif par URL montre uniquement une image
+            des six jauges sur tes écrans locaux confirmés. Dans les options du jeu, sélectionne{' '}
+            <b>Local Only</b> et active <b>Game Telemetry</b>. Pour les boutons API, active aussi{' '}
+            <b>Game Telemetry Actions</b>.
           </p>
           <form onSubmit={connect} autoComplete="off" className="flex flex-wrap items-center gap-2">
             <input

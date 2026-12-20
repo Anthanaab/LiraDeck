@@ -1,6 +1,6 @@
 # Revue technique du cockpit · 0.1.39-test.0
 
-**Décision de cette branche — test privé, sans diffusion.** Aucune acceptation de conditions ni demande d’approbation au nom de l’auteur. Le texte de référence est [Star Citizen Developer Terms and Licence](https://raw.githubusercontent.com/cig-oss/starcitizen-sdk/sc-5.0.4/LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt). La [notice utilisateur](cockpit-local.md) doit accompagner toute présentation avant téléchargement.
+**Archive de la revue du prototype antérieure à la 0.1.39.** Cette revue décrit le paquet de test uniquement. Pour la version distribuée, consulter la [notice](cockpit-local.md). Aucune acceptation de conditions ni demande d’approbation au nom de l’auteur. Le texte de référence est [Star Citizen Developer Terms and Licence](https://raw.githubusercontent.com/cig-oss/starcitizen-sdk/sc-5.0.4/LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt). La [notice utilisateur](cockpit-local.md) doit accompagner toute présentation avant téléchargement.
 
 ## Périmètre observé
 

@@ -1,8 +1,17 @@
 # LiraOS 🛸
 
-**Assistant personnel pour Windows et cockpit Lira Deck.** Projet indépendant, gratuit et non officiel, compatible avec Star Citizen. RSI et Cloud Imperium Games ne l’approuvent pas et n’en assurent pas le support.
+**Assistant personnel gratuit pour Windows et cockpit Lira Deck compatible avec Star Citizen.**
 
-> **Avant toute installation** — [Fonctions, limites, données, assistance et confidentialité](docs/cockpit-local.md). Cette branche de test n’est pas publiée. Les anciennes versions, dont la 0.1.38, n’intègrent pas ces protections. La validation du périmètre par RSI et la confirmation du contact privé restent en attente.
+LiraOS et Lira Deck sont des projets indépendants et non officiels. Ils ne sont affiliés ni à Cloud Imperium Games (CIG), ni à Roberts Space Industries (RSI), ni à l’équipe de Star Citizen. CIG et RSI ne les approuvent pas et n’en assurent pas le support.
+
+> **Avant toute installation**, consulte la [notice sur les fonctions, les données, les limites et le support](docs/cockpit-local.md). L’affichage sur un PC autonome reste expérimental. En attendant une clarification de RSI, essaie le partage par URL avec les données de simulation et privilégie un écran local pour le jeu.
+
+## Nouveautés de la 0.1.39
+
+- **Cockpit local** — jauges et HUD personnalisables, écrans tactiles et sélection du moniteur.
+- **Écran réseau** — six jauges en image par HTTPS, URL ou QR code, code temporaire et confirmation de chaque écran. Aucun pilotage à distance.
+- **Commandes** — lecture seule par défaut. Le train et le ping simple exigent une autorisation de session et une action proposée par le jeu.
+- **Migration** — réaffecte les boutons après la mise à jour. Le serveur USB et l’envoi de touches par le Deck ou la voix sont retirés. La dictée et le raccourci micro restent disponibles.
 
 <p>
   <img alt="Version" src="https://img.shields.io/github/v/release/Anthanaab/LiraOS?label=version&color=22d3ee">
@@ -92,8 +101,12 @@ activés dans tes anciens profils avant utilisation, ils sont accessibles sans c
 
 ## 📥 Installation (Windows)
 
-La [page des versions](https://github.com/Anthanaab/LiraOS/releases) contient les anciennes versions publiques.
-Ne la confonds pas avec cette branche de test. Lis [la notice](docs/cockpit-local.md) avant toute installation.
+1. Lis la [notice avant installation](docs/cockpit-local.md).
+2. Sur la [page de la dernière version stable](https://github.com/Anthanaab/LiraOS/releases/latest), télécharge le fichier `LiraOS-Setup-*.exe`.
+3. Ferme LiraOS avant de lancer l’installateur. Si LiraOS est déjà installé, tu peux aussi utiliser la mise à jour intégrée.
+4. Dans **Cockpit**, choisis **En vol** pour essayer les jauges sans lancer le jeu.
+
+Les anciennes copies déjà installées ne sont pas supprimées à distance. Mets-les à jour sur chaque PC.
 
 ## ⚙️ Configuration requise
 - **Windows 10 / 11** (64 bits)
@@ -110,13 +123,12 @@ PIXI.js + Cubism (Live2D) · Whisper / Edge TTS (voix).
 
 ## Développement et mises à jour
 
-Les sources de la prochaine version sont ici. La dernière version installable reste
+La dernière version installable est
 celle de [GitHub Releases](https://github.com/Anthanaab/LiraOS/releases/latest).
 
 Avec Node.js 22, lancer `npm ci`, `node scripts/restore-live2d.mjs`, puis `npm run dev`.
-Le script récupère le moteur propriétaire Live2D depuis l’installateur public 0.1.29,
-sans l’exécuter. Il contrôle les empreintes des deux fichiers. Conserver cette version
-en ligne. Le moteur reste couvert par les [conditions Live2D](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html)
+Le script récupère le moteur propriétaire Live2D depuis le dernier installateur stable,
+sans l’exécuter. Il compare le SHA-256 de l’installateur à celui de GitHub et celui du moteur à une valeur fixe du dépôt. Le moteur reste couvert par les [conditions Live2D](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html)
 et ne fait pas partie du code libre du dépôt.
 
 - Développer sur `dev`, vérifier les tests et la compilation Windows, puis intégrer sur `main`.
@@ -129,7 +141,7 @@ et ne fait pas partie du code libre du dépôt.
   Les simples push et pull requests exécutent les contrôles sans publication.
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
 
-### Lira Deck · version de test
+### Lira Deck · 0.1.39
 
 #### Affichage et commandes
 

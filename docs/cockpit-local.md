@@ -1,10 +1,10 @@
 # LiraOS et Lira Deck · notice avant installation
 
-## Version de test réservée à la vérification
+## Version 0.1.39 · Windows
 
-LiraOS est un projet indépendant, gratuit et non officiel. Il est compatible avec Star Citizen. Ni Roberts Space Industries (RSI) ni Cloud Imperium Games (CIG) ne l’approuvent ou ne le prennent en charge. Aucun achat, publicité, abonnement ou don ne conditionne les fonctions de Lira Deck. Le jeu nécessite ses propres droits d’accès. Les fournisseurs externes facultatifs de l’assistant général ont leurs propres tarifs. Le cockpit fonctionne sans leur concours.
+LiraOS et Lira Deck sont des projets indépendants et non officiels. Ils ne sont affiliés ni à Cloud Imperium Games (CIG), ni à Roberts Space Industries (RSI), ni à l’équipe de Star Citizen. CIG et RSI ne les approuvent pas et n’en assurent pas le support. Aucun achat, publicité, abonnement ou don ne conditionne les fonctions de Lira Deck. Le jeu nécessite ses propres droits d’accès. Les fournisseurs externes facultatifs de l’assistant général ont leurs propres tarifs. Le cockpit fonctionne sans leur concours.
 
-Cette version de test n’a pas été approuvée par CIG. Pour les essais, utilise **Cockpit → En vol**, jeu fermé. La 0.1.38 et les versions précédentes distribuées séparément conservent leurs anciens comportements. Les contrôles décrits ici ne les modifient pas.
+Pour les essais, utilise **Cockpit → En vol**, jeu fermé. La 0.1.38 et les versions précédentes distribuées séparément conservent leurs anciens comportements. Les contrôles décrits ici ne les modifient pas.
 
 ## Usages et limites
 
@@ -17,7 +17,7 @@ Cette version de test n’a pas été approuvée par CIG. Pour les essais, utili
 
 Le choix le plus prudent est un écran local étendu, tactile ou non. Dans Cockpit, actualise les écrans, sélectionne le moniteur, puis ouvre les jauges. Lira Deck possède aussi ses propres fenêtres locales.
 
-**Écran réseau expérimental.** La qualification d’un autre PC comme périphérique local du même joueur reste à confirmer avec RSI. Dans l’attente, utilise le mode réseau uniquement avec la simulation. Le prototype peut aussi projeter les mesures du jeu si tu l’actives en cours de connexion. Une image contient des données lisibles. Les convertir en image ne constitue pas une autorisation de transfert.
+**Écran réseau expérimental.** La qualification d’un autre PC comme périphérique local du même joueur reste à confirmer avec RSI. Dans l’attente, utilise le mode réseau uniquement avec la simulation. Le partage peut aussi projeter les mesures du jeu si tu l’actives en cours de connexion. Une image contient des données lisibles. Les convertir en image ne constitue pas une autorisation de transfert.
 
 1. Utilise exclusivement ton réseau privé de confiance et tes écrans personnels. N’ouvre pas de port sur le routeur. N’utilise pas de tunnel, de redirection Internet ou de réseau public. Le serveur est arrêté par défaut. Aucun partage par USB.
 2. Sous **Écran réseau · Jauges par URL**, choisis l’IPv4 privée du PC puis **Activer le partage réseau**. Le navigateur reçoit une page HTTPS sur le port 2944. Le QR code contient seulement son adresse. Vérifie l’empreinte SHA-256 du certificat temporaire dans le navigateur avant toute saisie. Si elle diffère ou si tu ne peux pas la vérifier, ferme la page.
@@ -33,7 +33,7 @@ Les dispositions, images choisies et préférences sont stockées localement. Le
 
 ## Assistance et confidentialité
 
-Le point de contact public du projet est https://github.com/Anthanaab/LiraOS/issues pour les questions générales d’assistance ou de confidentialité. N’y publie aucune donnée personnelle, capture de session, adresse réseau, phrase, code, secret ou détail de sécurité. Le canal privé du responsable reste à confirmer avant diffusion. N’envoie aucun élément confidentiel en attendant.
+Le point de contact public du projet est https://github.com/Anthanaab/LiraOS/issues pour les questions générales d’assistance ou de confidentialité. N’y publie aucune donnée personnelle, capture de session, adresse réseau, phrase, code, secret ou détail de sécurité. Le canal privé du responsable reste à confirmer. N’envoie aucun élément confidentiel en attendant.
 
 ## Références
 
