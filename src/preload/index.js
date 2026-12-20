@@ -32,6 +32,7 @@ window.addEventListener('click', event => {
 const api = {
   starCitizen: {
     voiceState: () => ipcRenderer.invoke('sc:voiceState'),
+    voiceChat: (rows, wake) => voiceGesture('chat') ? ipcRenderer.invoke('sc:voiceChat', { rows, wake }) : Promise.resolve(false),
     voiceArm: rows => voiceGesture('arm') ? ipcRenderer.invoke('sc:voiceArm', rows) : Promise.resolve(false),
     voiceBegin: () => voiceGesture('record') ? ipcRenderer.invoke('sc:voiceBegin') : Promise.resolve(null),
     voiceFinish: id => voiceGesture('record') ? ipcRenderer.invoke('sc:voiceFinish', id) : Promise.resolve(false),

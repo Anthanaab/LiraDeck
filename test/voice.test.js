@@ -90,3 +90,42 @@ test('Pas de reprise après changement de session, résultat périmé, partiel o
     assert.deepEqual(sent, [], mode)
   }
 })
+
+test('Chat · le serveur impose le mot initial et une phrase exacte', async () => {
+  const { voice, advance, sent } = await setup()
+  for (const wake of ['', 'deux mots', '!!', null, undefined])
+    assert.equal(voice.armChat({ rows, wake }), false)
+  assert(voice.armChat({ rows, wake: 'Nova' }))
+  for (const line of [
+    text,
+    'Novation ' + text,
+    'Lira, ' + text,
+    'Dis Nova ' + text,
+    'Nova ' + text + ' si possible',
+    'Nova, ' + text + ' et ' + text,
+    'Nova, comment tu vas ?',
+    'Nova',
+    'Nova, ' + text + ' ? puis continue'
+  ]) {
+    const id = voice.begin()
+    advance(500)
+    assert(voice.finish(id))
+    await voice.submit({ id, text: line })
+    assert.deepEqual(sent, [], line)
+  }
+  const id = voice.begin()
+  advance(500)
+  assert(voice.finish(id))
+  assert.equal(await voice.submit({ id, text: 'NOVA, allume les phares.' }), 'Action acceptée')
+  await voice.submit({ id, text: 'Nova ' + text })
+  assert.deepEqual(sent, [action])
+})
+test('Chat · différencie la conversation, une phrase incomplète et une action', async () => {
+  const { chatIntent } = await import('../src/shared/deckVoice.js')
+  const match = (s) => chatIntent(dictionary(rows), 'Nova', s)
+  assert.equal(match('Nova, tu vas bien ?'), null)
+  assert.equal(match(text), null)
+  assert.deepEqual(match('Nova, allume les phares, puis ferme les portes.'), { action: null })
+  assert.deepEqual(match('Nova allume les'), { action: null })
+  assert.deepEqual(match('Nova, allume les phares'), { action })
+})

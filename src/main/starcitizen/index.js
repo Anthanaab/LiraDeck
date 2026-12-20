@@ -214,6 +214,7 @@ export function attachCockpit(owner) {
     ...deckActions,
     voiceState: () => ({ controls: session.deck('owner').controls, voiceActive: voice.active() }),
     voiceArm: voice.arm,
+    voiceChat: voice.armChat,
     voiceBegin: voice.begin,
     voiceFinish: voice.finish,
     voiceSubmit: voice.submit,

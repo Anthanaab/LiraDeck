@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { dictionary, phraseKey } from '../../shared/deckVoice.js'
+import { dictionary, phraseKey, chatIntent, wakeKey } from '../../shared/deckVoice.js'
 
 // L'autorisation est liée à l'objet de session, même si le prochain catalogue est identique.
 export function createVoice(access, now = () => performance.now()) {
@@ -11,18 +11,26 @@ export function createVoice(access, now = () => performance.now()) {
     if (!grant || grant.session !== access()) disable()
     return !!grant
   }
-  function arm(rows) {
+  function arm(rows, wake = null) {
     disable()
     const session = access()
     if (!session) return false
     try {
       const words = dictionary(rows)
       if (!words.size || [...words.values()].some((name) => !session.allows(name))) return false
-      grant = { session, words }
+      if (wake !== null && !wakeKey(wake)) return false
+      grant = { session, words, wake }
       return true
     } catch {
       return false
     }
+  }
+  function armChat(request) {
+    if (!wakeKey(request?.wake)) {
+      disable()
+      return false
+    }
+    return arm(request.rows, request.wake)
   }
   function begin() {
     if (!active()) return null
@@ -44,12 +52,15 @@ export function createVoice(access, now = () => performance.now()) {
     const sample = take
     take = null
     if (sample.end === undefined || now() - sample.end > 6000) return 'Commande expirée'
-    const action = grant.words.get(phraseKey(text))
+    const action =
+      grant.wake === null
+        ? grant.words.get(phraseKey(text))
+        : chatIntent(grant.words, grant.wake, text)?.action
     if (!action || !grant.session.allows(action)) return 'Phrase non reconnue'
     return grant.session.send(action)
   }
   function cancel(id) {
     if (take?.id === id) take = null
   }
-  return { active, arm, begin, finish, submit, disable, cancel }
+  return { active, arm, armChat, begin, finish, submit, disable, cancel }
 }

@@ -32,3 +32,31 @@ export function dictionary(rows) {
   }
   return words
 }
+
+// Le mot doit précéder la phrase entière. Whisper insère souvent une virgule
+// après une interpellation. Ne rien supprimer au milieu d'une commande.
+export function wakeKey(value) {
+  if (typeof value !== 'string') return ''
+  const word = value.normalize('NFC').trim().toLowerCase()
+  return /^[\p{L}][\p{L}\p{M}\p{N}]{0,31}$/u.test(word) ? word : ''
+}
+
+export function chatIntent(words, wake, text) {
+  if (typeof text !== 'string' || !wakeKey(wake)) return null
+  const head = text
+    .normalize('NFC')
+    .trim()
+    .toLowerCase()
+    .match(/^([\p{L}\p{M}\p{N}]+)(?:\s*[,.:!?]\s*|\s+|$)(.*)$/su)
+  if (!head || head[1] !== wakeKey(wake)) return null
+  const key = phraseKey(head[2])
+  if (words.has(key)) return { action: words.get(key) }
+  // Une consigne suivie de mots supplémentaires ne doit pas devenir
+  // une commande générique du chat par correspondance de préfixe.
+  const loose = head[2].replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()
+  for (const name of words.keys()) {
+    if (loose === name || loose.startsWith(name + ' ') || (loose && name.startsWith(loose + ' ')))
+      return { action: null }
+  }
+  return null
+}

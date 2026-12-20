@@ -6,7 +6,7 @@ import { loadSTT, transcribe } from '../lib/stt.js'
 const api = window.api.starCitizen
 const storage = 'lira-deck-voice-v1'
 const btn = 'persona-btn disabled:opacity-40'
-function read() {
+export function readVoiceRows() {
   try {
     const rows = JSON.parse(localStorage.getItem(storage) || '[]')
     dictionary(rows)
@@ -36,7 +36,7 @@ export function CommandVoice({ stt }) {
 }
 
 export default function DeckVoice({ stt, controls, active }) {
-  const [rows, setRows] = useState(read)
+  const [rows, setRows] = useState(readVoiceRows)
   const [action, setAction] = useState('')
   const [phrase, setPhrase] = useState('')
   const [preview, setPreview] = useState('')

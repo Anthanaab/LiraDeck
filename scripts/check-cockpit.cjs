@@ -10,6 +10,7 @@ const server = new grpc.Server()
 const lights = 'v_test_landing_lights'
 const encoded = Buffer.from([10, lights.length, ...Buffer.from(lights)])
 let taps = 0,
+  actionResult = 1,
   interruptStream,
   frozen = false,
   fuel = 0.5,
@@ -49,7 +50,7 @@ server.addService(
       assert(call.metadata.get('authorization')[0] === 'Bearer ' + phrase)
       assert.deepEqual(call.request, encoded)
       taps++
-      cb(null, Buffer.from([8, 1]))
+      cb(null, Buffer.from([8, actionResult]))
     }
   }
 )
@@ -65,6 +66,7 @@ server.addService(
     JSON.stringify({
       onboarded: true,
       sttPrefetched: true,
+      personas: [{ id: 'lira', name: 'Lira', voiceName: 'test-voice' }],
       groups: [{ id: 'legacy', memberIds: ['lira'] }],
       activePersonaId: 'legacy',
       commands: [{ action: { type: 'key', value: 'N' } }],
@@ -280,9 +282,17 @@ server.addService(
     // Intercept the normal chat provider, never send a test utterance to an AI.
     await app.evaluate(({ ipcMain, BrowserWindow }, text) => {
       globalThis.syntheticChat = 0
+      globalThis.said = []
+      globalThis.clips = []
+      ipcMain.removeHandler('tts:speak')
+      ipcMain.handle('tts:speak', (_, clip) => {
+        globalThis.clips.push(clip)
+        return { ok: true, dataUrl: 'data:audio/wav;base64,' + Buffer.from(clip.text).toString('base64') }
+      })
       ipcMain.removeAllListeners('chat:send')
       ipcMain.on('chat:send', (e, messages) => {
-        if (messages.at(-1)?.content === text) globalThis.syntheticChat++
+        globalThis.said.push(messages.at(-1)?.content)
+        globalThis.syntheticChat++
         e.sender.send('chat:done', 'Chat simulé')
       })
       BrowserWindow.getAllWindows()[0].webContents.send('external:ask', { text })
@@ -303,6 +313,79 @@ server.addService(
     assert.equal(taps, 1)
     console.log(
       'Voix locale · essai, préfixe, verrouillage, chat et pont externe sans envoi, une prise valide = une action'
+    )
+    await p.evaluate(() => {
+      window.hold = false
+      window.played = []
+      HTMLAudioElement.prototype.play = async function () {
+        window.played.push(this.src)
+        this.onended?.()
+      }
+    })
+    await p.getByText(/Lira Deck · Commandes vocales/).click()
+    await p.getByLabel('Mot déclencheur').fill('Nova')
+    await click('Activer dans le chat (1)')
+    await p.getByText(/Deck vocal · « Nova »/).waitFor()
+    const clips = await app.evaluate(() => globalThis.clips)
+    assert.equal(clips.length, 3)
+    assert(clips.every((c) => c.voice === 'test-voice' && !c.text.includes(spoken)))
+    const order = 'Nova, ' + spoken
+    await chat.fill(order)
+    await chat.press('Enter')
+    await expectChats(3)
+    await app.evaluate(
+      ({ BrowserWindow }, text) =>
+        BrowserWindow.getAllWindows()[0].webContents.send('external:ask', { text }),
+      order
+    )
+    await expectChats(4)
+    const chatMic = p.locator('button[data-sc-voice=record]')
+    const say = async (text, hotkey = false) => {
+      await p.evaluate((s) => (window.spoken = s), text)
+      const toggle = () => (hotkey ? micToggle() : chatMic.click())
+      await toggle()
+      await p.getByText('Écoute en cours…', { exact: true }).waitFor()
+      await p.waitForTimeout(1250)
+      await toggle()
+      await p.waitForFunction(() =>
+        document.querySelector('[data-sc-voice=record]').textContent.includes('🎤')
+      )
+    }
+    await say('Nova, comment tu vas ?')
+    await expectChats(5)
+    await say(spoken)
+    await expectChats(6)
+    await say(order + ' si tu veux')
+    assert.equal(taps, 1)
+    await say(order, true)
+    assert.equal(taps, 2)
+    actionResult = 7
+    await say(order)
+    await p.getByText('Action bloquée par le jeu', { exact: true }).waitFor()
+    actionResult = 1
+    assert.equal(taps, 3)
+    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 6)
+    assert.equal(await app.evaluate(() => globalThis.clips.length), 3)
+    assert.deepEqual(
+      await p.evaluate(() => window.played.map((url) => url.split(',')[1])),
+      [1, 0, 2].map((i) => Buffer.from(clips[i].text).toString('base64'))
+    )
+    await p.evaluate(() => {
+      window.deliver = null
+      window.hold = true
+    })
+    await micToggle()
+    await p.getByText('Écoute en cours…', { exact: true }).waitFor()
+    await p.waitForTimeout(1250)
+    await micToggle()
+    await p.waitForFunction(() => !!window.deliver)
+    await click('Désactiver le Deck vocal')
+    await p.evaluate(() => window.deliver())
+    await p.waitForTimeout(250)
+    assert.equal(taps, 3)
+    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 6)
+    console.log(
+      'Chat · mot personnalisé, conversation, isolation, acceptation, refus et annulation pendant la transcription'
     )
     taps = 0
     await click('Cockpit')

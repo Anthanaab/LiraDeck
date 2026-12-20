@@ -46,7 +46,24 @@ Le même éditeur est disponible dans **Commandes** et **Cockpit**. Ouvre **Star
 
 Lira compare la transcription complète, en conservant les accents et en ignorant les majuscules, les espaces répétés et la ponctuation finale courante. « Sors le train si… » ne correspond pas à « sors le train ». Une transcription erronée peut néanmoins correspondre à une autre phrase. Évite les phrases proches et teste dans le bruit habituel du simulateur.
 
-Fermer le panneau, changer de rubrique, passer en édition du Deck ou perdre l’autorisation des commandes désactive la voix du jeu. Le chat, les commandes générales de Lira, le pont VoiceAttack et le navigateur réseau ne peuvent pas lancer ces phrases. Aucune action n’est choisie par une IA de conversation, déclenchée par la télémétrie ou répétée automatiquement. L’utilisation en jeu reste à confirmer auprès de CIG.
+Fermer le panneau, changer de rubrique, passer en édition du Deck ou perdre l’autorisation des commandes désactive la voix du jeu. Les messages tapés, les commandes générales de Lira, le pont VoiceAttack et le navigateur réseau ne peuvent pas lancer ces phrases. Aucune action n’est choisie par une IA de conversation, déclenchée par la télémétrie ou répétée automatiquement. L’utilisation en jeu reste à confirmer auprès de CIG.
+
+### Parler au personnage et au Deck dans le chat
+
+1. Configure et teste tes phrases dans **Commandes**. Active les actions API dans **Cockpit**. Garde le Deck en pilotage.
+2. Dans **Chat**, au-dessus du micro, ouvre **Lira Deck · Commandes vocales**. Choisis un mot sans espace ni ponctuation, par exemple « Nova ». Vérifie les phrases affichées puis clique sur **Activer dans le chat**. Le mot est mémorisé sur ce PC. L’autorisation ne l’est pas.
+3. Démarre et termine chaque prise avec le bouton micro ou ton raccourci habituel. La prise est limitée à dix secondes dans ce mode. Dis le mot et la phrase ensemble, dans cet ordre.
+
+| Exemple de dictée | Résultat |
+| --- | --- |
+| « Nova, allume les phares » | Une demande si « allume les phares » est associée à une action disponible |
+| « Nova, allume les phares si tu veux » | Aucune demande |
+| « Nova, comment tu vas ? » | Conversation normale |
+| « Allume les phares » sans le mot | Traitement ordinaire du chat, aucune action du Deck |
+
+Le personnage dit « Commande acceptée » uniquement après acceptation par le jeu. Vérifie le voyant pour connaître l’état réel du système. Les autres retours sont « Commande non envoyée » et « Commande non confirmée ». Le détail reste visible au-dessus du micro, y compris si la synthèse vocale échoue.
+
+**Désactiver le Deck vocal** rétablit la dictée habituelle. Changer de personnage, quitter le chat, passer en édition ou perdre l’autorisation interrompt aussi ce mode. Les phrases reconnues comme commandes du Deck ne sont pas ajoutées à la conversation. Les autres suivent les réglages ordinaires du chat, y compris les commandes générales et l’envoi automatique.
 
 ## Vérifier la connexion
 

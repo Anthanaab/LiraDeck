@@ -18,7 +18,11 @@ Pour les essais, utilise **Cockpit → En vol**, jeu fermé. La 0.1.47 et les ve
 
 Le [mode vocal du Deck](lira-deck.md#commander-le-jeu-à-la-voix) est facultatif et désactivé au démarrage. Chaque prise nécessite un démarrage et un arrêt volontaires. Seule une correspondance complète peut demander une action du catalogue autorisé. Aucun envoi de touche, aucune écoute continue. La reconnaissance peut se tromper. L’utilisation de la voix comme entrée de jeu reste à confirmer auprès de CIG. Les essais hors jeu restent disponibles.
 
-Les phrases et identifiants sont enregistrés en clair dans le stockage local de la fenêtre principale, hors export des réglages. N’y saisis aucun secret. Supprime les associations depuis le panneau vocal. Whisper peut télécharger ses fichiers au premier usage. L’audio du Deck est traité sur le PC, sans envoi au chat ni au fournisseur de dictée cloud. Lira ne conserve ni enregistrement ni historique de transcription du Deck. Ces garanties concernent le mode vocal du cockpit. Quand tu retournes dans le chat, ses propres réglages de dictée s’appliquent.
+Les phrases et identifiants sont enregistrés en clair dans le stockage local de la fenêtre principale, hors export des réglages. N’y saisis aucun secret. Supprime les associations depuis le panneau vocal. Whisper peut télécharger ses fichiers au premier usage. L’audio du Deck est traité sur le PC, sans envoi au chat ni au fournisseur de dictée cloud. Lira ne conserve ni enregistrement ni historique de transcription du Deck. Ces garanties concernent le mode vocal du cockpit. Dans le chat, ses propres réglages de dictée s’appliquent sauf si tu actives le Deck vocal.
+
+**Deck vocal dans le chat.** Le mot déclencheur est enregistré localement en clair à l’activation. Les prises utilisent Whisper local, même si la dictée habituelle est configurée dans le cloud. Les commandes reconnues sont traitées sans demander de décision au modèle conversationnel. Les autres propos, y compris une phrase mal reconnue, peuvent être envoyés aux services du chat selon tes réglages. Ne dicte aucun secret.
+
+À chaque activation dans le chat, Lira demande à Edge TTS de préparer trois messages fixes avec la voix du personnage ou, à défaut, la voix globale. Cela fonctionne indépendamment de la lecture automatique des réponses. Le service reçoit les trois textes et la voix choisie. Lira sélectionne ensuite le son sur le PC, sans transmettre à la synthèse le résultat de l’action, la phrase personnalisée, le mot déclencheur ou les jauges.
 
 ## Deuxième écran et confidentialité
 

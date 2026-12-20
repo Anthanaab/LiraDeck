@@ -82,7 +82,11 @@ export async function speak(text, voice) {
   const res = await window.api.tts.speak(text, voice)
   if (!res.ok) throw new Error(res.error || 'Échec de la synthèse vocale.')
 
-  const audio = new Audio(res.dataUrl)
+  return playPrepared(res.dataUrl)
+}
+
+export function playPrepared(dataUrl) {
+  const audio = new Audio(dataUrl)
   currentAudio = audio
   routeForLipSync(audio)
   return new Promise((resolve, reject) => {

@@ -1,3 +1,4 @@
+import { useChatDeck } from './useChatDeck.jsx'
 import { useEffect, useRef, useState } from 'react'
 import Avatar from './Avatar.jsx'
 import Live2DStage from './Live2DStage.jsx'
@@ -215,7 +216,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
         // Mode streaming : on vide le reste du tampon et on laisse la file finir.
         ttsStreamRef.current.flush()
         ttsStreamRef.current = null
-      } else if (full && voiceEnabledRef.current) {
+      } else if (full && voiceEnabledRef.current && !micJob.current?.take) {
         // Mode classique : on lit le texte complet d'un bloc.
         speak(full, voiceNameRef.current).catch(() => {})
       }
@@ -566,21 +567,60 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
   }
 
   // ---- Micro / dictée ----
+  const micJob = useRef(null)
+  function abortMic() {
+    const job = micJob.current
+    if (!job) return
+    micJob.current = null
+    clearTimeout(job.timer)
+    if (job.take?.id) Promise.resolve(job.take.id).then((id) => window.api.starCitizen.voiceCancel(id))
+    recorderRef.current?.stop().catch(() => {})
+    recorderRef.current = null
+    recordingRef.current = false
+    setRecording(false)
+    setTranscribing(false)
+    setSttStatus(null)
+  }
+  useEffect(() => () => abortMic(), [chatId])
+  const deck = useChatDeck({ persona: chatId, voiceName, busy: recording || transcribing, abortMic })
+
   async function startMic() {
-    if (recordingRef.current || transcribing) return
+    if (micJob.current || recordingRef.current || transcribing) return
+    const job = { take: deck.begin() }
+    micJob.current = job
     setError(null)
     try {
-      recorderRef.current = await startRecording()
+      if (job.take) {
+        job.take.id = await job.take.id
+        if (micJob.current !== job) return
+        if (!job.take.id) throw Error('Commandes verrouillées')
+        job.timer = setTimeout(() => {
+          if (micJob.current !== job) return
+          abortMic()
+          setError('Écoute annulée après 10 secondes. Aucun envoi.')
+        }, 10000)
+      }
+      const rec = await startRecording()
+      if (micJob.current !== job) {
+        await rec.stop()
+        return
+      }
+      recorderRef.current = rec
       recordingRef.current = true
       setRecording(true)
       if (sttSettingsRef.current?.beeps) beep('start')
     } catch (err) {
+      if (micJob.current !== job) return
+      abortMic()
       setError(t('Micro inaccessible : {error}', { error: err.message || err }))
     }
   }
 
   async function stopMic() {
     if (!recordingRef.current) return
+    const job = micJob.current
+    clearTimeout(job.timer)
+    const finish = job.take ? window.api.starCitizen.voiceFinish(job.take.id) : null
     recordingRef.current = false
     setRecording(false)
     if (sttSettingsRef.current?.beeps) beep('stop')
@@ -594,16 +634,27 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
     let clean = ''
     try {
       const blob = await rec.stop()
+      if (job.take) job.take.accepted = await finish
+      if (micJob.current !== job) return
       const audio = await blobToFloat32Mono16k(blob)
+      if (
+        job.take &&
+        (!job.take.accepted ||
+          audio.length < 4000 ||
+          audio.length > 160000 ||
+          !audio.some((v) => Math.abs(v) > 0.015))
+      )
+        return
       if (audio.length >= 1600) {
         // >= ~0,1 s : on transcrit (sinon rien à faire)
-        if ((stt.provider || 'local') === 'local') {
+        if (job.take || (stt.provider || 'local') === 'local') {
           setSttStatus(t('Préparation du modèle vocal…'))
           await loadSTT(stt.model, stt.acceleration || 'auto', (p) => {
-            if (p.status === 'progress' && typeof p.progress === 'number') {
+            if (micJob.current === job && p.status === 'progress' && typeof p.progress === 'number') {
               setSttStatus(t('Téléchargement du modèle vocal… {pct}%', { pct: Math.round(p.progress) }))
             }
           })
+          if (micJob.current !== job) return
           setSttStatus(t('Transcription…'))
           const text = await transcribe(audio, {
             model: stt.model,
@@ -620,13 +671,13 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
           clean = (res.text || '').trim()
         }
       }
+      if (micJob.current !== job) return
+      if (job.take && (await deck.consume(job.take, clean))) return
     } catch (err) {
+      if (micJob.current !== job) return
       setError(t('Transcription échouée : {error}', { error: err.message || err }))
     } finally {
-      // TOUJOURS réinitialiser l'état : sinon un chargement de modèle qui traîne
-      // bloquerait « transcription en cours » et tuerait toutes les dictées suivantes.
-      setTranscribing(false)
-      setSttStatus(null)
+      if (micJob.current === job) abortMic()
     }
 
     if (!clean) return
@@ -701,7 +752,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
 
   // Raccourci global (bascule) : démarre/arrête la dictée (fenêtre active ou en jeu).
   useEffect(() => {
-    const off = window.api.stt.onToggle(() => {
+    const off = window.api.starCitizen.onVoiceMic(() => {
       if (recordingRef.current) stopMicRef.current()
       else if (transcribingRef.current) beep('stop') // occupé (transcription en cours) : repère sonore
       else startMicRef.current()
@@ -1058,6 +1109,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
             ))}
           </div>
         )}
+        {deck.panel}
         {commandNotice && (
           <div className="mb-2 flex items-center gap-2 text-xs text-lira-accent2">
             <span>⚡</span>
@@ -1096,6 +1148,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
         )}
         <div className="flex items-end gap-2">
           <button
+            data-sc-voice="record"
             onClick={toggleMic}
             disabled={transcribing}
             title={
