@@ -1,6 +1,6 @@
 # LiraOS et Lira Deck · notice avant installation
 
-## Version de test 0.1.40 · Windows
+## Version 0.1.40 · Windows
 
 LiraOS et Lira Deck sont des projets indépendants et non officiels. Ils ne sont affiliés ni à Cloud Imperium Games (CIG), ni à Roberts Space Industries (RSI), ni à l’équipe de Star Citizen. CIG et RSI ne les approuvent pas et n’en assurent pas le support. Aucun achat, publicité, abonnement ou don ne conditionne les fonctions de Lira Deck. Le jeu nécessite ses propres droits d’accès. Les fournisseurs externes facultatifs de l’assistant général ont leurs propres tarifs. Le cockpit fonctionne sans leur concours.
 
@@ -38,7 +38,7 @@ Les dispositions, images choisies et préférences sont stockées localement. Le
 
 Le point de contact public du projet est https://github.com/Anthanaab/LiraOS/issues pour les questions générales d’assistance ou de confidentialité. N’y publie aucune donnée personnelle, capture de session, adresse réseau, phrase, code, secret ou détail de sécurité. Le canal privé du responsable reste à confirmer. N’envoie aucun élément confidentiel en attendant.
 
-## Question à clarifier auprès de CIG avant diffusion
+## Question à clarifier avec CIG
 
 Une application gratuite qui lit la télémétrie officielle peut-elle aussi proposer, sur le même PC, une touche ou combinaison configurée par le joueur et envoyée via Windows SendInput pour chaque appui physique sur un bouton tactile, sans automatisation ni repli après refus de l’API ? Quelles limites s’appliquent aux actions absentes du catalogue officiel ?
 
