@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { dictionary, phraseKey, chatIntent, wakeKey } from '../../shared/deckVoice.js'
 
 // L'autorisation est liée à l'objet de session, même si le prochain catalogue est identique.
-export function createVoice(access, now = () => performance.now()) {
+export function createVoice(access, now = () => performance.now(), report) {
   let grant, take
   function disable() {
     grant = take = null
@@ -57,7 +57,11 @@ export function createVoice(access, now = () => performance.now()) {
         ? grant.words.get(phraseKey(text))
         : chatIntent(grant.words, grant.wake, text)?.action
     if (!action || !grant.session.allows(action)) return 'Phrase non reconnue'
-    return grant.session.send(action)
+    const owner = grant
+    const result = await owner.session.send(action)
+    if (owner !== grant || !active()) return 'Commande verrouillée'
+    report?.(action, result)
+    return result
   }
   function cancel(id) {
     if (take?.id === id) take = null

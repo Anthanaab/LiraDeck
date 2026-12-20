@@ -53,6 +53,16 @@ const paths = {
   medical: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
   orbit: 'M12 19a7 7 0 1 1 .01 0M6 10C-8 26 19 17 22 7Q23 3 16 6',
   wrench: 'M21 5l-5 5-3-3 5-5a6 6 0 0 0-8 8l-8 8 4 4 8-8a6 6 0 0 0 7-9Z',
+  microphone: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8',
+  camera: 'M2 7h5l2-3h6l2 3h5v13H2zM8 13a4 4 0 1 1 8 0 4 4 0 1 1-8 0',
+  beacon: 'M4 20h16M6 17v-5a6 6 0 0 1 12 0v5zM12 1v2M3 4l2 2M21 4l-2 2M9 12l1-2',
+  compass: 'M12 3a9 9 0 1 0 .01 0M16 8l-2 6-6 2 2-6zM10 10l4 4',
+  battery: 'M2 6h17v12H2zM22 10v4M6 10v4M10 10v4M14 10v4',
+  eye: 'M2 12Q12-3 22 12Q12 27 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  docking: 'M3 3h5v18H3zM16 3h5v18h-5zM8 7h8M8 17h8M12 7v10',
+  clock: 'M12 3a9 9 0 1 0 .01 0M12 6v6l4 3',
+  ramp: 'M2 18L20 6v12zM11 12v6M16 9v9',
+  headset: 'M3 15v-4a9 9 0 0 1 18 0v5M3 12h4v6H3zM17 12h4v6h-4zM19 18l-3 3h-5',
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7'
 }
@@ -80,7 +90,17 @@ const symbols = {
   lock: 'Verrou',
   medical: 'Soins',
   orbit: 'Orbite',
-  wrench: 'Entretien'
+  wrench: 'Entretien',
+  microphone: 'Micro',
+  camera: 'Caméra',
+  beacon: 'Balise',
+  compass: 'Compas',
+  battery: 'Batterie',
+  eye: 'Vue',
+  docking: 'Sas',
+  clock: 'Chrono',
+  ramp: 'Rampe',
+  headset: 'Intercom'
 }
 const pages = [
   ['pilot', 'Vol'],
@@ -244,7 +264,8 @@ function applyTheme() {
   const root = document.documentElement
   root.dataset.theme = key
   root.dataset.finish = style
-  root.style.setProperty('--cyan', accent)
+  root.style.setProperty('--cyan', customAccent || accent)
+  $('accent').value = customAccent || accent
   root.style.setProperty('--secondary', secondary)
   root.style.setProperty('--base', base)
   $('theme').value = setting
@@ -263,6 +284,19 @@ $('theme').onchange = () => {
 }
 
 const lightKey = 'lira-display-' + slot
+const accentKey = lightKey + '-accent'
+let customAccent = ''
+function changeAccent(value) {
+  customAccent = value
+  if (!window.liraProjection)
+    try {
+      localStorage.setItem(accentKey, value)
+    } catch {}
+  applyTheme()
+  paintHud()
+}
+$('accent').oninput = (e) => changeAccent(e.target.value)
+$('resetAccent').onclick = () => changeAccent('')
 let sound,
   previousFlags = []
 function dim(value) {
@@ -275,7 +309,9 @@ function dim(value) {
   } catch {}
 }
 try {
-  dim(localStorage.getItem(lightKey))
+  const saved = localStorage.getItem(accentKey)
+  if (!window.liraProjection && /^#[a-f0-9]{6}$/i.test(saved)) customAccent = saved
+  dim(window.liraProjection ? 100 : localStorage.getItem(lightKey))
 } catch {
   dim(100)
 }
@@ -637,8 +673,7 @@ function drawCommands(index) {
     return
   }
   if (!offered.length) {
-    $('commandHelp').textContent =
-      'Aucune action disponible. Vérifie Game Telemetry Actions dans le jeu.'
+    $('commandHelp').textContent = 'Aucune action disponible. Vérifie Game Telemetry Actions dans le jeu.'
     return
   }
   $('commandHelp').textContent =
@@ -777,6 +812,31 @@ function actionSelect(item, title = 'Action proposée par le jeu') {
 async function request(command) {
   return command ? window.liraDeck.tap(command) : window.liraDeck.read()
 }
+let lastVoice = 0
+function flash(button, result, voice = false) {
+  if (!button || button.hidden) return
+  const mark = document.createElement('span')
+  mark.className = 'answer'
+  mark.dataset.kind =
+    result === 'Action acceptée' ? 'ok' : /inconnu|absente/.test(result) ? 'unknown' : 'refused'
+  if (voice) mark.innerHTML = icon('microphone')
+  mark.append({ ok: '✓', refused: '×', unknown: '?' }[mark.dataset.kind])
+  mark.setAttribute('aria-hidden', 'true')
+  button.querySelector('.answer')?.remove()
+  button.append(mark)
+  setTimeout(() => mark.remove(), 1050)
+}
+function voiceFeedback() {
+  const event = telemetry?.feedback
+  if (!live || editing || !event || event.id === lastVoice) return
+  lastVoice = event.id
+  const layout = window.liraProjection ? profile(true).layout : config
+  layout.pages[page].forEach((item, index) => {
+    if (targets(item).some(([, target]) => target?.gameAction === event.action))
+      flash($('pads').children[index], event.result, true)
+  })
+  $('feedback').textContent = 'Micro · ' + event.result
+}
 async function press(item, button) {
   const action = binding(item)
   if (!action || pending || !controls()?.ticket) return
@@ -787,7 +847,10 @@ async function press(item, button) {
   $('feedback').textContent = 'Envoi…'
   try {
     const result = await request({ ...action, ticket })
-    if (origin === epoch) $('feedback').textContent = result
+    if (origin === epoch) {
+      $('feedback').textContent = result
+      flash(button, result)
+    }
   } catch {
     if (origin === epoch) $('feedback').textContent = 'Résultat inconnu · vérifie dans le jeu'
   } finally {
@@ -1172,6 +1235,7 @@ function updatePower(tile, h) {
 const signalOf = (item) =>
   item.signal ?? (Object.hasOwn(defaultSignals, item.label) ? defaultSignals[item.label] : '')
 function updateStatus() {
+  voiceFeedback()
   damage()
   const flags = warnings(live ? telemetry : { faces: demoFaces })
   if (!flags.length) for (const effect of $('alerts').getAnimations()) effect.cancel()

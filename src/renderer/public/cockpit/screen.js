@@ -22,6 +22,75 @@ document.onfullscreenchange = () => {
 }
 const nav = document.querySelector('nav')
 const byId = (id) => document.getElementById(id)
+// Les préférences sont locales à ce navigateur. Aucun droit ni jeton dans localStorage.
+const prefKey = 'lira-display-prefs-1'
+function readPref(key, fallback, min, max) {
+  try {
+    const value = localStorage.getItem(prefKey + key)
+    const n = Number(value)
+    if (value !== null && Number.isInteger(n) && n >= min && n <= max) return n
+  } catch {}
+  return fallback
+}
+function writePref(key, value) {
+  try {
+    localStorage.setItem(prefKey + key, String(value))
+  } catch {}
+}
+const normalize = (name) =>
+  name
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{M}\p{N} ._-]/gu, '')
+    .slice(0, 32)
+    .trim()
+const nickname = byId('nickname'),
+  light = byId('light'),
+  tint = byId('tint'),
+  preferred = byId('preferred')
+try {
+  nickname.value = normalize(localStorage.getItem(prefKey + 'name') || '')
+} catch {}
+let label = nickname.value
+light.value = readPref('light', 100, 20, 100)
+tint.value = readPref('tint', 0, -180, 180)
+for (let i = 1; i <= 24; i++) preferred.add(new Option('Page ' + i, i))
+let activeSlot = 0,
+  restore = true,
+  latency = 0
+function adjust() {
+  const filter = 'brightness(' + light.value + '%) hue-rotate(' + tint.value + 'deg)'
+  image.style.filter = filter
+  byId('palette').style.filter = filter
+  byId('lightValue').value = light.value + ' %'
+  byId('tintValue').value = tint.value + '°'
+}
+adjust()
+light.oninput = tint.oninput = adjust
+byId('neutral').onclick = () => {
+  light.value = 100
+  tint.value = 0
+  adjust()
+}
+byId('prefs').onclick = () => {
+  preferred.disabled = !activeSlot
+  preferred.value = readPref('preferred' + activeSlot, -1, -1, 24)
+  byId('options').showModal()
+}
+byId('done').onclick = () => byId('options').close()
+byId('options').onclose = () => {
+  label = nickname.value = normalize(nickname.value)
+  writePref('name', label)
+  writePref('tint', tint.value)
+  writePref('light', light.value)
+  if (!preferred.disabled && activeSlot) {
+    writePref('preferred' + activeSlot, preferred.value)
+    if (!pin && Number(preferred.value) >= 0 && page !== Number(preferred.value))
+      select(Number(preferred.value))
+  }
+}
+function quality(message) {
+  byId('latency').textContent = byId('quality').textContent = message
+}
 let pin = 0,
   immersed = false,
   lastMetric = 0
@@ -49,6 +118,9 @@ function remember() {
 }
 function resume(token, screen, n) {
   connection = { token, screen }
+  restore = true
+  activeSlot = latency = pin = 0
+  quality('Connexion en attente')
   pair.hidden = true
   select(n)
   watch(token, screen)
@@ -62,10 +134,15 @@ function select(n) {
   byId('position').textContent = page + ' / ' + count
   clear('Chargement…')
 }
-byId('gauges').onclick = () => select(0)
-byId('cockpit').onclick = () => select(page || 1)
-byId('prev').onclick = () => select(page === 1 ? count : page - 1)
-byId('next').onclick = () => select(page === count ? 1 : page + 1)
+function choose(n) {
+  if (pin || !activeSlot) return
+  writePref('last' + activeSlot, n)
+  select(n)
+}
+byId('gauges').onclick = () => choose(0)
+byId('cockpit').onclick = () => choose(page || 1)
+byId('prev').onclick = () => choose(page === 1 ? count : page - 1)
+byId('next').onclick = () => choose(page === count ? 1 : page + 1)
 const targets = byId('targets')
 const result = byId('result')
 let ticket = '',
@@ -144,6 +221,15 @@ function showTargets(response, token) {
         }
         if (!button.isConnected) return
         result.textContent = message
+        const mark = message === 'Action acceptée' ? '✓' : /inconnu|absente/.test(message) ? '?' : '×'
+        button.textContent = mark
+        button.classList.add('answered')
+        setTimeout(() => {
+          if (button.isConnected) {
+            button.classList.remove('answered')
+            button.textContent = 'API'
+          }
+        }, 950)
         clearTimeout(feedbackTimer)
         feedbackTimer = setTimeout(() => {
           result.textContent = 'API · boutons encadrés'
@@ -175,13 +261,30 @@ function fresh() {
     staleTimer = setTimeout(() => clear('Signal interrompu · reconnexion…'), 3200)
   }, 1100)
 }
+let retry
+function schedule(delay) {
+  clearTimeout(retry)
+  retry = setTimeout(() => {
+    retry = null
+    if (connection) watch(connection.token, connection.screen)
+  }, delay)
+}
+function resumeReads() {
+  if (connection && retry && !document.hidden) schedule(0)
+}
+window.addEventListener('online', resumeReads)
+document.addEventListener('visibilitychange', resumeReads)
 async function watch(token, screen) {
-  if (document.hidden) return setTimeout(() => watch(token, screen), 400)
+  if (document.hidden) return schedule(400)
   try {
     const start = performance.now()
     const requested = page
     const response = await fetch(page ? '/display/cockpit/' + page : '/display', {
-      headers: { Authorization: 'Bearer ' + token, 'X-Lira-Frame': painted },
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'X-Lira-Frame': painted,
+        'X-Lira-Name': encodeURIComponent(label)
+      },
       signal: AbortSignal.timeout(1600),
       redirect: 'error',
       cache: 'no-store'
@@ -192,25 +295,42 @@ async function watch(token, screen) {
       failures = 5
       throw Error()
     }
-    if (requested !== page || response.status === 429) return setTimeout(() => watch(token, screen), 60)
-    if (response.status !== 202) {
+    if (requested !== page || response.status === 429) return schedule(60)
+    if (response.ok && response.status !== 202) {
+      const elapsed = performance.now() - start
+      latency = latency ? 0.8 * latency + 0.2 * elapsed : elapsed
       byId('immerse').hidden = false
       if (performance.now() - lastMetric > 800) {
         lastMetric = performance.now()
         byId('latency').hidden = false
-        byId('latency').textContent = Math.round(lastMetric - start) + ' ms'
+        quality(
+          (latency < 80 ? 'Fluide' : latency < 200 ? 'Variable' : 'Lent') +
+            ' · ' +
+            Math.round(latency) +
+            ' ms'
+        )
       }
       pin = Number(response.headers.get('X-Lira-Pin'))
       for (const name of ['prev', 'next', 'gauges', 'cockpit']) byId(name).disabled = !!pin
       if (pin && page !== pin) {
         select(pin)
-        return setTimeout(() => watch(token, screen), 55)
+        return schedule(55)
       }
     }
     const slot = Number(response.headers.get('X-Lira-Slot'))
     if (slot) {
+      activeSlot = slot
       nav.hidden = false
       byId('cockpit').textContent = 'Cockpit ' + slot
+      if (restore) {
+        restore = false
+        const preferredPage = readPref('preferred' + slot, -1, -1, 24)
+        const target = preferredPage === -1 ? readPref('last' + slot, page, 0, 24) : preferredPage
+        if (!pin && page !== target) {
+          select(target)
+          return schedule(55)
+        }
+      }
     }
     if (response.status === 202)
       clear('Confirme l’écran ' + screen + ' sur le PC de jeu dans les deux minutes.')
@@ -224,18 +344,22 @@ async function watch(token, screen) {
       else clear('En attente du signal')
     } else if (response.status === 200 && response.headers.get('Content-Type') === 'image/jpeg') {
       const blob = await response.blob()
-      if (requested !== page) return setTimeout(() => watch(token, screen), 60)
+      if (requested !== page) return schedule(60)
       if (page) {
         const pages = Number(response.headers.get('X-Lira-Pages'))
         if (pages !== count || page > pages) {
           count = pages
-          select(page > count ? 1 : page)
+          if (page > count) {
+            select(1)
+            return schedule(60)
+          }
+          select(page)
         }
       }
       // Decode off-screen, then replace the entire frame in one paint.
       const bitmap = await createImageBitmap(blob)
       try {
-        if (requested !== page || document.hidden) return setTimeout(() => watch(token, screen), 60)
+        if (requested !== page || document.hidden) return schedule(60)
         ctx.drawImage(bitmap, 0, 0, image.width, image.height)
       } finally {
         bitmap.close()
@@ -249,19 +373,21 @@ async function watch(token, screen) {
       notice.textContent = ''
     } else throw Error()
     failures = 0
-    setTimeout(
-      () => watch(token, screen),
-      response.status === 202 ? 600 : Math.max(0, 60 - (performance.now() - start))
-    )
+    schedule(response.status === 202 ? 600 : Math.max(0, 60 - (performance.now() - start)))
   } catch {
     // Retry only reads. Never replay a press or revive revoked credentials.
     if (!image.classList.contains('paused')) resetTargets()
-    if (connection && ++failures <= 8) {
+    if (connection && ++failures <= 900) {
+      quality('Reconnexion · ' + failures)
+      lastMetric = latency = 0
       if (failures >= 4) clear('Réseau interrompu · reconnexion…')
-      return setTimeout(() => watch(token, screen), Math.min(1200, 120 * failures))
+      return schedule(Math.min(1000, 60 * 2 ** Math.min(5, failures - 1)))
     }
     failures = 0
     connection = null
+    remember()
+    activeSlot = 0
+    quality('Écran déconnecté')
     immersion(false)
     byId('latency').hidden = byId('immerse').hidden = true
     nav.hidden = true

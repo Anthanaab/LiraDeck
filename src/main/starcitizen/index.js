@@ -15,7 +15,27 @@ export function attachCockpit(owner) {
   const session = createSession()
   const vault = phraseVault(app.getPath('userData'), safeStorage)
   const decks = new Map()
-  const voice = createVoice(() => ([...decks.values()].some((d) => d.editing) ? null : session.remote()))
+  let confirmation,
+    sequence = 0
+  const voice = createVoice(
+    () => ([...decks.values()].some((d) => d.editing) ? null : session.remote()),
+    undefined,
+    (action, result) => {
+      confirmation = {
+        session: session.remote(),
+        until: performance.now() + 1050,
+        detail: { id: ++sequence, action, result }
+      }
+    }
+  )
+  function feedback() {
+    if (!confirmation) return null
+    if (confirmation.until <= performance.now() || session.remote() !== confirmation.session) {
+      confirmation = null
+      return null
+    }
+    return confirmation.detail
+  }
   const published = new Map()
   session.shared = (role) => published.get(['Pilote', 'Ingénieur', 'Copilote'][role] ?? role) ?? null
   const directory = process.env.ELECTRON_RENDERER_URL
@@ -71,7 +91,7 @@ export function attachCockpit(owner) {
       pending = frame = null
       return
     }
-    projection.draw(network.slot, pages, data)
+    projection.draw(network.slot, pages, { ...data, feedback: feedback() })
     if (!pages.has(0)) {
       pending = frame = null
       return
@@ -198,7 +218,7 @@ export function attachCockpit(owner) {
       overlay.loadFile(join(directory, '../deck/index.html'), { query: { overlay: '1' } })
       return true
     },
-    deckRead: () => session.deck('desktop'),
+    deckRead: () => ({ ...session.deck('desktop'), feedback: feedback() }),
     deckAuthorizeApi: () => {
       if (session.deck('owner').controls) return 'Les actions API sont déjà actives pour cette session.'
       return session.enable({ api: true })
@@ -212,7 +232,11 @@ export function attachCockpit(owner) {
   }
   const actions = {
     ...deckActions,
-    voiceState: () => ({ controls: session.deck('owner').controls, voiceActive: voice.active() }),
+    voiceState: () => ({
+      model: session.snapshot().model,
+      controls: session.deck('owner').controls,
+      voiceActive: voice.active()
+    }),
     voiceArm: voice.arm,
     voiceChat: voice.armChat,
     voiceBegin: voice.begin,

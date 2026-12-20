@@ -36,13 +36,21 @@ Les voyants seuls restent en lecture seule. Pour les molettes, les sélecteurs, 
 
 ## Commander le jeu à la voix
 
-Le même éditeur est disponible dans **Commandes** et **Cockpit**. Ouvre **Star Citizen · Commandes vocales**. Les associations sont communes aux cockpits de ce PC. Choisis des phrases distinctes, par exemple « Lira train », en vérifiant que le nom de l’action correspond au résultat voulu. Une action de bascule inverse l’état actuel.
+Dans **Commandes** ou **Cockpit**, ouvre **Star Citizen · Commandes vocales**. Les associations existantes sont conservées dans le profil commun. Choisis le **Poste vocal** que tu pilotes. Le profil de ce cockpit remplace les actions que tu personnalises. Le profil du modèle exact sur ce poste est prioritaire. Les autres actions restent héritées. Si tu supprimes une personnalisation, la version héritée revient. Le poste sélectionné est aussi proposé dans le chat.
+
+Pour préparer un vaisseau hors jeu, sélectionne **Ce cockpit et ce vaisseau** et saisis son identifiant de modèle exact. En jeu, le modèle détecté est proposé dans la liste. Une action de bascule inverse l’état actuel. Vérifie le sens de chaque action.
 
 1. Pour charger le catalogue, active **Game Telemetry Actions** dans le jeu, connecte le vaisseau et choisis **Activer les commandes** dans **Cockpit**. Hors jeu, tu peux saisir un identifiant connu, par exemple `v_deploy_landing_system`, ou modifier une phrase existante.
-2. Choisis **Action API**, saisis ta **Phrase vocale** et clique sur **Enregistrer la phrase**. Une seule phrase est enregistrée par action. Les doublons sont refusés. **Modifier** permet de remplacer la phrase et **Supprimer** de l’effacer.
+2. Choisis **Action API** et saisis ta **Phrase vocale**. Dans **Autres formulations**, écris jusqu’à onze variantes supplémentaires, une par ligne. Ajoute jusqu’à six réponses en cas d’acceptation et six en cas de refus. Les variantes alternent à chaque résultat du même type pendant la session. Les champs vides gardent les messages standard. Clique sur **Enregistrer la phrase**. Une même formulation ne peut désigner deux actions du profil actif.
 3. Vérifie la correspondance avec **Essai écrit sans envoi** ou **Tester au micro** puis **Terminer le test**. Attends **Écoute en cours** avant de parler. Le premier essai peut télécharger le modèle Whisper choisi dans **Réglages → Micro**. Le chat peut utiliser un fournisseur vocal différent.
 4. Pour une session réelle, ferme les éditeurs du Deck et vérifie les lignes **Disponible**. Seules celles-ci participent à **Activer la voix du jeu**. Garde le panneau ouvert dans la fenêtre principale de Lira sur le PC hôte.
-5. Appuie sur **Parler au jeu** ou sur le raccourci micro configuré. Dis la phrase une fois puis appuie de nouveau sur le raccourci ou sur **Terminer et envoyer**. **Annuler l’écoute** interrompt la prise. La limite de dix secondes annule la prise sans envoi. Un résultat reçu plus de six secondes après l’arrêt est refusé.
+5. Dans **Réglages → Micro**, choisis **Bascule** pour commencer et terminer par deux appuis ou **Maintien** pour parler en gardant le bouton enfoncé. Le réglage s’applique aussi au chat et au raccourci micro global sous Windows. En maintien, relâche la touche principale de la combinaison pour terminer. Si tu relâches avant que le micro soit prêt, recommence. **Annuler l’écoute** interrompt la prise. La limite de dix secondes annule la prise du Deck sans envoi. Un résultat reçu plus de six secondes après l’arrêt est refusé.
+
+### Préparer et essayer son profil hors jeu
+
+- **Entraînement avec le personnage** utilise la même voix et les mêmes formulations. Prononce une phrase avec ou sans le mot déclencheur du personnage. Coche **Simuler un refus** pour entendre ce cas. Tu peux aussi saisir une formulation dans **Essai écrit sans envoi** puis écouter la réponse. Décoche **Réponses vocales du personnage** avant de démarrer si tu préfères garder seulement le retour visuel. L’entraînement ne demande aucune autorisation de commande et ne transmet rien au jeu.
+- **Afficher le diagnostic local** montre la dernière transcription, l’action reconnue et le délai entre la fin de la prise et le résultat de Whisper. Le diagnostic est temporaire. Aucun historique de ces commandes n’est écrit.
+- **Exporter le profil** crée un JSON lisible contenant uniquement les associations propres au niveau choisi. Son contenu inclut les identifiants API, les phrases et les réponses. Les associations héritées, le mot déclencheur, les droits et la phrase de connexion en sont exclus. **Importer** montre un aperçu avant remplacement du niveau sélectionné. Vérifie les textes avant de confirmer. L’import ne donne aucune autorisation. Un profil actif peut utiliser jusqu’à 96 textes de réponse distincts.
 
 Lira compare la transcription complète, en conservant les accents et en ignorant les majuscules, les espaces répétés et la ponctuation finale courante. « Sors le train si… » ne correspond pas à « sors le train ». Une transcription erronée peut néanmoins correspondre à une autre phrase. Évite les phrases proches et teste dans le bruit habituel du simulateur.
 
@@ -51,7 +59,7 @@ Fermer le panneau, changer de rubrique, passer en édition du Deck ou perdre l�
 ### Parler au personnage et au Deck dans le chat
 
 1. Configure et teste tes phrases dans **Commandes**. Active les actions API dans **Cockpit**. Garde le Deck en pilotage.
-2. Dans **Chat**, au-dessus du micro, ouvre **Lira Deck · Commandes vocales**. Choisis un mot sans espace ni ponctuation, par exemple « Nova ». Vérifie les phrases affichées puis clique sur **Activer dans le chat**. Le mot est mémorisé sur ce PC. L’autorisation ne l’est pas.
+2. Dans **Chat**, au-dessus du micro, ouvre **Lira Deck · Commandes vocales**. Choisis un mot sans espace ni ponctuation, par exemple « Nova ». Vérifie les phrases affichées puis clique sur **Activer dans le chat**. Le mot est mémorisé sur ce PC pour le personnage actif. Le mot des versions antérieures sert de valeur initiale. L’autorisation ne l’est pas.
 3. Démarre et termine chaque prise avec le bouton micro ou ton raccourci habituel. La prise est limitée à dix secondes dans ce mode. Dis le mot et la phrase ensemble, dans cet ordre.
 
 | Exemple de dictée | Résultat |
@@ -61,7 +69,7 @@ Fermer le panneau, changer de rubrique, passer en édition du Deck ou perdre l�
 | « Nova, comment tu vas ? » | Conversation normale |
 | « Allume les phares » sans le mot | Traitement ordinaire du chat, aucune action du Deck |
 
-Le personnage dit « Commande acceptée » uniquement après acceptation par le jeu. Vérifie le voyant pour connaître l’état réel du système. Les autres retours sont « Commande non envoyée » et « Commande non confirmée ». Le détail reste visible au-dessus du micro, y compris si la synthèse vocale échoue.
+Si le jeu accepte la demande, le personnage utilise l’une des confirmations prévues ou « Commande acceptée ». Un refus explicite utilise la réponse de refus. En cas de doute, le personnage indique « Commande non confirmée ». Un blocage local donne « Commande non envoyée ». Le résultat reste visible si le son est indisponible. Sur le bouton affecté, un micro accompagne le symbole ✓ pour une acceptation, × pour une demande refusée ou bloquée, ou ? pour une réponse incertaine. Vérifie toujours le voyant pour connaître l’état réel.
 
 **Désactiver le Deck vocal** rétablit la dictée habituelle. Changer de personnage, quitter le chat, passer en édition ou perdre l’autorisation interrompt aussi ce mode. Les phrases reconnues comme commandes du Deck ne sont pas ajoutées à la conversation. Les autres suivent les réglages ordinaires du chat, y compris les commandes générales et l’envoi automatique.
 
@@ -112,6 +120,8 @@ affecte chaque cran séparément. La position indique la sélection locale. Les 
 JPEG et WebP jusqu’à 5 Mo sont réduites et enregistrées sur l’appareil. Les poussoirs
 et voyants acceptent une icône personnelle. Les flèches Annuler et Rétablir conservent
 jusqu’à 24 modifications pendant l’édition.
+
+Dans **Profils → Mode nuit, sons et immersion**, règle **Accent de cet écran** et la luminosité pour chaque numéro de cockpit. **Suivre le thème** rétablit la couleur du constructeur. L’éditeur de boutons propose 30 icônes, dont le micro, la balise, le sas et l’intercom.
 
 Dans **Profils → Mode nuit, sons et immersion**, active les sons mécaniques et les effets
 visuels. Les transitions d’allumage suivent le style du constructeur. Les dégâts provoquent
@@ -207,6 +217,7 @@ bouton plein écran. **Échap** quitte le plein écran.
   instruments latéraux et le vaisseau central. **Enregistrer** valide les changements de toutes
   les pages. **Annuler** restaure la dernière disposition enregistrée.
 - Le PC de jeu conserve les dispositions par numéro de cockpit. Dans **Écran réseau**, ouvre le cockpit sur le navigateur puis choisis **Fixer la page** pour cet appareil. **Navigation libre** lui rend le choix de la page. **Immersion** masque la barre du navigateur Lira Deck. **☰** la rétablit.
+- Sur l’appareil distant, **Écran** ouvre les préférences du navigateur. Donne un nom au poste, règle la teinte et la luminosité, et sélectionne les jauges, une page ou la dernière page utilisée. Une page imposée par le PC reste prioritaire. Seules les demandes d’image sont relancées après une interruption. La lecture reprend tant que le PC reconnaît la session. Vérifie l’autorisation des boutons après une coupure.
   Le jeu et la simulation
   conservent leurs propres réglages et leur dernière page.
 - Les arcs autour du vaisseau montrent les [boucliers par face](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleshields/).

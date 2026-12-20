@@ -1,3 +1,4 @@
+import { micShortcut } from './microphone.js'
 import { attachCockpit, isCockpitWindow } from './starcitizen/index.js'
 import { canOpenPath, voiceActionAllowed } from './commands.js'
 import { app, shell, BrowserWindow, ipcMain, dialog, session, globalShortcut, Menu, protocol, net } from 'electron'
@@ -118,8 +119,9 @@ function createWindow() {
   }
 }
 
-// ---- Raccourci global Push-to-Talk (bascule) ----
+// ---- Raccourci global du micro (bascule ou maintien) ----
 let currentGlobalKey = null
+let micListener
 function sendToRenderer(channel, payload) {
   if (mainWindow && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send(channel, payload)
 }
@@ -130,6 +132,8 @@ function askExternal(text) {
 }
 
 function registerGlobalPTT() {
+  micListener?.dispose()
+  micListener = null
   if (currentGlobalKey) {
     globalShortcut.unregister(currentGlobalKey)
     currentGlobalKey = null
@@ -141,7 +145,8 @@ function registerGlobalPTT() {
   }
   let ok = false
   try {
-    ok = globalShortcut.register(key, () => sendToRenderer('stt:toggle'))
+    micListener = micShortcut(key, getSettings().stt?.hold, edge => sendToRenderer('stt:toggle', edge))
+    ok = globalShortcut.register(key, micListener.press)
   } catch {
     ok = false // accélérateur invalide
   }
@@ -158,8 +163,8 @@ function ensureGlobalKeyRegistered() {
   const key = getSettings().stt?.globalKey
   if (!key) return
   try {
-    if (!globalShortcut.isRegistered(key)) {
-      const ok = globalShortcut.register(key, () => sendToRenderer('stt:toggle'))
+    if (micListener && !globalShortcut.isRegistered(key)) {
+      const ok = globalShortcut.register(key, micListener.press)
       if (ok) {
         currentGlobalKey = key
         sendToRenderer('stt:globalStatus', { key, ok: true })
@@ -898,6 +903,7 @@ app.whenReady().then(() => {
 })
 
 app.on('will-quit', () => {
+  micListener?.dispose()
   if (globalKeyHeartbeat) clearInterval(globalKeyHeartbeat)
   stopLocalApi()
   globalShortcut.unregisterAll()

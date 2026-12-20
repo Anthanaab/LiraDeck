@@ -227,7 +227,7 @@ export default function App() {
         {view === 'lore' && <Lore settings={settings} onSave={saveSettings} />}
         {view === 'tools' && <Tools settings={settings} onSave={saveSettings} />}
         {view === 'gallery' && <Gallery />}
-        {view === 'fuel' && <Fuel stt={settings.stt} />}
+        {view === 'fuel' && <Fuel settings={settings} />}
         {view === 'commands' && <Commands settings={settings} onSave={saveSettings} />}
         {view === 'advanced' && <Advanced settings={settings} onSave={saveSettings} />}
         {view === 'settings' && <Settings settings={settings} onSave={saveSettings} gpu={gpu} />}

@@ -63,7 +63,7 @@ export default function Commands({ settings, onSave }) {
 
   return (
     <ScreenShell title={t('Commandes vocales')}>
-      <CommandVoice stt={settings.stt} />
+      <CommandVoice settings={settings} />
       <Section title="Commandes du chat" subtitle={t("Un mot-clé déclenche une action. Dis-le (ou tape-le) dans le chat : l'IA exécute l'action au lieu de répondre.")}>
         <label className="flex items-start gap-3 rounded-lg border border-lira-border p-3">
           <input

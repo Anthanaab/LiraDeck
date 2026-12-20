@@ -22,8 +22,13 @@ let screenActions
 let approveScreen
 let networkConsent
 let consent
+for (const name of ['pointerdown', 'pointerup', 'keydown', 'keyup']) {
+  window.addEventListener(name, event => {
+    voiceClick = event.isTrusted && !event.repeat && event.target.closest?.('button[data-sc-voice=record][data-hold]:enabled') ? event : null
+  }, true)
+}
 window.addEventListener('click', event => {
-  voiceClick = event.isTrusted && event.target.closest?.('button[data-sc-voice]:enabled') ? event : null
+  voiceClick = event.isTrusted && event.target.closest?.('button[data-sc-voice]:enabled:not([data-hold])') ? event : null
   screenActions = event.isTrusted && event.target.closest?.('button[data-sc-remote]:enabled') ? event : null
   approveScreen = event.isTrusted && event.target.closest?.('button[data-sc-screen]:enabled') ? event : null
   networkConsent = event.isTrusted && event.target.closest?.('button[data-sc-share]:enabled') ? event : null
@@ -40,9 +45,9 @@ const api = {
     voiceOff: () => ipcRenderer.invoke('sc:voiceOff'),
     voiceCancel: id => ipcRenderer.invoke('sc:voiceCancel', id),
     onVoiceMic: cb => {
-      const fn = () => {
-        micEdge = true
-        try { cb() } finally { micEdge = false }
+      const fn = (_, edge = 'toggle') => {
+        micEdge = edge !== 'cancel'
+        try { cb(edge) } finally { micEdge = false }
       }
       ipcRenderer.on('stt:toggle', fn)
       return () => ipcRenderer.removeListener('stt:toggle', fn)

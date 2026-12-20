@@ -2735,3 +2735,44 @@ body.projection #board .pad:disabled {
   width: 100%;
   margin-block: 8px;
 }
+#displayOptions #accent {
+  min-height: 36px;
+  width: 62px;
+  padding: 3px;
+}
+#pads .pad .answer {
+  position: absolute;
+  inset: 5%;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+  color: #baffda;
+  font: 700 clamp(18px, 3vw, 48px) system-ui;
+  background: #061b21df;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  pointer-events: none;
+}
+#pads .pad .answer .icon {
+  width: 1em;
+  height: 1em;
+}
+#pads .pad .answer[data-kind='refused'] {
+  color: #ffad98;
+}
+#pads .pad .answer[data-kind='unknown'] {
+  color: #ffda8b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #pads .pad .answer {
+    animation: reply 0.22s ease-out;
+  }
+  @keyframes reply {
+    from {
+      opacity: 0.5;
+      transform: scale(0.86);
+    }
+  }
+}

@@ -219,7 +219,9 @@ path.marks {
   align-items: center;
   justify-content: center;
 }
-.viewer header,
+.viewer header {
+  width: min(100%, 1280px);
+}
 .viewer form {
   width: min(100%, 960px);
 }
@@ -382,4 +384,47 @@ path.marks {
   :fullscreen .viewer:has(#image[data-page]:not([data-page='0'])) {
     --bar: 94px;
   }
+}
+.viewer #options {
+  width: min(92vw, 400px);
+  border: 1px solid #335268;
+  border-radius: 14px;
+  color: #e5f7fe;
+  background: #081927;
+  padding: 22px;
+}
+.viewer #options::backdrop {
+  background: #0007;
+}
+.viewer #options label {
+  display: block;
+  margin: 10px 0;
+}
+.viewer #options label input,
+.viewer #options label select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  accent-color: var(--cyan);
+}
+.viewer #options p {
+  font-size: 14px;
+  color: #99cfdb;
+}
+.viewer #done {
+  float: right;
+  border-color: var(--cyan);
+}
+.viewer #palette {
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(to right, #23c8f9, #85ffcf, #ffaf3e, #fe735f);
+}
+.viewer #targets button.answered {
+  align-items: center;
+  font-size: 32px;
+  font-weight: bold;
+  color: white;
+  background: #091622bc;
+  border: 2px solid currentColor;
 }

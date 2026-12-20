@@ -16,6 +16,12 @@ body {
   overflow: hidden;
 }
 
+/* Garder des métriques stables dans les contrôles natifs de Chromium. */
+select,
+input[type='number'] {
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+
 /* Notes de version (changelog) : restaure puces/titres que Tailwind réinitialise */
 .changelog h1,
 .changelog h2,

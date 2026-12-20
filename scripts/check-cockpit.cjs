@@ -103,6 +103,13 @@ server.addService(
     await p.getByText(/Raccourci micro .* actif/).waitFor()
     assert.equal(await p.evaluate(async () => (await window.api.settings.get()).stt.globalKey), mic)
     assert(await app.evaluate(({ globalShortcut }, key) => globalShortcut.isRegistered(key), mic))
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('tts:speak')
+      ipcMain.handle('tts:speak', (_, clip) => ({
+        ok: true,
+        dataUrl: 'data:audio/wav;base64,' + Buffer.from(clip.text).toString('base64')
+      }))
+    })
     // Keep audio capture/decoding real, substitute only Whisper's result.
     await p.evaluate(() => {
       window.Worker = class {
@@ -121,7 +128,30 @@ server.addService(
     const spoken = 'Allume les phares'
     await p.getByLabel('Action API', { exact: true }).fill(lights)
     await p.getByLabel('Phrase vocale').fill(spoken)
+    const variant = 'Active les feux'
+    await p.getByLabel('Autres formulations').fill(variant)
+    await p.getByLabel('En cas d’acceptation').fill('Reçu capitaine.\nBien reçu.')
+    await p.getByLabel('En cas de refus').fill('Manœuvre refusée.')
+    for (const label of ['Poste vocal', 'Modifier le profil']) {
+      const box = await p.getByLabel(label).boundingBox()
+      assert(box.height >= 42)
+    }
+    if (process.env.LIRA_VOICE_SCREENSHOT) await p.screenshot({ path: process.env.LIRA_VOICE_SCREENSHOT })
     await click('Enregistrer la phrase')
+    const download = path.join(temp, 'profil.json')
+    await app.evaluate(
+      ({ session }, file) =>
+        session.defaultSession.once('will-download', (_, item) => item.setSavePath(file)) && true,
+      download
+    )
+    await click('Exporter le profil')
+    for (let i = 0; i < 30 && !fs.existsSync(download); i++) await p.waitForTimeout(100)
+    assert.equal(JSON.parse(fs.readFileSync(download)).rows[0].aliases[0], variant)
+    await p.getByLabel('Modifier le profil').selectOption('slot')
+    await p.locator('input[type=file][accept=".json"]').first().setInputFiles(download)
+    await click('Confirmer l’import')
+    await p.getByText('Phrases enregistrées sur ce PC.').waitFor()
+    await p.getByLabel('Modifier le profil').selectOption('common')
     await p.getByLabel('Essai écrit sans envoi').fill(spoken)
     await p.getByText(lights, { exact: true }).waitFor()
     await p.evaluate((text) => (window.spoken = text), spoken)
@@ -131,6 +161,37 @@ server.addService(
     await p.waitForTimeout(1250)
     await click('Terminer le test')
     await p.getByText(/Essai · aucun envoi/).waitFor()
+    const mode = async (value) => {
+      await click('Réglages')
+      await p.getByText('Micro', { exact: true }).click()
+      await p.getByLabel('Mode du micro').selectOption(value)
+      await click('Enregistrer')
+      await p.waitForFunction(
+        async (v) => (await window.api.settings.get()).stt.hold === (v === 'hold'),
+        value
+      )
+      await click('Commandes')
+      await voice.click()
+    }
+    await mode('hold')
+    await click('Entraînement avec le personnage')
+    await p.getByLabel('Essai écrit sans envoi').fill('Lira, ' + variant)
+    await click('Écouter la réponse à l’essai écrit')
+    await p.getByText(/Essai écrit · /).waitFor()
+    assert.equal(taps, 0)
+    await p.getByLabel('Simuler un refus').check()
+    await p.evaluate((v) => (window.spoken = 'Lira, ' + v), variant)
+    const holdButton = p.getByRole('button', { name: 'Maintenir pour tester' })
+    await holdButton.hover()
+    await p.mouse.down()
+    await listen.waitFor()
+    await p.waitForTimeout(1250)
+    await p.mouse.up()
+    await p.getByText(/Refus simulé/).waitFor()
+    await p.getByText(/Entendu.*Active les feux.*ms/).waitFor()
+    assert.equal(await p.evaluate(async () => (await window.api.starCitizen.voiceState()).voiceActive), false)
+    await click('Quitter l’entraînement')
+    await mode('toggle')
     assert.equal(taps, 0)
     await click('Cockpit')
     const banner = p.locator('.deck-banner')
@@ -175,7 +236,7 @@ server.addService(
     await offline.locator('#deletePad').click()
     assert.equal(await offline.locator('#pads .pad').count(), 6)
     await offline.locator('#element').selectOption('1')
-    assert.equal(await offline.locator('.symbols button').count(), 20)
+    assert.equal(await offline.locator('.symbols button').count(), 30)
     await offline.getByLabel('Actif', { exact: true }).fill('#ee9900')
     await offline.locator('#tryPage').click()
     const sample = offline.locator('#trials article').nth(1)
@@ -198,6 +259,14 @@ server.addService(
     assert(await offline.locator('.pad').nth(1).isDisabled())
     assert.equal(await offline.evaluate(async () => (await window.liraDeck.read()).controls), null)
     await offline.locator('#profiles').click()
+    await offline.locator('#displayOptions summary').click()
+    await offline.locator('#accent').fill('#fe7722')
+    assert.equal(
+      await offline.evaluate(() => document.documentElement.style.getPropertyValue('--cyan')),
+      '#fe7722'
+    )
+    await offline.locator('#resetAccent').click()
+    await offline.locator('#displayOptions summary').click()
     await offline.locator('#hangar summary').click()
     await offline.locator('#minis button').first().waitFor()
     assert.equal(await offline.locator('#minis button').count(), 12)
@@ -261,13 +330,18 @@ server.addService(
     await dictate(spoken + ' si tu veux')
     await p.getByText(/Phrase non reconnue/).waitFor()
     assert.equal(taps, 0)
-    const micToggle = () =>
-      app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('stt:toggle'))
+    const micToggle = (edge) =>
+      app.evaluate(
+        ({ BrowserWindow }, edge) => BrowserWindow.getAllWindows()[0].webContents.send('stt:toggle', edge),
+        edge
+      )
     await p.evaluate((text) => (window.spoken = text), spoken + '.')
-    await micToggle()
+    await micToggle('down')
     await listen.waitFor()
+    await micToggle('down')
     await p.waitForTimeout(1250)
-    await micToggle()
+    await micToggle('up')
+    await micToggle('up')
     await p.getByText(/Action acceptée/).waitFor()
     assert.equal(taps, 1)
     await dictate(spoken, true)
@@ -327,7 +401,7 @@ server.addService(
     await click('Activer dans le chat (1)')
     await p.getByText(/Deck vocal · « Nova »/).waitFor()
     const clips = await app.evaluate(() => globalThis.clips)
-    assert.equal(clips.length, 3)
+    assert.equal(clips.length, 6)
     assert(clips.every((c) => c.voice === 'test-voice' && !c.text.includes(spoken)))
     const order = 'Nova, ' + spoken
     await chat.fill(order)
@@ -357,7 +431,7 @@ server.addService(
     await expectChats(6)
     await say(order + ' si tu veux')
     assert.equal(taps, 1)
-    await say(order, true)
+    await say('Nova, ' + variant, true)
     assert.equal(taps, 2)
     actionResult = 7
     await say(order)
@@ -365,10 +439,10 @@ server.addService(
     actionResult = 1
     assert.equal(taps, 3)
     assert.equal(await app.evaluate(() => globalThis.syntheticChat), 6)
-    assert.equal(await app.evaluate(() => globalThis.clips.length), 3)
+    assert.equal(await app.evaluate(() => globalThis.clips.length), 6)
     assert.deepEqual(
       await p.evaluate(() => window.played.map((url) => url.split(',')[1])),
-      [1, 0, 2].map((i) => Buffer.from(clips[i].text).toString('base64'))
+      [1, 3, 5].map((i) => Buffer.from(clips[i].text).toString('base64'))
     )
     await p.evaluate(() => {
       window.deliver = null
@@ -474,6 +548,7 @@ server.addService(
     assert.equal(taps, 0)
     await pad.click()
     await d.getByText('Action acceptée', { exact: true }).waitFor()
+    await pad.locator('.answer[data-kind=ok]').waitFor()
     await d.waitForTimeout(500)
     assert.equal(taps, 1)
     await p.getByText(/Fréquence · [0-9]/).waitFor()
@@ -506,6 +581,26 @@ server.addService(
     await pad.click()
     await d.getByText('Action acceptée', { exact: true }).waitFor()
     assert.equal(taps, 2)
+    await mode('hold')
+    await p.getByLabel('Réponses vocales du personnage').uncheck()
+    const beforeHold = await app.evaluate(() => globalThis.clips.length)
+    await click('Activer la voix du jeu (1)')
+    await p.evaluate((v) => {
+      window.spoken = v
+      window.hold = false
+    }, variant)
+    await p.getByRole('button', { name: 'Maintenir pour parler au jeu' }).hover()
+    await p.mouse.down()
+    await listen.waitFor()
+    await p.waitForTimeout(1250)
+    assert.equal(taps, 2)
+    await p.mouse.up()
+    await pad.locator('.answer[data-kind=ok] svg').waitFor()
+    assert.equal(await app.evaluate(() => globalThis.clips.length), beforeHold)
+    assert.equal(taps, 3)
+    await click('Désactiver la voix du jeu')
+    await click('Cockpit')
+    console.log('Retour du micro visible sur le bouton affecté à la variante')
     await status.click()
     await d.locator('#lockCommands').click()
     await activate.waitFor()
@@ -526,7 +621,7 @@ server.addService(
         const screen = await browser.newPage({ hasTouch: true, ignoreHTTPSErrors: true })
         screen.setDefaultTimeout(7000)
         await screen.goto(url)
-        await screen.locator('input').fill(code)
+        await screen.locator('#pair input').fill(code)
         await screen.getByRole('button', { name: 'Associer' }).tap()
         await screen.getByText(/Confirme l’écran/).waitFor()
         assert(!(await screen.locator('#image').isVisible()))
@@ -549,6 +644,18 @@ server.addService(
         await screen.locator('#image').waitFor()
         await screen.locator('#image[data-page="0"]').waitFor()
         assert.equal(await screen.locator('#image').evaluate((i) => i.width), 1280)
+        await screen.locator('#prefs').tap()
+        await screen.locator('#nickname').fill('Poste mécano')
+        await screen.locator('#light').fill('77')
+        await screen.locator('#tint').fill('22')
+        if (process.env.LIRA_DISPLAY_SCREENSHOT)
+          await screen.screenshot({ path: process.env.LIRA_DISPLAY_SCREENSHOT })
+        await screen.locator('#done').tap()
+        await p
+          .getByText(/Poste mécano/)
+          .first()
+          .waitFor()
+        await screen.locator('#latency').filter({ hasText: /ms/ }).waitFor({ state: 'attached' })
         // Count distinct cyan arc lengths in decoded JPEGs for a single source step.
         const frames = screen.locator('#image').evaluate(
           (img) =>
@@ -667,7 +774,7 @@ server.addService(
         await panelWindow.evaluate((w) => w.restore())
         console.log('Cockpit hôte réduit', stats)
         assert(stats.rendered >= 10 && stats.blanked === 0 && stats.distinct >= 4)
-        assert.equal(taps, 2)
+        assert.equal(taps, 3)
         // Force a stalled offscreen renderer. No tap while frozen, no re-pairing.
         const firstView = await app.evaluate(({ BrowserWindow }) => {
           const view = BrowserWindow.getAllWindows().find((w) => w.webContents.isOffscreen())
@@ -686,25 +793,43 @@ server.addService(
         )
         console.log('Rendu hors écran rétabli sans nouvelle association')
         await target.evaluate((b) => b.click())
-        assert.equal(taps, 2)
+        assert.equal(taps, 3)
         const started = performance.now()
         await target.tap()
         await screen.getByText('Action acceptée', { exact: true }).waitFor()
-        assert.equal(taps, 3)
+        assert.equal(taps, 4)
         console.log('Appui → confirmation synthétique (ms)', Math.round(performance.now() - started))
         await screen.reload()
         await screen.locator('#image[data-page="1"]').waitFor()
         await target.waitFor()
-        assert.equal(taps, 3)
+        const context = screen.context()
+        await context.setOffline(true)
+        await screen.locator('#targets button').waitFor({ state: 'detached' })
+        await screen
+          .locator('#latency')
+          .filter({ hasText: /Reconnexion/ })
+          .waitFor({ state: 'attached' })
+        await context.setOffline(false)
+        await target.waitFor()
+        assert.equal(taps, 4)
         await click('Retirer les actions')
         await target.waitFor({ state: 'detached' })
         await click('Autoriser les actions sur cet écran')
         await target.waitFor()
         await banner.getByRole('button', { name: 'Verrouiller les commandes' }).click()
         await target.waitFor({ state: 'detached' })
-        assert.equal(taps, 3)
+        assert.equal(taps, 4)
         await screen.getByRole('button', { name: 'Page suivante' }).tap()
         await screen.locator('#image[data-page="2"]').waitFor()
+        await screen.reload()
+        await screen.locator('#image[data-page="2"]').waitFor()
+        assert.match(await screen.locator('#image').evaluate((el) => el.style.filter), /brightness.*22deg/)
+        assert.equal(await screen.locator('#nickname').inputValue(), 'Poste mécano')
+        await screen.locator('#prefs').tap()
+        await screen.locator('#preferred').selectOption('2')
+        await screen.locator('#done').tap()
+        await screen.getByRole('button', { name: 'Page précédente' }).tap()
+        await screen.locator('#image[data-page="1"]').waitFor()
         await screen.reload()
         await screen.locator('#image[data-page="2"]').waitFor()
         assert.deepEqual(
@@ -718,7 +843,7 @@ server.addService(
         const second = await browser.newPage({ hasTouch: true, ignoreHTTPSErrors: true })
         second.setDefaultTimeout(7500)
         await second.goto(url)
-        await second.locator('input').fill(await p.locator('strong.tracking-widest').innerText())
+        await second.locator('#pair input').fill(await p.locator('strong.tracking-widest').innerText())
         await second.getByRole('button', { name: 'Associer' }).tap()
         await second.getByText(/Confirme l’écran/).waitFor()
         await click('Confirmer cet écran')
@@ -747,7 +872,10 @@ server.addService(
         await screen.getByRole('button', { name: 'Jauges' }).tap()
         await screen.locator('#image[data-page="0"]').waitFor()
         await p.evaluate((id) => window.api.starCitizen.lanRevoke(id), id)
-        await screen.getByText(/Écran déconnecté/).waitFor()
+        await screen
+          .locator('#notice')
+          .filter({ hasText: /Écran déconnecté/ })
+          .waitFor()
         await screen.reload()
         await screen.locator('#pair input').waitFor()
         assert(await screen.evaluate(() => sessionStorage.length === 0))
@@ -769,7 +897,7 @@ server.addService(
     )
     await idle.waitFor()
     assert.equal(await activate.count(), 0)
-    assert.equal(taps, process.env.LIRA_TEST_BROWSER ? 3 : 2)
+    assert.equal(taps, process.env.LIRA_TEST_BROWSER ? 4 : 3)
     console.log(
       'Atelier OK · touche micro, copie, API seule, essai isolé, profils, voyants, luminosité et reconnexion verrouillée'
     )

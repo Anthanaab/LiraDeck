@@ -1,3 +1,4 @@
+import { micButton } from '../lib/micButton.js'
 import { useChatDeck } from './useChatDeck.jsx'
 import { useEffect, useRef, useState } from 'react'
 import Avatar from './Avatar.jsx'
@@ -584,9 +585,9 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
   useEffect(() => () => abortMic(), [chatId])
   const deck = useChatDeck({ persona: chatId, voiceName, busy: recording || transcribing, abortMic })
 
-  async function startMic() {
+  async function startMic(source) {
     if (micJob.current || recordingRef.current || transcribing) return
-    const job = { take: deck.begin() }
+    const job = { source, take: deck.begin() }
     micJob.current = job
     setError(null)
     try {
@@ -594,6 +595,8 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
         job.take.id = await job.take.id
         if (micJob.current !== job) return
         if (!job.take.id) throw Error('Commandes verrouillées')
+      }
+      if (job.take || source != null) {
         job.timer = setTimeout(() => {
           if (micJob.current !== job) return
           abortMic()
@@ -620,6 +623,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
     if (!recordingRef.current) return
     const job = micJob.current
     clearTimeout(job.timer)
+    const started = performance.now()
     const finish = job.take ? window.api.starCitizen.voiceFinish(job.take.id) : null
     recordingRef.current = false
     setRecording(false)
@@ -672,7 +676,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
         }
       }
       if (micJob.current !== job) return
-      if (job.take && (await deck.consume(job.take, clean))) return
+      if (job.take && (await deck.consume(job.take, clean, performance.now() - started))) return
     } catch (err) {
       if (micJob.current !== job) return
       setError(t('Transcription échouée : {error}', { error: err.message || err }))
@@ -692,9 +696,20 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
     }
   }
 
-  function toggleMic() {
-    if (recordingRef.current) stopMic()
-    else startMic()
+  function toggleMic(edge, source = 'global') {
+    const job = micJob.current
+    if (edge === 'down') {
+      if (!job) startMic(source)
+    } else if (edge === 'up' || edge === 'cancel') {
+      if (!job || job.source !== source) return
+      job.source = null
+      if (edge === 'cancel' || !recordingRef.current) abortMic()
+      else stopMic()
+    } else if (edge === 'toggle' && job?.source == null) {
+      if (recordingRef.current) stopMic()
+      else if (transcribingRef.current) beep('stop')
+      else startMic()
+    }
   }
 
   // Insère un émoji à la position du curseur dans la zone de saisie.
@@ -733,10 +748,8 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
 
   // Garde les dernières versions des handlers pour le Push-to-Talk (évite les
   // closures périmées dans les listeners clavier enregistrés une seule fois).
-  const startMicRef = useRef(startMic)
-  const stopMicRef = useRef(stopMic)
-  startMicRef.current = startMic
-  stopMicRef.current = stopMic
+  const toggleMicRef = useRef(toggleMic)
+  toggleMicRef.current = toggleMic
 
   // Amorce le contexte audio des bips au premier geste utilisateur (clic/touche).
   // Ensuite il reste actif même quand l'app passe en arrière-plan (jeu devant).
@@ -750,15 +763,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
     }
   }, [])
 
-  // Raccourci global (bascule) : démarre/arrête la dictée (fenêtre active ou en jeu).
-  useEffect(() => {
-    const off = window.api.starCitizen.onVoiceMic(() => {
-      if (recordingRef.current) stopMicRef.current()
-      else if (transcribingRef.current) beep('stop') // occupé (transcription en cours) : repère sonore
-      else startMicRef.current()
-    })
-    return off
-  }, [])
+  useEffect(() => window.api.starCitizen.onVoiceMic(edge => toggleMicRef.current(edge)), [])
 
   function onKeyDown(e) {
     const m = !streaming ? /^\/(\w*)$/.exec(input) : null
@@ -1149,10 +1154,10 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk }) {
         <div className="flex items-end gap-2">
           <button
             data-sc-voice="record"
-            onClick={toggleMic}
+            {...micButton(settings.stt?.hold, toggleMic)}
             disabled={transcribing}
             title={
-              recording
+              settings.stt?.hold ? 'Maintenir pour parler, relâcher pour terminer' : recording
                 ? t('Arrêter la dictée')
                 : settings.stt?.globalKey
                   ? t('Parler (ou raccourci {key})', { key: settings.stt.globalKey })

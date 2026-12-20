@@ -10,11 +10,15 @@
 
 Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. Ferme LiraOS puis lance l’installateur. Si LiraOS est déjà installé, tu peux utiliser la mise à jour intégrée sur chaque PC.
 
-## Commandes vocales Star Citizen · 0.1.48
+## Lira Deck · 0.1.49 en préparation
 
-Ouvre **Commandes → Star Citizen · Commandes vocales** ou le même panneau dans **Cockpit**. Associe ta phrase à une action API et choisis **Tester au micro**. L’essai n’envoie rien au jeu. Le mode vocal du Deck utilise Whisper local et ta touche micro habituelle. Il faut l’autoriser pour chaque session.
+Dans **Commandes → Star Citizen · Commandes vocales**, associe plusieurs formulations à une action, par exemple « Allume les phares » et « Active les feux ». Écris les réponses du personnage en cas d’acceptation ou de refus. **Entraînement avec le personnage** permet de les essayer jeu fermé. Whisper reconnaît la voix sur le PC. Edge TTS reçoit les textes de confirmation pour préparer les sons.
 
-**Pendant une conversation**, ouvre **Chat → Lira Deck · Commandes vocales**, choisis ton mot déclencheur et clique sur **Activer dans le chat**. Avec « Nova » et la phrase « allume les phares », dis « Nova, allume les phares » au micro. Une question ordinaire reste une conversation. Le personnage confirme avec sa voix si l’API accepte la demande. Les messages tapés ne pilotent jamais le jeu.
+- **Profils vocaux** — Les anciennes phrases forment le profil commun. Personnalise une action par cockpit ou modèle de vaisseau, puis exporte les phrases et réponses de ce profil en JSON.
+- **Micro** — Choisis **Bascule** ou **Maintien** dans **Réglages → Micro**. Le diagnostic local affiche la dernière commande entendue et le temps de reconnaissance.
+- **Écrans** — Sur le Deck, un symbole indique le résultat et un micro signale une commande vocale. Dans le navigateur, **Écran** permet de nommer le poste, de choisir sa page d’ouverture, de régler sa teinte et sa luminosité et de consulter la qualité de connexion.
+
+**Pendant une conversation**, ouvre **Chat → Lira Deck · Commandes vocales**, choisis le mot déclencheur de ce personnage et clique sur **Activer dans le chat**. Avec « Nova » et la phrase « allume les phares », dis « Nova, allume les phares » au micro. Une question ordinaire reste une conversation. Chaque prise volontaire permet au plus une demande API, après autorisation pour la session. Les messages tapés ne pilotent jamais le jeu.
 
 [Configurer une phrase et vérifier sa reconnaissance](docs/lira-deck.md#commander-le-jeu-à-la-voix). Fonction expérimentale dont l’utilisation en jeu reste à confirmer auprès de CIG.
 

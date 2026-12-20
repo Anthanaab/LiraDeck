@@ -143,7 +143,8 @@ export function createLan(
       if (c.access && (c.access !== remote(s.slot) || now() - Math.max(c.last ?? 0, c.granted) > 10000))
         disarm(c)
     const clients = [...s.clients.values()].map(
-      ({ id, peer, approved, page, last, access, pin = 0, count }) => ({
+      ({ id, peer, name, approved, page, last, access, pin = 0, count }) => ({
+        name,
         pin,
         count,
         actions: !!access,
@@ -265,6 +266,13 @@ export function createLan(
           if (req.method !== 'GET' || (!page && req.url !== '/display')) return reject(403)
           if (!client.approved) return reject(202)
           if (client.last !== undefined && now() - client.last < 45) return reject(429)
+          const label = h['x-lira-name']
+          if (typeof label === 'string' && label.length <= 384) {
+            try {
+              const name = decodeURIComponent(label)
+              if (/^[\p{L}\p{M}\p{N} ._-]{0,32}$/u.test(name)) client.name = name.trim()
+            } catch {} // Ignorer un nom mal encodé sans interrompre le flux.
+          }
           client.last = now()
           client.until = now() + 900000
           if (client.pin) {

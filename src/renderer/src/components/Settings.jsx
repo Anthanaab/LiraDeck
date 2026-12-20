@@ -505,7 +505,13 @@ export default function Settings({ settings, onSave, gpu }) {
 
       {/* Micro / dictée (STT) */}
       <Collapsible title={t('Micro')} subtitle={t('Parle à ton IA — reconnaissance vocale locale (Whisper).')}>
-        <Field label={t('Raccourci micro (bascule) — marche partout, même en jeu')}>
+        <Field label="Mode du micro">
+          <select className="input h-11" aria-label="Mode du micro" value={draft.stt.hold ? 'hold' : 'toggle'} onChange={e => set('stt.hold', e.target.value === 'hold')}>
+            <option value="toggle">Bascule · appuyer pour démarrer puis pour terminer</option>
+            <option value="hold">Maintien · relâcher pour terminer</option>
+          </select>
+        </Field>
+        <Field label={t('Raccourci micro — marche partout, même en jeu')}>
           <div className="flex items-center gap-2">
             <input
               ref={globalInputRef}
@@ -532,7 +538,7 @@ export default function Settings({ settings, onSave, gpu }) {
             </p>
           )}
           <p className="mt-1 text-xs text-lira-muted">
-            {t("1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Enregistre pour l'activer. Tu peux aussi cliquer le bouton 🎤 dans le chat.")}
+            {draft.stt.hold ? 'Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.' : t("1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Enregistre pour l'activer. Tu peux aussi cliquer le bouton 🎤 dans le chat.")}
           </p>
         </Field>
 

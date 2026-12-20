@@ -17,17 +17,22 @@ export function dictionary(rows) {
   const words = new Map(),
     actions = new Set()
   for (const row of rows) {
-    const key = phraseKey(row?.phrase)
     if (
-      !key ||
-      !key.match(/\p{L}/u) ||
+      !row ||
+      !Array.isArray(row.aliases ?? []) ||
+      (row.aliases?.length ?? 0) > 11 ||
       typeof row?.action !== 'string' ||
       !/^[a-z0-9_][a-z0-9_.:-]{0,159}$/i.test(row.action)
     )
       throw Error('Vérifie la phrase et l’identifiant de l’action.')
-    if (words.has(key)) throw Error('Cette phrase est déjà associée à une action.')
+
     if (actions.has(row.action)) throw Error('Cette action possède déjà une phrase.')
-    words.set(key, row.action)
+    for (const text of [row.phrase, ...(row.aliases ?? [])]) {
+      const key = phraseKey(text)
+      if (!key || !key.match(/\p{L}/u)) throw Error('Phrase invalide. Utilise des lettres et des espaces.')
+      if (words.has(key)) throw Error('Doublon vocal « ' + text + ' ». Choisis une autre phrase.')
+      words.set(key, row.action)
+    }
     actions.add(row.action)
   }
   return words
