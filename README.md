@@ -60,7 +60,7 @@ peut nécessiter une adaptation.
    Saisis la **Game Telemetry Passphrase** dans Lira, puis clique sur **Connecter au jeu**.
    N’utilise jamais le mot de passe de ton compte. Les mesures apparaissent aux commandes
    d’un véhicule. Après un changement de phrase ou une coupure, reconnecte-toi manuellement.
-3. **Ouvrir le cockpit** ouvre une fenêtre sur le deuxième écran disponible ou sur le PC.
+3. **Ouvrir les jauges** affiche les instruments en lecture seule sur le deuxième écran disponible ou sur le PC.
    Dans **Configurer**, ajoute ou retire un instrument, touche deux cartes pour les permuter,
    puis sélectionne une à trois colonnes. **Terminer** verrouille la disposition.
    Chaque navigateur conserve uniquement sa disposition. **Réinitialiser** rétablit les six instruments.
@@ -150,7 +150,20 @@ et ne fait pas partie du code libre du dépôt.
   Les simples push et pull requests exécutent les contrôles sans publication.
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
 
-### Lira Deck · version 0.1.37
+### Lira Deck · version 0.1.38
+
+#### Affichage et commandes
+
+Dans **Cockpit**, choisis **Ouvrir Lira Deck 1** pour personnaliser tes pages, HUD et commandes.
+Le numéro suit la fenêtre sélectionnée. **Ouvrir les jauges** affiche les six instruments en lecture seule.
+
+Les jauges de carburant et les boucliers conservent les décimales pour le dessin et évoluent
+progressivement entre les mesures. Les chiffres et les alertes suivent la dernière mesure reçue.
+Une valeur absente ou périmée efface le remplissage immédiatement.
+
+Même sur une petite tuile, **Voyant** indique une simple lecture, **À définir** une commande
+sans affectation, **Jeu · API** une action du jeu et **PC · G** un raccourci clavier, ici G.
+**Bloqué** indique une commande configurée mais indisponible ou verrouillée.
 
 #### Équipage et mode ingénieur
 
