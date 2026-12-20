@@ -1,0 +1,25 @@
+# Développer et publier LiraOS
+
+Electron + electron-vite · React 18 + Tailwind · electron-updater (mises à jour auto) ·
+PIXI.js + Cubism (Live2D) · Whisper / Edge TTS (voix).
+
+## Démarrage local
+
+Avec Node.js 22, lancer `npm ci`, `node scripts/restore-live2d.mjs`, puis `npm run dev`.
+Le script récupère le moteur propriétaire Live2D depuis le dernier installateur stable,
+sans l’exécuter. Il compare le SHA-256 de l’installateur à celui de GitHub et celui du moteur à une valeur fixe du dépôt. Le moteur reste couvert par les [conditions Live2D](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html)
+et ne fait pas partie du code libre du dépôt.
+
+## Tests et publication
+
+Lance `node --test` puis `npm run build` avant de proposer tes changements.
+
+- Développer sur `dev`, vérifier les tests et la compilation Windows, puis intégrer sur `main`.
+- Avant chaque nouvelle version, mettre à jour le numéro dans package.json et package-lock.json
+  avec `npm version patch --no-git-tag-version` si nécessaire et intégrer les deux fichiers.
+- Après validation Windows et vérification des droits de diffusion, ouvrir
+  [Actions → LiraOS Windows](https://github.com/Anthanaab/LiraOS/actions/workflows/windows.yml),
+  choisir **Run workflow**, sélectionner **main** et saisir la version sans le préfixe v.
+  Cette opération publie automatiquement une version stable après validation.
+  Les simples push et pull requests exécutent les contrôles sans publication.
+- Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.

@@ -1,0 +1,143 @@
+# Personnaliser Lira Deck
+
+[Premiers pas](../README.md) · [Notice et partage réseau](cockpit-local.md)
+
+## Affecter une commande locale
+
+1. Dans **Cockpit**, choisis les permissions de la session sur l’encart Lira Deck. Pour les actions API, active aussi **Game Telemetry Actions** dans le jeu.
+2. Clique sur **Activer les commandes**. Dans **Lira Deck → Jeu local → Édition**, sélectionne un bouton, puis **Action du jeu**. Choisis une action disponible et enregistre. **Aucune affectation** efface ton choix.
+3. En pilotage, un appui manuel envoie au plus une demande. **Verrouiller les commandes** coupe les envois. Après une perte du flux, une sortie du véhicule ou un changement de modèle, autorise à nouveau la session.
+
+L’option expérimentale **Clavier manuel** accepte jusqu’à 24 raccourcis séparés par des virgules, par exemple `N, L, Ctrl+G`. Laisse-la désactivée en jeu en attendant une clarification de CIG. Consulte les [limites du clavier](cockpit-local.md) avant tout essai.
+
+## Lire les instruments
+
+Dans la fenêtre des jauges, **Configurer** permet de choisir les instruments, de toucher deux cartes pour les permuter et de régler le nombre de colonnes. **Terminer** verrouille la disposition.
+
+Les jauges de carburant et les boucliers conservent les décimales pour le dessin et évoluent
+progressivement entre les mesures. Les chiffres et les alertes suivent la dernière mesure reçue.
+Une valeur absente ou périmée efface le remplissage immédiatement.
+
+Même sur une petite tuile, **Voyant** indique une simple lecture, **À définir** une commande
+sans affectation. Les mentions **Jeu · API** et **PC** distinguent une action du jeu d’une touche locale. **Bloqué** indique une action indisponible.
+
+## Équipage et mode ingénieur
+
+Dans **Profils → Équipage et profils du PC**, sélectionne Pilote, Copilote ou Ingénieur,
+puis **Créer le poste de ce rôle**. Les rôles proposent des dispositions et ne donnent
+aucun droit de commande. Le poste Ingénieur regroupe le diagnostic, les neuf circuits,
+la gestion d’énergie et six voyants indépendants. Les données absentes sont marquées —.
+
+Pour copier une disposition entre fenêtres du même PC, choisis le même rôle puis
+**Copier pour les fenêtres locales** dans la première fenêtre et **Charger la copie locale**
+dans la deuxième. Les images et commandes sont exclues. La copie temporaire disparaît à la fermeture.
+
+Dans le menu **MFD**, le diagnostic affiche la coque, les boucliers, le boost et les
+circuits. Le poste Copilote propose deux checklists manuelles, les mesures de vol et
+l’historique d’hydrogène des deux dernières minutes. Après au moins 30 secondes de
+consommation mesurable, l’autonomie extrapole le rythme observé. Un plein, une rupture
+du flux ou un changement de modèle redémarre la mesure. L’instrument Vol affiche la
+vitesse verticale. Les angles absolus nécessaires à un horizon artificiel manquent dans
+[les instruments de vol RSI](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleflightinstruments/).
+
+## Atelier et immersion
+
+Dans **Édition → Composants et images**, touche un composant ou dépose-le à la position
+souhaitée. Un voyant affiche un état sans envoyer d’action. Le sélecteur possède 3, 5 ou
+7 crans. Touche à gauche ou à droite pour choisir le cran précédent ou suivant. En jeu,
+affecte chaque cran séparément. La position indique la sélection locale. Les images PNG,
+JPEG et WebP jusqu’à 5 Mo sont réduites et enregistrées sur l’appareil. Les poussoirs
+et voyants acceptent une icône personnelle. Les flèches Annuler et Rétablir conservent
+jusqu’à 24 modifications pendant l’édition.
+
+Dans **Profils → Mode nuit, sons et immersion**, active les sons mécaniques et les effets
+visuels. Les transitions d’allumage suivent le style du constructeur. Les dégâts provoquent
+un assombrissement bref à 75 % et 30 % d’intégrité. Le réglage système de réduction
+des animations est respecté. Depuis une fenêtre Deck de Lira, active le HUD transparent
+en lecture seule sur le moniteur principal, de préférence avec le jeu en mode fenêtré
+sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
+
+## Écrans multifonctions et commandes
+
+- En pilotage, touche **MFD ▾** sur l’un des trois écrans pour changer son contenu.
+  Le choix est enregistré pour cette page du profil. En jeu, les boucliers sont en lecture seule.
+- En **Édition**, sélectionne un bouton puis son **Mécanisme**. Le levier déclenche
+  une action à chaque appui. Sur la molette, touche la moitié gauche pour diminuer
+  ou la droite pour augmenter. Affecte les deux sens séparément. Pour une commande
+  protégée, soulève le capot puis confirme par un deuxième appui sous quatre secondes.
+- Les MFD **Énergie** et **Alimentation** sont en lecture seule en jeu.
+  Les répartitions et les commutateurs de circuit sont disponibles en simulation.
+- Dans **Profils**, crée un profil Combat, Minage, Transport, Récupération ou
+  Exploration. Il est indépendant des profils existants. Configure les commandes
+  depuis le mode jeu. Les affectations ne sont pas incluses dans les exports.
+- Dans **Profils → Mode nuit et alertes sonores**, règle la luminosité de 20 à 100 %
+  par emplacement de cockpit local. Le bouton Jour / nuit passe de 100 à 35 %.
+  Les sons sont facultatifs par session. Après le son de test, une alerte retentit
+  à l’apparition d’un risque en jeu (carburant ≤ 15 %, bouclier ou face ≤ 25 %,
+  intégrité ≤ 75 %). Un risque persistant ne déclenche pas de boucle sonore.
+
+## Thèmes par constructeur
+
+Dans **Profils**, laisse le thème en automatique pour utiliser le constructeur du vaisseau,
+puis son modèle ou son nom si nécessaire. Si aucun des 16 constructeurs ne correspond,
+le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
+
+[Voir les cockpits de référence des constructeurs](cockpits.md)
+
+## Profils, édition et partage
+
+- Dans **Profils**, duplique la disposition actuelle et renomme la copie. En jeu,
+  **Associer au vaisseau actuel** rappelle ce profil à la prochaine détection du
+  modèle. Chaque fenêtre conserve ses profils locaux. Changer de modèle verrouille
+  les commandes. Le changement de profil ne déclenche aucune action.
+- **Exporter** crée un fichier JSON du profil actif avec ses pages, positions,
+  couleurs et voyants. **Importer** crée un profil distinct. Les raccourcis,
+  commandes, associations de modèle, autorisations, codes et relevés de jeu
+  sont exclus du fichier. Vérifie les noms saisis avant tout partage.
+- En **Édition**, utilise **+ Bouton** et **Retirer**. La grille magnétique de 2 %
+  se désactive avec **Grille 2 %**. **Replacer** répartit les éléments sur la page.
+  En **Pilotage**, **Immersion** masque les menus. Touche **Menu** ou presse
+  **Échap** pour les retrouver.
+
+## Alimentation, voyants et alertes
+
+Dans une jauge latérale, choisis **Donnée affichée → Alimentation**. Le panneau
+indique les états des [neuf circuits RSI](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehiclepowerstate/).
+Les circuits sont en lecture seule en jeu. Le jeu transmet des états de
+marche et d’arrêt. Aucun pourcentage de puissance n’est déduit de ces états.
+
+Chaque bouton peut suivre un **Voyant en jeu** indépendant de sa commande.
+Un tiret indique une valeur indisponible ou en transition. Les alertes visuelles
+apparaissent à 25 % de bouclier global ou par face, à 15 % d’hydrogène ou de
+carburant quantique et à 75 % d’intégrité, ou sous ces seuils. Elles restent
+visibles en immersion et ne déclenchent aucune action.
+
+## Répartition tactile des boucliers en simulation uniquement
+
+En **Pilotage**, touche la face à renforcer ou le cercle au centre du vaisseau
+pour rééquilibrer. Un bouclier à deux faces propose uniquement l’avant et l’arrière.
+Une bulle unique reste en lecture seule. La simulation permet d'essayer les trois
+configurations en sélectionnant le vaisseau dans **Édition**.
+
+## Plusieurs écrans et pages
+
+Dans **Cockpit**, choisis **Cockpit 1** puis **Ouvrir Lira Deck**. Recommence avec
+**Cockpit 2** pour ouvrir une deuxième fenêtre. Chaque numéro ouvre ou rappelle
+une fenêtre indépendante, jusqu’à huit. Lira répartit les fenêtres sur les écrans
+secondaires disponibles. Tu peux aussi les déplacer, puis utiliser **F11** ou le
+bouton plein écran. **Échap** quitte le plein écran.
+
+- En **Édition**, déplace un bouton ou un HUD avec le doigt ou la souris. Tire
+  la poignée en bas à droite pour le redimensionner. **Replacer** rétablit les
+  positions et tailles de la page en conservant les affectations.
+- **Dupliquer** crée une page à partir de la page active, jusqu’à 24 par cockpit.
+  Donne-lui un nom et masque les éléments inutiles. Le menu **Élément** permet de
+  retrouver un bouton masqué ou recouvert. Chaque page accepte jusqu’à 48 boutons, deux
+  instruments latéraux et le vaisseau central. **Enregistrer** valide les changements de toutes
+  les pages. **Annuler** restaure la dernière disposition enregistrée.
+- Les dispositions restent locales à chaque appareil et chaque numéro de cockpit.
+  Le jeu et la simulation
+  conservent leurs propres réglages et leur dernière page.
+- Les arcs autour du vaisseau montrent les [boucliers par face](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleshields/).
+  L’avant est en haut. Le niveau global apparaît sous le vaisseau. Une mesure absente
+  affiche un tiret.
