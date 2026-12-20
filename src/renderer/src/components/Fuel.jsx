@@ -76,6 +76,16 @@ export default function Fuel() {
   const [allowAPI, setAllowAPI] = useState(true)
   const [manual, setManual] = useState(false)
   const [keys, setKeys] = useState('')
+  const ready = !data.simulation && data.status === 'Flux actif'
+  useEffect(() => {
+    if (!ready) {
+      setNotice('')
+      setManual(false)
+      setKeys('')
+      setAllowAPI(true)
+    }
+  }, [ready])
+
   async function enable() {
     setWaiting(true)
     try {
@@ -86,6 +96,8 @@ export default function Fuel() {
         setKeys('')
         setAllowAPI(true)
       }
+    } catch {
+      setNotice('Activation impossible. Vérifie la connexion au jeu.')
     } finally {
       setWaiting(false)
     }
@@ -126,41 +138,132 @@ export default function Fuel() {
             <h1 className="mt-1 text-3xl font-semibold">Cockpit</h1>
           </div>
         </div>
-        <div className="deck-banner rounded-2xl p-6">
-          <img src="./deck/altair.svg" alt="" />
-          <div className="relative max-w-[62%]">
-            <div className="font-mono text-xs uppercase tracking-widest text-amber-300">
-              {data.controls ? 'Commandes autorisées' : 'Commandes verrouillées'}
-            </div>
-            <h2 className="my-2 text-3xl font-semibold tracking-tight">
-              Lira <span className="font-light text-lira-accent">Deck</span>
-            </h2>
-            <p className="mb-4 text-sm text-slate-300">
-              Personnalise tes HUD, tes boutons et tes pages. Choisis un numéro différent pour chaque fenêtre
-              à afficher sur tes écrans.
-            </p>
-            <label className="persona-btn relative mr-2 inline-flex items-center gap-3 focus-within:ring-2 focus-within:ring-lira-accent">
-              <span aria-hidden="true">Cockpit {slot} ▾</span>
-              <select
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                aria-label="Fenêtre du Deck"
-                value={slot}
-                onChange={(event) => setSlot(Number(event.target.value))}
+        <div className="deck-banner rounded-2xl">
+          <div className="relative overflow-hidden p-6">
+            <img src="./deck/altair.svg" alt="" />
+            <div className="relative max-w-[62%]">
+              <h2 className="my-2 text-3xl font-semibold tracking-tight">
+                Lira <span className="font-light text-lira-accent">Deck</span>
+              </h2>
+              <p className="mb-4 text-sm text-slate-300">
+                Personnalise tes HUD, tes boutons et tes pages. Choisis un numéro différent pour chaque
+                fenêtre à afficher sur tes écrans.
+              </p>
+              <label className="persona-btn relative mr-2 inline-flex items-center gap-3 focus-within:ring-2 focus-within:ring-lira-accent">
+                <span aria-hidden="true">Cockpit {slot} ▾</span>
+                <select
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  aria-label="Fenêtre du Deck"
+                  value={slot}
+                  onChange={(event) => setSlot(Number(event.target.value))}
+                >
+                  {Array.from({ length: 8 }, (_, i) => (
+                    <option className="bg-slate-900" key={i} value={i + 1}>
+                      Cockpit {i + 1}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="rounded-lg bg-lira-accent px-4 py-2 font-semibold text-lira-bg"
+                onClick={() => api.openDeck(slot)}
               >
-                {Array.from({ length: 8 }, (_, i) => (
-                  <option className="bg-slate-900" key={i} value={i + 1}>
-                    Cockpit {i + 1}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              className="rounded-lg bg-lira-accent px-4 py-2 font-semibold text-lira-bg"
-              onClick={() => api.openDeck(slot)}
-            >
-              Ouvrir Lira Deck {slot} ↗
-            </button>
+                Ouvrir Lira Deck {slot} ↗
+              </button>
+            </div>
+          </div>
+          <div
+            className="relative border-t border-cyan-900 bg-slate-950/60 px-6 py-4 text-sm space-y-3"
+            aria-live="polite"
+          >
+            {!ready ? (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <strong className="text-slate-200">En attente du jeu</strong>
+                <span className="text-slate-400">
+                  {data.simulation
+                    ? 'Simulation en lecture seule. Connecte le jeu pour activer les commandes.'
+                    : 'Connecte le jeu et prends les commandes d’un vaisseau.'}
+                </span>
+              </div>
+            ) : data.controls ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="min-w-0 flex-auto">
+                  <strong className="block text-emerald-300">Commandes actives</strong>
+                  <p className="text-slate-300">
+                    Actions API · {data.controls.actions.length} · Clavier manuel{' '}
+                    {data.controls.manualKeys.join(', ') || 'désactivé'}
+                  </p>
+                </div>
+                <button type="button" className={btn} onClick={api.lock}>
+                  Verrouiller les commandes
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    className="rounded-lg bg-amber-300 px-4 py-2 font-semibold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
+                    disabled={waiting || (!allowAPI && !manual) || (manual && !keys.trim())}
+                    data-sc-enable=""
+                    onClick={enable}
+                  >
+                    {waiting ? 'Activation…' : 'Activer les commandes'}
+                  </button>
+                  <span className="text-slate-300">
+                    {!allowAPI && !manual
+                      ? 'Choisis au moins une option.'
+                      : manual && !keys.trim()
+                        ? 'Indique les touches à autoriser.'
+                        : 'Autorisation valable pour cette session sur ce PC.'}
+                  </span>
+                </div>
+                <fieldset disabled={waiting} className="flex flex-wrap gap-x-5 gap-y-2">
+                  <legend className="sr-only">Commandes de Lira Deck</legend>
+                  <label className="block">
+                    <input
+                      type="checkbox"
+                      checked={allowAPI}
+                      onChange={(e) => setAllowAPI(e.target.checked)}
+                    />{' '}
+                    Actions hors combat proposées par le jeu (API)
+                  </label>
+                  <label className="block">
+                    <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />{' '}
+                    Clavier manuel (Windows x64, hors API)
+                  </label>
+                </fieldset>
+                {manual && (
+                  <>
+                    <p className="text-amber-300">
+                      Autorisation de CIG non confirmée. Garde Star Citizen au premier plan et le chat fermé.
+                      Lira ignore quelle action est liée à chaque touche dans le jeu.
+                    </p>
+                    <label className="block">
+                      Touches autorisées
+                      <input
+                        className="block w-full bg-slate-900 rounded p-2"
+                        value={keys}
+                        maxLength={800}
+                        onChange={(e) => setKeys(e.target.value)}
+                        placeholder="N, L, Ctrl+G"
+                      />
+                    </label>
+                    <p>
+                      Jusqu’à 24 raccourcis séparés par des virgules. A–Z, 0–9, F1–F12, Tab ou Space, avec
+                      Ctrl, Maj ou Alt.
+                    </p>
+                  </>
+                )}
+
+                {notice && (
+                  <p role="alert" className="text-amber-300">
+                    {notice}
+                  </p>
+                )}
+              </>
+            )}
           </div>
         </div>
         <div className="module flex flex-wrap items-center justify-between gap-3">
@@ -373,74 +476,6 @@ export default function Fuel() {
                 sessions. Arrêt après 8 h maximum. Si Windows le demande, autorise uniquement les réseaux
                 privés.
               </p>
-            </>
-          )}
-        </div>
-        <div className="module space-y-3 text-sm">
-          <h2 className="font-semibold text-base">Commandes de Lira Deck</h2>
-          {data.controls ? (
-            <>
-              <p>{data.controls.actions.length} actions API autorisées sur ce PC</p>
-              <p>Clavier manuel · {data.controls.manualKeys.join(', ') || 'désactivé'}</p>
-              <button type="button" className={btn} onClick={api.lock}>
-                Verrouiller les commandes
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-slate-400">
-                Lecture seule par défaut. Choisis les commandes pour cette session, puis affecte tes boutons
-                dans Lira Deck → Jeu local → Édition. Un appui envoie au plus une commande.
-              </p>
-              <label className="block">
-                <input type="checkbox" checked={allowAPI} onChange={(e) => setAllowAPI(e.target.checked)} />{' '}
-                Actions hors combat proposées par le jeu (API)
-              </label>
-              <label className="block">
-                <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />{' '}
-                Clavier manuel (Windows x64, hors API)
-              </label>
-              {manual && (
-                <>
-                  <p className="text-amber-300">
-                    Autorisation de CIG non confirmée. Garde Star Citizen au premier plan et le chat fermé.
-                    Lira ignore quelle action est liée à chaque touche dans le jeu.
-                  </p>
-                  <label className="block">
-                    Touches autorisées
-                    <input
-                      className="block w-full bg-slate-900 rounded p-2"
-                      value={keys}
-                      maxLength={800}
-                      onChange={(e) => setKeys(e.target.value)}
-                      placeholder="N, L, Ctrl+G"
-                    />
-                  </label>
-                  <p>
-                    Jusqu’à 24 raccourcis séparés par des virgules. A–Z, 0–9, F1–F12, Tab ou Space, avec Ctrl,
-                    Maj ou Alt.
-                  </p>
-                </>
-              )}
-              <button
-                className={btn}
-                disabled={
-                  waiting ||
-                  (!allowAPI && !manual) ||
-                  (manual && !keys.trim()) ||
-                  data.simulation ||
-                  data.status !== 'Flux actif'
-                }
-                data-sc-enable=""
-                onClick={enable}
-              >
-                {waiting ? 'Connexion…' : 'Autoriser les commandes'}
-              </button>
-              {notice && (
-                <p role="alert" className="text-amber-300">
-                  {notice}
-                </p>
-              )}
             </>
           )}
         </div>

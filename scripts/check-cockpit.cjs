@@ -66,6 +66,12 @@ server.addService(
     p.setDefaultTimeout(6000)
     const click = (name) => p.getByRole('button', { name, exact: true }).click()
     await click('Cockpit')
+    const banner = p.locator('.deck-banner')
+    const idle = banner.getByText('En attente du jeu', { exact: true })
+    const activate = banner.getByRole('button', { name: 'Activer les commandes' })
+    const active = banner.getByText('Commandes actives', { exact: true })
+    await idle.waitFor()
+    assert.equal(await activate.count(), 0)
     assert(
       await p.evaluate(async () => {
         const a = window.api
@@ -82,6 +88,8 @@ server.addService(
     await click('En vol')
     await p.getByText('72 %', { exact: true }).waitFor()
     assert.equal(await p.evaluate(() => window.api.starCitizen.lanStart('127.0.0.1')), null)
+    await idle.waitFor()
+    assert.equal(await activate.count(), 0)
     const select = p.getByLabel('Écran des jauges')
     await select.selectOption({ index: 1 })
     await p.getByLabel('Phrase de télémétrie').fill(phrase)
@@ -90,9 +98,19 @@ server.addService(
     await p.getByText('0 %', { exact: true }).waitFor()
     assert(await p.evaluate(() => window.api.starCitizen.enable()))
     assert.equal(await p.evaluate(async () => (await window.api.starCitizen.snapshot()).lan), null)
-    await p.getByLabel('Clavier manuel').check()
+    await activate.click()
+    await active.waitFor()
+    assert.deepEqual(
+      await p.evaluate(async () => (await window.api.starCitizen.snapshot()).controls.manualKeys),
+      []
+    )
+    await banner.getByRole('button', { name: 'Verrouiller les commandes' }).click()
+    await activate.waitFor()
+    await banner.getByLabel('Clavier manuel').check()
+    assert(await activate.isDisabled())
     await p.getByLabel('Touches autorisées').fill('N, Ctrl+G')
-    await click('Autoriser les commandes')
+    await activate.click()
+    await active.waitFor()
     await p.getByText('Verrouiller les commandes').waitFor()
     const open = async (name) => {
       const win = app.waitForEvent('window', { timeout: 6000 })
@@ -196,6 +214,8 @@ server.addService(
     }
     await click('Déconnecter')
     await panel.getByText('Déconnecté').waitFor()
+    await idle.waitFor()
+    assert.equal(await activate.count(), 0)
     assert.equal(taps, 1)
     console.log(
       'Electron OK · 50 %, zéro, deux fenêtres, refus vocal et clic synthétique, un seul appel, verrouillage et déconnexion'

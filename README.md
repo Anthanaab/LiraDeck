@@ -284,11 +284,11 @@ bouton plein écran. **Échap** quitte le plein écran.
 
 #### Connexion et commandes locales
 
-Dans la version 0.1.40, connecte la télémétrie locale, puis choisis les permissions dans **Cockpit → Commandes de Lira Deck**.
+Dans **Cockpit**, l’encart **Lira Deck** affiche **En attente du jeu** tant que la télémétrie locale du vaisseau est absente ou simulée. Dès que le flux du jeu est actif, choisis les permissions dans cet encart.
 
 1. Pour les actions API, active **Game Telemetry Actions** dans le jeu. Le catalogue dépend du jeu et de la session.
 2. Pour l’option expérimentale **Clavier manuel**, saisis les raccourcis à autoriser, par exemple `N, L, Ctrl+G`. Laisse l’option décochée pour rester sur l’API seule.
-3. Clique sur **Autoriser les commandes**. Dans **Lira Deck → Jeu local → Édition**, sélectionne un bouton, choisis une action API ou une touche dans **Action du jeu**, puis enregistre. **Aucune affectation** efface ce choix.
+3. Clique sur **Activer les commandes**. L’encart indique **Commandes actives** en vert. Dans **Lira Deck → Jeu local → Édition**, sélectionne un bouton, choisis une action API ou une touche dans **Action du jeu**, puis enregistre. **Aucune affectation** efface ce choix.
 
 En pilotage, chaque appui manuel peut envoyer une seule demande. Sur le PC, **Verrouiller les commandes**
 révoque l’autorisation. Une déconnexion, une perte du flux ou un changement de véhicule imposent une nouvelle autorisation.
