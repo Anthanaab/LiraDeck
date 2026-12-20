@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
     <title>Lira Deck · Cockpit tactile</title>
     <link rel="stylesheet" href="deck.css" />
   </head>
@@ -44,7 +45,7 @@
         >
         <button id="applyRole">Créer le poste de ce rôle</button>
         <div class="row">
-          <button id="publish">Publier sur le réseau local</button><button id="pull">Récupérer du PC</button>
+          <button id="publish">Copier pour les fenêtres locales</button><button id="pull">Charger la copie locale</button>
         </div>
         <p>Synchronisation manuelle par rôle. Chaque réception crée une copie sans commandes ni images.</p>
       </details>
@@ -79,28 +80,9 @@
         <button id="exportFile">Exporter</button><button id="importFile">Importer</button>
       </div>
       <input id="file" type="file" hidden accept=".json,application/json" />
-      <p>Le partage JSON conserve la disposition et les voyants. Les commandes restent sur ton appareil.</p>
+      <p>Utilise uniquement des images dont tu détiens les droits. Le partage JSON conserve la disposition et les voyants. Les commandes restent sur ton appareil.</p>
       <button id="deleteProfile">Supprimer ce profil</button>
       <div id="fleetNotice" role="status"></div>
-    </dialog>
-    <dialog id="pair">
-      <form id="pairForm">
-        <h2>Relier le Deck au PC</h2>
-        <p id="pairInfo">Utilise le code du partage USB de LiraOS.</p>
-        <p id="pairError" role="alert"></p>
-        <label
-          ><span id="codeLabel">Code USB</span>
-          <input
-            id="usb"
-            type="password"
-            inputmode="numeric"
-            pattern="[0-9]{8}"
-            required
-            maxlength="8"
-            autocomplete="off"
-        /></label>
-        <div class="row"><button id="closePair" type="button">Annuler</button><button>Connecter</button></div>
-      </form>
     </dialog>
     <div id="workspace">
       <main>

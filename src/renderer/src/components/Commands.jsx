@@ -1,36 +1,12 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { useDraft, ScreenShell, SaveBar, Section, Collapsible } from './settingsUI.jsx'
 import { useT } from '../lib/i18n.js'
-
-// Convertit un événement clavier en syntaxe SendKeys de Windows.
-// Modificateurs : ^ = Ctrl, % = Alt, + = Maj. Ex : Alt+F5 -> "%{F5}".
-const SENDKEYS_SPECIAL = {
-  Enter: '{ENTER}', Escape: '{ESC}', ' ': '{SPACE}', Tab: '{TAB}', Backspace: '{BACKSPACE}',
-  Delete: '{DELETE}', ArrowUp: '{UP}', ArrowDown: '{DOWN}', ArrowLeft: '{LEFT}', ArrowRight: '{RIGHT}',
-  Home: '{HOME}', End: '{END}', PageUp: '{PGUP}', PageDown: '{PGDN}', Insert: '{INSERT}'
-}
-function eventToSendKeys(e) {
-  let prefix = ''
-  if (e.ctrlKey) prefix += '^'
-  if (e.altKey) prefix += '%'
-  if (e.shiftKey) prefix += '+'
-  const k = e.key
-  let main
-  if (/^F\d{1,2}$/.test(k)) main = `{${k}}`
-  else if (SENDKEYS_SPECIAL[k]) main = SENDKEYS_SPECIAL[k]
-  else if (k.length === 1) {
-    // Caractères spéciaux SendKeys à protéger entre accolades.
-    main = '+^%~(){}[]'.includes(k) ? `{${k}}` : k.toLowerCase()
-  }
-  return main ? prefix + main : null
-}
 
 const ACTION_TYPES = [
   { id: 'text', label: 'Envoyer un texte à l\'IA' },
   { id: 'tool', label: 'Déclencher un outil (lumières, musique…)' },
   { id: 'url', label: 'Ouvrir une URL' },
   { id: 'app', label: 'Ouvrir une appli / un fichier' },
-  { id: 'key', label: 'Raccourci clavier (Windows)' }
 ]
 
 // Outils déclenchables directement (sans passer par l'IA), avec un exemple d'args.
@@ -56,33 +32,13 @@ const PLACEHOLDERS = {
   text: 'Donne-moi le statut de la flotte',
   url: 'https://uexcorp.space',
   app: 'C:\\Program Files\\…\\jeu.exe',
-  key: '^+{F5}   (^=Ctrl, %=Alt, +=Maj, {F5}, {ENTER}…)'
+
 }
 
 export default function Commands({ settings, onSave }) {
   const t = useT()
   const { draft, set, pushArray, removeFromArray, save, saved } = useDraft(settings, onSave)
   const [testMsg, setTestMsg] = useState({})
-  const [capturingIdx, setCapturingIdx] = useState(null)
-  const keyCaptureRef = useRef(null)
-
-  // Active la capture pour la commande i et donne le focus au champ.
-  function beginKeyCapture(i) {
-    setCapturingIdx(i)
-    requestAnimationFrame(() => keyCaptureRef.current?.focus())
-  }
-
-  function onCaptureCmdKey(e, i) {
-    if (capturingIdx !== i) return
-    e.preventDefault()
-    if (e.key === 'Escape') return setCapturingIdx(null)
-    if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return // modificateur seul : on attend
-    const sk = eventToSendKeys(e)
-    if (!sk) return // touche non supportée : on attend une autre
-    set(`commands.${i}.action.value`, sk)
-    setCapturingIdx(null)
-  }
-
   function addCommand() {
     pushArray('commands', {
       id: 'c-' + Date.now().toString(36),
@@ -117,7 +73,7 @@ export default function Commands({ settings, onSave }) {
           <span className="flex-1 text-sm text-lira-text">
             {t("L'IA confirme en personnage après une commande")}
             <span className="block text-xs text-lira-muted">
-              {t("Après une action (URL, appli, raccourci), l'IA réagit brièvement dans son rôle (« Systèmes lancés, Capitaine »). Sinon, juste une petite notification discrète.")}
+              {t("Après une action (URL, appli), l'IA réagit brièvement dans son rôle (« Systèmes lancés, Capitaine »). Sinon, juste une petite notification discrète.")}
             </span>
             {draft.commandsConfirm !== false && (
               <span className="mt-2 flex items-center gap-2 text-xs text-lira-muted">
@@ -207,22 +163,6 @@ export default function Commands({ settings, onSave }) {
                     className="input resize-y font-mono text-xs"
                   />
                 </div>
-              ) : cmd.action.type === 'key' ? (
-                <div className="flex flex-1 gap-2">
-                  <input
-                    ref={capturingIdx === i ? keyCaptureRef : null}
-                    readOnly={capturingIdx === i}
-                    value={capturingIdx === i ? t('Appuie sur une touche ou combinaison…') : cmd.action.value}
-                    onKeyDown={(e) => onCaptureCmdKey(e, i)}
-                    onChange={(e) => set(`commands.${i}.action.value`, e.target.value)}
-                    onBlur={() => setCapturingIdx((idx) => (idx === i ? null : idx))}
-                    placeholder={t(PLACEHOLDERS.key)}
-                    className={`input flex-1 ${capturingIdx === i ? 'border-lira-accent text-lira-accent' : ''}`}
-                  />
-                  <button type="button" onClick={() => beginKeyCapture(i)} className="persona-btn">
-                    {t('🎹 Capturer')}
-                  </button>
-                </div>
               ) : (
                 <input
                   value={cmd.action.value}
@@ -247,7 +187,7 @@ export default function Commands({ settings, onSave }) {
         </button>
 
         <p className="text-xs text-lira-muted">
-          {t('Astuce : la commande se déclenche si ta phrase est exactement le mot-clé, ou commence par lui. Les raccourcis clavier sont envoyés à la fenêtre active (peuvent ne pas marcher dans tous les jeux).')}
+          Les commandes vocales ne peuvent pas envoyer de frappes clavier. Les anciens raccourcis ont été retirés.
         </p>
       </Section>
 

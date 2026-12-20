@@ -50,12 +50,15 @@ test('Postes équipage et partage sans image ni commande', () => {
   assert.equal(clean.pages[0][0].steps, 5)
   assert.doesNotMatch(JSON.stringify(clean), /picture|positions|wallpaper|chord/)
 })
-test('Les tickets de commande sont propres à chaque appareil', async () => {
-  const controls = createControls({ now: () => 1, ready: () => true, sendKey: () => 42 })
-  await controls.enable({ keys: 'N', usb: true }, {})
-  assert.equal(controls.info('lan:a'), null)
-  await controls.enable({ keys: 'N', lan: true }, {})
-  const cmd = { kind: 'key', value: 'N', ticket: controls.info('lan:a').ticket }
-  assert.match(await controls.trigger('lan:b', cmd), /verrouillée/)
-  assert.equal(await controls.trigger('lan:a', cmd), 42)
+test('Aucun ticket distant même avec une session locale autorisée', async () => {
+  const controls = createControls({ now: () => 1, ready: () => true })
+  await controls.enable({ api: true }, { list: async () => [{ name: 'v_invoke_ping' }] })
+  const ticket = controls.info('desktop').ticket
+  for (const source of ['usb', 'lan', 'lan:a', 'web', 'voice']) {
+    assert.equal(controls.info(source), null)
+    assert.match(
+      await controls.trigger(source, { ticket, kind: 'api', value: 'v_invoke_ping' }),
+      /verrouillée/
+    )
+  }
 })

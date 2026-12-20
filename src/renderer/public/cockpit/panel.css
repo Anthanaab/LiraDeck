@@ -215,3 +215,35 @@ path.marks {
     transition: stroke-dasharray 210ms linear;
   }
 }
+.viewer {
+  align-items: center;
+  justify-content: center;
+}
+.viewer header,
+.viewer form {
+  width: min(100%, 960px);
+}
+.viewer img {
+  width: 100%;
+  max-height: calc(100dvh - 150px);
+  object-fit: contain;
+}
+.viewer #notice:empty {
+  display: none;
+}
+:fullscreen .viewer:has(img:not([hidden])) {
+  padding: 0;
+}
+:fullscreen .viewer:has(img:not([hidden])) header {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: auto;
+  opacity: 0.5;
+}
+:fullscreen .viewer:has(img:not([hidden])) header div {
+  display: none;
+}
+:fullscreen .viewer img {
+  max-height: 100dvh;
+}

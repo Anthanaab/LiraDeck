@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { request } from 'node:https'
 import { createLan, privateIP, sameNetwork } from '../src/main/starcitizen/lan.js'
-import { createControls } from '../src/main/starcitizen/actions.js'
 import { identify, themeChoice } from '../src/renderer/public/deck/themes.js'
 
 test('Constructeur, préfixe du modèle puis nom, avec thème de secours', () => {
@@ -23,27 +22,16 @@ test('Interface privée et sous-réseau uniquement', () => {
   assert.ok(!sameNetwork({ ...local, netmask: '255.0.0.0' }, '192.1.2.3'))
 })
 
-test('Accès réseau distinct de l’USB et ticket à usage unique', async () => {
-  let count = 0
-  const c = createControls({ ready: () => true, now: () => 1, sendKey: () => ++count })
-  await c.enable({ keys: 'N', usb: true }, {})
-  assert.equal(c.info('lan'), null)
-  await c.enable({ keys: 'N', lan: true }, {})
-  const cmd = { kind: 'key', value: 'N', ticket: c.info('lan').ticket }
-  await c.trigger('desktop', cmd)
-  assert.equal(count, 0)
-  await c.trigger('lan', cmd)
-  await c.trigger('lan', cmd)
-  assert.equal(count, 1)
-})
-
 test('HTTPS local, code unique, expiration, révocation et refus des origines étrangères', async (t) => {
   let time = 0,
-    locks = 0
+    calls = 0
   const address = '127.0.0.1'
   const lan = createLan(
     'src/renderer/public/cockpit',
-    { lock: () => locks++, snapshot: () => ({ source: 'lan' }), deck: (source) => ({ source }) },
+    () => {
+      calls++
+      return Buffer.from('image')
+    },
     { port: 0, interfaces: () => [{ address, netmask: '255.0.0.0' }], now: () => time }
   )
   t.after(lan.close)
@@ -67,7 +55,7 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
     })
   const pair = (code, extra = {}) =>
     call('/pair', { origin, 'content-type': 'application/json', 'x-lira-code': code, ...extra }, 'POST')
-  const state = (token) => call('/deck-state', { authorization: 'Bearer ' + token })
+  const state = (token) => call('/display', { authorization: 'Bearer ' + token })
   assert.equal((await call('/deck/')).status, 200)
   assert.equal((await call('/deck/', { host: 'example.org' })).status, 403)
   assert.equal((await state('invalid')).status, 401)
@@ -83,23 +71,28 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
   const code = lan.current().code
   const { token } = JSON.parse((await pair(code)).data)
   assert.equal((await pair(code)).status, 429)
-  assert.equal(JSON.parse((await state(token)).data).controls, null)
+  assert.equal((await state(token)).status, 202)
+  assert.equal(calls, 0)
+  assert.equal(lan.approve('absent'), false)
+  assert.equal(lan.approve(lan.current().clients[0].id), true)
+  assert.deepEqual(await state(token), { status: 200, data: 'image' })
+  assert.equal(calls, 1)
+  const auth = { authorization: 'Bearer ' + token, origin, 'content-type': 'application/json' }
+  for (const path of ['/tap', '/deck-state', '/profile/0'])
+    assert.equal((await call(path, auth, path === '/tap' ? 'POST' : 'GET')).status, 403)
+  assert.equal((await state(token)).status, 429)
+  time += 200
   lan.invite()
   const other = JSON.parse((await pair(lan.current().code)).data).token
-  const [pilot, observer] = lan.current().clients
-  assert.ok(lan.authorize([pilot.id]))
-  assert.equal(JSON.parse((await state(token)).data).source, 'lan:' + pilot.id)
-  assert.equal(JSON.parse((await state(other)).data).controls, null)
+  const [, observer] = lan.current().clients
   lan.revoke(observer.id)
   assert.equal((await state(other)).status, 401)
   assert.equal((await state(token)).status, 200)
   lan.reset()
-  assert.equal(locks, 1)
   assert.equal((await state(token)).status, 401)
   const next = JSON.parse((await pair(lan.current().code)).data).token
   time += 900000
   assert.equal((await state(next)).status, 401)
-  assert.equal(locks, 1)
   time += 8 * 3600000
   assert.equal(lan.current(), null)
 })

@@ -68,29 +68,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
   return {
     enable: (options) => controls.enable(options, stop),
     lock: controls.lock,
-    async trigger(source, request) {
-      // Une nouvelle trame peut avoir changé le vaisseau depuis l'affichage du HUD.
-      if (request?.shieldZone !== undefined) {
-        const index = request.shieldZone
-        const count = latest?.faceCount
-        if (
-          ![2, 4].includes(count) ||
-          count !== request.faceCount ||
-          !Number.isInteger(index) ||
-          index < 0 ||
-          (index === 4
-            ? latest.faces.slice(0, count).some((v) => v === null)
-            : index >= count || latest.faces[index] === null)
-        )
-          return 'Face de bouclier indisponible'
-      }
-      if (
-        request?.circuit !== undefined &&
-        (typeof request.circuit !== 'string' || typeof latest?.indicators?.[request.circuit] !== 'boolean')
-      )
-        return 'Circuit indisponible'
-      return controls.trigger(source, request)
-    },
+    trigger: controls.trigger,
     deck(source) {
       return { ...this.snapshot(), controls: controls.info(source) }
     },

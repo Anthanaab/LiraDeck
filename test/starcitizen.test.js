@@ -2,8 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { decode } from '../src/main/starcitizen/stream.js'
 import { createSession } from '../src/main/starcitizen/session.js'
-import { createTablet } from '../src/main/starcitizen/tablet.js'
-
 test('projection protobuf indépendante, présence des champs et séquence 64 bits', () => {
   const absent = decode(Buffer.from('0a001a06120442021a00', 'hex')).vehicle.flight.instruments
   assert.equal(absent.hydrogen_fuel, 0)
@@ -57,23 +55,6 @@ test('mesures effacées en cas de gel, perte du véhicule et déconnexion', () =
   assert.equal(session.snapshot().heading, null)
 })
 
-test('USB local, code obligatoire, aucune commande ni accès aux autres fichiers', async (t) => {
-  const tablet = createTablet('src/renderer/public/cockpit', () => ({ speed: 10 }))
-  t.after(tablet.close)
-  const code = await tablet.open()
-  assert.ok(code)
-  const local = 'http://127.0.0.1:2943'
-  assert.equal((await fetch(local + '/display')).status, 401)
-  const headers = { 'X-Lira-Code': code }
-  assert.deepEqual(await (await fetch(local + '/display', { headers })).json(), { speed: 10 })
-  assert.equal((await fetch(local + '/readPanel.cjs', { headers })).status, 404)
-  assert.equal((await fetch(local + '/display', { method: 'POST', headers })).status, 403)
-  assert.equal(
-    (await fetch(local + '/display', { headers: { ...headers, Origin: 'https://example.org' } })).status,
-    403
-  )
-})
-
 test('lecture gRPC sur boucle locale avec phrase éphémère, sans jeu', { timeout: 5000 }, async (t) => {
   const { default: grpc } = await import('@grpc/grpc-js')
   const { randomUUID } = await import('node:crypto')
@@ -119,30 +100,7 @@ test('lecture gRPC sur boucle locale avec phrase éphémère, sans jeu', { timeo
   assert.equal(frames[0].vehicle.flight.instruments.quantum_fuel, 0)
 })
 
-test('maquette tactile accessible sans exposer de télémétrie ni de commandes', async (t) => {
-  const tablet = createTablet('src/renderer/public/cockpit', () => {
-    throw Error('Aucun accès au flux')
-  })
-  t.after(tablet.close)
-  assert.ok(await tablet.open())
-  const url = 'http://127.0.0.1:2943/deck/'
-  for (const asset of [
-    '',
-    'deck.js',
-    'deck.css',
-    'layout.js',
-    'shields.js',
-    'systems.js',
-    'flight.js',
-    'themes.js'
-  ]) {
-    assert.equal((await fetch(url + asset)).status, 200)
-  }
-  assert.equal((await fetch(url, { method: 'POST' })).status, 403)
-  assert.equal((await fetch(url + '../display')).status, 401)
-})
-
-test('Un appui USB autorisé produit un seul appel gRPC authentifié', { timeout: 5000 }, async (t) => {
+test('Un appui local autorisé produit un seul appel gRPC authentifié', { timeout: 5000 }, async (t) => {
   const { default: grpc } = await import('@grpc/grpc-js')
   const { randomUUID } = await import('node:crypto')
   const phrase = randomUUID()
@@ -154,6 +112,8 @@ test('Un appui USB autorisé produit un seul appel gRPC authentifié', { timeout
     requestDeserialize: (b) => b,
     responseSerialize: (b) => b
   })
+  const name = 'v_deploy_landing_system'
+  const encoded = Buffer.from([10, name.length, ...Buffer.from(name)])
   let count = 0
   server.addService(
     { stream: rpc('TelemetryStream'), list: rpc('ListTriggerableActions'), tap: rpc('TriggerGameAction') },
@@ -163,23 +123,18 @@ test('Un appui USB autorisé produit un seul appel gRPC authentifié', { timeout
       },
       list(call, cb) {
         assert.ok(call.metadata.get('authorization')[0] === 'Bearer ' + phrase)
-        cb(null, Buffer.from('0a060a0467656172', 'hex'))
+        cb(null, Buffer.from([10, encoded.length, ...encoded]))
       },
       tap(call, cb) {
         assert.ok(call.metadata.get('authorization')[0] === 'Bearer ' + phrase)
-        assert.equal(call.request.toString('hex'), '0a0467656172')
+        assert.deepEqual(call.request, encoded)
         count++
         cb(null, Buffer.from([8, 1]))
       }
     }
   )
   const session = createSession()
-  const tablet = createTablet('src/renderer/public/cockpit', session.snapshot, {
-    read: () => session.deck('usb'),
-    tap: (cmd) => session.trigger('usb', cmd)
-  })
   t.after(() => {
-    tablet.close()
     session.disconnect()
     server.forceShutdown()
   })
@@ -188,23 +143,17 @@ test('Un appui USB autorisé produit un seul appel gRPC authentifié', { timeout
       err ? fail(err) : ok()
     )
   )
-  const code = await tablet.open()
-  assert.ok(code)
   session.start(phrase)
   for (let i = 0; i < 100 && session.snapshot().status !== 'Flux actif'; i++)
     await new Promise((r) => setTimeout(r, 10))
-  assert.equal(await session.enable({ keys: '', api: true, usb: true }), '')
-  const local = 'http://127.0.0.1:2943'
-  const headers = { 'X-Lira-Code': code, Origin: local, 'Content-Type': 'application/json' }
-  const state = await (await fetch(local + '/deck-state', { headers })).json()
+  assert.equal(await session.enable({ api: true }), '')
+  const state = session.deck('desktop')
   assert.ok(!JSON.stringify(state).includes(phrase))
-  const body = JSON.stringify({ ticket: state.controls.ticket, kind: 'api', value: 'gear' })
-  const send = (extra) => fetch(local + '/tap', { method: 'POST', headers: { ...headers, ...extra }, body })
-  assert.equal((await send({ Origin: 'https://example.org' })).status, 403)
-  assert.equal((await send({ 'X-Lira-Code': 'wrong' })).status, 401)
+  const cmd = { ticket: state.controls.ticket, kind: 'api', value: name }
+  assert.match(await session.trigger('usb', cmd), /verrouillée/)
   assert.equal(count, 0)
-  assert.equal(await (await send()).json(), 'Action acceptée')
-  assert.match(await (await send()).json(), /expirée/)
+  assert.equal(await session.trigger('desktop', cmd), 'Action acceptée')
+  assert.match(await session.trigger('desktop', cmd), /expirée/)
   assert.equal(count, 1)
 })
 

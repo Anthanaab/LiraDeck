@@ -1,16 +1,20 @@
 // Ne pas réactiver de commandes obsolètes lors de l'import d'un ancien profil.
 export function cleanSettings(settings) {
+  // Les autorisations du cockpit ne sont jamais importées ni exportées.
+  delete settings.starCitizen
+  delete settings.liraDeck
   delete settings.license
   delete settings.licensed
   settings.commands = Array.isArray(settings.commands)
-    ? settings.commands.filter(command => command?.action && command.action.type !== 'script')
+    ? settings.commands.filter(command => voiceActionAllowed(command?.action))
     : []
   return settings
 }
 
-// Limite les raccourcis à une touche avec modificateurs, sans séquences de frappe.
-export function isShortcut(value) {
-  return typeof value === 'string' && /^[+^%]{0,3}(?:[^\s+^%~(){}[\]]|\{(?:F\d{1,2}|ENTER|ESC|SPACE|TAB|BACKSPACE|DELETE|UP|DOWN|LEFT|RIGHT|HOME|END|PGUP|PGDN|INSERT|[+^%~(){}[\]])\})$/iu.test(value)
+// SendKeys cible la fenêtre active, qui peut changer après vérification.
+// Aucun envoi de touches, même en dehors d’une session de télémétrie.
+export function voiceActionAllowed(action) {
+  return ['text', 'url', 'app', 'tool'].includes(action?.type)
 }
 
 // Ne pas contourner le retrait des scripts via les associations de fichiers Windows.

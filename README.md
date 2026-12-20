@@ -1,16 +1,13 @@
 # LiraOS 🛸
 
-**Assistant IA personnel** pour Windows — un compagnon vocal inspiré de LIRA,
-l'IA de bord de *Star Citizen*. Tu branches l'IA de ton choix (OpenRouter, OpenAI,
-Anthropic, Ollama local…) avec **ta** clé, et tu gardes la main sur tes données.
+**Assistant personnel pour Windows et cockpit Lira Deck.** Projet indépendant, gratuit et non officiel, compatible avec Star Citizen. RSI et Cloud Imperium Games ne l’approuvent pas et n’en assurent pas le support.
+
+> **Avant toute installation** — [Fonctions, limites, données, assistance et confidentialité](docs/cockpit-local.md). Cette branche de test n’est pas publiée. Les anciennes versions, dont la 0.1.38, n’intègrent pas ces protections. La validation du périmètre par RSI et la confirmation du contact privé restent en attente.
 
 <p>
   <img alt="Version" src="https://img.shields.io/github/v/release/Anthanaab/LiraOS?label=version&color=22d3ee">
   <img alt="Plateforme" src="https://img.shields.io/badge/plateforme-Windows-blue">
 </p>
-
-> 📥 **Installer l'app** : va dans **[Releases](https://github.com/Anthanaab/LiraOS/releases)**
-> et télécharge le dernier `LiraOS-Setup-x.y.z.exe`. Les mises à jour suivantes sont automatiques.
 
 ---
 
@@ -41,10 +38,10 @@ Anthropic, Ollama local…) avec **ta** clé, et tu gardes la main sur tes donn�
 - 🎨 **Génération d'images** : OpenRouter, OpenAI, ou **Stable Diffusion local** (LoRAs) · 🖼️ **galerie** des images générées
 
 ### ⚡ Commandes & raccourcis
-- **Commandes vocales** (type Voice Attack) : mot-clé → action (texte, URL, appli, raccourci, outil…)
+- **Commandes vocales** (type Voice Attack) : mot-clé → action (texte, URL, appli, outil…)
 - **Commandes slash** (`/help`, `/image`, `/persona`…) avec autocomplétion · 📌 **réponses rapides**
 
-### Lira Star Citizen · cockpit en lecture seule par défaut
+### Lira Deck · cockpit en lecture seule par défaut
 
 Module indépendant et non officiel pour Star Citizen 5.0.0, API 5.0.4. Il utilise
 [TelemetryStream](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/)
@@ -68,33 +65,21 @@ peut nécessiter une adaptation.
    Deux secondes sans progression de la séquence signalent des données périmées.
    **Déconnecter** arrête le flux, qui reste autrement actif pendant la navigation dans Lira.
 
-#### Tablette Android par USB, en option
+#### Écran réseau par URL
 
-Le partage est désactivé au démarrage. Il écoute uniquement sur 127.0.0.1:2943 et les commandes
-restent verrouillées par défaut. Utilise uniquement ton appareil et ton PC de confiance.
-Installe les [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools),
-active le débogage USB sur la tablette, connecte le câble et autorise ton PC.
-Dans Lira, clique sur **Activer le partage USB**. Depuis un terminal sur le PC, lance
-`adb reverse tcp:2943 tcp:2943`. Ouvre `http://127.0.0.1:2943` sur la tablette et saisis
-le code temporaire à huit chiffres affiché par Lira. Le code est distinct de la phrase du jeu.
-Pour arrêter, clique sur **Couper le partage**, puis lance `adb reverse --remove tcp:2943`
-et désactive le débogage USB. Une tablette déjà reconnue comme écran Windows étendu peut
-simplement utiliser la fenêtre PC. Pour le réseau local, voir **Second PC** ci-dessous.
-
-Le client gRPC se limite à 127.0.0.1:2942, sans proxy. La phrase du jeu reste en mémoire
-pour la connexion. Le partage transmet les mesures et l’état du module ainsi que les commandes autorisées pour la tablette, jamais la phrase.
-Aucun historique de télémétrie. Fermer Lira coupe le flux et le partage.
-Avant diffusion, vérifier les [conditions RSI](https://raw.githubusercontent.com/cig-oss/starcitizen-sdk/sc-5.0.4/LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt)
-et le périmètre d’autorisation de LiraOS. Ce module n’est ni approuvé ni pris en charge par RSI ou CIG.
-
-Pour tester, fermer le jeu et le partage USB afin de libérer les ports 2942 et 2943.
-Lancer `node --test` puis `npm run build`. Dans le cockpit, essayer **Réservoirs vides**,
-**Sans réservoir quantique**, **À pied**, **Figer le flux** puis **En vol**.
+Une fois le flux actif, va dans **Cockpit → Écran réseau · Jauges par URL**.
+Choisis une carte du réseau privé, puis **Activer le partage réseau**. Pour tester sur
+la même machine, choisis **Ce PC uniquement**. Vérifie l’empreinte du certificat sur
+ton deuxième PC avant d’utiliser le code. Compare les identifiants puis sélectionne
+**Confirmer cet écran** sur le PC de jeu. Le navigateur affiche une image des six jauges.
+Le partage de données brutes et les commandes à distance sont désactivés.
+Le mode USB par serveur est retiré. Voir [les précautions et limites](docs/cockpit-local.md).
 
 ### Compatibilité des anciens profils
 
-Les commandes de type script et les anciens champs de licence sont ignorés à la lecture
-et supprimés à la prochaine sauvegarde. Les raccourcis acceptent une seule combinaison.
+Les commandes vocales de type script et clavier et les anciens champs de licence sont
+ignorés à la lecture et supprimés à la prochaine sauvegarde. Le raccourci micro reste disponible.
+Réaffecte les boutons du Deck après migration.
 L’ouverture de fichiers se limite aux applications Windows .exe et aux formats courants
 de documents, images, audio et vidéo. Les appels directs Home Assistant sont limités
 aux domaines des appareils et des scènes pris en charge. Vérifie les outils HTTP personnalisés
@@ -107,18 +92,12 @@ activés dans tes anciens profils avant utilisation, ils sont accessibles sans c
 
 ## 📥 Installation (Windows)
 
-1. **[Releases](https://github.com/Anthanaab/LiraOS/releases)** → télécharge `LiraOS-Setup-x.y.z.exe`
-2. Lance l'installeur. Windows affiche « éditeur inconnu » (l'app n'est pas signée) :
-   → **Informations complémentaires** puis **Exécuter quand même**
-3. Au 1er lancement : **Réglages** → clé API + modèle
-
-Les versions suivantes s'installent **automatiquement**.
-
----
+La [page des versions](https://github.com/Anthanaab/LiraOS/releases) contient les anciennes versions publiques.
+Ne la confonds pas avec cette branche de test. Lis [la notice](docs/cockpit-local.md) avant toute installation.
 
 ## ⚙️ Configuration requise
 - **Windows 10 / 11** (64 bits)
-- Une **clé API** d'un fournisseur LLM (ex. [OpenRouter](https://openrouter.ai) — modèles gratuits dispo)
+- Pour le chat en ligne uniquement, une **clé API** d'un fournisseur LLM (ex. [OpenRouter](https://openrouter.ai) — modèles gratuits dispo)
 - *(Optionnel)* Stable Diffusion local, un pont Philips Hue / Home Assistant, Spotify Premium
 
 ### Stack technique
@@ -150,7 +129,7 @@ et ne fait pas partie du code libre du dépôt.
   Les simples push et pull requests exécutent les contrôles sans publication.
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
 
-### Lira Deck · version 0.1.38
+### Lira Deck · version de test
 
 #### Affichage et commandes
 
@@ -162,8 +141,7 @@ progressivement entre les mesures. Les chiffres et les alertes suivent la derni�
 Une valeur absente ou périmée efface le remplissage immédiatement.
 
 Même sur une petite tuile, **Voyant** indique une simple lecture, **À définir** une commande
-sans affectation, **Jeu · API** une action du jeu et **PC · G** un raccourci clavier, ici G.
-**Bloqué** indique une commande configurée mais indisponible ou verrouillée.
+sans affectation. Une commande autorisée affiche son nom. **Bloqué** indique une action indisponible.
 
 #### Équipage et mode ingénieur
 
@@ -172,11 +150,9 @@ puis **Créer le poste de ce rôle**. Les rôles proposent des dispositions et n
 aucun droit de commande. Le poste Ingénieur regroupe le diagnostic, les neuf circuits,
 la gestion d’énergie et six voyants indépendants. Les données absentes sont marquées —.
 
-Depuis une fenêtre Deck de Lira sur le PC, choisis le rôle destinataire et publie le
-profil actif. Sur un deuxième Deck local, USB ou associé au réseau, choisis le même rôle
-et **Récupérer du PC**. La synchronisation est manuelle. Chaque réception crée une copie
-sans écraser tes réglages. Le PC garde en mémoire la dernière disposition publiée par
-rôle jusqu’à la fermeture de Lira. Les images, commandes et secrets restent locaux.
+Pour copier une disposition entre fenêtres du même PC, choisis le même rôle puis
+**Copier pour les fenêtres locales** dans la première fenêtre et **Charger la copie locale**
+dans la deuxième. Les images et commandes sont exclues. La copie temporaire disparaît à la fermeture.
 
 Dans le menu **MFD**, le diagnostic affiche la coque, les boucliers, le boost et les
 circuits. Le poste Copilote propose deux checklists manuelles, les mesures de vol et
@@ -207,17 +183,13 @@ sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
 #### Écrans multifonctions et commandes
 
 - En pilotage, touche **MFD ▾** sur l’un des trois écrans pour changer son contenu.
-  Le choix est enregistré pour cette page du profil. Les écrans Vaisseau de la même
-  page utilisent les mêmes commandes de boucliers.
+  Le choix est enregistré pour cette page du profil. En jeu, les boucliers sont en lecture seule.
 - En **Édition**, sélectionne un bouton puis son **Mécanisme**. Le levier déclenche
   une action à chaque appui. Sur la molette, touche la moitié gauche pour diminuer
   ou la droite pour augmenter. Affecte les deux sens séparément. Pour une commande
   protégée, soulève le capot puis confirme par un deuxième appui sous quatre secondes.
-- Le MFD **Énergie** propose six réglages, un bouton − et un bouton + pour les armes,
-  les moteurs et les boucliers. En jeu, associe chacun à une action disponible ou
-  à un raccourci autorisé dans Lira. ON et OFF indiquent la mise sous tension.
-  Le symbole — indique une donnée absente. La répartition de 12 unités est propre
-  à la simulation. Le MFD **Alimentation** conserve les neuf interrupteurs.
+- Les MFD **Énergie** et **Alimentation** sont en lecture seule en jeu.
+  Les répartitions et les commutateurs de circuit sont disponibles en simulation.
 - Dans **Profils**, crée un profil Combat, Minage, Transport, Récupération ou
   Exploration. Il est indépendant des profils existants. Configure les commandes
   depuis le mode jeu. Les affectations ne sont pas incluses dans les exports.
@@ -228,38 +200,11 @@ sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
   intégrité ≤ 75 %). Un risque persistant ne déclenche pas de boucle sonore.
 
 
-#### Second PC sur le réseau local
-
-1. Connecte les deux PC au même sous-réseau privé de confiance, en Ethernet ou Wi-Fi.
-   Sur le PC de jeu, ouvre **Cockpit → Lira Deck · Second PC**, sélectionne l’adresse
-   de la carte réseau et clique sur **Activer le partage réseau**. Le partage est désactivé
-   au démarrage. Lira ne modifie pas le pare-feu. Si Windows le demande, limite l’accès
-   au réseau privé. Ne redirige pas le port TCP 2944 sur le routeur.
-2. Sur le deuxième PC, ouvre l’adresse affichée, par exemple `https://192.168.1.20:2944/deck/`.
-   Sur tablette, **Afficher le QR code du Deck** permet aussi de scanner cette adresse.
-   Le code d’association reste à saisir séparément.
-   Le certificat est généré à chaque démarrage du partage. Dans le navigateur, consulte
-   les détails du certificat et compare son empreinte SHA-256 complète à celle de Lira
-   avant d’accepter une exception temporaire. Si tu ne peux pas la vérifier ou qu’elle
-   diffère, ferme la page. N’installe pas le certificat sur le système.
-3. Saisis le code à huit chiffres dans le Deck. Il expire après cinq minutes ou cinq erreurs.
-   Utilise **Ajouter un appareil** pour chaque nouvel écran, jusqu’à huit sessions.
-   Chaque jeton reste en mémoire et expire après quinze minutes sans lecture du flux.
-   Après un rechargement, déconnecte l’ancienne session et utilise un nouveau code.
-4. Le HUD est en lecture seule par défaut. Pour agir sur le jeu, sélectionne les commandes
-   permises sur le PC de jeu, coche **Autoriser les commandes du second PC** et valide.
-   Compare le numéro d’écran affiché dans Profils avec celui de Lira avant de cocher
-   chaque appareil. Déconnecter un appareil préserve les autres sessions. Renouveler
-   pour tous ou arrêter le partage reverrouille les commandes. Le partage prend fin au bout de huit heures ou à la fermeture de Lira.
-   La connexion de télémétrie au jeu reste locale au PC de jeu.
-
 #### Thèmes par constructeur
 
 Dans **Profils**, laisse le thème en automatique pour utiliser le constructeur du vaisseau,
 puis son modèle ou son nom si nécessaire. Si aucun des 16 constructeurs ne correspond,
-le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil. Les profils
-restent propres au navigateur. Utilise l’export et l’import pour transférer une disposition
-et son thème sur l’autre PC, puis configure les commandes sur cet appareil.
+le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil. Chaque fenêtre conserve ses profils locaux.
 
 [Voir les cockpits de référence des constructeurs](docs/cockpits.md)
 
@@ -282,8 +227,7 @@ et son thème sur l’autre PC, puis configure les commandes sur cet appareil.
 
 Dans une jauge latérale, choisis **Donnée affichée → Alimentation**. Le panneau
 indique les états des [neuf circuits RSI](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehiclepowerstate/).
-En jeu, associe à chaque circuit une commande proposée ou un raccourci autorisé.
-Le trait bleu indique un circuit tactile configuré. Le jeu transmet des états de
+Les circuits sont en lecture seule en jeu. Le jeu transmet des états de
 marche et d’arrêt. Aucun pourcentage de puissance n’est déduit de ces états.
 
 Chaque bouton peut suivre un **Voyant en jeu** indépendant de sa commande.
@@ -292,21 +236,12 @@ apparaissent à 25 % de bouclier global ou par face, à 15 % d’hydrogène ou d
 carburant quantique et à 75 % d’intégrité, ou sous ces seuils. Elles restent
 visibles en immersion et ne déclenchent aucune action.
 
-#### Répartition tactile des boucliers
+#### Répartition tactile des boucliers en simulation uniquement
 
 En **Pilotage**, touche la face à renforcer ou le cercle au centre du vaisseau
 pour rééquilibrer. Un bouclier à deux faces propose uniquement l’avant et l’arrière.
 Une bulle unique reste en lecture seule. La simulation permet d'essayer les trois
 configurations en sélectionnant le vaisseau dans **Édition**.
-
-Dans **Jeu local**, autorise les commandes sur le PC, puis ouvre **Édition**.
-Sélectionne le vaisseau, choisis **Zone du bouclier** et associe chaque face à
-l’action de renforcement correspondante. Pour **Centre · rééquilibrer**, sélectionne
-la commande de rééquilibrage. Utilise une action proposée par le jeu ou un raccourci
-autorisé sur le PC. Vérifie tes affectations et clique sur **Enregistrer**.
-Les affectations sont propres à la page. Aucune commande n’est prédéfinie.
-L’impulsion lumineuse indique un appui. Seule la télémétrie actualise les niveaux
-en jeu. La disponibilité des commandes dépend du jeu et du véhicule.
 
 #### Plusieurs écrans et pages
 
@@ -329,30 +264,12 @@ bouton plein écran. **Échap** quitte le plein écran.
   conservent leurs propres réglages et leur dernière page.
 - Les arcs autour du vaisseau montrent les [boucliers par face](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleshields/).
   L’avant est en haut. Le niveau global apparaît sous le vaisseau. Une mesure absente
-  affiche un tiret. Les actions dont le nom ou groupe mentionne les boucliers sont
-  regroupées dans le sélecteur API selon la liste fournie par le jeu.
+  affiche un tiret.
 
-#### Connexion et commandes
+#### Connexion et commandes locales
 
-La version 0.1.30 affiche uniquement la télémétrie. À partir de la version 0.1.31,
-**Cockpit → Ouvrir Lira Deck** ouvre une fenêtre sur le deuxième écran disponible.
-Sur tablette Android, utilise le partage USB décrit plus haut et ouvre
-`http://127.0.0.1:2943/deck/`. Le Deck démarre en **Simulation** à chaque ouverture.
-Les dispositions de la simulation et du jeu sont enregistrées séparément sur chaque appareil.
-
-1. Connecte Lira au jeu et prends les commandes du véhicule. Pour les actions de
-   l’API, active **Game Telemetry Actions** dans le jeu et coche **Actions proposées par le jeu**
-   dans Lira. Le Deck propose la liste renvoyée par `ListTriggerableActions`.
-2. Pour utiliser uniquement le clavier, décoche cette option et renseigne les raccourcis
-   autorisés sur le PC, par exemple `N, L, Ctrl+G`. Laisse le champ vide pour désactiver le clavier.
-   Le mode clavier est expérimental sur Windows x64, hors API. Vérifie les conditions RSI
-   et les raccourcis du jeu avant usage. Ferme le chat et garde le jeu au premier plan.
-3. Si nécessaire, coche **Autoriser aussi la tablette** avant **Autoriser les commandes**.
-   Toute personne qui possède le code USB et accède au port local pourra alors utiliser ces commandes.
-4. Dans le Deck, touche **Jeu local** et saisis le code sur la tablette. En **Édition**,
-   touche un bouton, donne-lui un nom et choisis une action API ou un raccourci.
-   Touche **Enregistrer** pour revenir en **Pilotage**. Un appui déclenche une seule
-   demande. Un refus de l’API ne déclenche jamais le clavier. L’envoi d’une touche
-   ne confirme pas son effet dans le jeu. Les mesures indisponibles affichent un tiret.
-5. **Verrouiller les commandes** coupe les deux écrans. La perte du flux, la sortie du
-   véhicule ou l’arrêt du partage USB imposent une nouvelle autorisation sur le PC.
+Dans le jeu, active **Game Telemetry Actions** uniquement si tu veux commander
+le train ou déclencher un ping simple. Dans **Cockpit**, sélectionne **Autoriser les commandes**.
+Dans **Lira Deck → Jeu local → Édition**, associe une action disponible à un bouton et enregistre.
+En pilotage, chaque appui manuel peut envoyer une seule demande. Sur le PC, **Verrouiller les commandes**
+révoque l’autorisation. Une déconnexion, une perte du flux ou un changement de véhicule imposent une nouvelle autorisation.

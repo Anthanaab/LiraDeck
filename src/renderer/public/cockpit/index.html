@@ -4,26 +4,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; base-uri 'none'; form-action 'none'"
+    content="default-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
   />
-  <title>Lira Star Citizen</title>
+  <title>Lira · Instruments de vol</title>
   <link rel="stylesheet" href="panel.css" />
   <header>
     <div>
-      <small>LIRA &nbsp; / &nbsp; STAR CITIZEN</small>
+      <small>LIRA &nbsp; / &nbsp; COMPATIBLE STAR CITIZEN · NON OFFICIEL</small>
       <h1>Instruments de vol</h1>
     </div>
     <span id="status" role="status">En attente</span>
     <button id="edit" aria-expanded="false">Configurer</button>
     <button id="full">Plein écran</button>
   </header>
-  <form hidden id="pair">
-    <label
-      >Code USB de Lira
-      <input autocomplete="off" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required
-    /></label>
-    <button>Associer</button>
-  </form>
   <section hidden id="editor">
     <div id="options"></div>
     <div>

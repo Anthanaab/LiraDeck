@@ -75,8 +75,6 @@ export function portable(layout, symbols, colors) {
           : b.signal === undefined && Object.hasOwn(defaultSignals, b.label)
             ? defaultSignals[b.label]
             : '',
-        mode: 'Clavier',
-        key: '',
         action: 0
       }
     })
@@ -194,8 +192,6 @@ export function careerLayout(name, base) {
       symbol,
       color: ['blue', 'orange', 'blue', 'purple', 'green', 'red'][i],
       mechanism: ['key', 'lever', 'dial', 'key', 'lever', 'guard'][i],
-      mode: 'Clavier',
-      key: '',
       action: 0
     }
   })
@@ -254,8 +250,6 @@ export function crewLayout(role, base) {
         symbol: ['bolt', 'power', 'target', 'scan', 'shield', 'shield'][i],
         signal,
         color: 'blue',
-        mode: 'Clavier',
-        key: '',
         action: 0,
         mechanism: 'lamp'
       })

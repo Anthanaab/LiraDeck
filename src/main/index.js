@@ -1,10 +1,9 @@
 import { attachCockpit, isCockpitWindow } from './starcitizen/index.js'
-import { canOpenPath, isShortcut } from './commands.js'
+import { canOpenPath, voiceActionAllowed } from './commands.js'
 import { app, shell, BrowserWindow, ipcMain, dialog, session, globalShortcut, Menu, protocol, net } from 'electron'
 import { pathToFileURL } from 'url'
 import { join, extname } from 'path'
 import { readFileSync, existsSync, writeFileSync } from 'fs'
-import { execFile } from 'child_process'
 import {
   getSettings,
   setSettings,
@@ -514,24 +513,9 @@ ipcMain.handle('image:sdOptions', async (_e, draftSettings) => {
   }
 })
 
-// Envoie une combinaison de touches au système (Windows, via SendKeys).
-// Syntaxe SendKeys : ^ = Ctrl, % = Alt, + = Maj, {F5}, {ENTER}, etc.
-function sendKeysWindows(keys) {
-  return new Promise((resolve, reject) => {
-    const script = `Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait($env:LIRA_SHORTCUT)`
-    execFile(
-      'powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-Command', script],
-      { env: { ...process.env, LIRA_SHORTCUT: keys } },
-      (err) => (err ? reject(err) : resolve())
-    )
-  })
-}
-
-// Exécute l'action d'une commande vocale (URL, appli/fichier, raccourci clavier).
 ipcMain.handle('command:run', async (_e, action) => {
   try {
-    if (!action) return { ok: false, error: 'Action vide.' }
+    if (!voiceActionAllowed(action)) return { ok: false, error: 'Action vocale non autorisée.' }
     // Commande « outil » : déclenche un outil IA avec des arguments fixes, sans LLM.
     // Ex. « alerte rouge » -> control_lights {action:set, color:rouge, effect:flash}.
     if (action.type === 'tool') {
@@ -562,14 +546,6 @@ ipcMain.handle('command:run', async (_e, action) => {
       if (!canOpenPath(action.value)) return { ok: false, error: 'Type de fichier non autorisé.' }
       const err = await shell.openPath(action.value)
       return err ? { ok: false, error: err } : { ok: true }
-    }
-    if (action.type === 'key') {
-      if (process.platform !== 'win32') {
-        return { ok: false, error: 'Raccourcis clavier disponibles sous Windows uniquement.' }
-      }
-      if (!isShortcut(action.value)) return { ok: false, error: 'Une seule combinaison de touches est autorisée.' }
-      await sendKeysWindows(action.value)
-      return { ok: true }
     }
     return { ok: false, error: `Type d'action inconnu : ${action.type}` }
   } catch (err) {

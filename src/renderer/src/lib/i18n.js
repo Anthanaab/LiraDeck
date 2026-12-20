@@ -624,8 +624,8 @@ export const EN = {
   "Un mot-clé déclenche une action. Dis-le (ou tape-le) dans le chat : l'IA exécute l'action au lieu de répondre.":
     'A keyword triggers an action. Say it (or type it) in the chat: the AI runs the action instead of replying.',
   "L'IA confirme en personnage après une commande": 'The AI confirms in character after a command',
-  "Après une action (URL, appli, raccourci), l'IA réagit brièvement dans son rôle (« Systèmes lancés, Capitaine »). Sinon, juste une petite notification discrète.":
-    'After an action (URL, app, shortcut), the AI reacts briefly in its role ("Systems online, Captain"). Otherwise, just a small discreet notification.',
+  "Après une action (URL, appli), l'IA réagit brièvement dans son rôle (« Systèmes lancés, Capitaine »). Sinon, juste une petite notification discrète.":
+    'After an action (URL, app), the AI reacts briefly in its role ("Systems online, Captain"). Otherwise, just a small discreet notification.',
   'Longueur max (tokens) :': 'Max length (tokens):',
   'Aucune commande. Ajoute-en une ci-dessous.': 'No commands. Add one below.',
   'Commande sans mot-clé': 'Command with no keyword',
@@ -635,18 +635,13 @@ export const EN = {
   'Déclencher un outil (lumières, musique…)': 'Trigger a tool (lights, music…)',
   'Ouvrir une URL': 'Open a URL',
   'Ouvrir une appli / un fichier': 'Open an app / a file',
-  'Raccourci clavier (Windows)': 'Keyboard shortcut (Windows)',
   '— Choisir un outil —': '— Choose a tool —',
   'Domotique (Home Assistant)': 'Home automation (Home Assistant)',
   'Arguments JSON, ex. {example}': 'JSON arguments, e.g. {example}',
   'Appuie sur une touche ou combinaison…': 'Press a key or combination…',
-  '^+{F5}   (^=Ctrl, %=Alt, +=Maj, {F5}, {ENTER}…)': '^+{F5}   (^=Ctrl, %=Alt, +=Shift, {F5}, {ENTER}…)',
-  '🎹 Capturer': '🎹 Capture',
   'Donne-moi le statut de la flotte': 'Give me the fleet status',
   Parcourir: 'Browse',
   '+ Nouvelle commande': '+ New command',
-  'Astuce : la commande se déclenche si ta phrase est exactement le mot-clé, ou commence par lui. Les raccourcis clavier sont envoyés à la fenêtre active (peuvent ne pas marcher dans tous les jeux).':
-    'Tip: the command triggers if your phrase is exactly the keyword, or starts with it. Keyboard shortcuts are sent to the active window (may not work in every game).',
 
   // — Advanced (sync + quick replies + regex) —
   'Création du compte…': 'Creating account…',

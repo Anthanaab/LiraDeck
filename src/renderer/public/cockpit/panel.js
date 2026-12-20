@@ -159,43 +159,13 @@ document.onfullscreenchange = () => {
   byId('full').textContent = document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'
 }
 
-let code
 async function refresh() {
   try {
-    if (window.readPanel) paint(await window.readPanel())
-    else {
-      const response = await fetch('/display', {
-        headers: { 'X-Lira-Code': code },
-        signal: AbortSignal.timeout(1600)
-      })
-      if (!response.ok) {
-        code = null
-        byId('pair').hidden = false
-        paint({ status: response.status === 429 ? 'Réessaie dans 30 secondes' : 'Code refusé' })
-        return
-      }
-      paint(await response.json())
-    }
+    paint(await window.readPanel())
   } catch {
     paint({ status: 'Déconnecté' })
-    if (!window.readPanel) {
-      code = null
-      byId('pair').hidden = false
-      return
-    }
   }
   setTimeout(refresh, 200)
 }
 render()
 if (window.readPanel) refresh()
-else {
-  byId('pair').hidden = false
-  byId('pair').onsubmit = (event) => {
-    event.preventDefault()
-    const input = event.target.querySelector('input')
-    code = input.value
-    input.value = ''
-    event.target.hidden = true
-    refresh()
-  }
-}

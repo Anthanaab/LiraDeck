@@ -41,7 +41,7 @@ export function prepareLayout(layout, names) {
     }))
     delete layout.hud
   }
-  return layout
+  return localLayout(layout)
 }
 
 export function pack(count) {
@@ -90,4 +90,33 @@ export function changeButtons(layout, page, index, item) {
     d.hidden = (d.hidden || []).filter((i) => i !== index).map((i) => (i > index ? i - 1 : i))
   }
   if (automatic) d.boxes = pack(row.length)
+}
+
+// Ne jamais réactiver une ancienne liaison, même sous un sélecteur ou une molette.
+export function localLayout(value) {
+  if (!value || typeof value !== 'object') return value
+  const legacy = value.localActions !== 1
+  value.localActions = 1
+  const stack = [value]
+  while (stack.length) {
+    const node = stack.pop()
+    if (legacy || 'method' in node || 'chord' in node || 'key' in node || 'mode' in node)
+      delete node.gameAction
+    for (const key of [
+      'key',
+      'chord',
+      'mode',
+      'method',
+      'shieldBindings',
+      'energy',
+      'bindings',
+      'usb',
+      'lan',
+      'devices',
+      'shortcuts'
+    ])
+      delete node[key]
+    for (const child of Object.values(node)) if (child && typeof child === 'object') stack.push(child)
+  }
+  return value
 }

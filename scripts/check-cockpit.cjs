@@ -1,0 +1,202 @@
+// Après npm run build, jeu fermé. Aucun accès au jeu, serveur synthétique obligatoire.
+const { _electron, chromium } = require('playwright-core')
+const grpc = require('@grpc/grpc-js')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lira-cockpit-'))
+const phrase = require('node:crypto').randomUUID()
+const server = new grpc.Server()
+const gear = 'v_deploy_landing_system'
+const encoded = Buffer.from([10, gear.length, ...Buffer.from(gear)])
+let taps = 0
+const rpc = (name) => ({
+  path: '/sc.game.telemetry.v1.GameTelemetryService/' + name,
+  requestStream: false,
+  responseStream: name === 'TelemetryStream',
+  requestDeserialize: (b) => b,
+  responseSerialize: (b) => b
+})
+server.addService(
+  { stream: rpc('TelemetryStream'), list: rpc('ListTriggerableActions'), tap: rpc('TriggerGameAction') },
+  {
+    stream(call) {
+      let i = 0
+      const t = setInterval(() => {
+        const b = Buffer.from('0a0208011a10120e420c1a0a150000003f1d00000000', 'hex')
+        b[3] = ++i
+        call.write(b)
+      }, 200)
+      call.on('cancelled', () => clearInterval(t))
+    },
+    list(call, cb) {
+      assert(call.metadata.get('authorization')[0] === 'Bearer ' + phrase)
+      cb(null, Buffer.from([10, encoded.length, ...encoded]))
+    },
+    tap(call, cb) {
+      assert(call.metadata.get('authorization')[0] === 'Bearer ' + phrase)
+      assert.deepEqual(call.request, encoded)
+      taps++
+      cb(null, Buffer.from([8, 1]))
+    }
+  }
+)
+;(async () => {
+  await new Promise((ok, fail) =>
+    server.bindAsync('127.0.0.1:2942', grpc.ServerCredentials.createInsecure(), (err) =>
+      err ? fail(err) : ok()
+    )
+  )
+  fs.mkdirSync(path.join(temp, 'data'))
+  fs.writeFileSync(
+    path.join(temp, 'data', 'settings.json'),
+    JSON.stringify({
+      onboarded: true,
+      commands: [{ action: { type: 'key', value: 'N' } }],
+      starCitizen: { usb: true, lan: true }
+    })
+  )
+  const app = await _electron.launch({
+    executablePath: require('electron'),
+    args: ['--no-sandbox', '--disable-gpu', '--user-data-dir=' + temp, '.'],
+    timeout: 15000
+  })
+  try {
+    const p = await app.firstWindow()
+    p.setDefaultTimeout(6000)
+    const click = (name) => p.getByRole('button', { name, exact: true }).click()
+    await click('Cockpit')
+    assert(
+      await p.evaluate(async () => {
+        const a = window.api
+        return (
+          !(await a.command.run({ type: 'key', value: 'N' })).ok &&
+          !(await a.command.run({ type: 'sc:deckTap' })).ok &&
+          !(await a.settings.get()).commands.length &&
+          !a.starCitizen.usbStart &&
+          !a.starCitizen.deckTap &&
+          !(await a.starCitizen.snapshot()).lan
+        )
+      })
+    )
+    await click('En vol')
+    await p.getByText('72 %', { exact: true }).waitFor()
+    assert.equal(await p.evaluate(() => window.api.starCitizen.lanStart('127.0.0.1')), null)
+    const select = p.getByLabel('Écran des jauges')
+    await select.selectOption({ index: 1 })
+    await p.getByLabel('Phrase de télémétrie').fill(phrase)
+    await click('Connecter au jeu')
+    await p.getByText('50 %', { exact: true }).waitFor()
+    await p.getByText('0 %', { exact: true }).waitFor()
+    assert(await p.evaluate(() => window.api.starCitizen.enable()))
+    assert.equal(await p.evaluate(async () => (await window.api.starCitizen.snapshot()).lan), null)
+    await click('Autoriser les commandes')
+    await p.getByText('Verrouiller les commandes').waitFor()
+    const open = async (name) => {
+      const win = app.waitForEvent('window', { timeout: 6000 })
+      await click(name)
+      const w = await win
+      w.setDefaultTimeout(5000)
+      w.on('pageerror', (e) => console.error(e.message))
+      return w
+    }
+    const panel = await open('Ouvrir les jauges ↗')
+    await panel.locator('[data-id=hydrogen] strong').getByText('50', { exact: true }).waitFor()
+    await p.evaluate(() =>
+      localStorage.setItem(
+        'lira-deck-game-v1-layout2-8-profiles',
+        JSON.stringify({
+          entries: [{ layout: { pages: [[{ method: 'Clavier', chord: 'K', gameAction: 'v_invoke_ping' }]] } }]
+        })
+      )
+    )
+    const d = await open('Ouvrir Lira Deck 1 ↗')
+    await d.locator('#hud .level').first().waitFor({ state: 'attached' })
+    assert.doesNotMatch(
+      await d.evaluate(() => localStorage.getItem('lira-deck-game-v1-layout2-8-profiles')),
+      /chord|gameAction|Clavier/
+    )
+    await d.locator('#source').click()
+    await d.getByText('Jeu · actif').waitFor()
+    assert.equal(await d.locator('[data-zone]').count(), 0)
+    await d.locator('#edit').click()
+    await d.locator('#element').selectOption('0')
+    await d.getByLabel('Action du jeu').selectOption(gear)
+    await d.locator('#save').click()
+    const pad = d.locator('.pad').first()
+    await pad.evaluate((el) => el.click())
+    assert.match(
+      await d.evaluate(
+        async (value) =>
+          window.liraDeck.tap({ ticket: (await window.liraDeck.read()).controls.ticket, kind: 'api', value }),
+        gear
+      ),
+      /Appui direct/
+    )
+    await d.waitForTimeout(450)
+    assert.equal(taps, 0)
+    await pad.click()
+    await d.getByText('Action acceptée', { exact: true }).waitFor()
+    await d.waitForTimeout(500)
+    assert.equal(taps, 1)
+    await click('Verrouiller les commandes')
+    await d.getByText('Lecture seule', { exact: true }).first().waitFor()
+    assert(await pad.isDisabled())
+    if (process.env.LIRA_TEST_BROWSER) {
+      await p.getByLabel('Interface réseau').selectOption('127.0.0.1')
+      await click('Activer le partage réseau')
+      const code = await p.locator('strong.tracking-widest').innerText()
+      const url = await p.locator('b.select-text').innerText()
+      assert.equal(new URL(url).hostname, '127.0.0.1')
+      const browser = await chromium.launch({
+        executablePath: process.env.LIRA_TEST_BROWSER,
+        args: ['--no-sandbox']
+      })
+      try {
+        const screen = await browser.newPage({ hasTouch: true, ignoreHTTPSErrors: true })
+        screen.setDefaultTimeout(7000)
+        await screen.goto(url)
+        await screen.locator('input').fill(code)
+        await screen.getByRole('button', { name: 'Associer' }).tap()
+        await screen.getByText(/Confirme l’écran/).waitFor()
+        assert(!(await screen.locator('img').isVisible()))
+        const id = await p.evaluate(async () => (await window.api.starCitizen.snapshot()).lan.clients[0].id)
+        assert.equal(await p.evaluate((id) => window.api.starCitizen.lanApprove(id), id), false)
+        assert((await screen.locator('#notice').innerText()).includes(id.slice(0, 8)))
+        await click('Confirmer cet écran')
+        await screen.locator('img').waitFor()
+        await screen.locator('img').evaluate((i) => i.decode())
+        assert.equal(await screen.locator('img').evaluate((i) => i.naturalWidth), 1280)
+        await screen.getByText('Plein écran', { exact: true }).tap()
+        await screen.getByRole('button', { name: 'Quitter' }).waitFor()
+        await screen.locator('img').evaluate((i) => {
+          if (i.getBoundingClientRect().height < innerHeight - 1) throw Error('Plein écran incomplet')
+        })
+        if (process.env.LIRA_TEST_SCREENSHOT)
+          await screen.screenshot({ path: process.env.LIRA_TEST_SCREENSHOT })
+        await click('Arrêter le partage réseau')
+        await screen.getByText(/Écran déconnecté/).waitFor()
+        assert(!(await screen.locator('img').isVisible()))
+        console.log('URL HTTPS OK · attente, identification, confirmation, JPEG, plein écran tactile, arrêt')
+      } finally {
+        await browser.close()
+      }
+    }
+    await click('Déconnecter')
+    await panel.getByText('Déconnecté').waitFor()
+    assert.equal(taps, 1)
+    console.log(
+      'Electron OK · 50 %, zéro, deux fenêtres, refus vocal et clic synthétique, un seul appel, verrouillage et déconnexion'
+    )
+  } finally {
+    await app.close()
+  }
+})()
+  .catch((e) => {
+    console.error(e)
+    process.exitCode = 1
+  })
+  .finally(() => {
+    server.forceShutdown()
+    fs.rmSync(temp, { recursive: true, force: true })
+  })

@@ -18,7 +18,7 @@ import {
   portable,
   warnings
 } from './systems.js'
-import { pack, changeButtons, transform, validBox, prepareLayout } from './layout.js'
+import { pack, changeButtons, transform, validBox, prepareLayout, localLayout } from './layout.js'
 const requestedSlot = Number(new URLSearchParams(location.search).get('slot'))
 const slot = Number.isInteger(requestedSlot) && requestedSlot >= 1 && requestedSlot <= 8 ? requestedSlot : 1
 document.title = 'Lira Deck · Cockpit ' + slot
@@ -71,36 +71,36 @@ const pages = [
 ]
 const templates = [
   [
-    'Train|gear|N|blue',
-    'Phares|lights|L|orange',
-    'VTOL|vtol|K|blue',
-    'Portes|door|F3|blue',
-    'Moteurs|power|I|green',
-    'Ping|scan|Tab|blue'
+    'Train|gear|blue',
+    'Phares|lights|orange',
+    'VTOL|vtol|blue',
+    'Portes|door|blue',
+    'Moteurs|power|green',
+    'Ping|scan|blue'
   ],
   [
-    'Cible|target|T|red',
-    'Boucliers|shield|O|blue',
-    'Radar|scan|R|green',
-    'Évasion|vtol|H|orange',
-    'Armement|bolt|P|red',
-    'Énergie|power|U|blue'
+    'Cible|target|red',
+    'Boucliers|shield|blue',
+    'Radar|scan|green',
+    'Évasion|vtol|orange',
+    'Armement|bolt|red',
+    'Énergie|power|blue'
   ],
   [
-    'Route|nav|F2|blue',
-    'Balise|target|B|orange',
-    'Scan|scan|V|blue',
-    'Décollage|vtol|K|blue',
-    'Phares|lights|L|green',
-    'Saut|bolt|J|purple'
+    'Route|nav|blue',
+    'Balise|target|orange',
+    'Scan|scan|blue',
+    'Décollage|vtol|blue',
+    'Phares|lights|green',
+    'Saut|bolt|purple'
   ],
   [
-    'Puissance|power|U|green',
-    'Boucliers|shield|O|blue',
-    'Éclairage|lights|L|orange',
-    'Soute|door|F3|blue',
-    'Radar|scan|R|purple',
-    'Boost|bolt|Maj|blue'
+    'Puissance|power|green',
+    'Boucliers|shield|blue',
+    'Éclairage|lights|orange',
+    'Soute|door|blue',
+    'Radar|scan|purple',
+    'Boost|bolt|blue'
   ]
 ]
 const readings = [
@@ -123,8 +123,8 @@ const fresh = () => ({
   ],
   pages: templates.map((row) =>
     row.map((str) => {
-      const [label, symbol, key, color] = str.split('|')
-      return { label, symbol, key, color, mode: 'Clavier', action: Object.keys(symbols).indexOf(symbol) }
+      const [label, symbol, color] = str.split('|')
+      return { label, symbol, color, action: Object.keys(symbols).indexOf(symbol) }
     })
   )
 })
@@ -135,13 +135,29 @@ let config,
   backup
 const legacyName = (real) => (real ? 'lira-deck-game-v1' : 'lira-deck-demo-v1')
 const storageName = (real) => legacyName(real) + '-layout2-' + slot
+// Nettoyer aussi les profils inactifs et les anciennes clés des huit fenêtres.
+function readLocal(key) {
+  const raw = localStorage.getItem(key)
+  if (!raw) return null
+  const value = localLayout(JSON.parse(raw))
+  const migrated = JSON.stringify(value)
+  if (migrated !== raw) {
+    try {
+      localStorage.setItem(key, migrated)
+    } catch {}
+  }
+  return value
+}
+for (const key of Object.keys(localStorage)) {
+  if (/^lira-deck-(game|demo)-v1(-layout2-[1-8](-profiles)?)?$/.test(key)) {
+    try {
+      readLocal(key)
+    } catch {}
+  }
+}
 function loadLayout(real) {
   try {
-    const saved = upgrade(
-      JSON.parse(
-        localStorage.getItem(storageName(real)) ?? (slot === 1 && localStorage.getItem(legacyName(real)))
-      )
-    )
+    const saved = upgrade(readLocal(storageName(real)) ?? (slot === 1 && readLocal(legacyName(real))))
     if (
       saved.pages.length > 0 &&
       saved.pages.length <= 24 &&
@@ -149,11 +165,7 @@ function loadLayout(real) {
         (row) =>
           row.length === 6 &&
           row.every(
-            (b) =>
-              Object.hasOwn(symbols, b.symbol) &&
-              colors.includes(b.color) &&
-              typeof b.label === 'string' &&
-              typeof b.key === 'string'
+            (b) => Object.hasOwn(symbols, b.symbol) && colors.includes(b.color) && typeof b.label === 'string'
           )
       ) &&
       saved.details.length === saved.pages.length &&
@@ -174,7 +186,7 @@ function loadLayout(real) {
 const bookKey = (real) => storageName(real) + '-profiles'
 function bookFor(real) {
   try {
-    const saved = JSON.parse(localStorage.getItem(bookKey(real)))
+    const saved = readLocal(bookKey(real))
     if (saved?.entries?.[saved.active]) return saved
   } catch {}
   const layout = loadLayout(real)
@@ -182,7 +194,7 @@ function bookFor(real) {
   try {
     last = Number(localStorage.getItem(storageName(real) + '-page')) || 0
   } catch {}
-  return { active: 0, entries: [{ name: 'Standard', layout, last }] }
+  return { localActions: 1, active: 0, entries: [{ name: 'Standard', layout, last }] }
 }
 const books = [bookFor(false), bookFor(true)]
 const book = (real) => books[Number(real)]
@@ -205,8 +217,6 @@ function switchProfile(index) {
   persist()
   render()
 }
-const remote = location.protocol === 'https:'
-let lanToken = ''
 function applyTheme() {
   const setting = themeChoice(config.theme)
   const key = setting === 'auto' ? identify(live ? telemetry : null) : setting
@@ -229,40 +239,6 @@ $('theme').onchange = () => {
   paintHud()
   updateStatus()
   persist()
-}
-
-async function pairNetwork() {
-  const code = $('usb').value
-  $('usb').value = ''
-  $('pairError').textContent = ''
-  const submit = $('pairForm').querySelector('button:last-child')
-  if (submit.disabled) return
-  submit.disabled = true
-  try {
-    const res = await fetch('/pair', {
-      method: 'POST',
-      headers: { 'X-Lira-Code': code, 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(5000),
-      redirect: 'error',
-      cache: 'no-store'
-    })
-    if (!res.ok) {
-      $('pairError').textContent =
-        res.status === 429
-          ? 'Renouvelle le code sur le PC de jeu.'
-          : 'Code refusé. Vérifie le code du partage réseau.'
-      return
-    }
-    const { token } = await res.json()
-    if (!$('pair').open) return
-    lanToken = token
-    $('pair').close()
-    source(true)
-  } catch {
-    $('pairError').textContent = 'Partage réseau indisponible.'
-  } finally {
-    submit.disabled = false
-  }
 }
 
 const lightKey = 'lira-display-' + slot
@@ -360,16 +336,14 @@ $('publish').onclick = async () => {
     layout: portable(config, symbols, colors)
   })
   $('fleetNotice').textContent = ok
-    ? 'Disposition disponible sur les écrans associés · sans affectations ni images.'
+    ? 'Disposition disponible sur les fenêtres locales · sans affectations ni images.'
     : 'Profil trop volumineux.'
 }
 $('pull').onclick = async () => {
   const role = $('role').value,
     origin = epoch
   try {
-    const shared = window.liraDeck
-      ? await window.liraDeck.shared(role)
-      : await request(null, '/profile/' + ['Pilote', 'Ingénieur', 'Copilote'].indexOf(role))
+    const shared = await window.liraDeck.shared(role)
     if (origin !== epoch || editing || !$('fleet').open) return
     if (!shared) {
       $('fleetNotice').textContent = 'Aucun profil publié pour ce rôle.'
@@ -490,8 +464,6 @@ $('addPad').onclick = () => {
     label: 'Bouton ' + (selected + 1),
     symbol: 'bolt',
     color: 'blue',
-    mode: 'Clavier',
-    key: '',
     action: 0
   })
   render()
@@ -510,7 +482,6 @@ const svg = (d, attrs = '') => '<path d="' + d + '" ' + attrs + '/>'
 // Le mode démo reste isolé des commandes du jeu, même après rechargement.
 let live = false,
   telemetry = null,
-  usbCode = '',
   epoch = 0,
   pending = false
 const controls = () => telemetry?.controls
@@ -523,37 +494,17 @@ const info = () =>
         ? 'Commandes verrouillées sur le PC'
         : telemetry?.status || 'Connexion…'
 function binding(item) {
-  const keyboard = item.method === 'Clavier'
-  const value = keyboard ? item.chord : item.gameAction
-  const list = controls()
-  if (
-    !value ||
-    !list ||
-    (keyboard ? !list.keys.includes(value) : !list.actions.some((a) => a.name === value))
-  )
-    return null
-  return { kind: keyboard ? 'key' : 'api', value }
+  const value = item?.gameAction
+  if (!value || !controls()?.actions.some((a) => a.name === value)) return null
+  return { kind: 'api', value }
 }
-function actionSelect(item) {
-  const keyboard = item.method === 'Clavier'
-  const prop = keyboard ? 'chord' : 'gameAction'
+function actionSelect(item, title = 'Action proposée par le jeu') {
+  const prop = 'gameAction'
   const label = document.createElement('label')
-  label.textContent = keyboard ? 'Raccourci autorisé sur le PC' : 'Action proposée par le jeu'
+  label.textContent = title
   const select = document.createElement('select')
   select.add(new Option('Aucune affectation', ''))
-  if (keyboard) {
-    for (const key of controls()?.keys || []) select.add(new Option(key, key))
-  } else {
-    const shields = document.createElement('optgroup')
-    shields.label = 'Boucliers'
-    select.append(shields)
-    for (const a of controls()?.actions || []) {
-      const label = [a.group, a.name].filter(Boolean).join(' · ')
-      const group = /shield|bouclier|shld/i.test(label) ? shields : select
-      group.append(new Option(label, a.name))
-    }
-    if (!shields.children.length) shields.remove()
-  }
+  for (const a of controls()?.actions || []) select.add(new Option(a.group + ' · ' + a.name, a.name))
   select.value = binding(item)?.value || ''
   const unavailable = select.length === 1
   if (item[prop] && !binding(item)) {
@@ -570,23 +521,10 @@ function actionSelect(item) {
   if (unavailable) label.append('Active cette méthode sur le PC.')
   $('fields').append(label)
 }
-async function request(command, path) {
-  if (window.liraDeck) return command ? window.liraDeck.tap(command) : window.liraDeck.read()
-  const res = await fetch(path || (command ? '/tap' : '/deck-state'), {
-    method: command ? 'POST' : 'GET',
-    headers: {
-      ...(remote ? { Authorization: 'Bearer ' + lanToken } : { 'X-Lira-Code': usbCode }),
-      ...(command ? { 'Content-Type': 'application/json' } : {})
-    },
-    body: command ? JSON.stringify(command) : undefined,
-    signal: AbortSignal.timeout(command ? 3000 : 1500),
-    cache: 'no-store',
-    redirect: 'error'
-  })
-  if (!res.ok) throw Error(res.status === 429 ? 'Réessaie dans 30 secondes' : 'Code refusé ou partage arrêté')
-  return res.json()
+async function request(command) {
+  return command ? window.liraDeck.tap(command) : window.liraDeck.read()
 }
-async function press(item, button, extra = {}) {
+async function press(item, button) {
   const action = binding(item)
   if (!action || pending || !controls()?.ticket) return
   const ticket = controls().ticket
@@ -595,7 +533,7 @@ async function press(item, button, extra = {}) {
   button.classList.add('on')
   $('feedback').textContent = 'Envoi…'
   try {
-    const result = await request({ ...action, ticket, ...extra })
+    const result = await request({ ...action, ticket })
     if (origin === epoch) $('feedback').textContent = result
   } catch {
     if (origin === epoch) $('feedback').textContent = 'Résultat inconnu · vérifie dans le jeu'
@@ -618,9 +556,8 @@ function source(next, reason) {
   selected = 0
   page = currentPage(live)
   telemetry = null
-  if (!live) usbCode = ''
   $('source').textContent = live ? 'Simulation' : 'Jeu local'
-  document.querySelector('.shipname').textContent = live ? 'STAR CITIZEN' : 'ARV–07  /  ALTAÏR'
+  document.querySelector('.shipname').textContent = live ? 'JEU LOCAL' : 'ARV–07  /  ALTAÏR'
   document.querySelector('.sim').textContent = live ? 'Lecture seule' : 'Simulation'
   window.liraDeck?.edit(!live)
   render()
@@ -640,7 +577,7 @@ async function poll(origin) {
     samples = sampleFuel(data, performance.now())
     if (previous?.model !== data.model) {
       checks.clear()
-      document.querySelector('.shipname').textContent = data.name || 'STAR CITIZEN'
+      document.querySelector('.shipname').textContent = data.name || 'JEU LOCAL'
       const index = data.model ? book(true).entries.findIndex((p) => p.model === data.model) : -1
       if (index >= 0 && !editing && !$('fleet').open && index !== book(true).active) switchProfile(index)
     }
@@ -652,38 +589,17 @@ async function poll(origin) {
       previous.manufacturer !== data.manufacturer ||
       previous.faceCount !== data.faceCount ||
       previous.faces.map(Number.isFinite).join() !== data.faces.map(Number.isFinite).join() ||
-      JSON.stringify([previous.controls?.keys, previous.controls?.actions]) !==
-        JSON.stringify([data.controls?.keys, data.controls?.actions])
+      JSON.stringify(previous.controls?.actions) !== JSON.stringify(data.controls?.actions)
     if (changed) {
       document.querySelector('.sim').textContent = controls() ? 'Jeu · actif' : 'Lecture seule'
       render()
     } else if (!editing) refreshInstruments()
     setTimeout(() => poll(origin), 200)
   } catch (error) {
-    if (origin === epoch && remote) lanToken = ''
-    if (origin === epoch)
-      source(
-        false,
-        error.message === 'Réessaie dans 30 secondes' ? error.message : 'Liaison perdue ou code refusé'
-      )
+    if (origin === epoch) source(false, 'Liaison locale perdue')
   }
 }
-$('source').onclick = () => {
-  if (live || window.liraDeck || lanToken) source(!live)
-  else $('pair').showModal()
-}
-$('pairForm').onsubmit = (event) => {
-  event.preventDefault()
-  if (remote) return pairNetwork()
-  usbCode = $('usb').value
-  $('usb').value = ''
-  $('pair').close()
-  source(true)
-}
-$('closePair').onclick = () => {
-  $('usb').value = ''
-  $('pair').close()
-}
+$('source').onclick = () => source(!live)
 function measured(key, unit) {
   const value = telemetry?.[key]
   return Number.isFinite(value) ? Math.round(unit === '%' ? value * 100 : value) + unit : '—'
@@ -800,9 +716,6 @@ function airframe() {
 }
 let demoFaces = [0.94, 0.76, 0.38, 1]
 const faceCount = () => (live ? telemetry?.faceCount || 0 : demoFaces.length)
-const zoneItem = (index) => config.details[page].shieldBindings?.[index] || {}
-let zoneIndex = 0
-
 function configureShields(detail) {
   if (!live) {
     row(
@@ -817,46 +730,13 @@ function configureShields(detail) {
         demoFaces = n === 1 ? [0.77] : n === 2 ? [0.94, 0.6] : [0.94, 0.76, 0.38, 1]
       }
     )
-    $('fields').append(
-      'En pilotage, touche un côté pour le renforcer et le centre pour équilibrer. Les commandes du jeu se règlent en mode Jeu local.'
-    )
+    $('fields').append('En pilotage, touche un côté pour le renforcer et le centre pour équilibrer.')
     return
   }
-  const label = document.createElement('label')
-  label.textContent = 'Zone du bouclier'
-  const select = document.createElement('select')
-  directions.forEach((name, i) => {
-    const b = binding(zoneItem(i))
-    select.add(new Option(name + (b ? ' · ' + b.value : ''), i))
-  })
-  select.value = zoneIndex
-  select.onchange = () => {
-    zoneIndex = Number(select.value)
-    inspector()
-    paintHud()
-  }
-  label.append(select)
-  $('fields').append(label)
-  detail.shieldBindings ??= {}
-  const item = (detail.shieldBindings[zoneIndex] ??= {})
-  row(
-    'Commande à associer',
-    [
-      ['API', 'API du jeu'],
-      ['Clavier', 'Clavier']
-    ],
-    item.method || 'API',
-    (v) => (item.method = v)
-  )
-  actionSelect(item)
-  const hint = document.createElement('small')
-  hint.textContent =
-    zoneIndex === 4 ? 'Choisis la commande de rééquilibrage.' : 'Choisis la commande qui renforce cette face.'
-  if (faceCount() === 1) hint.textContent += ' Bouclier à bulle, répartition indisponible.'
-  $('fields').append(hint)
+  $('fields').append('Boucliers en lecture seule dans le jeu.')
 }
-
 function shieldTargets(tile) {
+  if (live || editing) return
   const count = faceCount()
   if (count !== 2 && count !== 4) return
   const ns = 'http://www.w3.org/2000/svg'
@@ -875,40 +755,18 @@ function shieldTargets(tile) {
     target.dataset.zone = index
     target.setAttribute('aria-label', name)
     target.setAttribute('role', 'button')
-    if (editing) {
-      target.classList.toggle('chosen', live && index === zoneIndex)
-    } else {
-      const item = zoneItem(index)
-      const ready =
-        !live ||
-        (binding(item) &&
-          (center
-            ? telemetry.faces.slice(0, count).every(Number.isFinite)
-            : Number.isFinite(telemetry.faces[index])))
-      target.setAttribute('aria-disabled', !ready)
-      const title = document.createElementNS(ns, 'title')
-      title.textContent = name + (ready ? '' : ' · à configurer en édition ou indisponible')
-      target.append(title)
-      target.onclick = (e) => {
-        if (!e.isTrusted || e.detail !== 1 || editing || pending || count !== faceCount()) return
-        if (!ready) {
-          $('feedback').textContent = 'Zone indisponible · vérifie les commandes en édition'
-          return
-        }
-        target.animate(
-          [
-            { fill: 'var(--hud-lit, #72f4ff)', fillOpacity: 0.65 },
-            { fill: 'var(--hud-lit, #72f4ff)', fillOpacity: 0.05 }
-          ],
-          { duration: 420 }
-        )
-        if (live) press(item, target, { shieldZone: index, faceCount: count })
-        else {
-          demoFaces = redistribute(demoFaces, index)
-          refreshInstruments()
-          $('feedback').textContent = name + ' · simulation'
-        }
-      }
+    target.onclick = (e) => {
+      if (!e.isTrusted || e.detail !== 1 || live || editing) return
+      target.animate(
+        [
+          { fill: 'var(--hud-lit, #72f4ff)', fillOpacity: 0.65 },
+          { fill: 'var(--hud-lit, #72f4ff)', fillOpacity: 0.05 }
+        ],
+        { duration: 420 }
+      )
+      demoFaces = redistribute(demoFaces, index)
+      refreshInstruments()
+      $('feedback').textContent = name + ' · simulation'
     }
     overlay.append(target)
   }
@@ -934,7 +792,6 @@ const demoPower = {
   generators: true,
   emitters: true
 }
-let circuit = 'engines'
 function selectField(title, entries, value, change) {
   const label = document.createElement('label')
   label.textContent = title
@@ -946,33 +803,8 @@ function selectField(title, entries, value, change) {
   $('fields').append(label)
 }
 let demoLevels = { weapons: 4, engines: 4, generators: 4 }
-let adjustment = 'weaponsPlus'
-function configureEnergy(h) {
-  if (!live) {
-    $('fields').append(
-      'Simulation · 12 unités à répartir. Libère une unité avec − avant de la réaffecter avec +.'
-    )
-    return
-  }
-  selectField('Réglage à affecter', energyActions, adjustment, (v) => {
-    adjustment = v
-    inspector()
-  })
-  h.energy ??= {}
-  const action = (h.energy[adjustment] ??= {})
-  row(
-    'Commande du réglage',
-    [
-      ['API', 'API du jeu'],
-      ['Clavier', 'Clavier']
-    ],
-    action.method || 'API',
-    (v) => (action.method = v)
-  )
-  actionSelect(action)
-  $('fields').append(
-    'Associe chaque sens à une action ou une touche autorisée sur le PC. ON et OFF indiquent uniquement la mise sous tension.'
-  )
+function configureEnergy() {
+  $('fields').append(live ? 'Énergie en lecture seule.' : 'Simulation · 12 unités à répartir.')
 }
 function energyPanel(tile, h) {
   tile.classList.add('energyPanel')
@@ -981,23 +813,23 @@ function energyPanel(tile, h) {
     const line = document.createElement('div')
     line.dataset.channel = key
     line.innerHTML = '<span>' + name + '</span><b></b>'
-    for (const sign of [-1, 1]) {
-      const id = key + (sign > 0 ? 'Plus' : 'Minus')
-      const btn = document.createElement(editing ? 'span' : 'button')
-      btn.setAttribute('aria-label', energyActions[id])
-      btn.textContent = sign > 0 ? '+' : '−'
-      btn.dataset.adjust = id
-      if (!editing)
-        btn.onclick = (e) => {
-          if (!e.isTrusted || e.detail !== 1 || editing) return
-          if (live) press(h.energy?.[id] || {}, btn)
-          else {
-            demoLevels = adjustEnergy(demoLevels, key, sign)
-            refreshInstruments()
+    if (!live)
+      for (const sign of [-1, 1]) {
+        const id = key + (sign > 0 ? 'Plus' : 'Minus')
+        const btn = document.createElement(editing ? 'span' : 'button')
+        btn.setAttribute('aria-label', energyActions[id])
+        btn.textContent = sign > 0 ? '+' : '−'
+        btn.dataset.adjust = id
+        if (!editing)
+          btn.onclick = (e) => {
+            if (!e.isTrusted || e.detail !== 1 || editing) return
+            if (!live) {
+              demoLevels = adjustEnergy(demoLevels, key, sign)
+              refreshInstruments()
+            }
           }
-        }
-      line.append(btn)
-    }
+        line.append(btn)
+      }
     tile.append(line)
   }
   tile.append(document.createElement('small'))
@@ -1021,36 +853,16 @@ function updateEnergy(tile, h) {
     if (!live) line.style.setProperty('--level', (demoLevels[key] / 12) * 100 + '%')
     for (const btn of line.querySelectorAll('button')) {
       const id = btn.dataset.adjust
-      const action = binding(h.energy?.[id] || {})
-      btn.disabled = live ? !action : id.endsWith('Plus') ? !free : !demoLevels[key]
-      btn.title = live ? action?.value || 'À affecter en édition' : energyActions[id]
+      btn.disabled = id.endsWith('Plus') ? !free : !demoLevels[key]
+      btn.title = energyActions[id]
     }
   }
 }
 
-function configurePower(h) {
-  if (!live) {
-    $('fields').append(
-      'En pilotage, touche un circuit pour simuler sa mise sous tension ou son arrêt. Les commandes du jeu se règlent en mode Jeu local.'
-    )
-    return
-  }
-  selectField('Circuit à commander', powerNames, circuit, (key) => {
-    circuit = key
-    inspector()
-  })
-  h.bindings ??= {}
-  const item = (h.bindings[circuit] ??= {})
-  row(
-    'Commande du circuit',
-    [
-      ['API', 'API du jeu'],
-      ['Clavier', 'Clavier']
-    ],
-    item.method || 'API',
-    (v) => (item.method = v)
+function configurePower() {
+  $('fields').append(
+    live ? 'Circuits en lecture seule.' : 'Touche un circuit pour simuler sa mise sous tension ou son arrêt.'
   )
-  actionSelect(item)
 }
 function powerPanel(tile, h) {
   tile.classList.add('powerPanel')
@@ -1065,8 +877,7 @@ function powerPanel(tile, h) {
     if (!editing)
       cell.onclick = (e) => {
         if (!e.isTrusted || e.detail !== 1 || editing) return
-        if (live) press(h.bindings?.[key] || {}, cell, { circuit: key })
-        else {
+        if (!live) {
           demoPower[key] = !demoPower[key]
           updatePower(tile, h)
         }
@@ -1079,11 +890,10 @@ function updatePower(tile, h) {
   for (const cell of tile.querySelectorAll('[data-circuit]')) {
     const key = cell.dataset.circuit
     const value = live ? telemetry?.indicators?.[key] : demoPower[key]
-    const action = binding(h.bindings?.[key] || {})
     cell.dataset.state = String(value)
     cell.querySelector('b').textContent = value === true ? 'ON' : value === false ? 'OFF' : '—'
-    cell.disabled = live && (!action || typeof value !== 'boolean')
-    cell.title = powerNames[key] + (live ? ' · ' + (action?.value || 'Lecture seule') : '')
+    cell.disabled = live
+    cell.title = powerNames[key] + (live ? ' · Lecture seule' : '')
   }
 }
 const signalOf = (item) =>
@@ -1487,13 +1297,6 @@ function positionTile(tile, i) {
     const start = boxes[i]
     const board = $('board').getBoundingClientRect()
     const id = event.pointerId
-    if (tile.classList.contains('radar') && live && !resize) {
-      const zone = event.target.closest('[data-zone]')
-      if (zone) {
-        zoneIndex = Number(zone.dataset.zone)
-        for (const z of tile.querySelectorAll('[data-zone]')) z.classList.toggle('chosen', z === zone)
-      }
-    }
     selected = i
     $('board').querySelector('.selected')?.classList.remove('selected')
     tile.classList.add('selected')
@@ -1602,22 +1405,17 @@ function paint() {
     if (live) {
       const minus = item.mechanism === 'dial' && binding(item.minus || {})
       const assigned = binding(item) || minus
-      const configured =
-        (item.method === 'Clavier' ? item.chord : item.gameAction) ||
-        (item.mechanism === 'dial' &&
-          (item.minus?.method === 'Clavier' ? item.minus.chord : item.minus?.gameAction))
+      const configured = item.gameAction || (item.mechanism === 'dial' && item.minus?.gameAction)
       button.disabled = !editing && !assigned
       badge.textContent = assigned
-        ? (minus === assigned ? '− ' : '') +
-          (assigned.kind === 'key' ? 'PC · ' + assigned.value : 'Jeu · API')
+        ? (minus === assigned ? '− ' : '') + controls().actions.find((a) => a.name === assigned.value).group
         : configured
           ? 'Bloqué'
           : 'À définir'
       button.title =
         assigned?.value || (configured ? 'Commande indisponible ou verrouillée' : 'À affecter en édition')
     } else {
-      badge.textContent =
-        item.mode === 'Clavier' ? (item.key ? 'PC · ' + item.key : 'À définir') : 'Jeu · API'
+      badge.textContent = 'Simulation'
     }
     if (item.mechanism === 'lamp') {
       button.disabled = !editing
@@ -1698,10 +1496,7 @@ function paint() {
       button.classList.toggle('on', !live && states.has(item))
       button.setAttribute('aria-pressed', states.has(item))
       $('feedback').textContent =
-        ((item.mode === 'API' ? Object.values(symbols)[item.action] : item.label) || 'Bouton') +
-        ' · ' +
-        (states.has(item) ? 'Activé' : 'Désactivé') +
-        ' en simulation'
+        (item.label || 'Bouton') + ' · ' + (states.has(item) ? 'Activé' : 'Désactivé') + ' en simulation'
     }
     positionTile(button, i)
     $('pads').append(button)
@@ -1803,8 +1598,6 @@ function insertPart(kind, point) {
     symbol: kind === 'lamp' ? 'lights' : 'bolt',
     color: 'blue',
     signal: kind === 'lamp' ? 'lights' : '',
-    mode: 'Clavier',
-    key: '',
     action: 0
   })
   if (point) {
@@ -1912,15 +1705,6 @@ function configureSelector(item) {
     }
   )
   const step = ((item.positions ??= {})[positionIndex] ??= {})
-  row(
-    'Commande du cran',
-    [
-      ['API', 'API du jeu'],
-      ['Clavier', 'Clavier']
-    ],
-    step.method || 'API',
-    (v) => (step.method = v)
-  )
   actionSelect(step)
 }
 
@@ -1981,16 +1765,7 @@ function inspector() {
     })
     if (item.mechanism === 'dial' && live) {
       const minus = (item.minus ??= {})
-      row(
-        'Rotation −',
-        [
-          ['API', 'API du jeu'],
-          ['Clavier', 'Clavier']
-        ],
-        minus.method || 'API',
-        (v) => (minus.method = v)
-      )
-      actionSelect(minus)
+      actionSelect(minus, 'Rotation −')
     }
     selectField('Voyant en jeu', { '': 'Aucun', ...indicatorNames }, signalOf(item), (v) => {
       item.signal = v
@@ -2001,18 +1776,7 @@ function inspector() {
     const symbolsList = Object.entries(symbols).map(([id, name]) => [id, name, icon(id)])
     row('Icône', symbolsList, item.symbol, (v) => (item.symbol = v))
     $('fields').lastChild.lastChild.classList.add('symbols')
-    row(
-      live ? (item.mechanism === 'dial' ? 'Rotation +' : 'Commande du jeu') : 'Commande simulée',
-      [
-        ['Clavier', 'Clavier'],
-        ['API', 'API du jeu']
-      ],
-      live ? item.method || 'API' : item.mode,
-      (v) => (item[live ? 'method' : 'mode'] = v)
-    )
-    if (live) actionSelect(item)
-    else if (item.mode === 'Clavier') input('Raccourci affiché', item, 'key')
-    else input('Action de démonstration', item, 'action', Object.values(symbols))
+    if (live) actionSelect(item, item.mechanism === 'dial' ? 'Rotation +' : 'Action du jeu')
   }
   row(
     'Couleur',
@@ -2174,10 +1938,3 @@ if (window.liraDeck && new URLSearchParams(location.search).has('overlay')) {
   overlayRead()
   setInterval(overlayRead, 400)
 } else render()
-if (remote) {
-  $('pairInfo').textContent =
-    'Vérifie l’empreinte du certificat puis saisis le code affiché dans Cockpit → Second PC sur LiraOS.'
-  $('codeLabel').textContent = 'Code réseau'
-  $('closePair').textContent = 'Simulation'
-  $('pair').showModal()
-}

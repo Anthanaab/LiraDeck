@@ -39,7 +39,7 @@ test('Simulation : renforcement sans création de charge, centre équilibré', (
   assert.deepEqual(redistribute([1, 0], 0), [1, 0])
   assert.deepEqual(redistribute([0, 0], 4), [0, 0])
 })
-test('Un changement de vaisseau, une face absente ou un flux périmé bloquent la commande', async () => {
+test('Les anciens contrôles tactiles des faces restent inopérants en jeu', async () => {
   let time = 0,
     push,
     sequence = 0
@@ -48,7 +48,7 @@ test('Un changement de vaisseau, une face absente ou un flux périmé bloquent l
     (_, cb) => {
       push = cb
       return Object.assign(() => {}, {
-        list: async () => [{ name: 'avant' }, { name: 'centre' }],
+        list: async () => [{ name: 'v_invoke_ping' }, { name: 'centre' }],
         trigger: async (name) => {
           sent.push(name)
           return 1
@@ -64,32 +64,32 @@ test('Un changement de vaisseau, une face absente ou un flux périmé bloquent l
   }
   const command = (shieldZone, faceCount = session.snapshot().faceCount) => ({
     kind: 'api',
-    value: shieldZone === 4 ? 'centre' : 'avant',
+    value: 'v_invoke_ping',
     shieldZone,
     faceCount,
     ticket: session.deck('desktop').controls.ticket
   })
   const send = (cmd) => session.trigger('desktop', cmd)
   update([0, 1, 0.5, 0.5])
-  assert.equal(await session.enable({ keys: '', api: true }), '')
+  assert.equal(await session.enable({ api: true }), '')
   const front = command(0)
-  assert.equal(await send(front), 'Action acceptée')
+  assert.equal(await send(front), 'Commande non autorisée')
   assert.match(await send(front), /expirée/)
   const old = command(4)
   update([0, 1])
-  assert.match(await send(old), /indisponible/)
-  assert.match(await send(command(2)), /indisponible/)
-  assert.equal(await send(command(4)), 'Action acceptée')
+  assert.match(await send(old), /non autorisée/)
+  assert.match(await send(command(2)), /non autorisée/)
+  assert.equal(await send(command(4)), 'Commande non autorisée')
   update([0.5])
-  assert.match(await send(command(0)), /indisponible/)
-  assert.match(await send(command(4)), /indisponible/)
+  assert.match(await send(command(0)), /non autorisée/)
+  assert.match(await send(command(4)), /non autorisée/)
   update([null, 1])
-  assert.match(await send(command(0)), /indisponible/)
-  assert.match(await send(command(4)), /indisponible/)
+  assert.match(await send(command(0)), /non autorisée/)
+  assert.match(await send(command(4)), /non autorisée/)
   update([0.5, 0.5])
   const stale = command(4)
   time += 2200
   assert.match(await send(stale), /verrouillée/)
-  assert.deepEqual(sent, ['avant', 'centre'])
+  assert.deepEqual(sent, [])
   session.disconnect()
 })

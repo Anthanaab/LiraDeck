@@ -2,8 +2,6 @@ import { addresses, createLan } from './lan.js'
 import { BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
 import { createSession } from './session.js'
-import { createTablet } from './tablet.js'
-
 const cockpitContents = new WeakSet()
 
 export function isCockpitWindow(contents) {
@@ -17,27 +15,80 @@ export function attachCockpit(owner) {
   const directory = process.env.ELECTRON_RENDERER_URL
     ? join(import.meta.dirname, '../../src/renderer/public/cockpit')
     : join(import.meta.dirname, '../renderer/cockpit')
-  const tablet = createTablet(directory, session.snapshot, {
-    shared: session.shared,
-    read: () => session.deck('usb'),
-    tap: (cmd) => session.trigger('usb', cmd)
+  // Une seule image en mémoire pour tous les écrans confirmés.
+  let frame,
+    pending,
+    serial = 0
+  const lan = createLan(directory, () => {
+    if (!frame || performance.now() - frame.at > 650 || session.snapshot().status !== 'Flux actif')
+      return null
+    return frame.jpeg
   })
-  const lan = createLan(directory, session)
+  function stopScreens() {
+    pending = frame = null
+    lan.close()
+  }
+  const drawTimer = setInterval(() => {
+    const network = lan.current()
+    if (network && !session.snapshot().active) return stopScreens()
+    if (!network?.clients.some((c) => c.approved) || owner.isDestroyed()) {
+      pending = frame = null
+      return
+    }
+    const { status, simulation, hydrogen, quantum, speed, boost, heading, altitude } = session.snapshot()
+    if (status !== 'Flux actif') {
+      pending = frame = null
+      return
+    }
+    if (pending && performance.now() - pending.at < 500) return
+    pending = { id: ++serial, at: performance.now() }
+    owner.webContents.send('sc:draw', pending.id, {
+      simulation,
+      hydrogen,
+      quantum,
+      speed,
+      boost,
+      heading,
+      altitude
+    })
+  }, 125)
+  drawTimer.unref()
+  function acceptImage(event, id, base64) {
+    if (
+      !pending ||
+      event.sender !== owner.webContents ||
+      event.senderFrame !== event.sender.mainFrame ||
+      pending.id !== id ||
+      typeof base64 !== 'string' ||
+      base64.length > 500000 ||
+      !base64.startsWith('/9j/')
+    )
+      return
+    frame = { jpeg: Buffer.from(base64, 'base64'), at: pending.at }
+    pending = null
+  }
+  ipcMain.on('sc:image', acceptImage)
   let livePanel
   const decks = new Map()
-  function openWindow(preview, slot = 1) {
+  function openWindow(preview, slot = 1, displayId) {
+    const target = screen.getAllDisplays().find((d) => d.id === displayId)
     if (!Number.isInteger(slot) || slot < 1 || slot > 8) return
     let panel = preview ? decks.get(slot)?.panel : livePanel
     if (panel && !panel.isDestroyed()) {
+      if (target) {
+        if (panel.isFullScreen()) panel.setFullScreen(false)
+        panel.unmaximize()
+        panel.setBounds(target.workArea)
+      }
       panel.show()
       panel.focus()
       return
     }
     const current = screen.getDisplayMatching(owner.getBounds())
-    const other = screen.getAllDisplays().filter((d) => d.id !== current.id)[slot - 1]
+    const other = target ?? screen.getAllDisplays().filter((d) => d.id !== current.id)[slot - 1]
     panel = new BrowserWindow({
       ...(other ? other.workArea : { width: 1050, height: 680 }),
-      title: preview ? 'Lira Deck' : 'Lira Star Citizen',
+      title: preview ? 'Lira Deck' : 'Lira · Instruments de vol',
       backgroundColor: '#060e16',
       autoHideMenuBar: true,
       webPreferences: {
@@ -93,6 +144,7 @@ export function attachCockpit(owner) {
           backgroundThrottling: false
         }
       })
+      cockpitContents.add(overlay.webContents)
       entry.overlay = overlay
       overlay.once('closed', () => {
         entry.overlay = null
@@ -105,47 +157,42 @@ export function attachCockpit(owner) {
       overlay.loadFile(join(directory, '../deck/index.html'), { query: { overlay: '1' } })
       return true
     },
-    deckRead: ({ panel: deck, editing }) => {
-      const data = session.deck('desktop')
-      if (process.platform === 'win32') {
-        const focusable = editing || !data.controls?.keys.length
-        if (deck.isFocusable() !== focusable) deck.setFocusable(focusable)
-      }
-      return data
-    },
+    deckRead: () => session.deck('desktop'),
     deckTap: ({ editing }, cmd) => (editing ? 'Édition en cours' : session.trigger('desktop', cmd)),
     deckEdit: (entry, value) => {
       entry.editing = value === true
-      if (process.platform === 'win32' && entry.editing) entry.panel.setFocusable(true)
     }
   }
   const actions = {
     ...deckActions,
     snapshot: () => ({ ...session.deck('owner'), lan: lan.current() }),
+    screens: () => screen.getAllDisplays().map(({ id, label, size }) => ({ id, label, size })),
     lanList: addresses,
-    lanStart: lan.open,
-    lanStop: lan.close,
-    lanReset: lan.reset,
+    lanStart: (address) => (session.snapshot().status === 'Flux actif' ? lan.open(address) : null),
+    lanApprove: lan.approve,
+    lanStop: stopScreens,
+    lanReset: () => {
+      pending = frame = null
+      lan.reset()
+    },
     lanInvite: lan.invite,
     lanRevoke: lan.revoke,
-    enable: (options) =>
-      session.enable({
-        ...options,
-        lan: lan.authorize(options?.devices),
-        usb: !!tablet.current() && options?.usb === true
-      }),
+    enable: session.enable,
     lock: session.lock,
-    start: session.start,
-    disconnect: session.disconnect,
-    simulate: session.simulate,
-    openPanel: () => openWindow(false),
-    openDeck: (slot) => openWindow(true, slot),
-    usbStart: () => tablet.open(),
-    usbStop: () => {
-      session.lock()
-      tablet.close()
+    start: (phrase) => {
+      stopScreens()
+      session.start(phrase)
     },
-    usbCode: tablet.current
+    disconnect: () => {
+      stopScreens()
+      session.disconnect()
+    },
+    simulate: (mode) => {
+      if (!session.snapshot().simulation) stopScreens()
+      session.simulate(mode)
+    },
+    openPanel: (displayId) => openWindow(false, 1, displayId),
+    openDeck: (slot) => openWindow(true, slot)
   }
   for (const [name, handler] of Object.entries(actions)) {
     ipcMain.handle('sc:' + name, (event, value) => {
@@ -172,9 +219,8 @@ export function attachCockpit(owner) {
     })
   }
   function stop() {
-    lan.close()
+    stopScreens()
     session.disconnect()
-    tablet.close()
     for (const window of [livePanel, ...Array.from(decks.values(), (entry) => entry.panel)])
       if (window && !window.isDestroyed()) window.destroy()
   }
@@ -183,6 +229,8 @@ export function attachCockpit(owner) {
     if (main && !inPlace) stop()
   })
   owner.on('closed', () => {
+    clearInterval(drawTimer)
+    ipcMain.removeListener('sc:image', acceptImage)
     stop()
     for (const name of Object.keys(actions)) ipcMain.removeHandler('sc:' + name)
   })

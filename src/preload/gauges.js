@@ -1,0 +1,58 @@
+// Surface hors écran. Aucune capture du bureau, de la fenêtre ou du jeu.
+const instruments = [
+  ['hydrogen', 'Hydrogène', '%', '#54e3ff'],
+  ['quantum', 'Quantique', '%', '#ffc273'],
+  ['boost', 'Boost', '%', '#70efbb'],
+  ['speed', 'Vitesse', 'm/s', '#54e3ff'],
+  ['heading', 'Cap', '°', '#ffc273'],
+  ['altitude', 'Altitude', 'm', '#70efbb']
+]
+let canvas
+export function drawGauges(data) {
+  if (!canvas) {
+    canvas = document.createElement('canvas')
+    canvas.width = 1280
+    canvas.height = 720
+  }
+  const c = canvas.getContext('2d', { alpha: false })
+  c.fillStyle = '#06101b'
+  c.fillRect(0, 0, 1280, 720)
+  c.textAlign = 'left'
+  c.fillStyle = '#e5faff'
+  c.font = 'bold 26px sans-serif'
+  c.fillText('LIRA   /   INSTRUMENTS DE VOL', 36, 50)
+  c.textAlign = 'right'
+  c.fillStyle = data.simulation ? '#ffc273' : '#70efbb'
+  c.fillText(data.simulation ? 'SIMULATION' : 'LECTURE SEULE', 1244, 50)
+  c.textAlign = 'center'
+  instruments.forEach(([id, label, unit, color], i) => {
+    const x = 228 + 412 * (i % 3),
+      y = 246 + 314 * Math.floor(i / 3)
+    const value = data[id]
+    const known = Number.isFinite(value)
+    const ratio = unit === '%' ? value : id === 'heading' ? value / 360 : null
+    c.fillStyle = '#0d2030'
+    c.beginPath()
+    c.roundRect(x - 197, y - 162, 394, 296, 20)
+    c.fill()
+    c.fillStyle = color
+    c.font = '600 24px sans-serif'
+    c.fillText(label.toUpperCase(), x, y - 118)
+    const arc = (n, stroke) => {
+      c.beginPath()
+      c.arc(x, y + 21, 104, Math.PI * 0.82, Math.PI * (0.82 + n * 1.36))
+      c.strokeStyle = stroke
+      c.lineWidth = 10
+      c.stroke()
+    }
+    if (unit === '%' || id === 'heading') arc(1, '#244358')
+    if (known && ratio > 0) arc(ratio, color)
+    c.fillStyle = '#f3fbff'
+    c.font = 'bold 64px sans-serif'
+    c.fillText(known ? String(Math.round(value * (unit === '%' ? 100 : 1))) : '—', x, y + 40, 320)
+    c.fillStyle = '#c6dcea'
+    c.font = '25px sans-serif'
+    c.fillText(unit, x, y + 88)
+  })
+  return canvas.toDataURL('image/jpeg', 0.86).split(',')[1]
+}

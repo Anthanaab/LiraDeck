@@ -2,7 +2,23 @@ import { networkInterfaces } from 'node:os'
 import { isIPv4 } from 'node:net'
 import { createServer } from 'node:https'
 import { randomBytes, randomUUID, randomInt, X509Certificate } from 'node:crypto'
-import { deckFiles } from './tablet.js'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+// Le serveur ne reçoit ni session, ni phrase, ni accès aux commandes.
+function panelFiles(directory) {
+  return new Map(
+    ['screen.html', 'screen.js', 'panel.css'].map((name) => {
+      const mime = name.endsWith('.html')
+        ? 'text/html'
+        : name.endsWith('.css')
+          ? 'text/css'
+          : 'text/javascript'
+      const body = readFileSync(join(directory, name), 'utf8')
+      return ['/deck/' + (name === 'screen.html' ? '' : name), [mime, body]]
+    })
+  )
+}
 
 export function privateIP(ip) {
   return isIPv4(ip) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
@@ -15,11 +31,12 @@ export function sameNetwork(local, remote) {
   return mask !== 0 && (numeric(remote) & mask) === (numeric(local.address) & mask)
 }
 export function addresses() {
-  return Object.entries(networkInterfaces()).flatMap(([name, items]) =>
+  const interfaces = Object.entries(networkInterfaces()).flatMap(([name, items]) =>
     (items || [])
       .filter((i) => !i.internal && privateIP(i.address) && isIPv4(i.netmask) && numeric(i.netmask))
       .map(({ address, netmask }) => ({ address, netmask, name }))
   )
+  return [...interfaces, { name: 'Ce PC uniquement', address: '127.0.0.1', netmask: '255.255.255.255' }]
 }
 async function certificate(ip) {
   const { generate } = await import('selfsigned')
@@ -37,8 +54,12 @@ async function certificate(ip) {
   return { cert: pem.cert, key: pem.private }
 }
 
-// Le port du jeu reste sur loopback. Seule la page Deck est servie au navigateur associé.
-export function createLan(directory, session, { interfaces = addresses, port = 2944, now = Date.now } = {}) {
+// Un écran en attente ne reçoit aucune image avant confirmation sur le PC de jeu.
+export function createLan(
+  directory,
+  readImage,
+  { interfaces = addresses, port = 2944, now = Date.now } = {}
+) {
   let active = null
   function invite() {
     if (!active?.url || active.clients.size >= 8) return
@@ -50,25 +71,25 @@ export function createLan(directory, session, { interfaces = addresses, port = 2
   }
   function reset() {
     if (!active?.url) return
-    if (active.clients.size) session.lock()
     active.clients.clear()
     invite()
+  }
+  function approve(id) {
+    const client = current() && [...active.clients.values()].find((c) => c.id === id)
+    if (!client || client.approved) return false
+    client.approved = true
+    client.until = now() + 900000
+    return true
   }
   function revoke(id) {
     if (!active) return
     for (const [token, c] of active.clients) if (c.id === id) active.clients.delete(token)
-  }
-  function authorize(ids) {
-    if (!active) return false
-    for (const c of active.clients.values()) c.control = Array.isArray(ids) && ids.includes(c.id)
-    return [...active.clients.values()].some((c) => c.control)
   }
   function close() {
     const s = active
     active = null
     if (!s) return
     clearInterval(s.timer)
-    if (s.clients.size) session.lock()
     s.listener?.close()
     s.listener?.closeAllConnections()
   }
@@ -81,7 +102,7 @@ export function createLan(directory, session, { interfaces = addresses, port = 2
     }
     if (now() >= s.until) s.code = null
     for (const [token, c] of s.clients) if (now() >= c.until) s.clients.delete(token)
-    const clients = [...s.clients.values()].map(({ id, peer, control }) => ({ id, peer, control }))
+    const clients = [...s.clients.values()].map(({ id, peer, approved }) => ({ id, peer, approved }))
     return { url: s.url, fingerprint: s.fingerprint, peer: clients[0]?.peer, clients, code: s.code }
   }
   async function open(address) {
@@ -93,7 +114,7 @@ export function createLan(directory, session, { interfaces = addresses, port = 2
     try {
       const tls = await certificate(address)
       if (active !== s) return null
-      const files = deckFiles(directory)
+      const files = panelFiles(directory)
       const server = createServer(
         { ...tls, minVersion: 'TLSv1.2', requestTimeout: 5000, headersTimeout: 5000, handshakeTimeout: 5000 },
         async (req, res) => {
@@ -102,7 +123,7 @@ export function createLan(directory, session, { interfaces = addresses, port = 2
           res.setHeader('Referrer-Policy', 'no-referrer')
           res.setHeader(
             'Content-Security-Policy',
-            "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+            "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
           )
           const reject = (status) => {
             res.writeHead(status)
@@ -140,36 +161,24 @@ export function createLan(directory, session, { interfaces = addresses, port = 2
             }
             s.code = null
             const token = randomBytes(32).toString('base64url')
-            s.clients.set(token, { peer, id: randomUUID(), until: now() + 900000, control: false })
-            return res.end(JSON.stringify({ token }))
+            const id = randomUUID()
+            s.clients.set(token, { peer, id, approved: false, until: now() + 120000 })
+            return res.end(JSON.stringify({ token, screen: id.slice(0, 8) }))
           }
           const token = h.authorization?.startsWith('Bearer ') ? h.authorization.slice(7) : ''
           const client = s.clients.get(token)
           const valid = () =>
             active === s && current() && client && client.peer === peer && s.clients.get(token) === client
           if (!valid()) return reject(401)
-          const source = 'lan:' + client.id
-          if (req.method === 'GET' && req.url === '/deck-state') {
-            client.until = now() + 900000
-            const data = client.control ? session.deck(source) : { ...session.snapshot(), controls: null }
-            return res.end(JSON.stringify({ ...data, device: client.id.slice(0, 6) }))
-          }
-          if (req.method === 'GET' && req.url.startsWith('/profile/'))
-            return res.end(JSON.stringify(session.shared(req.url.slice(9))))
-          if (!client.control) return reject(403)
-          if (!post || req.url !== '/tap') return reject(403)
-          const length = Number(h['content-length'])
-          if (!Number.isInteger(length) || length < 1 || length > 1024) return reject(413)
-          try {
-            const chunks = []
-            for await (const chunk of req) chunks.push(chunk)
-            if (!req.complete || !valid() || !client.control) return reject(403)
-            const cmd = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-            const result = await session.trigger(source, cmd)
-            res.end(JSON.stringify(result))
-          } catch {
-            reject(400)
-          }
+          if (req.method !== 'GET' || req.url !== '/display') return reject(403)
+          if (!client.approved) return reject(202)
+          if (client.last !== undefined && now() - client.last < 60) return reject(429)
+          client.last = now()
+          client.until = now() + 900000
+          const jpeg = readImage()
+          if (!Buffer.isBuffer(jpeg)) return reject(204)
+          res.setHeader('Content-Type', 'image/jpeg')
+          return res.end(jpeg)
         }
       )
       server.maxConnections = 24
@@ -205,5 +214,5 @@ export function createLan(directory, session, { interfaces = addresses, port = 2
       return null
     }
   }
-  return { open, close, current, reset, invite, revoke, authorize }
+  return { open, close, current, reset, invite, revoke, approve }
 }

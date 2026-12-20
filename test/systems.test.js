@@ -73,7 +73,7 @@ test('Changement de modèle et perte de flux verrouillent les commandes et effac
   const s = createSession(
     (_, cb) => {
       push = cb
-      return () => {}
+      return Object.assign(()=>{},{list:async()=>[{name:'v_deploy_landing_system'}]})
     },
     () => time
   )
@@ -84,9 +84,9 @@ test('Changement de modèle et perte de flux verrouillent les commandes et effac
       vehicle: { model, flight: { instruments: {} }, indicators: { weapons: true } }
     })
   frame(1, 'A')
-  await s.enable({ keys: 'N' })
+  await s.enable({api:true})
   assert.ok(s.deck('owner').controls)
-  assert.match(await s.trigger('desktop', { circuit: 'engines' }), /indisponible/)
+  assert.match(await s.trigger('desktop', { circuit: 'engines' }), /verrouillée/)
   frame(2, 'B')
   assert.equal(s.deck('owner').controls, null)
   assert.equal(s.snapshot().indicators.weapons, true)

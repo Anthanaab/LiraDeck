@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lira Deck · Écran réseau</title>
+  <link rel="stylesheet" href="panel.css" />
+  <body class="viewer">
+    <header>
+      <div>
+        <small>LIRA DECK · COMPATIBLE STAR CITIZEN · NON OFFICIEL</small>
+        <h1>Écran réseau</h1>
+      </div>
+      <button id="full">Plein écran</button>
+    </header>
+    <form id="pair">
+      <label
+        >Code à usage unique de LiraOS
+        <input
+          type="password"
+          autocomplete="off"
+          inputmode="numeric"
+          required
+          maxlength="8"
+          pattern="[0-9]{8}"
+      /></label>
+      <button>Associer</button>
+      <p>
+        Vérifie l’empreinte du certificat indiquée sur le PC de jeu. Ne saisis jamais la phrase du jeu ici.
+      </p>
+    </form>
+    <p id="notice" role="status"></p>
+    <img hidden id="image" alt="Instruments de vol en lecture seule" />
+    <script src="screen.js"></script>
+  </body>
+</html>

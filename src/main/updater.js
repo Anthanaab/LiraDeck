@@ -17,7 +17,7 @@ function normalizeNotes(info) {
 // Auto-update via electron-updater (feed GitHub Releases).
 // Ne tourne qu'en version packagée ; en dev c'est un no-op.
 export function setupAutoUpdate(getWindow) {
-  if (!app.isPackaged) return
+  if (!app.isPackaged || app.getVersion().includes('-test.')) return
 
   const send = (channel, payload) => {
     const win = getWindow()
@@ -49,7 +49,7 @@ export function setupAutoUpdate(getWindow) {
 
 // Vérification manuelle (bouton des réglages). Renvoie l'état pour le dev.
 export function checkForUpdatesManual() {
-  if (!app.isPackaged) return { ok: false, dev: true }
+  if (!app.isPackaged || app.getVersion().includes('-test.')) return { ok: false, dev: true }
   autoUpdater.checkForUpdates().catch(() => {})
   return { ok: true }
 }

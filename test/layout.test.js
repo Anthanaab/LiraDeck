@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initialBoxes, prepareLayout, transform, validBox } from '../src/renderer/public/deck/layout.js'
+import {
+  initialBoxes,
+  localLayout,
+  prepareLayout,
+  transform,
+  validBox
+} from '../src/renderer/public/deck/layout.js'
 
 test('Les neuf éléments restent dans le cadre pendant le déplacement et le redimensionnement', () => {
   const boxes = initialBoxes()
@@ -20,13 +26,45 @@ test('Les neuf éléments restent dans le cadre pendant le déplacement et le re
   }
   assert.ok(!validBox({ x: 0, y: 0, w: 101, h: 25 }))
 })
-test('La migration conserve les affectations et sépare les HUD et positions par page', () => {
+test('La migration supprime les raccourcis et sépare les HUD et positions par page', () => {
   const old = { pages: [[{ gameAction: 'gear' }], [{ chord: 'N' }]], hud: [{ source: 1 }, { source: 0 }] }
   const layout = prepareLayout(old, ['Vol', 'Combat'])
   layout.details[1].hud[0].source = 2
   layout.details[1].boxes[0].x = 16
   assert.equal(layout.details[0].hud[0].source, 1)
   assert.equal(layout.details[0].boxes[0].x, 0)
-  assert.equal(layout.pages[0][0].gameAction, 'gear')
-  assert.equal(layout.pages[1][0].chord, 'N')
+  assert.equal(layout.pages[0][0].gameAction, undefined)
+  assert.equal(layout.pages[1][0].chord, undefined)
+  layout.pages[0][0].gameAction = 'v_invoke_ping'
+  assert.equal(localLayout(layout).pages[0][0].gameAction, 'v_invoke_ping')
+})
+
+test('Migration récursive sans repli clavier, même pour une action API masquée', () => {
+  const old = {
+    lan: true,
+    usb: true,
+    entries: [
+      {
+        layout: {
+          pages: [
+            [
+              {
+                method: 'Clavier',
+                gameAction: 'v_invoke_ping',
+                minus: { chord: 'K' },
+                positions: { 0: { key: 'N', mode: 'Clavier' } }
+              }
+            ]
+          ],
+          details: [{ shieldBindings: {}, hud: [{ energy: {}, bindings: {} }] }]
+        }
+      }
+    ]
+  }
+  const migrated = localLayout(old)
+  assert.doesNotMatch(
+    JSON.stringify(migrated),
+    /Clavier|gameAction|chord|key|shieldBindings|energy|bindings|usb|lan/
+  )
+  assert.deepEqual(localLayout(structuredClone(migrated)), migrated)
 })

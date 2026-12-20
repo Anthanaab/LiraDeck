@@ -1,26 +1,50 @@
+import { drawGauges } from './gauges.js'
 import { contextBridge, ipcRenderer } from 'electron'
 
 // Pont sécurisé entre le renderer (React) et le main process (Node).
 // Le renderer n'a jamais accès direct à Node : tout passe par cette API.
+// Seul le bouton d’autorisation dans la fenêtre principale peut armer le Deck.
+ipcRenderer.on('sc:draw', (_,id,data) => {
+  ipcRenderer.send('sc:image',id,drawGauges(data))
+})
+let approveScreen
+let networkConsent
+let consent
+window.addEventListener('click', event => {
+  approveScreen = event.isTrusted && event.target.closest?.('button[data-sc-screen]:enabled') ? event : null
+  networkConsent = event.isTrusted && event.target.closest?.('button[data-sc-share]:enabled') ? event : null
+  consent = event.isTrusted && event.target.closest?.('button[data-sc-enable]:enabled') ? event : null
+}, true)
 const api = {
   starCitizen: {
     snapshot: () => ipcRenderer.invoke('sc:snapshot'),
     start: phrase => ipcRenderer.invoke('sc:start', phrase),
     disconnect: () => ipcRenderer.invoke('sc:disconnect'),
     simulate: name => ipcRenderer.invoke('sc:simulate', name),
-    enable: options=>ipcRenderer.invoke('sc:enable',options),
+    enable: () => {
+      if (!consent?.eventPhase) return Promise.resolve('Confirmation locale requise')
+      consent = null
+      return ipcRenderer.invoke('sc:enable', {api:true})
+    },
     lock: ()=>ipcRenderer.invoke('sc:lock'),
     openDeck: (slot) => ipcRenderer.invoke('sc:openDeck',slot),
-    openPanel: () => ipcRenderer.invoke('sc:openPanel'),
+    openPanel: displayId => ipcRenderer.invoke('sc:openPanel',displayId),
+    screens: () => ipcRenderer.invoke('sc:screens'),
     lanList: () => ipcRenderer.invoke('sc:lanList'),
-    lanStart: address => ipcRenderer.invoke('sc:lanStart',address),
+    lanApprove: id => {
+      if(!approveScreen?.eventPhase || approveScreen.target.closest('[data-sc-screen]').dataset.scScreen!==id) return Promise.resolve(false)
+      approveScreen=null
+      return ipcRenderer.invoke('sc:lanApprove',id)
+    },
+    lanStart: address => {
+      if(!networkConsent?.eventPhase) return Promise.resolve(null)
+      networkConsent=null
+      return ipcRenderer.invoke('sc:lanStart', address)
+    },
     lanStop: () => ipcRenderer.invoke('sc:lanStop'),
     lanInvite: () => ipcRenderer.invoke('sc:lanInvite'),
     lanRevoke: (id) => ipcRenderer.invoke('sc:lanRevoke', id),
-    lanReset: () => ipcRenderer.invoke('sc:lanReset'),
-    usbStart: () => ipcRenderer.invoke('sc:usbStart'),
-    usbStop: () => ipcRenderer.invoke('sc:usbStop'),
-    usbCode: () => ipcRenderer.invoke('sc:usbCode')
+    lanReset: () => ipcRenderer.invoke('sc:lanReset')
   },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
