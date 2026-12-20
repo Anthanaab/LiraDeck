@@ -32,12 +32,18 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
       calls++
       return Buffer.from('image')
     },
-    { port: 0, interfaces: () => [{ address, netmask: '255.0.0.0' }], now: () => time }
+    {
+      readCockpit: (page) => ({ jpeg: Buffer.from('page ' + page), count: 4 }),
+      port: 0,
+      interfaces: () => [{ address, netmask: '255.0.0.0' }],
+      now: () => time
+    }
   )
   t.after(lan.close)
   assert.equal(await lan.open('0.0.0.0'), null)
-  const { url, fingerprint } = await lan.open(address)
-  const { origin } = new URL(url)
+  assert.equal(await lan.open(address, 9), null)
+  let { url, fingerprint } = await lan.open(address)
+  let { origin } = new URL(url)
   const call = (path, headers = {}, method = 'GET', body = '') =>
     new Promise((resolve, reject) => {
       const req = request(
@@ -47,7 +53,7 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
           assert.equal(res.socket.getPeerX509Certificate().fingerprint256, fingerprint)
           let data = ''
           res.on('data', (chunk) => (data += chunk))
-          res.on('end', () => resolve({ status: res.statusCode, data }))
+          res.on('end', () => resolve({ status: res.statusCode, data, headers: res.headers }))
         }
       )
       req.on('error', reject)
@@ -75,10 +81,13 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
   assert.equal(calls, 0)
   assert.equal(lan.approve('absent'), false)
   assert.equal(lan.approve(lan.current().clients[0].id), true)
-  assert.deepEqual(await state(token), { status: 200, data: 'image' })
+  const gauges = await state(token)
+  assert.equal(gauges.status, 200)
+  assert.equal(gauges.data, 'image')
+  assert.equal(gauges.headers['x-lira-slot'], '0')
   assert.equal(calls, 1)
   const auth = { authorization: 'Bearer ' + token, origin, 'content-type': 'application/json' }
-  for (const path of ['/tap', '/deck-state', '/profile/0'])
+  for (const path of ['/tap', '/deck-state', '/profile/0', '/display/cockpit/1'])
     assert.equal((await call(path, auth, path === '/tap' ? 'POST' : 'GET')).status, 403)
   assert.equal((await state(token)).status, 429)
   time += 200
@@ -95,4 +104,51 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
   assert.equal((await state(next)).status, 401)
   time += 8 * 3600000
   assert.equal(lan.current(), null)
+  const deck = await lan.open(address, 3)
+  assert.equal(deck.slot, 3)
+  origin = new URL(deck.url).origin
+  fingerprint = deck.fingerprint
+  const paired = await pair(deck.code)
+  const headers = { authorization: 'Bearer ' + JSON.parse(paired.data).token }
+  const page = '/display/cockpit/2'
+  assert.equal((await call(page)).status, 401)
+  assert.equal((await call(page, headers)).status, 202)
+  const id = lan.current().clients[0].id
+  lan.approve(id)
+  for (const path of [page + '?tap=1', page + '5', '/display/cockpit/0', '/deck/deck.js', '/projection.cjs'])
+    assert.equal((await call(path, headers)).status, 403)
+  assert.equal((await call(page, headers, 'POST')).status, 403)
+  const result = await call(page, headers)
+  assert.equal(result.headers['x-lira-slot'], '3')
+  assert.equal(result.headers['x-lira-pages'], '4')
+  assert.equal(result.data, 'page 2')
+  assert.equal(lan.current().clients[0].page, 2)
+  lan.invite()
+  const second = JSON.parse((await pair(lan.current().code)).data).token
+  lan.approve(lan.current().clients[1].id)
+  assert.equal((await state(second)).data, 'image')
+  assert.deepEqual(
+    lan.current().clients.map((c) => c.page),
+    [2, 0]
+  )
+  time += 2100
+  assert.equal(lan.current().clients[0].page, null)
+  lan.revoke(id)
+  assert.equal((await call(page, headers)).status, 401)
+})
+
+test('Arcs réseau continus, remise à zéro, perte, changement de véhicule et nord', async () => {
+  const { arcFilter } = await import('../src/preload/gauges.js')
+  const arc = arcFilter()
+  assert.equal(arc('boost', 1, 0), 1)
+  const a = arc('boost', 0.4, 60),
+    b = arc('boost', 0.4, 120)
+  assert.ok(1 > a && a > b && b > 0.4)
+  assert.equal(arc('boost', 0, 180), 0)
+  assert.equal(arc('boost', null, 240), null)
+  assert.equal(arc('boost', 0.3, 300), 0.3)
+  assert.equal(arc('boost', 0.6, 360, true), 0.6)
+  assert.equal(arc('boost', 0.9, 1000), 0.9)
+  arc('heading', 0.99, 0)
+  assert.equal(arc('heading', 0.01, 60), 0.01)
 })

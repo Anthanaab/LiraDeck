@@ -58,7 +58,7 @@ async function certificate(ip) {
 export function createLan(
   directory,
   readImage,
-  { interfaces = addresses, port = 2944, now = Date.now } = {}
+  { readCockpit, interfaces = addresses, port = 2944, now = Date.now } = {}
 ) {
   let active = null
   function invite() {
@@ -102,14 +102,27 @@ export function createLan(
     }
     if (now() >= s.until) s.code = null
     for (const [token, c] of s.clients) if (now() >= c.until) s.clients.delete(token)
-    const clients = [...s.clients.values()].map(({ id, peer, approved }) => ({ id, peer, approved }))
-    return { url: s.url, fingerprint: s.fingerprint, peer: clients[0]?.peer, clients, code: s.code }
+    const clients = [...s.clients.values()].map(({ id, peer, approved, page, last }) => ({
+      id,
+      peer,
+      approved,
+      page: now() - last < 2000 ? page : null
+    }))
+    return {
+      slot: s.slot,
+      url: s.url,
+      fingerprint: s.fingerprint,
+      peer: clients[0]?.peer,
+      clients,
+      code: s.code
+    }
   }
-  async function open(address) {
+  async function open(address, slot = 0) {
+    if (!Number.isInteger(slot) || slot < 0 || slot > 8 || (slot && !readCockpit)) return null
     if (active) return current()
     const local = interfaces().find((i) => i.address === address)
     if (!local) return null
-    const s = { clients: new Map() }
+    const s = { slot, clients: new Map() }
     active = s
     try {
       const tls = await certificate(address)
@@ -170,12 +183,17 @@ export function createLan(
           const valid = () =>
             active === s && current() && client && client.peer === peer && s.clients.get(token) === client
           if (!valid()) return reject(401)
-          if (req.method !== 'GET' || req.url !== '/display') return reject(403)
+          const page = s.slot && Number(/^\/display\/cockpit\/([1-9]|1\d|2[0-4])$/.exec(req.url)?.[1])
+          if (req.method !== 'GET' || (!page && req.url !== '/display')) return reject(403)
           if (!client.approved) return reject(202)
-          if (client.last !== undefined && now() - client.last < 60) return reject(429)
+          if (client.last !== undefined && now() - client.last < 45) return reject(429)
           client.last = now()
           client.until = now() + 900000
-          const jpeg = readImage()
+          client.page = page || 0
+          res.setHeader('X-Lira-Slot', s.slot)
+          const view = page ? readCockpit(page) : null
+          if (view) res.setHeader('X-Lira-Pages', view.count)
+          const jpeg = page ? view?.jpeg : readImage()
           if (!Buffer.isBuffer(jpeg)) return reject(204)
           res.setHeader('Content-Type', 'image/jpeg')
           return res.end(jpeg)

@@ -37,7 +37,7 @@ Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. F
 | --- | --- |
 | Moniteur du PC de jeu | **Ouvrir les jauges** affiche l’hydrogène, le carburant quantique, la vitesse, le cap, l’altitude et le boost. |
 | Écran tactile ou secondaire du même PC | **Ouvrir Lira Deck** donne accès aux HUD, boutons et pages. Choisis un numéro différent pour chaque fenêtre. |
-| Autre PC ou tablette | **Écran réseau** projette les six jauges par URL ou QR code en lecture seule. [Consulter les étapes de connexion](docs/cockpit-local.md#deuxième-écran-et-confidentialité). |
+| Autre PC ou tablette | **Écran réseau** projette les jauges et, sur option, un cockpit par URL ou QR code en lecture seule. Chaque écran choisit sa page. [Consulter les étapes de connexion](docs/cockpit-local.md#deuxième-écran-et-confidentialité). |
 
 [Personnaliser les boutons, profils, écrans multifonctions et thèmes](docs/lira-deck.md)
 

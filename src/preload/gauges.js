@@ -7,6 +7,28 @@ const instruments = [
   ['heading', 'Cap', '°', '#ffc273'],
   ['altitude', 'Altitude', 'm', '#70efbb']
 ]
+// Seule la longueur des arcs est interpolée. Les chiffres restent instantanés.
+export function arcFilter() {
+  const values = new Map()
+  return (key, target, time, reset = false) => {
+    const last = values.get(key)
+    if (!Number.isFinite(target)) {
+      values.delete(key)
+      return null
+    }
+    const elapsed = time - last?.time
+    const snap =
+      reset ||
+      !last ||
+      elapsed > 500 ||
+      target === 0 ||
+      (key === 'heading' && Math.abs(last.value - target) > 0.5)
+    const value = snap ? target : target + (last.value - target) * Math.exp(-elapsed / 120)
+    values.set(key, { value, time })
+    return value
+  }
+}
+const filter = arcFilter()
 let canvas
 export function drawGauges(data) {
   if (!canvas) {
@@ -14,6 +36,8 @@ export function drawGauges(data) {
     canvas.width = 1280
     canvas.height = 720
   }
+  const time = performance.now()
+  const reset = data.reset || matchMedia('(prefers-reduced-motion: reduce)').matches
   const c = canvas.getContext('2d', { alpha: false })
   c.fillStyle = '#06101b'
   c.fillRect(0, 0, 1280, 720)
@@ -30,7 +54,12 @@ export function drawGauges(data) {
       y = 246 + 314 * Math.floor(i / 3)
     const value = data[id]
     const known = Number.isFinite(value)
-    const ratio = unit === '%' ? value : id === 'heading' ? value / 360 : null
+    const ratio = filter(
+      id,
+      unit === '%' ? value : known && id === 'heading' ? value / 360 : null,
+      time,
+      reset
+    )
     c.fillStyle = '#0d2030'
     c.beginPath()
     c.roundRect(x - 197, y - 162, 394, 296, 20)

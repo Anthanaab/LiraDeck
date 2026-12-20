@@ -2397,10 +2397,10 @@ html[data-theme] #board .pad[data-mechanism='lamp']:is(.on, [data-state='true'])
 }
 @media (prefers-reduced-motion: no-preference) {
   path.level.smooth {
-    transition: stroke-dasharray 210ms linear;
+    transition: stroke-dasharray 300ms linear;
   }
   .meter .smooth {
-    transition: transform 210ms linear;
+    transition: transform 300ms linear;
   }
 }
 
@@ -2713,4 +2713,13 @@ header #commandStatus[data-active='true']:enabled {
 }
 #commands [hidden] {
   display: none !important;
+}
+body.projection #heading {
+  display: block;
+}
+body.projection :is(#leave, .mfdMenu, .pad kbd) {
+  display: none !important;
+}
+body.projection #board .pad:disabled {
+  opacity: 1;
 }

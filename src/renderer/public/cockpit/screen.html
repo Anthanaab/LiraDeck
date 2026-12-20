@@ -10,6 +10,15 @@
         <small>LIRA DECK · STAR CITIZEN · NON AFFILIÉ À CIG OU RSI</small>
         <h1>Écran réseau</h1>
       </div>
+      <nav hidden aria-label="Affichage">
+        <button id="gauges" aria-pressed="true">Jauges</button>
+        <button id="cockpit" aria-pressed="false">Cockpit</button>
+        <span hidden id="pages">
+          <button id="prev" aria-label="Page précédente">‹</button>
+          <span id="position"></span>
+          <button id="next" aria-label="Page suivante">›</button>
+        </span>
+      </nav>
       <button id="full">Plein écran</button>
     </header>
     <form id="pair">

@@ -161,7 +161,7 @@ function readLocal(key) {
   if (!raw) return null
   const value = localLayout(JSON.parse(raw))
   const migrated = JSON.stringify(value)
-  if (migrated !== raw) {
+  if (!window.liraProjection && migrated !== raw) {
     try {
       localStorage.setItem(key, migrated)
     } catch {}
@@ -271,7 +271,7 @@ function dim(value) {
   $('percent').textContent = level + ' %'
   document.documentElement.style.setProperty('--night', 1 - level / 100)
   try {
-    localStorage.setItem(lightKey, String(level))
+    if (!window.liraProjection) localStorage.setItem(lightKey, String(level))
   } catch {}
 }
 try {
@@ -886,7 +886,7 @@ async function poll(origin) {
         drawCommands()
       render()
     } else if (!editing) refreshInstruments()
-    setTimeout(() => poll(origin), 200)
+    setTimeout(() => poll(origin), 100)
   } catch (error) {
     if (origin !== epoch) return
     if (!editing) return source(false, 'Liaison locale perdue')
@@ -906,7 +906,8 @@ function setLevel(path, value) {
   path.classList.toggle('smooth', value > 0 && path.hasAttribute('data-known'))
   path.toggleAttribute('data-known', Number.isFinite(value))
   path.setAttribute('visibility', value > 0 ? 'visible' : 'hidden')
-  path.setAttribute('stroke-dasharray', (value ?? 0) + ' 101')
+  const dash = (value ?? 0) + ' 101'
+  if (path.getAttribute('stroke-dasharray') !== dash) path.setAttribute('stroke-dasharray', dash)
 }
 
 function updateGauge(tile, h) {
@@ -2409,7 +2410,35 @@ function configureKeys() {
   if (!live) source(true)
   if (!editing) $('edit').click()
 }
-if (window.liraDeck && new URLSearchParams(location.search).has('overlay')) {
+if (window.liraProjection) {
+  document.body.classList.add('projection', 'immersed')
+  $('effects').checked = $('sounds').checked = false
+  live = true
+  let dirty = true
+  window.addEventListener('storage', (event) => {
+    if (event.key === bookKey(true) || event.key === null) dirty = true
+  })
+  window.liraProjection.onFrame((requested, data) => {
+    const previous = telemetry
+    telemetry = data
+    samples = sampleFuel(data, performance.now())
+    if (
+      dirty ||
+      page !== (requested <= config.pages.length ? requested - 1 : 0) ||
+      previous?.model !== data.model ||
+      previous?.faceCount !== data.faceCount ||
+      previous?.manufacturer !== data.manufacturer
+    ) {
+      books[1] = bookFor(true)
+      config = portable(profile(true).layout, symbols, colors)
+      page = requested <= config.pages.length ? requested - 1 : 0
+      render()
+      dirty = false
+    } else refreshInstruments()
+    $('feedback').textContent = data.simulation ? 'Simulation · Lecture seule' : 'Lecture seule'
+    return config.pages.length
+  })
+} else if (window.liraDeck && new URLSearchParams(location.search).has('overlay')) {
   document.documentElement.classList.add('glassMode')
   $('glass').hidden = false
   overlayRead()

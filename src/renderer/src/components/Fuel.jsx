@@ -26,7 +26,7 @@ function Gauge({ label, value, color }) {
             className={
               'h-full origin-left ' +
               color +
-              (value > 0 ? ' motion-safe:transition-transform duration-200 ease-linear' : '')
+              (value > 0 ? ' motion-safe:transition-transform duration-[300ms] ease-linear' : '')
             }
             style={{ transform: 'scaleX(' + value + ')' }}
           />
@@ -52,6 +52,7 @@ export default function Fuel() {
   }
   const [networks, setNetworks] = useState([])
   const [address, setAddress] = useState('')
+  const [shareSlot, setShareSlot] = useState(0)
   const [lanBusy, setLanBusy] = useState(false)
   const [lanError, setLanError] = useState(false)
   const lan = data.lan
@@ -65,7 +66,7 @@ export default function Fuel() {
     setLanError(false)
     try {
       if (lan) await api.lanStop()
-      else setLanError(!(await api.lanStart(address)))
+      else setLanError(!(await api.lanStart(address, shareSlot)))
     } catch {
       setLanError(true)
     } finally {
@@ -335,7 +336,7 @@ export default function Fuel() {
           </p>
           <p>
             Connexion au jeu sur ce PC uniquement. Le partage facultatif par URL montre uniquement une image
-            des six jauges sur tes écrans locaux confirmés. Dans les options du jeu, sélectionne{' '}
+            des jauges ou du cockpit sur tes écrans locaux confirmés. Dans les options du jeu, sélectionne{' '}
             <b>Local Only</b> et active <b>Game Telemetry</b>. Pour les boutons API, active aussi{' '}
             <b>Game Telemetry Actions</b>.
           </p>
@@ -414,11 +415,11 @@ export default function Fuel() {
           ))}
         </div>
         <div className="module space-y-3 text-sm">
-          <h2 className="font-semibold text-base">Écran réseau · Jauges par URL</h2>
+          <h2 className="font-semibold text-base">Écran réseau · Jauges et cockpit par URL</h2>
           <p>
             Connecte le jeu ou choisis « En vol ». Sur ton réseau privé, associe uniquement tes propres écrans
-            de simulateur. Chaque écran confirmé verra les six valeurs en image, sans commande. Le changement
-            de source coupe le partage. Cette utilisation sur PC autonome reste à confirmer auprès de RSI.
+            de simulateur. Chaque écran confirmé reçoit des images en lecture seule. Le changement de source
+            coupe le partage. Cette utilisation sur PC autonome reste à confirmer auprès de RSI.
           </p>
           {!lan && (
             <div className="flex flex-wrap gap-2 items-center">
@@ -434,11 +435,33 @@ export default function Fuel() {
                   </option>
                 ))}
               </select>
+              <select
+                aria-label="Contenu partagé"
+                className="persona-btn"
+                value={shareSlot}
+                onChange={(e) => setShareSlot(Number(e.target.value))}
+              >
+                <option className="bg-slate-900" value="0">
+                  Jauges seules
+                </option>
+                {Array.from({ length: 8 }, (_, i) => (
+                  <option className="bg-slate-900" key={i} value={i + 1}>
+                    Jauges + cockpit {i + 1}
+                  </option>
+                ))}
+              </select>
               <button className={btn} onClick={refreshNetworks}>
                 Actualiser
               </button>
               {!address && <span>Aucune adresse IPv4 privée disponible.</span>}
             </div>
+          )}
+          {!!(lan?.slot ?? shareSlot) && (
+            <p>
+              Cockpit {lan?.slot ?? shareSlot} · Les pages et libellés du profil Jeu local enregistré sont
+              visibles sur chaque écran, sans images personnelles ni affectations de touches. Chaque écran
+              choisit sa page.
+            </p>
           )}
           <button
             className={btn}
@@ -455,13 +478,13 @@ export default function Fuel() {
                 Sur le second PC, ouvre <b className="select-text text-lira-accent">{lan.url}</b>
               </p>
               <details className="space-y-2">
-                <summary className="cursor-pointer">Afficher le QR code des jauges</summary>
+                <summary className="cursor-pointer">Afficher le QR code de connexion</summary>
                 <QRCodeSVG
                   value={lan.url}
                   size={188}
                   marginSize={4}
                   level="M"
-                  title="Adresse HTTPS des jauges"
+                  title="Adresse HTTPS de l’écran"
                 />
                 <p>
                   Scanne avec la tablette sur le même réseau. Vérifie l’empreinte puis saisis le code à usage

@@ -118,7 +118,8 @@ function paint(data) {
         (percent || (id === 'heading' && Math.abs(previous[id] - value) < 180))
     )
     arc.setAttribute('visibility', fill > 0 ? 'visible' : 'hidden')
-    arc.setAttribute('stroke-dasharray', fill + ' 100')
+    const dash=(fill>0?fill:0)+' 100'
+    if(arc.getAttribute('stroke-dasharray')!==dash)arc.setAttribute('stroke-dasharray',dash)
   }
 }
 byId('edit').onclick = () => {
@@ -165,7 +166,7 @@ async function refresh() {
   } catch {
     paint({ status: 'Déconnecté' })
   }
-  setTimeout(refresh, 200)
+  setTimeout(refresh, 100)
 }
 render()
 if (window.readPanel) refresh()

@@ -11,6 +11,8 @@ const lights = 'v_test_landing_lights'
 const encoded = Buffer.from([10, lights.length, ...Buffer.from(lights)])
 let taps = 0,
   interruptStream,
+  frozen = false,
+  fuel = 0.5,
   lightsOn = true
 const rpc = (name) => ({
   path: '/sc.game.telemetry.v1.GameTelemetryService/' + name,
@@ -25,7 +27,9 @@ server.addService(
     stream(call) {
       let i = 0
       const t = setInterval(() => {
+        if (frozen) return
         const b = Buffer.from('0a0208011a1212102801420c1a0a150000003f1d00000000', 'hex')
+        b.writeFloatLE(fuel, 15)
         b[9] = Number(lightsOn)
         b[3] = ++i
         call.write(b)
@@ -206,6 +210,31 @@ server.addService(
     )
     await d.locator('#source').click()
     await d.getByText('Jeu · actif').waitFor()
+    // Une marche de la source doit produire des valeurs intermédiaires à l'écran.
+    for (const [view, selector, target] of [
+      [panel, '[data-id=hydrogen] .value', 0.75],
+      [d, '#hud .level', 0.5]
+    ]) {
+      const samples = view.evaluate(
+        (selector) =>
+          new Promise((resolve) => {
+            const values = new Set()
+            const start = performance.now()
+            function read() {
+              const el = document.querySelector(selector)
+              values.add(parseFloat(getComputedStyle(el).strokeDasharray))
+              if (performance.now() - start < 850) requestAnimationFrame(read)
+              else resolve([...values])
+            }
+            read()
+          }),
+        selector
+      )
+      fuel = target
+      const values = await samples
+      assert.ok(values.filter((v) => v > 50 && v < 75).length >= 3, JSON.stringify(values))
+      console.log('Arc interpolé', selector, values.length, 'positions')
+    }
     assert.equal(await d.locator('[data-zone]').count(), 0)
     await d.locator('#edit').click()
     await d.locator('#element').selectOption('0')
@@ -286,6 +315,7 @@ server.addService(
     assert(await pad.isDisabled())
     if (process.env.LIRA_TEST_BROWSER) {
       await p.getByLabel('Interface réseau').selectOption('127.0.0.1')
+      await p.getByLabel('Contenu partagé').selectOption('1')
       await click('Activer le partage réseau')
       const code = await p.locator('strong.tracking-widest').innerText()
       const url = await p.locator('b.select-text').innerText()
@@ -307,8 +337,37 @@ server.addService(
         assert((await screen.locator('#notice').innerText()).includes(id.slice(0, 8)))
         await click('Confirmer cet écran')
         await screen.locator('img').waitFor()
-        await screen.locator('img').evaluate((i) => i.decode())
+        await screen.locator('#image[data-page="0"]').waitFor()
         assert.equal(await screen.locator('img').evaluate((i) => i.naturalWidth), 1280)
+        // Count distinct cyan arc lengths in decoded JPEGs for a single source step.
+        const frames = screen.locator('#image').evaluate(
+          (img) =>
+            new Promise((resolve) => {
+              const canvas = document.createElement('canvas')
+              canvas.width = 300
+              canvas.height = 250
+              const ctx = canvas.getContext('2d', { willReadFrequently: true })
+              const lengths = new Set()
+              let received = 0
+              function measure() {
+                ctx.drawImage(img, -78, -140)
+                const pixels = ctx.getImageData(0, 0, 300, 250).data
+                let cyan = 0
+                for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 2] - pixels[i] > 100) cyan++
+                lengths.add(cyan)
+                received++
+              }
+              img.addEventListener('load', measure)
+              setTimeout(() => {
+                img.removeEventListener('load', measure)
+                resolve([received, lengths.size])
+              }, 1000)
+            })
+        )
+        fuel = 0.85
+        const [received, distinct] = await frames
+        console.log('JPEG en une seconde', received, 'tracés distincts', distinct)
+        assert(distinct >= 3)
         await screen.getByText('Plein écran', { exact: true }).tap()
         await screen.getByRole('button', { name: 'Quitter' }).waitFor()
         await screen.locator('img').evaluate((i) => {
@@ -316,6 +375,20 @@ server.addService(
         })
         if (process.env.LIRA_TEST_SCREENSHOT)
           await screen.screenshot({ path: process.env.LIRA_TEST_SCREENSHOT })
+        await screen.getByRole('button', { name: 'Cockpit 1', exact: true }).tap()
+        await screen.locator('#image[data-page="1"]').waitFor()
+        assert.equal(await screen.locator('#image').evaluate((i) => i.naturalWidth), 1280)
+        if (process.env.LIRA_DECK_SCREENSHOT)
+          await screen.screenshot({ path: process.env.LIRA_DECK_SCREENSHOT })
+        await screen.getByRole('button', { name: 'Page suivante' }).tap()
+        await screen.locator('#image[data-page="2"]').waitFor()
+        frozen = true
+        await screen.getByText('En attente du signal', { exact: true }).waitFor()
+        assert(!(await screen.locator('img').isVisible()))
+        frozen = false
+        await screen.locator('#image[data-page="2"]').waitFor()
+        await screen.getByRole('button', { name: 'Jauges' }).tap()
+        await screen.locator('#image[data-page="0"]').waitFor()
         await click('Arrêter le partage réseau')
         await screen.getByText(/Écran déconnecté/).waitFor()
         assert(!(await screen.locator('img').isVisible()))
@@ -326,6 +399,11 @@ server.addService(
     }
     await click('Déconnecter')
     await panel.getByText('Déconnecté').waitFor()
+    assert(
+      await panel
+        .locator('[data-id=hydrogen] .value')
+        .evaluate((el) => el.getAttribute('visibility') === 'hidden' && !el.getAnimations().length)
+    )
     await idle.waitFor()
     assert.equal(await activate.count(), 0)
     assert.equal(taps, 2)

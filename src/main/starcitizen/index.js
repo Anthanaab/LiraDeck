@@ -1,3 +1,4 @@
+import { createProjection } from './projection.js'
 import { addresses, createLan } from './lan.js'
 import { BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
@@ -15,34 +16,53 @@ export function attachCockpit(owner) {
   const directory = process.env.ELECTRON_RENDERER_URL
     ? join(import.meta.dirname, '../../src/renderer/public/cockpit')
     : join(import.meta.dirname, '../renderer/cockpit')
-  // Une seule image en mémoire pour tous les écrans confirmés.
+  const projection = createProjection(directory, cockpitContents)
   let frame,
     pending,
     serial = 0
-  const lan = createLan(directory, () => {
-    if (!frame || performance.now() - frame.at > 650 || session.snapshot().status !== 'Flux actif')
-      return null
-    return frame.jpeg
-  })
+  const lan = createLan(
+    directory,
+    () => {
+      if (!frame || performance.now() - frame.at > 650 || session.snapshot().status !== 'Flux actif')
+        return null
+      return frame.jpeg
+    },
+    { readCockpit: (page) => (session.snapshot().status === 'Flux actif' ? projection.read(page) : null) }
+  )
   function stopScreens() {
     pending = frame = null
+    projection.clear()
     lan.close()
   }
   const drawTimer = setInterval(() => {
     const network = lan.current()
+    if (!network && !frame && !pending) {
+      projection.clear()
+      return
+    }
     if (network && !session.snapshot().active) return stopScreens()
-    if (!network?.clients.some((c) => c.approved) || owner.isDestroyed()) {
+    const pages = new Set(network?.clients.filter((c) => c.approved && c.page != null).map((c) => c.page))
+    if (!pages.size || owner.isDestroyed()) {
+      projection.clear()
       pending = frame = null
       return
     }
-    const { status, simulation, hydrogen, quantum, speed, boost, heading, altitude } = session.snapshot()
+    const data = session.snapshot()
+    const { status, simulation, hydrogen, quantum, speed, boost, heading, altitude } = data
     if (status !== 'Flux actif') {
+      projection.clear()
+      pending = frame = null
+      return
+    }
+    projection.draw(network.slot, pages, data)
+    if (!pages.has(0)) {
       pending = frame = null
       return
     }
     if (pending && performance.now() - pending.at < 500) return
-    pending = { id: ++serial, at: performance.now() }
+    pending = { model: data.model, id: ++serial, at: performance.now() }
     owner.webContents.send('sc:draw', pending.id, {
+      reset: !frame || frame.model !== data.model || performance.now() - frame.at > 500,
       simulation,
       hydrogen,
       quantum,
@@ -51,7 +71,7 @@ export function attachCockpit(owner) {
       heading,
       altitude
     })
-  }, 125)
+  }, 60)
   drawTimer.unref()
   function acceptImage(event, id, base64) {
     if (
@@ -64,7 +84,7 @@ export function attachCockpit(owner) {
       !base64.startsWith('/9j/')
     )
       return
-    frame = { jpeg: Buffer.from(base64, 'base64'), at: pending.at }
+    frame = { model: pending.model, jpeg: Buffer.from(base64, 'base64'), at: pending.at }
     pending = null
   }
   ipcMain.on('sc:image', acceptImage)
@@ -187,11 +207,13 @@ export function attachCockpit(owner) {
     snapshot: () => ({ ...session.deck('owner'), lan: lan.current() }),
     screens: () => screen.getAllDisplays().map(({ id, label, size }) => ({ id, label, size })),
     lanList: addresses,
-    lanStart: (address) => (session.snapshot().status === 'Flux actif' ? lan.open(address) : null),
+    lanStart: ({ address, slot }) =>
+      session.snapshot().status === 'Flux actif' ? lan.open(address, slot) : null,
     lanApprove: lan.approve,
     lanStop: stopScreens,
     lanReset: () => {
       pending = frame = null
+      projection.clear()
       lan.reset()
     },
     lanInvite: lan.invite,
@@ -250,6 +272,7 @@ export function attachCockpit(owner) {
   })
   owner.on('closed', () => {
     clearInterval(drawTimer)
+    projection.dispose()
     ipcMain.removeListener('sc:image', acceptImage)
     stop()
     for (const name of Object.keys(actions)) ipcMain.removeHandler('sc:' + name)

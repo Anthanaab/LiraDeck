@@ -212,7 +212,7 @@ path.marks {
 
 @media (prefers-reduced-motion: no-preference) {
   path.value.smooth {
-    transition: stroke-dasharray 210ms linear;
+    transition: stroke-dasharray 300ms linear;
   }
 }
 .viewer {
@@ -246,4 +246,23 @@ path.marks {
 }
 :fullscreen .viewer img {
   max-height: 100dvh;
+}
+.viewer header {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.viewer nav button[aria-pressed='true'] {
+  border-color: #54e3ff;
+  color: #54e3ff;
+}
+.viewer #pages button {
+  min-width: 44px;
+  font-size: 20px;
+}
+.viewer #position {
+  font-variant-numeric: tabular-nums;
+}
+:fullscreen .viewer header:focus-within,
+:fullscreen .viewer header:hover {
+  opacity: 1;
 }

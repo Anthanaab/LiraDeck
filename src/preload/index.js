@@ -37,10 +37,10 @@ const api = {
       approveScreen=null
       return ipcRenderer.invoke('sc:lanApprove',id)
     },
-    lanStart: address => {
+    lanStart: (address, slot=0) => {
       if(!networkConsent?.eventPhase) return Promise.resolve(null)
       networkConsent=null
-      return ipcRenderer.invoke('sc:lanStart', address)
+      return ipcRenderer.invoke('sc:lanStart', {address, slot})
     },
     lanStop: () => ipcRenderer.invoke('sc:lanStop'),
     lanInvite: () => ipcRenderer.invoke('sc:lanInvite'),
