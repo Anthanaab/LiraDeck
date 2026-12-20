@@ -24,8 +24,24 @@ const nav = document.querySelector('nav')
 const byId = (id) => document.getElementById(id)
 let page = 0,
   count = 1
+// Only this tab's session survives F5. The host still checks IP, approval and expiry.
+const sessionKey = 'lira-deck-screen-v1'
+let connection = null
+function remember() {
+  try {
+    if (connection) sessionStorage.setItem(sessionKey, JSON.stringify({ ...connection, page }))
+    else sessionStorage.removeItem(sessionKey)
+  } catch {} // Private browsing may disable storage. Live pairing still works.
+}
+function resume(token, screen, n) {
+  connection = { token, screen }
+  pair.hidden = true
+  select(n)
+  watch(token, screen)
+}
 function select(n) {
   page = n
+  if (connection) remember()
   byId('gauges').setAttribute('aria-pressed', String(!page))
   byId('cockpit').setAttribute('aria-pressed', String(!!page))
   byId('pages').hidden = !page || count < 2
@@ -143,6 +159,8 @@ async function watch(token, screen) {
       cache: 'no-store'
     })
     if (response.status === 401 || response.status === 403) {
+      connection = null
+      remember()
       failures = 5
       throw Error()
     }
@@ -166,7 +184,7 @@ async function watch(token, screen) {
       if (requested !== page) return setTimeout(() => watch(token, screen), 60)
       if (page) {
         const pages = Number(response.headers.get('X-Lira-Pages'))
-        if (pages !== count) {
+        if (pages !== count || page > pages) {
           count = pages
           select(page > count ? 1 : page)
         }
@@ -197,10 +215,11 @@ async function watch(token, screen) {
     resetTargets()
     if (++failures <= 4) return setTimeout(() => watch(token, screen), 150 * failures)
     failures = 0
+    connection = null
     nav.hidden = true
     count = 1
     select(0)
-    clear('Écran déconnecté. Demande un nouveau code sur le PC de jeu.')
+    clear('Écran déconnecté. Actualise la page si le partage est toujours actif ou demande un nouveau code.')
     pair.hidden = false
   }
 }
@@ -220,9 +239,25 @@ pair.onsubmit = async (event) => {
     })
     if (!response.ok) throw Error()
     const { token, screen } = await response.json()
-    watch(token, screen)
+    resume(token, screen, 0)
   } catch {
     clear('Association refusée. Vérifie le code sur le PC de jeu.')
     pair.hidden = false
   }
+}
+
+try {
+  const saved = JSON.parse(sessionStorage.getItem(sessionKey))
+  if (
+    saved &&
+    /^[a-zA-Z0-9_-]{43}$/.test(saved.token) &&
+    /^[a-f0-9]{8}$/.test(saved.screen) &&
+    Number.isInteger(saved.page) &&
+    saved.page >= 0 &&
+    saved.page <= 24
+  ) {
+    resume(saved.token, saved.screen, saved.page)
+  } else if (saved) remember()
+} catch {
+  remember()
 }

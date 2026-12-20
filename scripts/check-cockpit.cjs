@@ -332,6 +332,18 @@ server.addService(
         await screen.getByRole('button', { name: 'Associer' }).tap()
         await screen.getByText(/Confirme l’écran/).waitFor()
         assert(!(await screen.locator('#image').isVisible()))
+        await screen.reload()
+        await screen.getByText(/Confirme l’écran/).waitFor()
+        assert(!(await screen.locator('#image').isVisible()))
+        assert(
+          await screen.evaluate(
+            (code) =>
+              localStorage.length === 0 &&
+              !JSON.stringify(sessionStorage).includes(code) &&
+              !location.href.includes(code),
+            code
+          )
+        )
         const id = await p.evaluate(async () => (await window.api.starCitizen.snapshot()).lan.clients[0].id)
         assert.equal(await p.evaluate((id) => window.api.starCitizen.lanApprove(id), id), false)
         assert((await screen.locator('#notice').innerText()).includes(id.slice(0, 8)))
@@ -429,6 +441,10 @@ server.addService(
         await target.tap()
         await screen.getByText('Action acceptée', { exact: true }).waitFor()
         assert.equal(taps, 3)
+        await screen.reload()
+        await screen.locator('#image[data-page="1"]').waitFor()
+        await target.waitFor()
+        assert.equal(taps, 3)
         await click('Retirer les actions')
         await target.waitFor({ state: 'detached' })
         await click('Autoriser les actions sur cet écran')
@@ -438,6 +454,15 @@ server.addService(
         assert.equal(taps, 3)
         await screen.getByRole('button', { name: 'Page suivante' }).tap()
         await screen.locator('#image[data-page="2"]').waitFor()
+        await screen.reload()
+        await screen.locator('#image[data-page="2"]').waitFor()
+        assert.deepEqual(
+          await p.evaluate(async () =>
+            (await window.api.starCitizen.snapshot()).lan.clients.map((c) => c.id)
+          ),
+          [id]
+        )
+        assert.equal(await target.count(), 0)
         frozen = true
         await screen.getByText('En attente du signal', { exact: true }).waitFor()
         assert(!(await screen.locator('#image').isVisible()))
@@ -445,10 +470,16 @@ server.addService(
         await screen.locator('#image[data-page="2"]').waitFor()
         await screen.getByRole('button', { name: 'Jauges' }).tap()
         await screen.locator('#image[data-page="0"]').waitFor()
-        await click('Arrêter le partage réseau')
+        await p.evaluate((id) => window.api.starCitizen.lanRevoke(id), id)
         await screen.getByText(/Écran déconnecté/).waitFor()
+        await screen.reload()
+        await screen.locator('#pair input').waitFor()
+        assert(await screen.evaluate(() => sessionStorage.length === 0))
+        await click('Arrêter le partage réseau')
         assert(!(await screen.locator('#image').isVisible()))
-        console.log('URL HTTPS OK · attente, identification, confirmation, JPEG, plein écran tactile, arrêt')
+        console.log(
+          'URL HTTPS OK · attente, identification, confirmation, JPEG, plein écran tactile, reprise après F5, révocation et arrêt'
+        )
       } finally {
         await browser.close()
       }
