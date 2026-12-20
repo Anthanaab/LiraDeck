@@ -67,17 +67,24 @@ function resetTargets() {
 function showTargets(response, token) {
   const next = response.headers.get('X-Lira-Ticket')
   const boxes = response.headers.get('X-Lira-Buttons') || '[]'
-  const version = response.headers.get('X-Lira-Layout') || 'locked'
+  const reason = response.headers.get('X-Lira-Read-Only') || 'locked'
+  const version = response.headers.get('X-Lira-Layout') || reason
   if (!page || document.hidden) return resetTargets()
   if (layout !== version) {
     resetTargets()
     layout = version
     const buttons = JSON.parse(boxes)
     result.textContent = !next
-      ? 'Lecture seule'
+      ? {
+          simulation: 'Simulation · lecture seule',
+          editing: 'Sur le PC, termine l’édition du cockpit',
+          keyboard: 'Clavier seul · active les actions API sur le PC',
+          approval: 'Sur le PC, choisis « Autoriser les actions sur cet écran »',
+          locked: 'Sur le PC, choisis « Activer l’API et autoriser cet écran »'
+        }[reason] || 'Lecture seule'
       : buttons.length
         ? 'API · boutons encadrés'
-        : 'Aucun bouton API sur cette page'
+        : 'Associe une action du jeu à un poussoir ou levier visible sur le PC'
     buttons.forEach(([x, y, w, h], index) => {
       const button = document.createElement('button')
       button.setAttribute('aria-label', 'Action API ' + (index + 1))
@@ -139,13 +146,21 @@ function clear(message) {
   painted = ''
   delete image.dataset.page
   clearTimeout(staleTimer)
+  image.classList.remove('paused')
   ctx.clearRect(0, 0, image.width, image.height)
   image.hidden = true
   notice.textContent = message
 }
 function fresh() {
   clearTimeout(staleTimer)
-  staleTimer = setTimeout(() => clear('Signal interrompu · reconnexion…'), 1100)
+  image.classList.remove('paused')
+  staleTimer = setTimeout(() => {
+    if (!page) return clear('Signal interrompu · reconnexion…')
+    resetTargets()
+    image.classList.add('paused')
+    result.textContent = 'Image figée · reprise en cours'
+    staleTimer = setTimeout(() => clear('Signal interrompu · reconnexion…'), 3200)
+  }, 1100)
 }
 async function watch(token, screen) {
   if (document.hidden) return setTimeout(() => watch(token, screen), 400)
@@ -177,8 +192,9 @@ async function watch(token, screen) {
         fresh()
         showTargets(response, token)
       } else if (response.headers.get('X-Lira-Wait') === 'render' && !image.hidden) {
-        resetTargets()
-      } else clear('En attente du signal')
+        if (!image.classList.contains('paused')) resetTargets()
+      } else if (response.headers.get('X-Lira-Wait') === 'render' && page) clear('Préparation du cockpit…')
+      else clear('En attente du signal')
     } else if (response.status === 200 && response.headers.get('Content-Type') === 'image/jpeg') {
       const blob = await response.blob()
       if (requested !== page) return setTimeout(() => watch(token, screen), 60)
@@ -212,7 +228,7 @@ async function watch(token, screen) {
     )
   } catch {
     // Retry only reads. Never replay a press or revive revoked credentials.
-    resetTargets()
+    if (!image.classList.contains('paused')) resetTargets()
     if (++failures <= 4) return setTimeout(() => watch(token, screen), 150 * failures)
     failures = 0
     connection = null

@@ -21,7 +21,9 @@ export function createProjection(directory, cockpitContents) {
       height: 720,
       useContentSize: true,
       show: false,
+      backgroundColor: '#060e16',
       webPreferences: {
+        offscreen: true,
         backgroundThrottling: false,
         sandbox: true,
         contextIsolation: true,
@@ -32,19 +34,49 @@ export function createProjection(directory, cockpitContents) {
     cockpitContents.add(window.webContents)
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     window.webContents.on('will-navigate', (e) => e.preventDefault())
-    const view = { window }
+    const view = { window, progress: performance.now() }
+    const contents = window.webContents
+    contents.setFrameRate(40)
+    contents.on('render-process-gone', () => {
+      view.failed = true
+    })
+    // Repaint even when the instrument values are static. Only accept pixels
+    // after the renderer has acknowledged this page and its button positions.
+    contents.on('paint', (_event, _dirty, image) => {
+      const job = view.pending
+      if (!job?.layout || image.isEmpty() || view.failed) return
+      try {
+        const size = image.getSize()
+        if (size.width < 1 || Math.abs(size.width / size.height - 16 / 9) > 0.02) return
+        const surface =
+          size.width === 1280 && size.height === 720
+            ? image
+            : image.resize({ width: 1280, height: 720, quality: 'good' })
+        const jpeg = surface.toJPEG(82)
+        if (!jpeg.length) return
+        const { at, count, targets, layout } = job
+        const version = view.frame?.layout === layout ? view.frame.version : randomUUID()
+        view.frame = { at, count, targets, layout, version, jpeg }
+        view.progress = performance.now()
+      } catch {
+        // Keep the previous frame within its freshness limit.
+      } finally {
+        view.pending = null
+      }
+    })
     views.set(page, view)
     window
       .loadFile(join(directory, '../deck/index.html'), { query: { slot: String(slot) } })
       .then(() => {
         view.ready = true
+        view.progress = performance.now()
       })
       .catch(() => {
-        view.ready = false
+        view.failed = true
       })
     return view
   }
-  async function rendered(event, id, count, targets) {
+  function rendered(event, id, count, targets) {
     const view = [...views.values()].find(
       (v) => !v.window.isDestroyed() && v.window.webContents === event.sender
     )
@@ -60,19 +92,8 @@ export function createProjection(directory, cockpitContents) {
       targets.length > 48
     )
       return
-    const { at } = view.pending
-    try {
-      const image = await event.sender.capturePage(undefined, { stayHidden: true, stayAwake: true })
-      if (view.pending?.id !== id || image.isEmpty()) return
-      const surface = image.getSize().width === 1280 ? image : image.resize({ width: 1280 })
-      const layout = JSON.stringify(targets)
-      const version = view.frame?.layout === layout ? view.frame.version : randomUUID()
-      view.frame = { at, count, targets, layout, version, jpeg: surface.toJPEG(82) }
-    } catch {
-      view.frame = null
-    } finally {
-      if (view.pending?.id === id) view.pending = null
-    }
+    Object.assign(view.pending, { count, targets, layout: JSON.stringify(targets) })
+    event.sender.invalidate()
   }
   ipcMain.on('sc:projected', rendered)
   return {
@@ -85,7 +106,8 @@ export function createProjection(directory, cockpitContents) {
       // Reuse a surface on page turns. Invalidate any outstanding capture first.
       const missing = [...pages].filter((p) => p && !views.has(p))
       for (const [page, view] of views) {
-        if (view.window.isDestroyed()) remove(page)
+        if (view.window.isDestroyed() || performance.now() - view.progress > (view.ready ? 2300 : 6500))
+          remove(page)
         else if (!pages.has(page)) {
           if (!missing.length) remove(page)
           else {
@@ -99,14 +121,14 @@ export function createProjection(directory, cockpitContents) {
         if (!page) continue
         const view = views.get(page) ?? start(slot, page)
         const at = performance.now()
-        if (!view.ready || (view.pending && at - view.pending.at < 650)) continue
+        if (!view.ready || view.failed || (view.pending && at - view.pending.at < 1200)) continue
         view.pending = { id: ++serial, at }
         view.window.webContents.send('sc:project', serial, page, data)
       }
     },
     read(page) {
       const frame = views.get(page)?.frame
-      return frame && performance.now() - frame.at < 650 ? frame : null
+      return frame && performance.now() - frame.at < 1200 ? frame : null
     }
   }
 }

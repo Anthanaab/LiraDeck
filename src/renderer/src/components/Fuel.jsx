@@ -54,6 +54,19 @@ export default function Fuel() {
   const [address, setAddress] = useState('')
   const [shareSlot, setShareSlot] = useState(0)
   const [lanBusy, setLanBusy] = useState(false)
+  const [remoteMessage, setRemoteMessage] = useState('')
+  async function toggleRemote(id) {
+    setRemoteMessage('')
+    setWaiting(true)
+    try {
+      const message = await api.lanActions(id)
+      setRemoteMessage(message === false ? 'Confirmation locale requise.' : message)
+    } catch {
+      setRemoteMessage('Impossible de modifier les commandes de cet écran.')
+    } finally {
+      setWaiting(false)
+    }
+  }
   const [lanError, setLanError] = useState(false)
   const lan = data.lan
   async function refreshNetworks() {
@@ -438,10 +451,10 @@ export default function Fuel() {
           <h2 className="font-semibold text-base">Écran réseau · Jauges et cockpit par URL</h2>
           <p>
             Connecte le jeu ou choisis « En vol ». Sur ton réseau privé, associe uniquement tes propres écrans
-            de simulateur. Chaque écran confirmé démarre en lecture seule. Pour commander, active les actions
-            du jeu puis autorise cet écran sur le PC. Seuls les poussoirs et leviers associés à l’API sont
-            utilisables. Réserve ce mode à tes appareils de confiance. Le changement de source coupe le
-            partage. Cette utilisation sur PC autonome reste à confirmer auprès de RSI.
+            de simulateur. Chaque écran confirmé démarre en lecture seule. Pour commander, active Game
+            Telemetry Actions dans le jeu puis autorise l’écran ici. Seuls les poussoirs et leviers associés à
+            l’API sont utilisables. Réserve ce mode à tes appareils de confiance. Le changement de source
+            coupe le partage. Cette utilisation sur PC autonome reste à confirmer auprès de RSI.
           </p>
           {!lan && (
             <div className="flex flex-wrap gap-2 items-center">
@@ -518,8 +531,24 @@ export default function Fuel() {
                 navigateur. En cas de différence, ferme la page.
               </p>
               <code className="block select-text break-all text-xs">{lan.fingerprint}</code>
+              {remoteMessage && (
+                <p role="alert" className="text-amber-300">
+                  {remoteMessage}
+                </p>
+              )}
+              {lan.slot > 0 && (
+                <p>
+                  {!ready
+                    ? 'Simulation ou jeu indisponible · lecture seule.'
+                    : data.controls && !data.controls.actions.length
+                      ? 'Clavier seul · verrouille les commandes locales pour passer à l’API.'
+                      : 'Dans le profil Jeu local du cockpit ' +
+                        lan.slot +
+                        ', associe une action du jeu à un poussoir ou un levier puis enregistre. Les touches PC restent locales.'}
+                </p>
+              )}
               {lan.clients.map((c) => (
-                <div key={c.id} className="flex items-center justify-between gap-2">
+                <div key={c.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span>
                     {c.peer} · {c.id.slice(0, 8)} ·{' '}
                     {c.approved
@@ -531,12 +560,21 @@ export default function Fuel() {
                   {c.approved && !!lan.slot && (
                     <button
                       className={btn}
-                      disabled={!c.actions && !data.controls?.actions?.length}
+                      disabled={
+                        waiting ||
+                        (!c.actions && (!ready || (!!data.controls && !data.controls.actions.length)))
+                      }
+                      data-activate={String(!data.controls)}
+
                       data-sc-remote={c.id}
                       data-enable={String(!c.actions)}
-                      onClick={() => api.lanActions(c.id)}
+                      onClick={() => toggleRemote(c.id)}
                     >
-                      {c.actions ? 'Retirer les actions' : 'Autoriser les actions sur cet écran'}
+                      {c.actions
+                        ? 'Retirer les actions'
+                        : !data.controls
+                          ? 'Activer l’API et autoriser cet écran'
+                          : 'Autoriser les actions sur cet écran'}
                     </button>
                   )}
                   {!c.approved && (

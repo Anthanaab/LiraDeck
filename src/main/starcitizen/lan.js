@@ -62,6 +62,7 @@ export function createLan(
     signalActive = () => false,
     readCockpit,
     remote = () => null,
+    remoteStatus = () => 'locked',
     interfaces = addresses,
     port = 2944,
     now = Date.now
@@ -258,6 +259,7 @@ export function createLan(
             if (signalActive()) res.setHeader('X-Lira-Wait', 'render')
             return reject(204)
           }
+          if (page && !client.access) res.setHeader('X-Lira-Read-Only', remoteStatus(s.slot))
           if (view && client.access) {
             const targets = view.targets.filter((t) => client.access.allows(t.action))
             if (!client.tap || client.tap.layout !== view.layout || now() - client.tap.at > 1000) {

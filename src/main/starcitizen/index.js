@@ -32,6 +32,16 @@ export function attachCockpit(owner) {
     },
     {
       signalActive: () => session.snapshot().status === 'Flux actif',
+      remoteStatus: (slot) =>
+        session.snapshot().simulation
+          ? 'simulation'
+          : decks.get(slot)?.editing
+            ? 'editing'
+            : session.remote()
+              ? 'approval'
+              : session.deck('owner').controls
+                ? 'keyboard'
+                : 'locked',
       remote: (slot) => (decks.get(slot)?.editing ? null : session.remote()),
       readCockpit: (page) => (session.snapshot().status === 'Flux actif' ? projection.read(page) : null)
     }
@@ -216,7 +226,25 @@ export function attachCockpit(owner) {
     lanStart: ({ address, slot }) =>
       session.snapshot().status === 'Flux actif' ? lan.open(address, slot) : null,
     lanApprove: lan.approve,
-    lanActions: lan.authorize,
+    lanActions: async ({ id, enable, activate }) => {
+      if (!enable) {
+        lan.authorize({ id, enable: false })
+        return ''
+      }
+      const network = lan.current()
+      if (!network?.slot || !network.clients.some((c) => c.id === id && c.approved))
+        return 'Écran non confirmé.'
+      if (decks.get(network.slot)?.editing) return 'Termine l’édition du cockpit avant d’autoriser cet écran.'
+      if (!session.remote()) {
+        if (!activate || session.deck('owner').controls)
+          return 'Verrouille les commandes puis active les actions API.'
+        const error = await session.enable({ api: true })
+        if (error) return error
+      }
+      return lan.authorize({ id, enable: true })
+        ? ''
+        : 'Écran indisponible. Vérifie la session et le mode Pilotage.'
+    },
     forgetPhrase: vault.forget,
     lanStop: stopScreens,
     lanReset: () => {

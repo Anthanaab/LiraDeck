@@ -306,6 +306,9 @@ path.marks {
     min-height: 36px;
   }
 }
+.viewer #image.paused {
+  opacity: 0.48;
+}
 .viewer #targets button {
   position: absolute;
   min-height: 0;

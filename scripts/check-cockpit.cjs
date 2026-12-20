@@ -32,7 +32,8 @@ server.addService(
         b.writeFloatLE(fuel, 15)
         b[9] = Number(lightsOn)
         b[3] = ++i
-        call.write(b)
+        if (i < 128) call.write(b)
+        else call.write(Buffer.concat([Buffer.from([10, 3, 8, 128 | (i & 127), i >> 7]), b.subarray(4)]))
       }, 200)
       interruptStream = () => {
         clearInterval(t)
@@ -421,10 +422,10 @@ server.addService(
           await screen.screenshot({ path: process.env.LIRA_DECK_SCREENSHOT })
         const target = screen.getByRole('button', { name: 'Action API 1', exact: true })
         assert.equal(await target.count(), 0)
-        await activate.click()
-        await active.waitFor()
+        await screen.getByText(/Sur le PC, choisis « Activer l’API/).waitFor()
         assert.equal(await p.evaluate((id) => window.api.starCitizen.lanActions(id), id), false)
-        await click('Autoriser les actions sur cet écran')
+        await click('Activer l’API et autoriser cet écran')
+        await active.waitFor()
         await target.waitFor()
         assert.equal(await screen.locator('#targets button').count(), 1)
         assert(
@@ -436,6 +437,57 @@ server.addService(
         )
         if (process.env.LIRA_DECK_SCREENSHOT)
           await screen.screenshot({ path: process.env.LIRA_DECK_SCREENSHOT })
+        // Exercise the actual cockpit canvas while the host app is minimized.
+        const panelWindow = await app.browserWindow(p)
+        await panelWindow.evaluate((w) => w.minimize())
+        const run = screen.evaluate(async () => {
+          const canvas = document.querySelector('#image')
+          const ctx = canvas.getContext('2d')
+          const traces = new Set()
+          let rendered = 0,
+            blanked = 0
+          const read = () => {
+            rendered++
+            const rgba = ctx.getImageData(0, 0, 410, 460).data
+            let lit = 0
+            for (let i = 0; i < rgba.length; i += 16) if (rgba[i + 2] > 145) lit++
+            if (!lit) blanked++
+            traces.add(lit)
+          }
+          canvas.addEventListener('frame', read)
+          const monitor = setInterval(() => {
+            if (canvas.hidden || canvas.classList.contains('paused')) blanked++
+          }, 50)
+          await new Promise((resolve) => setTimeout(resolve, 7500))
+          clearInterval(monitor)
+          canvas.removeEventListener('frame', read)
+          return { rendered, blanked, distinct: traces.size }
+        })
+        const changing = setInterval(() => {
+          fuel = fuel > 0.6 ? 0.34 : 0.87
+        }, 600)
+        const stats = await run.finally(() => clearInterval(changing))
+        await panelWindow.evaluate((w) => w.restore())
+        console.log('Cockpit hôte réduit', stats)
+        assert(stats.rendered >= 10 && stats.blanked === 0 && stats.distinct >= 4)
+        assert.equal(taps, 2)
+        // Force a stalled offscreen renderer. No tap while frozen, no re-pairing.
+        const firstView = await app.evaluate(({ BrowserWindow }) => {
+          const view = BrowserWindow.getAllWindows().find((w) => w.webContents.isOffscreen())
+          view.webContents.removeAllListeners('paint')
+          return view.id
+        })
+        await screen.locator('#image.paused').waitFor()
+        assert.equal(await target.count(), 0)
+        await target.waitFor()
+        assert(await screen.locator('#image').isVisible())
+        assert.notEqual(
+          await app.evaluate(
+            ({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.isOffscreen()).id
+          ),
+          firstView
+        )
+        console.log('Rendu hors écran rétabli sans nouvelle association')
         await target.evaluate((b) => b.click())
         assert.equal(taps, 2)
         await target.tap()

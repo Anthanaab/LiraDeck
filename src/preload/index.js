@@ -26,7 +26,7 @@ const api = {
       const button=screenActions?.target.closest('[data-sc-remote]')
       if(!screenActions?.eventPhase || button?.dataset.scRemote!==id)return Promise.resolve(false)
       screenActions=null
-      return ipcRenderer.invoke('sc:lanActions',{id,enable:button.dataset.enable==='true'})
+      return ipcRenderer.invoke('sc:lanActions',{id,enable:button.dataset.enable==='true',activate:button.dataset.activate==='true',activate:button.dataset.activate==='true',activate:button.dataset.activate==='true'})
     },
     disconnect: () => ipcRenderer.invoke('sc:disconnect'),
     simulate: name => ipcRenderer.invoke('sc:simulate', name),

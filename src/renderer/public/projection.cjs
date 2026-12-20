@@ -3,9 +3,16 @@ contextBridge.exposeInMainWorld('liraProjection', {
   onFrame(callback) {
     ipcRenderer.on('sc:project', (_, id, page, data) => {
       const { count, targets } = callback(page, data)
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => ipcRenderer.send('sc:projected', id, count, targets))
-      )
+      // Scheduling a paint cannot depend solely on background animation frames.
+      let delivered = false
+      const ready = () => {
+        if (delivered) return
+        delivered = true
+        clearTimeout(fallback)
+        ipcRenderer.send('sc:projected', id, count, targets)
+      }
+      const fallback = setTimeout(ready, 140)
+      requestAnimationFrame(() => requestAnimationFrame(ready))
     })
   }
 })
