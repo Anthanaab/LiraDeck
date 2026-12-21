@@ -270,13 +270,13 @@ path.marks {
 }
 .viewer #surface {
   position: relative;
-  width: min(100%, calc((100dvh - 150px) * 16 / 9));
+  width: min(100%, calc((100dvh - 150px) * var(--aspect,1.777778)));
 }
 .viewer #image:not([hidden]) {
   display: block;
 }
 :fullscreen .viewer #surface {
-  width: min(100%, calc(100dvh * 16 / 9));
+  width: min(100%, calc(100dvh * var(--aspect,1.777778)));
 }
 :fullscreen .viewer header {
   z-index: 3;
@@ -293,7 +293,7 @@ path.marks {
   justify-content: center;
 }
 :fullscreen .viewer:has(#image[data-page]:not([data-page='0'])) #surface {
-  width: min(100%, calc((100dvh - var(--bar)) * 16 / 9));
+  width: min(100%, calc((100dvh - var(--bar)) * var(--aspect,1.777778)));
 }
 @media (max-width: 720px) {
   :fullscreen .viewer:has(#image[data-page]:not([data-page='0'])) {
@@ -369,7 +369,7 @@ path.marks {
   opacity: 0.85;
 }
 .viewer.immersive #surface {
-  width: min(100%, calc(100dvh * 16 / 9)) !important;
+  width: min(100%, calc(100dvh * var(--aspect,1.777778))) !important;
 }
 .viewer.immersive #image {
   max-height: 100dvh;

@@ -283,6 +283,7 @@ async function watch(token, screen) {
       headers: {
         Authorization: 'Bearer ' + token,
         'X-Lira-Frame': painted,
+        'X-Lira-Latency': String(Math.round(latency)),
         'X-Lira-Name': encodeURIComponent(label)
       },
       signal: AbortSignal.timeout(1600),
@@ -319,6 +320,12 @@ async function watch(token, screen) {
     }
     const slot = Number(response.headers.get('X-Lira-Slot'))
     if (slot) {
+      if (activeSlot && activeSlot !== slot) {
+        restore = true
+        activeSlot = slot
+        select(pin || 1)
+        return schedule(65)
+      }
       activeSlot = slot
       nav.hidden = false
       byId('cockpit').textContent = 'Cockpit ' + slot
@@ -360,7 +367,12 @@ async function watch(token, screen) {
       const bitmap = await createImageBitmap(blob)
       try {
         if (requested !== page || document.hidden) return schedule(60)
-        ctx.drawImage(bitmap, 0, 0, image.width, image.height)
+        if (bitmap.width !== image.width || bitmap.height !== image.height) {
+          image.width = bitmap.width
+          image.height = bitmap.height
+          byId('surface').style.setProperty('--aspect', String(bitmap.width / bitmap.height))
+        }
+        ctx.drawImage(bitmap, 0, 0)
       } finally {
         bitmap.close()
       }
@@ -373,7 +385,8 @@ async function watch(token, screen) {
       notice.textContent = ''
     } else throw Error()
     failures = 0
-    schedule(response.status === 202 ? 600 : Math.max(0, 60 - (performance.now() - start)))
+    const interval = Number(response.headers.get('X-Lira-Interval')) || 63
+    schedule(response.status === 202 ? 600 : Math.max(0, interval - (performance.now() - start)))
   } catch {
     // Retry only reads. Never replay a press or revive revoked credentials.
     if (!image.classList.contains('paused')) resetTargets()

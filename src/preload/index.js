@@ -18,6 +18,10 @@ function voiceGesture(name) {
   voiceClick = null
   return true
 }
+let slotChange
+window.addEventListener('change', event => {
+  slotChange = event.isTrusted && event.target.matches?.('select[data-sc-slot]:enabled') ? event : null
+}, true)
 let screenActions
 let approveScreen
 let networkConsent
@@ -38,6 +42,8 @@ window.addEventListener('click', event => {
 }, true)
 const api = {
   starCitizen: {
+    instruments: () => ipcRenderer.invoke('sc:instruments'),
+    micStatus: active => ipcRenderer.invoke('sc:micStatus', active),
     voiceState: () => ipcRenderer.invoke('sc:voiceState'),
     voiceChat: (rows, wake) => voiceGesture('chat') ? ipcRenderer.invoke('sc:voiceChat', { rows, wake }) : Promise.resolve(false),
     voiceArm: rows => voiceGesture('arm') ? ipcRenderer.invoke('sc:voiceArm', rows) : Promise.resolve(false),
@@ -65,7 +71,7 @@ const api = {
       const button=screenActions?.target.closest('[data-sc-remote]')
       if(!screenActions?.eventPhase || button?.dataset.scRemote!==id)return Promise.resolve(false)
       screenActions=null
-      return ipcRenderer.invoke('sc:lanActions',{id,enable:button.dataset.enable==='true',activate:button.dataset.activate==='true',activate:button.dataset.activate==='true',activate:button.dataset.activate==='true'})
+      return ipcRenderer.invoke('sc:lanActions',{id,enable:button.dataset.enable==='true',activate:button.dataset.activate==='true'})
     },
     disconnect: () => ipcRenderer.invoke('sc:disconnect'),
     simulate: name => ipcRenderer.invoke('sc:simulate', name),
@@ -80,6 +86,16 @@ const api = {
     openPanel: displayId => ipcRenderer.invoke('sc:openPanel',displayId),
     screens: () => ipcRenderer.invoke('sc:screens'),
     lanList: () => ipcRenderer.invoke('sc:lanList'),
+    lanPreviews: () => ipcRenderer.invoke('sc:lanPreviews'),
+    lanConfigure: (id, settings) => {
+      if (settings.slot !== undefined) {
+        const input = slotChange?.target
+        if (!slotChange?.eventPhase || input.dataset.scSlot !== id || Number(input.value) !== settings.slot)
+          return Promise.resolve(false)
+        slotChange = null
+      }
+      return ipcRenderer.invoke('sc:lanConfigure', { ...settings, id })
+    },
     lanAssign: (id, page) => ipcRenderer.invoke('sc:lanAssign', { id, page }),
     lanApprove: id => {
       if(!approveScreen?.eventPhase || approveScreen.target.closest('[data-sc-screen]').dataset.scScreen!==id) return Promise.resolve(false)

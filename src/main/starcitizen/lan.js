@@ -61,6 +61,7 @@ export function createLan(
   {
     signalActive = () => false,
     readCockpit,
+    economy = (image) => image,
     remote = () => null,
     remoteStatus = () => 'locked',
     interfaces = addresses,
@@ -108,13 +109,42 @@ export function createLan(
     client.access = null
     client.tap = null
   }
+  function configure({ id, slot, quality, fps, format }) {
+    const c = current() && [...active.clients.values()].find((c) => c.id === id)
+    if (
+      !c?.approved ||
+      (slot !== undefined && (!active.slot || !Number.isInteger(slot) || slot < 1 || slot > 8)) ||
+      (format !== undefined && (!active.slot || !['landscape', 'portrait', 'wide'].includes(format))) ||
+      (quality !== undefined && !['eco', 'standard'].includes(quality)) ||
+      (fps !== undefined && ![8, 12, 16].includes(fps))
+    )
+      return false
+    if (slot !== undefined && c.slot !== slot) {
+      disarm(c)
+      Object.assign(c, { slot, pin: 0, page: null, count: undefined, frame: null })
+    }
+    if (format !== undefined && format !== c.format) {
+      // Les zones tactiles et leur échelle changent avec le format.
+      c.tap = c.frame = null
+      c.format = format
+    }
+    if (quality !== undefined) c.quality = quality
+    if (fps !== undefined) c.fps = fps
+    return true
+  }
+  function previews() {
+    if (!current() || !signalActive()) return []
+    return [...active.clients.values()]
+      .filter((c) => c.approved && c.frame && now() - c.last < 2000)
+      .map((c) => [c.id, c.frame.jpeg])
+  }
   function authorize({ id, enable }) {
     const client = current() && [...active.clients.values()].find((c) => c.id === id)
     if (!client?.approved || !active.slot) return false
     disarm(client)
     if (enable === true) {
       client.granted = now()
-      client.access = remote(active.slot)
+      client.access = remote(client.slot)
     }
     return !!client.access
   }
@@ -140,10 +170,30 @@ export function createLan(
     if (now() >= s.until) s.code = null
     for (const [token, c] of s.clients) if (now() >= c.until) s.clients.delete(token)
     for (const c of s.clients.values())
-      if (c.access && (c.access !== remote(s.slot) || now() - Math.max(c.last ?? 0, c.granted) > 10000))
+      if (c.access && (c.access !== remote(c.slot) || now() - Math.max(c.last ?? 0, c.granted) > 10000))
         disarm(c)
     const clients = [...s.clients.values()].map(
-      ({ id, peer, name, approved, page, last, access, pin = 0, count }) => ({
+      ({
+        id,
+        peer,
+        name,
+        approved,
+        page,
+        last,
+        access,
+        pin = 0,
+        count,
+        slot,
+        quality,
+        fps,
+        format,
+        latency
+      }) => ({
+        slot,
+        quality,
+        fps,
+        format,
+        latency: now() - last < 2000 ? latency : null,
         name,
         pin,
         count,
@@ -221,7 +271,17 @@ export function createLan(
             s.code = null
             const token = randomBytes(32).toString('base64url')
             const id = randomUUID()
-            s.clients.set(token, { peer, id, approved: false, until: now() + 120000 })
+            s.clients.set(token, {
+              peer,
+              id,
+              slot: s.slot,
+              format: 'landscape',
+              quality: 'standard',
+              fps: 16,
+              latency: null,
+              approved: false,
+              until: now() + 120000
+            })
             return res.end(JSON.stringify({ token, screen: id.slice(0, 8) }))
           }
           const token = h.authorization?.startsWith('Bearer ') ? h.authorization.slice(7) : ''
@@ -243,7 +303,7 @@ export function createLan(
               return reject(403)
             const ticket = h['x-lira-ticket'] === client.tap.id ? client.tap : client.tap.previous
             client.tap = null
-            const view = readCockpit(client.page)
+            const view = readCockpit(client.page, client.slot, client.format)
             const target = ticket.targets[Number(h['x-lira-button'])]
             if (
               !target ||
@@ -273,6 +333,9 @@ export function createLan(
               if (/^[\p{L}\p{M}\p{N} ._-]{0,32}$/u.test(name)) client.name = name.trim()
             } catch {} // Ignorer un nom mal encodé sans interrompre le flux.
           }
+          res.setHeader('X-Lira-Slot', client.slot)
+          res.setHeader('X-Lira-Interval', Math.ceil(1000 / client.fps))
+          if (/^[0-9]{1,4}$/.test(h['x-lira-latency'])) client.latency = Number(h['x-lira-latency'])
           client.last = now()
           client.until = now() + 900000
           if (client.pin) {
@@ -284,8 +347,7 @@ export function createLan(
           }
           if (client.page !== page) client.tap = null
           client.page = page || 0
-          res.setHeader('X-Lira-Slot', s.slot)
-          const view = page ? readCockpit(page) : null
+          const view = page ? readCockpit(page, client.slot, client.format) : null
           if (view) {
             client.count = view.count
             if (client.pin > view.count) {
@@ -295,14 +357,15 @@ export function createLan(
             }
             res.setHeader('X-Lira-Pages', view.count)
           }
-          const jpeg = page ? view?.jpeg : readImage()
+          const image = page ? view?.jpeg : readImage()
+          const jpeg = image && client.quality === 'eco' ? economy(image) : image
           if (!Buffer.isBuffer(jpeg)) {
             client.tap = null
             client.frame = null
             if (signalActive()) res.setHeader('X-Lira-Wait', 'render')
             return reject(204)
           }
-          if (page && !client.access) res.setHeader('X-Lira-Read-Only', remoteStatus(s.slot))
+          if (page && !client.access) res.setHeader('X-Lira-Read-Only', remoteStatus(client.slot))
           if (view && client.access) {
             const targets = view.targets.filter((t) => client.access.allows(t.action))
             if (!client.tap || client.tap.layout !== view.layout || now() - client.tap.at > 1000) {
@@ -365,5 +428,5 @@ export function createLan(
       return null
     }
   }
-  return { open, close, current, reset, invite, revoke, approve, authorize, assign }
+  return { open, close, current, reset, invite, revoke, approve, authorize, assign, configure, previews }
 }

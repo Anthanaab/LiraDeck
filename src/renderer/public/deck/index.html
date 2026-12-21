@@ -57,6 +57,12 @@
         <input id="findShip" type="search" placeholder="Vaisseau ou métier" aria-label="Filtrer les profils et modèles" />
         <div id="minis"></div>
       </details>
+      <details id="community">
+        <summary>Bibliothèque de profils partagés</summary>
+        <p>Choisis un exemple ou une disposition importée pour examiner ses pages et créer une copie. Cette collection reste sur ton PC.</p>
+        <div id="collection"></div>
+        <button id="browse">Choisir un fichier de profil</button>
+      </details>
       <details id="crew">
         <summary>Équipage et profils du PC</summary>
         <label
@@ -107,6 +113,13 @@
       <div class="row">
         <button id="exportFile">Exporter</button><button id="importFile">Importer</button>
       </div>
+      <p>Avant de partager, relis le nom du profil et les libellés des boutons et des pages. L’export exclut les images, les affectations, les réglages vocaux et les accès.</p>
+      <section id="incoming" hidden>
+        <div class="section">APERÇU AVANT IMPORT</div>
+        <h3 id="incomingName"></h3><div id="incomingPages"></div>
+        <p>Les libellés, les couleurs et la disposition seront ajoutés à tes profils. Aucune commande ne sera activée.</p>
+        <div class="row"><button id="discard">Annuler</button><button id="install">Ajouter à mes profils</button></div>
+      </section>
       <input id="file" type="file" hidden accept=".json,application/json" />
       <p>Utilise uniquement des images dont tu détiens les droits. Le partage JSON conserve la disposition et les voyants. Les commandes restent sur ton appareil.</p>
       <button id="deleteProfile">Supprimer ce profil</button>
@@ -129,8 +142,10 @@
         <div class="row"><button id="undo">↶ Annuler</button><button id="redo">↷ Rétablir</button></div>
         <details id="library">
           <summary>Composants et images</summary>
-          <p>Glisse sur le cockpit ou touche pour ajouter.</p>
+          <p>Glisse un bouton sur le cockpit ou touche pour l’ajouter.</p>
           <div id="parts"></div>
+          <p>Dépose un instrument sur un MFD pour le remplacer. Un appui remplace le MFD sélectionné ou celui du centre.</p>
+          <div id="instruments"></div>
           <label
             >Fond du profil<input
               id="wallpaper"
@@ -145,6 +160,14 @@
                 accept="image/png,image/jpeg,image/webp" /></label
             ><button id="clearPicture">Retirer l’icône</button>
           </div>
+        </details>
+        <details id="arrangement">
+          <summary>Disposition et cadres</summary>
+          <p>Réorganiser la page actuelle</p>
+          <div class="row"><button id="portrait">Portrait</button><button id="wide">Ultralarge</button></div>
+          <label>Cadres des instruments<select id="bezel"><option value="standard">Du thème</option><option value="corners">Équerres</option><option value="double">Double filet</option></select></label>
+          <label id="clusterLabel">Déplacer avec le groupe<select id="cluster"><option value="0">Indépendant</option></select></label>
+          <p>Les boutons d’un même groupe se déplacent ensemble. Chaque commande reste indépendante.</p>
         </details>
         <button id="tryPage">Tester les boutons</button>
         <div class="pageTools">

@@ -65,6 +65,7 @@ export function portable(layout, symbols, colors) {
       check(Object.hasOwn(symbols, b.symbol) && typeof b.symbol === 'string')
       return {
         label: text(b.label, 32),
+        ...(Number.isInteger(b.cluster) && b.cluster > 0 && b.cluster <= 8 ? { cluster: b.cluster } : {}),
         steps: [3, 5, 7].includes(b.steps) ? b.steps : 3,
         mechanism:
           typeof b.mechanism === 'string' && Object.hasOwn(mechanisms, b.mechanism) ? b.mechanism : 'key',
@@ -76,11 +77,12 @@ export function portable(layout, symbols, colors) {
         ...(typeof b.idleColor === 'string' && /^#[0-9a-f]{6}$/i.test(b.idleColor)
           ? { idleColor: b.idleColor }
           : {}),
-        signal: Object.hasOwn(indicatorNames, b.signal)
-          ? b.signal
-          : b.signal === undefined && Object.hasOwn(defaultSignals, b.label)
-            ? defaultSignals[b.label]
-            : '',
+        signal:
+          typeof b.signal === 'string' && Object.hasOwn(indicatorNames, b.signal)
+            ? b.signal
+            : b.signal === undefined && Object.hasOwn(defaultSignals, b.label)
+              ? defaultSignals[b.label]
+              : '',
         action: 0
       }
     })
@@ -89,7 +91,7 @@ export function portable(layout, symbols, colors) {
     check(Array.isArray(d.boxes) && d.boxes.length === pages[i].length + 3 && d.boxes.every(validBox))
     check(Array.isArray(d.hud) && d.hud.length === 2)
     const cleanHud = (h) => {
-      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 11)
+      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 13)
       return {
         source: h.source,
         color: color(h.color),
@@ -106,6 +108,7 @@ export function portable(layout, symbols, colors) {
     check(Array.isArray(hidden) && hidden.every((n) => Number.isInteger(n) && n >= 0 && n < d.boxes.length))
     return {
       name: text(d.name, 24),
+      ...(['corners', 'double'].includes(d.bezel) ? { bezel: d.bezel } : {}),
       hud,
       center,
       hidden,
@@ -238,6 +241,22 @@ export function fuelHistory() {
     while (series.length && time - series[0].t > 120000) series.shift()
     return series
   }
+}
+// Points de réservoir par minute, sur les cinq dernières secondes disponibles.
+export function consumption(series) {
+  const last = series.at(-1)
+  if (!last) return null
+  const first = series.find((s) => last.t - s.t <= 5000)
+  const elapsed = last.t - first.t
+  if (elapsed < 1000 || first.value < last.value) return null
+  return ((first.value - last.value) * 6000000) / elapsed
+}
+export function clockText(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return '—'
+  const seconds = Math.floor(ms / 1000)
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':')
 }
 export function autonomy(series) {
   if (series.length < 2) return null

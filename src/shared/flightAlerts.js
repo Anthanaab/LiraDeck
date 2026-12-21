@@ -1,0 +1,93 @@
+// Ce module ne produit que du texte. Il n'a aucun accès aux commandes du jeu.
+export const alertTypes = {
+  hydrogen: ['Hydrogène', 'Hydrogène à {niveau} %.', 15],
+  quantum: ['Carburant quantique', 'Carburant quantique à {niveau} %.', 15],
+  shield: ['Boucliers', 'Bouclier {face} à {niveau} %.', 25],
+  gear: ['Train sorti', 'Train d’atterrissage déployé.'],
+  link: ['Reconnexion', 'Liaison avec le vaisseau rétablie.']
+}
+
+export function alertSettings(saved) {
+  const values = { enabled: saved?.enabled === true }
+  for (const [key, [, message, limit]] of Object.entries(alertTypes)) {
+    const row = saved?.[key]
+    values[key] = {
+      on: row?.on !== false,
+      text: typeof row?.text === 'string' ? row.text.slice(0, 120) : message,
+      limit: limit && Number.isInteger(row?.limit) ? Math.min(95, Math.max(1, row.limit)) : limit
+    }
+  }
+  return values
+}
+
+export function flightAlerts() {
+  let ship,
+    online = false,
+    reconnecting = false,
+    gear = null,
+    count = 0
+  const active = new Set(),
+    last = new Map()
+  return (data, options, now) => {
+    if (!options.enabled || data.simulation || data.status === 'Déconnecté') {
+      ship = undefined
+      online = reconnecting = false
+      gear = null
+      active.clear()
+      last.clear()
+      return ''
+    }
+    if (data.status !== 'Flux actif') {
+      if (online && data.status !== 'Sans données') reconnecting = true
+      online = false
+      gear = null
+      if (data.status === 'Sans données') {
+        ship = undefined
+        reconnecting = false
+      }
+      return ''
+    }
+    const lines = []
+    const emit = (key, id = key, level = '', face = '') => {
+      const row = options[key]
+      if (!row?.on || now - (last.get(id) ?? -Infinity) < 30000) return
+      last.set(id, now)
+      lines.push(
+        (row.text.trim() || alertTypes[key][1])
+          .replaceAll('{niveau}', String(level))
+          .replaceAll('{face}', face)
+      )
+    }
+    if (ship !== data.model) {
+      active.clear()
+      last.clear()
+      gear = null
+      ship = data.model
+    }
+    if (reconnecting) emit('link')
+    online = true
+    reconnecting = false
+    const limit = (key, value, id = key, face = '') => {
+      if (!Number.isFinite(value) || value < 0 || value > 1) return
+      const pct = Math.round(value * 100)
+      if (pct >= options[key].limit + 5) active.delete(id)
+      if (pct <= options[key].limit && !active.has(id)) {
+        active.add(id)
+        emit(key, id, pct, face)
+      }
+    }
+    limit('hydrogen', data.hydrogen)
+    limit('quantum', data.quantum)
+    if (count !== data.faceCount) {
+      for (const id of active) if (id.startsWith('shield')) active.delete(id)
+      count = data.faceCount
+    }
+    if ([2, 4].includes(count) && data.faces?.slice(0, count).some(Number.isFinite)) {
+      for (let i = 0; i < count; i++)
+        limit('shield', data.faces[i], 'shield' + i, ['avant', 'arrière', 'gauche', 'droit'][i])
+    } else limit('shield', count === 1 ? (data.faces?.[0] ?? data.shield) : data.shield, 'shield', 'global')
+    if (gear === false && data.indicators?.gear === true) emit('gear')
+    if (typeof data.indicators?.gear === 'boolean') gear = data.indicators.gear
+    return lines.join(' ')
+  }
+}

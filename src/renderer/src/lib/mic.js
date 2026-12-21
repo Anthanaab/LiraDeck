@@ -1,24 +1,45 @@
 // Capture micro et conversion de l'audio en Float32 mono 16 kHz pour Whisper.
 
-// Démarre l'enregistrement. Renvoie un contrôleur avec stop() -> Blob audio.
-export async function startRecording() {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-  const recorder = new MediaRecorder(stream)
-  const chunks = []
-  recorder.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data)
-  }
-  recorder.start()
+let captures = 0
+export const micBusy = () => captures > 0
 
-  return {
-    stop: () =>
-      new Promise((resolve) => {
-        recorder.onstop = () => {
-          stream.getTracks().forEach((t) => t.stop())
-          resolve(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))
-        }
-        recorder.stop()
-      })
+export async function startRecording() {
+  captures++
+  window.dispatchEvent(new Event('lira-mic-start'))
+  let stream
+  let finished = false
+  function release() {
+    if (finished) return
+    finished = true
+    captures--
+    stream?.getTracks().forEach((t) => t.stop())
+    if (!captures) window.api?.starCitizen?.micStatus?.(false)?.catch(() => {})
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    const recorder = new MediaRecorder(stream)
+    const chunks = []
+    recorder.ondataavailable = (e) => {
+      if (e.data.size > 0) chunks.push(e.data)
+    }
+    recorder.addEventListener('stop', release, { once: true })
+    recorder.start()
+    window.api?.starCitizen?.micStatus?.(true)?.catch(() => {})
+    return {
+      stop: () =>
+        new Promise((resolve, reject) => {
+          recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))
+          try {
+            recorder.stop()
+          } catch (error) {
+            release()
+            reject(error)
+          }
+        })
+    }
+  } catch (error) {
+    release()
+    throw error
   }
 }
 

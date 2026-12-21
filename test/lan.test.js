@@ -43,8 +43,10 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
     },
     {
       remote: () => access,
-      readCockpit: (page) => ({
-        jpeg: Buffer.from('page ' + page),
+      signalActive: () => true,
+      economy: (jpeg) => Buffer.from('eco ' + jpeg),
+      readCockpit: (page, slot) => ({
+        jpeg: Buffer.from((slot === 3 ? '' : slot + ' ') + 'page ' + page),
         count: 4,
         layout,
         version: layout,
@@ -99,7 +101,9 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
   assert.equal((await state(token)).status, 202)
   assert.equal(calls, 0)
   assert.equal(lan.approve('absent'), false)
+  assert.deepEqual(lan.previews(), [])
   assert.equal(lan.approve(lan.current().clients[0].id), true)
+  assert.equal(lan.configure({ id: lan.current().clients[0].id, slot: 2 }), false)
   const gauges = await state(token)
   assert.equal(gauges.status, 200)
   assert.equal(gauges.data, 'image')
@@ -197,6 +201,21 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
   const expiredPress = await ticket()
   time += 1500
   assert.equal((await press(expiredPress)).status, 403)
+  const prior = await ticket()
+  for (const patch of [{ slot: 9 }, { slot: 0 }, { fps: 120 }, { quality: 'ultra' }, { slot: 2, fps: 90 }])
+    assert.equal(lan.configure({ id, ...patch }), false)
+  assert(lan.configure({ id, slot: 2, fps: 8, quality: 'eco' }))
+  assert.equal(lan.current().clients[0].actions, false)
+  assert.equal(lan.current().clients[1].slot, 3)
+  assert.equal((await press(prior)).status, 403)
+  time += 130
+  const otherSlot = await call(page, { ...headers, 'x-lira-latency': '97' })
+  assert.equal(otherSlot.headers['x-lira-slot'], '2')
+  assert.equal(otherSlot.headers['x-lira-interval'], '125')
+  assert.equal(otherSlot.data, 'eco 2 page 2')
+  assert.equal(lan.current().clients[0].latency, 97)
+  assert.equal(lan.previews()[0][1].toString(), otherSlot.data)
+  assert(lan.authorize({ id, enable: true }))
   const old = await ticket()
   access = { ...access }
   assert.equal((await press(old)).status, 403)
@@ -204,6 +223,7 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
   assert.deepEqual(sent, ['v_lights'])
   time += 2100
   assert.equal(lan.current().clients[0].page, null)
+  assert.deepEqual(lan.previews(), [])
   lan.revoke(id)
   assert.equal((await call(page, headers)).status, 401)
 })

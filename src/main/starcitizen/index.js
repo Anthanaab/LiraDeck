@@ -2,7 +2,7 @@ import { createVoice } from './voice.js'
 import { createProjection } from './projection.js'
 import { addresses, createLan } from './lan.js'
 import { phraseVault } from './phrase.js'
-import { app, safeStorage, BrowserWindow, ipcMain, screen } from 'electron'
+import { nativeImage, app, safeStorage, BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
 import { createSession } from './session.js'
 const cockpitContents = new WeakSet()
@@ -15,6 +15,17 @@ export function attachCockpit(owner) {
   const session = createSession()
   const vault = phraseVault(app.getPath('userData'), safeStorage)
   const decks = new Map()
+  let mic = false
+  function comms() {
+    const voiceActive = voice.active()
+    const event = feedback()
+    return {
+      mic,
+      voiceActive,
+      feedback: event,
+      lastConfirmation: voiceActive ? (confirmation?.detail?.result ?? null) : null
+    }
+  }
   let confirmation,
     sequence = 0
   const voice = createVoice(
@@ -30,11 +41,11 @@ export function attachCockpit(owner) {
   )
   function feedback() {
     if (!confirmation) return null
-    if (confirmation.until <= performance.now() || session.remote() !== confirmation.session) {
+    if (session.remote() !== confirmation.session || !voice.active()) {
       confirmation = null
       return null
     }
-    return confirmation.detail
+    return confirmation.until > performance.now() ? confirmation.detail : null
   }
   const published = new Map()
   session.shared = (role) => published.get(['Pilote', 'Ingénieur', 'Copilote'][role] ?? role) ?? null
@@ -45,6 +56,17 @@ export function attachCockpit(owner) {
   let frame,
     pending,
     serial = 0
+  // Readers share pixels only for an identical cockpit, page and aspect ratio.
+  const surface = (slot, page, format) => (page ? [slot, page, format].join('/') : 0)
+  const scaled = new WeakMap()
+  function resize(jpeg, width, quality) {
+    const image = nativeImage.createFromBuffer(jpeg)
+    if (image.isEmpty()) return null
+    const size = image.getSize()
+    return image
+      .resize({ width: Math.round(width * Math.min(1, size.width / size.height)), quality: 'good' })
+      .toJPEG(quality)
+  }
   const lan = createLan(
     directory,
     () => {
@@ -63,7 +85,12 @@ export function attachCockpit(owner) {
               ? 'approval'
               : 'locked',
       remote: (slot) => (decks.get(slot)?.editing ? null : session.remote()),
-      readCockpit: (page) => (session.snapshot().status === 'Flux actif' ? projection.read(page) : null)
+      economy: (jpeg) => {
+        if (!scaled.has(jpeg)) scaled.set(jpeg, resize(jpeg, 848, 55))
+        return scaled.get(jpeg)
+      },
+      readCockpit: (page, slot, format) =>
+        session.snapshot().status === 'Flux actif' ? projection.read(surface(slot, page, format)) : null
     }
   )
   function stopScreens() {
@@ -78,7 +105,11 @@ export function attachCockpit(owner) {
       return
     }
     if (network && !session.snapshot().active) return stopScreens()
-    const pages = new Set(network?.clients.filter((c) => c.approved && c.page != null).map((c) => c.page))
+    const pages = new Map(
+      network?.clients
+        .filter((c) => c.approved && c.page != null)
+        .map((c) => [surface(c.slot, c.page, c.format), c])
+    )
     if (!pages.size || owner.isDestroyed()) {
       projection.clear()
       pending = frame = null
@@ -91,7 +122,7 @@ export function attachCockpit(owner) {
       pending = frame = null
       return
     }
-    projection.draw(network.slot, pages, { ...data, feedback: feedback() })
+    projection.draw(pages, { ...data, ...comms() })
     if (!pages.has(0)) {
       pending = frame = null
       return
@@ -218,7 +249,7 @@ export function attachCockpit(owner) {
       overlay.loadFile(join(directory, '../deck/index.html'), { query: { overlay: '1' } })
       return true
     },
-    deckRead: () => ({ ...session.deck('desktop'), feedback: feedback() }),
+    deckRead: () => ({ ...session.deck('desktop'), ...comms() }),
     deckAuthorizeApi: () => {
       if (session.deck('owner').controls) return 'Les actions API sont déjà actives pour cette session.'
       return session.enable({ api: true })
@@ -232,6 +263,10 @@ export function attachCockpit(owner) {
   }
   const actions = {
     ...deckActions,
+    instruments: () => session.snapshot(),
+    micStatus: (value) => {
+      mic = value === true
+    },
     voiceState: () => {
       const { model, controls, simulation, status, actionsPending, actionsError } = session.deck('owner')
       return {
@@ -264,21 +299,30 @@ export function attachCockpit(owner) {
       session.snapshot().status === 'Flux actif' ? lan.open(address, slot) : null,
     lanApprove: lan.approve,
     lanAssign: lan.assign,
+    lanConfigure: lan.configure,
+    lanPreviews: () =>
+      Object.fromEntries(
+        lan
+          .previews()
+          .map(([id, jpeg]) => [id, 'data:image/jpeg;base64,' + resize(jpeg, 224, 55).toString('base64')])
+      ),
     lanActions: async ({ id, enable, activate }) => {
       if (!enable) {
         lan.authorize({ id, enable: false })
         return ''
       }
       const network = lan.current()
-      if (!network?.slot || !network.clients.some((c) => c.id === id && c.approved))
-        return 'Écran non confirmé.'
-      if (decks.get(network.slot)?.editing) return 'Termine l’édition du cockpit avant d’autoriser cet écran.'
+      const slot = network?.clients.find((c) => c.id === id && c.approved)?.slot
+      if (!slot) return 'Écran non confirmé.'
+      if (decks.get(slot)?.editing) return 'Termine l’édition du cockpit avant d’autoriser cet écran.'
       if (!session.remote()) {
         if (!activate || session.deck('owner').controls)
           return 'Verrouille les commandes puis active les actions API.'
         const error = await session.enable({ api: true })
         if (error) return error
       }
+      if (lan.current()?.clients.find((c) => c.id === id)?.slot !== slot)
+        return 'Cockpit modifié. Confirme à nouveau.'
       return lan.authorize({ id, enable: true })
         ? ''
         : 'Écran indisponible. Vérifie la session et le mode Pilotage.'
@@ -335,6 +379,7 @@ export function attachCockpit(owner) {
     })
   }
   function stop() {
+    mic = false
     voice.disable()
     stopScreens()
     session.disconnect()

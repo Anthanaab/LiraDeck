@@ -1,3 +1,4 @@
+import { FlightAlerts } from './FlightAlerts.jsx'
 import { readDeckSlot, deckSlotKey } from '../lib/copilot.js'
 import { QRCodeSVG } from 'qrcode.react'
 import { SharedStyles } from './settingsUI.jsx'
@@ -76,7 +77,7 @@ const api = window.api.starCitizen
 const btn = 'persona-btn disabled:opacity-40 aria-pressed:text-lira-accent'
 const modes = ['En vol', 'Réservoirs vides', 'Sans réservoir quantique', 'À pied', 'Figer le flux']
 
-export default function Fuel({ onCommands }) {
+export default function Fuel({ onCommands, alerts }) {
   const [data, setData] = useState({ status: 'Déconnecté' })
   const [slot, setSlot] = useState(readDeckSlot)
   const [screensTab, setScreensTab] = useState(false)
@@ -106,6 +107,34 @@ export default function Fuel({ onCommands }) {
   }
   const [lanError, setLanError] = useState(false)
   const lan = data.lan
+  const [images, setImages] = useState({})
+  const previewing = screensTab && !!lan?.clients?.length && data.status === 'Flux actif'
+  useEffect(() => {
+    if (!previewing) {
+      setImages({})
+      return
+    }
+    let disposed = false,
+      timer
+    async function update() {
+      try {
+        const frames = await api.lanPreviews()
+        if (!disposed) setImages(frames)
+      } catch {
+        if (!disposed) setImages({})
+      } finally {
+        if (!disposed) timer = setTimeout(update, 1000)
+      }
+    }
+    update()
+    return () => {
+      disposed = true
+      clearTimeout(timer)
+    }
+  }, [previewing])
+  async function configure(id, patch) {
+    setRemoteMessage((await api.lanConfigure(id, patch)) ? '' : 'Écran ou réglage indisponible.')
+  }
   async function refreshNetworks() {
     const list = await api.lanList()
     setNetworks(list)
@@ -377,6 +406,7 @@ export default function Fuel({ onCommands }) {
               </p>
             </details>
           </div>
+          <FlightAlerts alerts={alerts} />
           <div role="status" className="flex items-center gap-3 text-sm">
             <span className={data.simulation ? 'text-amber-400' : 'text-lira-accent'}>
               {data.simulation ? 'SIMULATION' : 'JEU LOCAL'}
@@ -560,13 +590,92 @@ export default function Fuel({ onCommands }) {
                   <p>
                     {!ready
                       ? 'Simulation ou jeu indisponible · lecture seule.'
-                      : 'Dans le profil Jeu local du cockpit ' +
-                        lan.slot +
-                        ', associe une action du jeu à un poussoir ou un levier puis enregistre.'}
+                      : 'Changer le cockpit d’un écran retire son autorisation de commande. Vérifie les libellés de chaque profil Jeu local avant de le partager.'}
                   </p>
                 )}
                 {lan.clients.map((c) => (
-                  <div key={c.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <div
+                    key={c.id}
+                    className="flex flex-wrap items-center gap-3 border-t border-slate-700 py-3"
+                  >
+                    {c.approved && (
+                      <>
+                        {images[c.id] && c.page != null && previewing && (
+                          <img
+                            src={images[c.id]}
+                            width="168"
+                            style={{ maxHeight: 112, objectFit: 'contain' }}
+                            alt={'Aperçu de ' + (c.name || c.id.slice(0, 8))}
+                            className="rounded border border-slate-700"
+                          />
+                        )}
+                        <span className="tabular-nums">
+                          {c.latency != null
+                            ? c.latency +
+                              ' ms · ' +
+                              (c.latency < 80 ? 'Fluide' : c.latency < 200 ? 'Variable' : 'Lent')
+                            : 'Mesure en attente'}
+                        </span>
+                        {!!lan.slot && (
+                          <select
+                            className={btn}
+                            data-sc-slot={c.id}
+                            aria-label={'Cockpit attribué à ' + c.id.slice(0, 8)}
+                            value={c.slot}
+                            onChange={(e) => configure(c.id, { slot: Number(e.target.value) })}
+                          >
+                            {Array.from({ length: 8 }, (_, i) => (
+                              <option className="bg-slate-900" key={i} value={i + 1}>
+                                Cockpit {i + 1}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        {!!lan.slot && (
+                          <select
+                            className={btn}
+                            aria-label={'Format de ' + c.id.slice(0, 8)}
+                            value={c.format}
+                            onChange={(e) => configure(c.id, { format: e.target.value })}
+                          >
+                            <option className="bg-slate-900" value="landscape">
+                              Paysage 16:9
+                            </option>
+                            <option className="bg-slate-900" value="portrait">
+                              Portrait 9:16
+                            </option>
+                            <option className="bg-slate-900" value="wide">
+                              Ultralarge 21:9
+                            </option>
+                          </select>
+                        )}
+                        <select
+                          className={btn}
+                          aria-label={'Qualité de ' + c.id.slice(0, 8)}
+                          value={c.quality}
+                          onChange={(e) => configure(c.id, { quality: e.target.value })}
+                        >
+                          <option className="bg-slate-900" value="standard">
+                            Standard
+                          </option>
+                          <option className="bg-slate-900" value="eco">
+                            Économique
+                          </option>
+                        </select>
+                        <select
+                          className={btn}
+                          aria-label={'Fluidité de ' + c.id.slice(0, 8)}
+                          value={c.fps}
+                          onChange={(e) => configure(c.id, { fps: Number(e.target.value) })}
+                        >
+                          {[8, 12, 16].map((n) => (
+                            <option className="bg-slate-900" key={n} value={n}>
+                              {n} i/s max.
+                            </option>
+                          ))}
+                        </select>
+                      </>
+                    )}
                     <span>
                       {c.name ? c.name + ' · ' : ''}
                       {c.peer} · {c.id.slice(0, 8)} ·{' '}
@@ -593,7 +702,12 @@ export default function Fuel({ onCommands }) {
                             Navigation libre
                           </option>
                           {Array.from(
-                            { length: c.count ?? lan.clients.find((other) => other.count)?.count ?? 1 },
+                            {
+                              length:
+                                c.count ??
+                                lan.clients.find((other) => other.slot === c.slot && other.count)?.count ??
+                                1
+                            },
                             (_, i) => (
                               <option className="bg-slate-900" key={i} value={i + 1}>
                                 Fixer la page {i + 1}

@@ -111,15 +111,21 @@ Pour copier une disposition entre fenêtres du même PC, choisis le même rôle 
 **Copier pour les fenêtres locales** dans la première fenêtre et **Charger la copie locale**
 dans la deuxième. Les images et commandes sont exclues. La copie temporaire disparaît à la fermeture.
 
-Dans le menu **MFD**, le diagnostic affiche la coque, les boucliers, le boost et les
+Dans le menu **MFD**, **Maintenance** affiche la coque, les boucliers, le boost et les
 circuits. Le poste Copilote propose deux checklists manuelles, les mesures de vol et
 l’historique d’hydrogène des deux dernières minutes. Après au moins 30 secondes de
 consommation mesurable, l’autonomie extrapole le rythme observé. Un plein, une rupture
-du flux ou un changement de modèle redémarre la mesure. L’instrument Vol affiche la
-vitesse verticale. Les angles absolus nécessaires à un horizon artificiel manquent dans
+du flux ou un changement de modèle redémarre la mesure. Le **Débit H₂** indique la consommation récente en points de réservoir par minute. La mesure porte sur les cinq dernières secondes disponibles et demande au moins deux échantillons espacés d’une seconde. Un débit nul est distinct d’une valeur manquante.
+
+**Navigation** regroupe la vitesse, le cap, l’altitude, la vitesse verticale et la pente estimée. Les angles absolus nécessaires à un horizon artificiel manquent dans
 [les instruments de vol RSI](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleflightinstruments/).
 
 ## Atelier et immersion
+
+- Dans **Édition → Composants et images**, glisse un instrument sur un des trois MFD pour le remplacer. Un appui remplace le MFD sélectionné ou, si un bouton est sélectionné, le MFD central.
+- Dans **Disposition et cadres**, choisis **Portrait** ou **Ultralarge** pour réorganiser la page, puis ajoute des équerres ou un double filet. Le choix du format de projection réseau est indépendant.
+- Sélectionne un bouton, choisis **Déplacer avec le groupe** et répète sur les boutons à réunir. Quand tu en déplaces un, les autres gardent leur espacement. Chaque bouton conserve sa taille et son action. **Indépendant** retire un bouton du groupe. La grille peut aussi aligner les bords et les centres sur les éléments visibles.
+- Les silhouettes sont des schémas originaux par famille de vaisseaux. Le modèle ou le nom reçu détermine le dessin. Si le modèle est inconnu, Lira garde son vaisseau générique. Avec les effets activés, une baisse mesurée éclaire brièvement le secteur concerné. Le mode nuit change progressivement la luminosité. La préférence système de réduction des animations est respectée.
 
 Chaque instrument dispose de sa propre luminosité de 20 à 100 % dans l’éditeur. Pour un bouton, règle **Au repos** et **Actif** ou restaure les **Couleurs du thème**. Le rétroéclairage suit le voyant choisi quand le jeu en fournit l’état. Le contour bref d’une commande en cours ne confirme pas son exécution.
 
@@ -169,6 +175,10 @@ le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
 ## Profils, édition et partage
 
+Dans **Profils → Bibliothèque de profils partagés**, retrouve tes imports et trois exemples prêts à copier. **Mustang Gamma · Course** associe navigation, vaisseau et chronomètre. **Ingénierie · Portrait** réunit autonomie, maintenance et boucliers. **Copilote · Transit** ajoute les communications à la trajectoire. Les exemples n’attribuent aucune action.
+
+Utilise **Choisir un fichier de profil** pour ouvrir un fichier JSON Lira Deck de 512 Ko maximum. L’aperçu montre les instruments, les positions et le nombre de boutons de chaque page. **Ajouter à mes profils** crée une copie indépendante. **Annuler** laisse la liste intacte. La bibliothèque est locale. Tu peux échanger les fichiers directement, sans compte ni publication.
+
 Ouvre **Profils → Aperçu des profils et modèles de vaisseaux**. Les miniatures montrent la disposition de chaque poste. Les modèles Cutlass Black, Aurora MR, Gladius, Prospector, Vulture, Carrack, Origin 400i, Argo MOLE, Constellation Andromeda, Mercury Star Runner et C2 Hercules créent chacun un profil sans commandes préaffectées. Dans **Jeu local**, le profil créé est rappelé à la détection du modèle. Filtre la liste par nom ou métier. Décoche **Charger le profil associé au changement de vaisseau** pour garder ta sélection. Une association manuelle exacte reste prioritaire. Si le jeu utilise un autre identifiant, associe le profil manuellement.
 
 - Dans **Profils**, duplique la disposition actuelle et renomme la copie. En jeu,
@@ -186,9 +196,19 @@ Ouvre **Profils → Aperçu des profils et modèles de vaisseaux**. Les miniatur
 
 ## Instruments de vol
 
+**Chronomètre** affiche la durée de la session depuis la première trame et le temps en mouvement. Seules comptent pour le mouvement deux mesures consécutives du même modèle, espacées de moins de deux secondes, toutes deux au-dessus de 1 m/s. La durée de session inclut les coupures temporaires. Une nouvelle connexion manuelle remet ces compteurs à zéro. En démonstration, le compteur illustre un vol continu.
+
+**Communications** indique la capture micro sur le PC hôte, l’état du Deck vocal et le dernier résultat de commande vocale de la session active. Ce panneau n’affiche ni le son ni la transcription.
+
 Choisis **MFD → Trajectoire**. En vol, Lira estime la pente à partir de la vitesse verticale et de la vitesse totale. La pente ne décrit pas l’orientation du nez du vaisseau. À l’arrêt ou si les données sont incohérentes, la pente disparaît. La variation de vitesse par seconde est estimée localement. Seule la simulation affiche un horizon artificiel fictif, car le flux utilisé ne fournit ni roulis ni tangage.
 
 ## Alimentation, voyants et alertes
+
+Dans la fenêtre principale, ouvre **Cockpit → Poste de pilotage → Annonces de vol**. **Essayer la voix locale** fonctionne jeu fermé. Pour les annonces en vol, coche **Activer les annonces de vol**. Choisis les événements et les phrases. Les marqueurs `{niveau}` et `{face}` insèrent la valeur en pourcentage et la face mesurée. Une alerte sur la bulle commune indique un niveau global.
+
+Les seuils vocaux sont indépendants des alertes visuelles. Par défaut, le carburant est signalé à 15 % et les boucliers à 25 %. Un seuil se réarme après une remontée de cinq points. Deux annonces identiques sont espacées d’au moins 30 secondes pour un même vaisseau. Le train est annoncé au passage de rentré à sorti. Le retour du signal peut également être annoncé.
+
+Une seule fenêtre parle sur le PC hôte, même avec plusieurs écrans. Lira utilise uniquement une voix française indiquée comme locale par le système. Sans voix compatible, l’annonce reste muette. Une prise micro coupe la lecture et les annonces manquées ne sont pas rejouées. Aucun de ces événements ne déclenche de commande ni de requête à un modèle ou à Edge TTS.
 
 Une nouvelle alerte anime brièvement le bandeau, sauf si la réduction des animations est activée dans le système.
 
@@ -226,10 +246,10 @@ bouton plein écran. **Échap** quitte le plein écran.
   retrouver un bouton masqué ou recouvert. Chaque page accepte jusqu’à 48 boutons, deux
   instruments latéraux et le vaisseau central. **Enregistrer** valide les changements de toutes
   les pages. **Annuler** restaure la dernière disposition enregistrée.
-- Le PC de jeu conserve les dispositions par numéro de cockpit. Dans **Cockpit → Écrans et réseau**, ouvre le cockpit sur le navigateur puis choisis **Fixer la page** pour cet appareil. **Navigation libre** lui rend le choix de la page. **Immersion** masque la barre du navigateur Lira Deck. **☰** la rétablit.
+- Le PC de jeu conserve les dispositions par numéro de cockpit. Dans **Cockpit → Écrans et réseau**, démarre un partage avec cockpit et confirme chaque écran. Choisis un numéro de cockpit pour chacun, puis **Fixer la page** si nécessaire. Changer de cockpit remet la navigation en mode libre et retire l’autorisation des commandes de cet appareil. Un partage limité aux jauges reste limité aux jauges. **Navigation libre** lui rend le choix de la page. **Immersion** masque la barre du navigateur Lira Deck. **☰** la rétablit.
+- La miniature présente la dernière image envoyée. Le délai réseau est indicatif. Choisis le format du cockpit projeté (paysage 16:9, portrait 9:16 ou ultralarge 21:9). Les jauges seules restent au format paysage. Le mode **Économique** réduit la résolution et la qualité JPEG. Essaie 8 ou 12 images/s si le réseau sature. Le réglage 16 images/s fixe une limite supérieure, sans garantir la cadence.
 - Sur l’appareil distant, **Écran** ouvre les préférences du navigateur. Donne un nom au poste, règle la teinte et la luminosité, et sélectionne les jauges, une page ou la dernière page utilisée. Une page imposée par le PC reste prioritaire. Seules les demandes d’image sont relancées après une interruption. La lecture reprend tant que le PC reconnaît la session. Vérifie l’autorisation des boutons après une coupure.
-  Le jeu et la simulation
-  conservent leurs propres réglages et leur dernière page.
+  Le jeu et la simulation conservent leurs propres réglages et leur dernière page.
 - Pour vérifier les [mesures de bouclier](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleshields/), regarde **Cockpit → Poste de pilotage → Boucliers**. Lira indique le vaisseau, le total et le nombre de valeurs reçues du jeu. Le nombre de générateurs ne détermine pas celui des faces.
 - Sur les écrans **Vaisseau** et **Boucliers**, une seule mesure donne **Bulle commune**. Dans **Édition → Vaisseau → Affichage d’une bulle unique**, choisis **Anneau** ou **4 arcs liés**. Ces quatre arcs partagent une seule mesure et évoluent ensemble.
 - Avec deux ou quatre mesures, Lira affiche automatiquement les niveaux individuels, même si le total ne change pas. **AV** et **AR** indiquent l’avant et l’arrière, **G** et **D** la gauche et la droite. **Total seul** indique que le détail manque. Un tiret indique une valeur indisponible.

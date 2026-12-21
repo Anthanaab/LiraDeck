@@ -127,11 +127,13 @@ const readings = [
   ['Alimentation', 'bolt', 0, '', ''],
   ['Énergie', 'bolt', 0, '', ''],
   ['Vaisseau', 'shield', 0, '', ''],
-  ['Diagnostic', 'bolt'],
+  ['Maintenance', 'bolt'],
   ['Autonomie', 'fuel'],
   ['Checklist', 'nav'],
-  ['Vol', 'vtol'],
-  ['Trajectoire', 'vtol']
+  ['Navigation', 'nav'],
+  ['Trajectoire', 'vtol'],
+  ['Chronomètre', 'clock'],
+  ['Communications', 'microphone']
 ]
 const fresh = () => ({
   hud: [

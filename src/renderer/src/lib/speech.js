@@ -82,7 +82,8 @@ export function stopSpeech() {
 
 // Une voix système doit être explicitement locale et de la bonne langue.
 // Ne jamais laisser le navigateur choisir une voix distante par défaut.
-async function localVoice(voice) {
+export const speaking = () => !!(localReading || currentAudio || activeStream?.draining)
+export async function localVoice(voice) {
   if (!window.SpeechSynthesisUtterance) return
   const locale = (voice || 'fr-FR').split('-').slice(0, 2).join('-').toLowerCase()
   const speech = window.speechSynthesis

@@ -322,6 +322,87 @@ server.addService(
     }
     // Le centre et le Deck restent ouverts sur deux pages indépendantes du cockpit 2.
     const windowChoice = p.getByLabel('Fenêtre du Deck')
+    // Deux fenêtres ouvertes et aucun jeu. La synthèse reste en cours jusqu'à
+    // son annulation explicite. Le micro Chromium utilise son périphérique fictif.
+    const hostDeck = await open('Ouvrir Lira Deck 1 ↗')
+    await windowChoice.selectOption('2')
+    const auxDeck = await open('Ouvrir Lira Deck 2 ↗')
+    for (const view of [p, hostDeck, auxDeck])
+      await view.evaluate(() => {
+        window.timeline = []
+        Object.defineProperty(window, 'speechSynthesis', {
+          configurable: true,
+          value: {
+            getVoices: () => [
+              { name: 'Externe', lang: 'fr-FR', localService: false },
+              { name: 'Locale', lang: 'fr-FR', localService: true }
+            ],
+            speak(line) {
+              window.timeline.push([line.voice.name, line.text])
+              this.line = line
+            },
+            cancel() {
+              if (this.line) {
+                window.timeline.push('annulation')
+                this.line.onend?.()
+                this.line = null
+              }
+            }
+          }
+        })
+        Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+          configurable: true,
+          value: class {
+            constructor(text) {
+              this.text = text
+            }
+          }
+        })
+      })
+    await p.evaluate(() => {
+      const devices = navigator.mediaDevices
+      const get = devices.getUserMedia.bind(devices)
+      devices.getUserMedia = (options) => {
+        window.timeline.push('micro')
+        return get(options)
+      }
+    })
+    await p.evaluate((text) => {
+      window.spoken = text
+    }, spoken)
+    for (const cancel of [true, false]) {
+      await p.locator('.flight-announcements summary').click()
+      await click('Essayer la voix locale')
+      await p.waitForFunction(() => window.speechSynthesis.line)
+      await click('Commandes')
+      await voice.click()
+      await click('Tester au micro')
+      await listen.waitFor()
+      await hostDeck.waitForFunction(async () => (await window.liraDeck.read()).mic)
+      if (cancel) await click('Annuler l’écoute')
+      else {
+        await p.waitForTimeout(1250)
+        await click('Terminer le test')
+        await p.getByText(/Essai · aucun envoi/).waitFor()
+      }
+      await auxDeck.waitForFunction(async () => !(await window.liraDeck.read()).mic)
+      await click('Cockpit')
+      await p.waitForTimeout(600)
+      const event = [['Locale', 'Hydrogène à 15 %.'], 'annulation', 'micro']
+      assert.deepEqual(await p.evaluate(() => window.timeline), cancel ? event : [...event, ...event])
+      for (const win of [hostDeck, auxDeck]) assert.deepEqual(await win.evaluate(() => window.timeline), [])
+      assert.equal(taps, 0)
+    }
+    await p.evaluate(() => {
+      delete navigator.mediaDevices.getUserMedia
+      delete window.speechSynthesis
+      delete window.SpeechSynthesisUtterance
+    })
+    await hostDeck.close()
+    await auxDeck.close()
+    console.log(
+      'Annonce locale unique avec deux cockpits · coupure avant micro, aucune reprise après annulation ou arrêt'
+    )
     await windowChoice.selectOption('2')
     const editor = await open('Modifier la disposition ↗')
     await editor.locator('#addPad').waitFor()
@@ -363,6 +444,45 @@ server.addService(
     console.log('Sélection du centre conservée après renommage et suppression du bouton précédent')
     const offline = await open('Modifier la disposition ↗')
     const action = offline.getByLabel('Action du jeu')
+    await offline.locator('#arrangement summary').click()
+    await offline.locator('#cluster').selectOption('2')
+    await offline.locator('#element').selectOption('1')
+    await offline.locator('#cluster').selectOption('2')
+    assert.equal(await offline.locator('#pads .linked').count(), 1)
+    const pads = offline.locator('#pads .pad')
+    const left = () => pads.evaluateAll((items) => items.map((item) => parseFloat(item.style.left)))
+    const beforeDrag = await left()
+    const firstBox = await pads.first().boundingBox()
+    await pads.first().hover()
+    await offline.mouse.down()
+    await offline.mouse.move(firstBox.x + firstBox.width * 0.9, firstBox.y + firstBox.height / 2, {
+      steps: 5
+    })
+    await offline.mouse.up()
+    const afterDrag = await left()
+    assert(afterDrag[0] > beforeDrag[0])
+    assert(Math.abs(afterDrag[1] - beforeDrag[1] - (afterDrag[0] - beforeDrag[0])) < 0.01)
+    assert.equal(afterDrag[2], beforeDrag[2])
+    await offline.locator('#portrait').click()
+    await offline.locator('#bezel').selectOption('corners')
+    assert.equal(await offline.locator('#board').getAttribute('data-bezel'), 'corners')
+    await offline.locator('#undo').click()
+    assert.equal(await offline.locator('#board').getAttribute('data-bezel'), 'standard')
+    await offline.locator('#redo').click()
+    await offline.locator('#wide').click()
+    await offline.locator('#arrangement summary').click()
+    await offline.locator('#library summary').click()
+    const library = offline.locator('#instruments')
+    const firstMfd = offline.locator('#hud .instrument').first()
+    await offline.locator('#element').selectOption('6')
+    for (const text of ['Navigation', 'Maintenance', 'Chronomètre', 'Communications']) {
+      await library.getByText(text, { exact: true }).click()
+      await firstMfd.getByText(text, { exact: true }).waitFor()
+    }
+    await library.getByText('Hydrogène', { exact: true }).click()
+    await offline.locator('#library summary').click()
+    await offline.locator('#cancel').click()
+    await click('Modifier la disposition ↗')
     await offline.locator('#element').selectOption('1')
     assert.equal(await action.inputValue(), '')
     await offline.locator('#copyPad').click()
@@ -397,6 +517,19 @@ server.addService(
     assert(await offline.locator('.pad').nth(1).isDisabled())
     assert.equal(await offline.evaluate(async () => (await window.liraDeck.read()).controls), null)
     await offline.locator('#profiles').click()
+    const imported = await offline.evaluate(async () => {
+      const { fresh, upgrade } = await import('./profiles.js')
+      const layout = upgrade(fresh())
+      layout.pages[0][0].gameAction = 'v_lights'
+      return JSON.stringify({ format: 'lira-deck-1', name: 'Test import', layout })
+    })
+    await offline
+      .locator('#file')
+      .setInputFiles({ name: 'profil.json', mimeType: 'application/json', buffer: Buffer.from(imported) })
+    await offline.locator('#incomingName').getByText('Test import').waitFor()
+    assert.equal(await offline.locator('#incomingPages figure').count(), 4)
+    await offline.locator('#discard').click()
+    assert.equal(await offline.locator('#choose option').count(), 1)
     await offline.locator('#displayOptions summary').click()
     await offline.locator('#accent').fill('#fe7722')
     assert.equal(
@@ -416,6 +549,13 @@ server.addService(
     await offline.locator('#minis button').filter({ hasText: 'Drake Vulture' }).click()
     assert.match(await offline.locator('#profiles').innerText(), /Drake Vulture/)
     await offline.locator('#profiles').click()
+    await offline.locator('#minis button').first().click()
+    await offline.locator('#profiles').click()
+    await offline.locator('#community summary').click()
+    await offline.locator('#collection button').first().click()
+    await offline.locator('#install').click()
+    assert.equal(await offline.locator('#choose option').count(), 3)
+    await offline.locator('#collection button').last().filter({ hasText: 'Importé' }).waitFor()
     await offline.locator('#minis button').first().click()
     await offline.close()
     await click('En vol')
@@ -463,6 +603,44 @@ server.addService(
     assert.equal(taps, 0)
     assert.equal(await p.evaluate(async () => (await window.api.starCitizen.voiceState()).voiceActive), false)
     assert.equal(await banner.getByLabel('Clavier manuel').count(), 0)
+    await p.locator('.flight-announcements summary').click()
+    await p.evaluate(() => {
+      window.lines = []
+      Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true,
+        value: {
+          getVoices: () => [
+            { name: 'Cloud', localService: false, lang: 'fr-FR' },
+            { name: 'Système', localService: true, lang: 'fr-FR' }
+          ],
+          speak(line) {
+            window.lines.push([line.voice.name, line.text])
+            queueMicrotask(() => line.onend?.())
+          },
+          cancel() {}
+        }
+      })
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+        configurable: true,
+        value: class {
+          constructor(text) {
+            this.text = text
+          }
+        }
+      })
+    })
+    await p.getByLabel('Annonce · Carburant quantique').fill('Réserve {niveau}')
+    await p.getByLabel('Activer les annonces de vol').check()
+    await p.waitForFunction(() => window.lines.length > 0)
+    await p.waitForTimeout(1000)
+    assert.deepEqual(await p.evaluate(() => window.lines), [['Système', 'Réserve 0']])
+    await p.getByLabel('Activer les annonces de vol').uncheck()
+    await p.evaluate(() => {
+      delete window.speechSynthesis
+      delete window.SpeechSynthesisUtterance
+    })
+    await p.locator('.flight-announcements summary').click()
+    assert.equal(taps, 0)
     console.log('Connexion · API active par défaut, lecture seule mémorisée, aucun appui automatique')
     await p.getByText('Verrouiller les commandes').waitFor()
     await click('Phrases vocales →')
@@ -1231,7 +1409,33 @@ server.addService(
         const other = await p.evaluate(
           async () => (await window.api.starCitizen.snapshot()).lan.clients[1].id
         )
-        await p.getByLabel('Page attribuée à ' + other.slice(0, 8)).selectOption('1')
+        const suffix = other.slice(0, 8)
+        assert.equal(
+          await p.evaluate((id) => window.api.starCitizen.lanConfigure(id, { slot: 2 }), other),
+          false
+        )
+        await p.getByLabel('Cockpit attribué à ' + suffix).press('ArrowDown')
+        await second.getByRole('button', { name: 'Cockpit 2', exact: true }).waitFor()
+        await p.getByLabel('Qualité de ' + suffix).selectOption('eco')
+        await p.getByLabel('Fluidité de ' + suffix).selectOption('8')
+        await p.getByLabel('Page attribuée à ' + suffix).selectOption('1')
+        await second.locator('#image[width="848"]').waitFor()
+        await p.waitForFunction(
+          () =>
+            [...document.querySelectorAll('img[alt^="Aperçu de"]')].filter((i) => i.naturalWidth === 224)
+              .length === 2
+        )
+        assert.equal(await screen.locator('#image').evaluate((i) => i.width), 1280)
+        assert.deepEqual(
+          await p.evaluate(async () =>
+            (await window.api.starCitizen.snapshot()).lan.clients.map((c) => [c.slot, c.quality, c.fps])
+          ),
+          [
+            [1, 'standard', 16],
+            [2, 'eco', 8]
+          ]
+        )
+        console.log('Écrans indépendants · deux cockpits, miniatures, qualités et cadences distinctes')
         await second.locator('#image[data-page="1"]').waitFor()
         assert(await second.locator('#next').isDisabled())
         await second.locator('#immerse').tap()
@@ -1240,7 +1444,20 @@ server.addService(
         assert(await second.locator('nav').isHidden())
         await second.locator('#reveal').tap()
         await second.locator('nav').waitFor()
+        await second.getByRole('button', { name: 'Cockpit 2', exact: true }).waitFor()
+        assert.equal(await second.locator('#image').evaluate((i) => i.width), 848)
         assert(await screen.locator('#image[data-page="2"]').isVisible())
+        for (const [format, w, h] of [
+          ['portrait', 477, 848],
+          ['wide', 848, 363]
+        ]) {
+          await p.getByLabel('Format de ' + suffix).selectOption(format)
+          const canvas = second.locator('#image[width="' + w + '"]')
+          await canvas.waitFor()
+          const rect = await canvas.boundingBox()
+          assert(Math.abs(rect.width / rect.height - w / h) < 0.01)
+          assert.equal(await screen.locator('#image').evaluate((i) => i.width), 1280)
+        }
         await p.evaluate((id) => window.api.starCitizen.lanRevoke(id), other)
         await second.locator('#pair input').waitFor()
         await second.close()

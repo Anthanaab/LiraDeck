@@ -130,3 +130,65 @@ export function localLayout(value) {
   }
   return value
 }
+
+// Les trois MFD suivent toujours les boutons dans boxes. Les formats ne changent
+// ni les affectations ni l'ordre des éléments dans le profil.
+export function arrange(n, format) {
+  if (format !== 'portrait' && format !== 'wide') return pack(n)
+  const vertical = format === 'portrait'
+  const columns = vertical ? Math.max(3, Math.ceil(n / 5)) : Math.max(6, Math.ceil(n / 5))
+  const rows = Math.max(1, Math.ceil(n / columns))
+  const top = Math.min(vertical ? 60 : 66, 100 - rows * 13)
+  const row = (100 - top) / rows
+  const gap = 1
+  const pads = Array.from({ length: n }, (_, i) => ({
+    x: ((i % columns) * 100) / columns,
+    y: top + Math.floor(i / columns) * row,
+    w: 100 / columns - gap,
+    h: row - gap
+  }))
+  const split = Math.max(12, (top - 2) * 0.45)
+  return pads.concat(
+    vertical
+      ? [
+          { x: 0, y: top - split - 1, w: 49, h: split },
+          { x: 51, y: top - split - 1, w: 49, h: split },
+          { x: 0, y: 0, w: 100, h: top - split - 2 }
+        ]
+      : [
+          { x: 0, y: 0, w: 31, h: top - 2 },
+          { x: 69, y: 0, w: 31, h: top - 2 },
+          { x: 32, y: 0, w: 36, h: top - 2 }
+        ]
+  )
+}
+
+// Aimantation des bords et des centres dans l'espace relatif du panneau.
+export function moveCluster(boxes, indices, hidden, dx, dy, snap) {
+  const members = indices.map((i) => boxes[i])
+  const others = boxes.filter((_, i) => !indices.includes(i) && !hidden?.includes(i))
+  function shift(axis, size, delta) {
+    const min = Math.min(...members.map((b) => b[axis]))
+    const max = Math.max(...members.map((b) => b[axis] + b[size]))
+    if (snap && Math.abs(delta) > 0.35) {
+      let best = 1.05
+      let aligned
+      for (const ratio of [0, 1, 0.5]) {
+        const edge = min + (max - min) * ratio
+        for (const other of others) {
+          const offset = other[axis] + other[size] * ratio - edge
+          const distance = Math.abs(offset - delta)
+          if (distance < best) {
+            best = distance
+            aligned = offset
+          }
+        }
+      }
+      delta = aligned ?? Math.round((min + delta) / 2) * 2 - min
+    }
+    return clamp(delta, -min, 100 - max)
+  }
+  const x = shift('x', 'w', dx),
+    y = shift('y', 'h', dy)
+  return indices.map((i) => ({ ...boxes[i], x: boxes[i].x + x, y: boxes[i].y + y }))
+}

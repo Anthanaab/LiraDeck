@@ -1,3 +1,5 @@
+import { gallery } from './gallery.js'
+import { silhouette } from './ships.js'
 import { flightSlope, conflicts, targets, explain, presets, matchProfile } from './workshop.js'
 import { instruments, flightFrame, fuelScale } from './flight.js'
 import { themes, themeChoice, identify } from './themes.js'
@@ -7,6 +9,8 @@ import {
   crewLayout,
   fuelHistory,
   autonomy,
+  consumption,
+  clockText,
   careerLayout,
   mechanisms,
   channels,
@@ -19,7 +23,7 @@ import {
   portable,
   warnings
 } from './systems.js'
-import { pack, changeButtons, transform } from './layout.js'
+import { pack, changeButtons, transform, moveCluster, arrange } from './layout.js'
 import {
   icon,
   paths,
@@ -238,6 +242,30 @@ function filterShips() {
   for (const b of $('minis').children) b.hidden = !b.textContent.toLocaleLowerCase().includes(q)
 }
 $('findShip').oninput = filterShips
+function miniature(layout, index) {
+  const map = document.createElement('div')
+  map.className = 'miniMap'
+  const detail = layout.details[index] || layout.details[0]
+  const theme = themeChoice(layout.theme)
+  map.style.setProperty('--mini', (themes[theme] || themes.lira)[1])
+  const keys = layout.pages[index] || layout.pages[0]
+  const screens = [...detail.hud, detail.center || { source: 6 }]
+  detail.boxes.forEach((box, i) => {
+    if (detail.hidden?.includes(i)) return
+    const tile = document.createElement('span')
+    const hud = screens[i - keys.length]
+    if (hud) tile.innerHTML = icon(readings[hud.source][1])
+    else tile.className = 'miniPad'
+    Object.assign(tile.style, {
+      left: box.x + '%',
+      top: box.y + '%',
+      width: box.w + '%',
+      height: box.h + '%'
+    })
+    map.append(tile)
+  })
+  return map
+}
 function previews() {
   const grid = $('minis')
   grid.replaceChildren()
@@ -246,27 +274,7 @@ function previews() {
     button.type = 'button'
     const title = document.createElement('strong')
     title.textContent = name
-    const map = document.createElement('div')
-    map.className = 'miniMap'
-    const detail = layout.details[index] || layout.details[0]
-    const theme = themeChoice(layout.theme)
-    map.style.setProperty('--mini', (themes[theme] || themes.lira)[1])
-    const keys = layout.pages[index] || layout.pages[0]
-    const screens = [...detail.hud, detail.center || { source: 6 }]
-    detail.boxes.forEach((box, i) => {
-      if (detail.hidden?.includes(i)) return
-      const tile = document.createElement('span')
-      const hud = screens[i - keys.length]
-      if (hud) tile.innerHTML = icon(readings[hud.source][1])
-      else tile.className = 'miniPad'
-      Object.assign(tile.style, {
-        left: box.x + '%',
-        top: box.y + '%',
-        width: box.w + '%',
-        height: box.h + '%'
-      })
-      map.append(tile)
-    })
+    const map = miniature(layout, index)
     const hint = document.createElement('small')
     hint.setAttribute('role', 'status')
     hint.textContent = action
@@ -308,6 +316,10 @@ $('hangar').ontoggle = () => {
 function fleet() {
   applyTheme()
   const entry = profile(live)
+  if (!live)
+    document.querySelector('.shipname').textContent = hullForProfile()
+      ? entry.name.split(' · ')[0]
+      : 'ARV–07  /  ALTAÏR'
   $('choose').replaceChildren(
     ...book(live).entries.map((p, i) => new Option(p.name + (p.model ? ' · ' + p.model : ''), i))
   )
@@ -322,20 +334,78 @@ function fleet() {
   $('autoProfiles').checked = book(true).auto !== false
   $('linkModel').hidden = !live
   if ($('hangar').open && $('fleet').open) previews()
+  if ($('community').open && $('fleet').open) collection()
   $('linkModel').disabled = !telemetry?.model && !entry.model && !entry.autoShip
   $('linkModel').textContent =
     entry.model || entry.autoShip ? 'Dissocier ce vaisseau' : 'Associer au vaisseau actuel'
   if (live && entry.autoShip) $('shipInfo').textContent += ' · Rappel automatique pour ' + entry.autoShip
   $('profiles').textContent = 'Profils · ' + entry.name
 }
+function collection() {
+  const examples = gallery()
+  const imported = book(live).entries.filter((e) => e.imported)
+  $('collection').replaceChildren(
+    ...examples.concat(imported).map(({ name, layout }, i) => {
+      const button = document.createElement('button')
+      const label = document.createElement('strong')
+      const info = document.createElement('small')
+      label.textContent = name
+      info.textContent =
+        (i < examples.length ? 'Exemple' : 'Importé') + ' · ' + layout.pages.length + ' pages'
+      button.append(label, miniature(layout, 0), info)
+      button.onclick = () => previewImport(name, portable(layout, symbols, colors))
+      return button
+    })
+  )
+}
+$('community').ontoggle = () => {
+  if ($('community').open) collection()
+}
+$('browse').onclick = () => $('file').click()
+function previewImport(name, layout) {
+  incoming = { name: name.trim().slice(0, 36) || 'Profil', layout }
+  $('incomingName').textContent = incoming.name
+  $('incomingPages').replaceChildren(
+    ...layout.details.map((detail, i) => {
+      const item = document.createElement('figure')
+      const title = document.createElement('figcaption')
+      title.textContent = detail.name + ' · ' + layout.pages[i].length + ' boutons'
+      const instruments = document.createElement('small')
+      instruments.textContent = [detail.hud[0], detail.center, detail.hud[1]]
+        .map((h) => readings[h.source][0])
+        .join(' · ')
+      item.append(miniature(layout, i), title, instruments)
+      return item
+    })
+  )
+  $('incoming').hidden = false
+  $('incoming').scrollIntoView({ block: 'nearest' })
+}
+let incoming = null
+function discardImport() {
+  incoming = null
+  $('incoming').hidden = true
+  $('incomingPages').replaceChildren()
+}
+$('discard').onclick = discardImport
+$('install').onclick = () => {
+  if (!incoming || editing || !$('fleet').open) return
+  const { name, layout } = incoming
+  discardImport()
+  addProfile(name.replace(/ · import$/, '').slice(0, 26) + ' · import', layout, true)
+  if ($('community').open) collection()
+  $('fleetNotice').textContent = 'Nouveau profil importé · commandes à associer'
+}
 $('profiles').onclick = () => {
   $('fleetNotice').textContent = ''
   fleet()
   if (live) window.liraDeck?.edit(true)
   $('fleet').showModal()
+  if ($('community').open) collection()
   if ($('hangar').open) previews()
 }
 $('fleet').onclose = () => {
+  discardImport()
   if (!editing) wake()
   if (live && !editing) window.liraDeck?.edit(false)
 }
@@ -349,9 +419,9 @@ $('rename').onclick = () => {
     render()
   }
 }
-function addProfile(name, layout) {
+function addProfile(name, layout, imported = false) {
   const entries = book(live).entries
-  entries.push({ name: name.slice(0, 36), layout, last: 0 })
+  entries.push({ name: name.slice(0, 36), layout, last: 0, imported })
   switchProfile(entries.length - 1)
 }
 $('clone').onclick = () => addProfile(profile(live).name.slice(0, 28) + ' · copie', structuredClone(config))
@@ -392,6 +462,7 @@ $('importFile').onclick = () => $('file').click()
 $('file').onchange = async (e) => {
   const file = e.target.files[0]
   if (!file) return
+  discardImport()
   e.target.value = ''
   const origin = epoch
   try {
@@ -400,8 +471,7 @@ $('file').onchange = async (e) => {
     if (data.format !== 'lira-deck-1' || typeof data.name !== 'string') throw Error()
     const layout = portable(data.layout, symbols, colors)
     if (origin !== epoch || editing || !$('fleet').open) return
-    $('fleetNotice').textContent = 'Nouveau profil importé · commandes à associer'
-    addProfile(data.name.slice(0, 26) + ' · import', layout)
+    previewImport(data.name, layout)
   } catch {
     $('fleetNotice').textContent = 'Fichier invalide ou trop volumineux (512 Ko maximum).'
   }
@@ -847,7 +917,33 @@ function gauge(h) {
 }
 
 // Plan original en symétrie axiale. Le dessin est décoratif.
+function hullForProfile() {
+  return silhouette(
+    live ? telemetry?.model : profile(false).autoShip,
+    live ? telemetry?.name : profile(false).name
+  )
+}
 function airframe() {
+  const shape = hullForProfile()
+  if (shape) {
+    const half =
+      svg(shape.hull, 'fill="var(--hud-hull,#204b61)"') +
+      svg(shape.panels, 'fill="var(--hud-shadow,#0c2433)"') +
+      svg(
+        'M0 -44 9 -32 11 -11 0 4Z M0 12 9 5 8 39 0 51Z',
+        'fill="var(--hud-lit,#8afbff)" fill-opacity=".4"'
+      ) +
+      svg('M1 56H8M1 61H8M1 66H8M1 71H8', 'stroke-width="2"')
+    return (
+      '<g data-hull="' +
+      shape.kind +
+      '" stroke="var(--hud-lit,#86ddf7)" stroke-linejoin="round" stroke-width="1.25">' +
+      half +
+      '<g transform="scale(-1 1)">' +
+      half +
+      '</g></g>'
+    )
+  }
   const wing =
     [
       [
@@ -1217,6 +1313,7 @@ function readout(tile, h) {
   } else if (h.source === 8) {
     const series = live ? samples : demoSamples
     const mins = autonomy(series)
+    const rate = consumption(series)
     const duration = series.length ? series.at(-1).t - series[0].t : 0
     const max = Math.max(...series.map((s) => s.value), 0),
       min = Math.min(...series.map((s) => s.value), 1)
@@ -1235,17 +1332,39 @@ function readout(tile, h) {
       pct(data?.hydrogen) +
       '</strong><svg viewBox="0 0 200 72" aria-label="Historique hydrogène"><polyline fill="none" stroke="currentColor" stroke-width="2" points="' +
       points +
-      '"/></svg><span>Autonomie estimée</span><b>' +
+      ' "/></svg><span>Débit H₂ · ' +
+      (rate === null ? '—' : rate.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' %/min') +
+      '</span><span>Autonomie estimée</span><b>' +
       (mins === null ? '—' : mins === 0 && data?.hydrogen > 0 ? '&lt; 1 min' : '≈ ' + mins + ' min') +
       '</b><small>Quantique · ' +
       pct(data?.quantum) +
       '</small>'
+  } else if (h.source === 12) {
+    if (!panel.children.length)
+      panel.innerHTML =
+        '<small>EN MOUVEMENT</small><strong></strong><small>SESSION</small><b></b><small>Vitesse &gt; 1 m/s</small>'
+    panel.children[1].textContent = clockText(live ? data?.movingMs : performance.now())
+    panel.children[3].textContent = clockText(live ? data?.sessionMs : performance.now())
+  } else if (h.source === 13) {
+    if (!panel.children.length)
+      panel.innerHTML =
+        '<small>MICRO</small><strong></strong><b></b><small>DERNIÈRE RÉPONSE API</small><span></span>'
+    panel.children[1].textContent = !live
+      ? 'Démo'
+      : data?.mic
+        ? 'Écoute'
+        : data?.mic === false
+          ? 'Repos'
+          : '—'
+    panel.children[2].textContent = 'Deck vocal · ' + (data?.voiceActive ? 'Actif' : 'Inactif')
+    panel.children[4].textContent = data?.lastConfirmation || '—'
   } else if (h.source === 10) {
     panel.innerHTML = [
       ['Vitesse', unit(data?.speed, ' m/s')],
       ['Cap', unit(data?.heading, '°')],
       ['Altitude', unit(data?.altitude, ' m')],
-      ['V. verticale', unit(data?.verticalSpeed, ' m/s')]
+      ['V. verticale', unit(data?.verticalSpeed, ' m/s')],
+      ['Pente estimée', unit(flightSlope(data?.speed, data?.verticalSpeed), '°')]
     ]
       .map(([k, v]) => '<div class="flightRow">' + k + '<b>' + v + '</b></div>')
       .join('')
@@ -1506,6 +1625,20 @@ function updateShields(tile) {
             ? 'currentColor'
             : 'var(--shield-full, var(--hud-lit, #5eeaff))'
     const label = known ? level + '%' : '—'
+    if (
+      known &&
+      group.lastShield > level &&
+      $('effects').checked &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      group.hit?.cancel()
+      group.hit = group.animate(
+        [{ filter: 'brightness(1.7) drop-shadow(0 0 5px #ff8959)' }, { filter: 'none' }],
+        { duration: 420 }
+      )
+    }
+    if (!known) group.hit?.cancel()
+    group.lastShield = known ? level : null
     for (const path of group.querySelectorAll('.level')) {
       setLevel(path, known ? value * 100 : null)
       path.setAttribute('stroke', color)
@@ -1546,7 +1679,7 @@ function radar(item) {
     ticks += svg('M0 -128v' + (i % 5 === 0 ? 8 : 3), 'transform="rotate(' + i * 4.5 + ')"')
   return (
     '<span class="unit">' +
-    (live ? 'SC' : 'ARV–07') +
+    (live ? 'SC' : hullForProfile() ? 'SIM' : 'ARV–07') +
     '</span><span class="status">' +
     (live ? (controls() ? 'ACTIF' : 'VERROUILLÉ') : 'NOMINAL') +
     '</span><svg viewBox="-250 -158 500 316" fill="none">' +
@@ -1581,6 +1714,11 @@ function place(tile, box) {
   for (const [prop, value] of Object.entries({ left: box.x, top: box.y, width: box.w, height: box.h }))
     tile.style[prop] = value + '%'
 }
+function highlightCluster() {
+  const group = config.pages[page][selected]?.cluster
+  for (const [i, tile] of [...$('pads').children].entries())
+    tile.classList.toggle('linked', !!group && config.pages[page][i]?.cluster === group && i !== selected)
+}
 function positionTile(tile, i) {
   const detail = config.details[page]
   const boxes = detail.boxes
@@ -1595,7 +1733,18 @@ function positionTile(tile, i) {
   tile.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || !event.isPrimary) return
     const resize = grip.contains(event.target)
-    const start = boxes[i]
+    const initial = boxes.slice()
+    const start = initial[i]
+    const group = config.pages[page][i]?.cluster
+    const members =
+      !resize && group ? config.pages[page].flatMap((b, j) => (b.cluster === group ? [j] : [])) : [i]
+    function apply(next) {
+      members.forEach((j, k) => {
+        boxes[j] = next[k]
+        place(j === i ? tile : $('pads').children[j], boxes[j])
+      })
+      showSize()
+    }
     const board = $('board').getBoundingClientRect()
     const id = event.pointerId
     selected = i
@@ -1605,15 +1754,14 @@ function positionTile(tile, i) {
     tile.setPointerCapture(id)
     tile.onpointermove = (e) => {
       if (e.pointerId !== id) return
-      boxes[i] = transform(
-        start,
-        ((e.clientX - event.clientX) * 100) / board.width,
-        ((e.clientY - event.clientY) * 100) / board.height,
-        resize,
-        config.snap !== false
+      const dx = ((e.clientX - event.clientX) * 100) / board.width
+      const dy = ((e.clientY - event.clientY) * 100) / board.height
+      const snap = config.snap !== false
+      apply(
+        resize
+          ? [transform(start, dx, dy, true, snap)]
+          : moveCluster(initial, members, detail.hidden, dx, dy, snap)
       )
-      place(tile, boxes[i])
-      showSize()
     }
     tile.onlostpointercapture = (e) => {
       if (e.pointerId !== id) return
@@ -1621,9 +1769,7 @@ function positionTile(tile, i) {
       tile.onlostpointercapture = null
     }
     tile.onpointercancel = () => {
-      boxes[i] = start
-      place(tile, start)
-      showSize()
+      apply(members.map((j) => initial[j]))
     }
   })
 }
@@ -1673,6 +1819,7 @@ function paintHud() {
   }
 }
 function paint() {
+  $('board').dataset.bezel = config.details[page].bezel || 'standard'
   $('board').classList.toggle('illustrated', !!config.wallpaper)
   $('board').style.backgroundImage = config.wallpaper
     ? 'linear-gradient(#05090c55,#05090c55),url("' + config.wallpaper + '")'
@@ -1936,12 +2083,35 @@ function insertPart(kind, point) {
   render()
   trackEdit()
 }
-for (const [kind, name] of Object.entries(mechanisms)) {
+function putInstrument(source, point) {
+  if (!editing) return
+  const detail = config.details[page]
+  let index = selected >= count() ? selected - count() : 2
+  if (point) {
+    const target = [...$('hud').children].reverse().find((tile) => {
+      const r = tile.getBoundingClientRect()
+      return (
+        !tile.hidden && point.x >= r.left && point.x <= r.right && point.y >= r.top && point.y <= r.bottom
+      )
+    })
+    if (!target) {
+      $('heading').textContent = 'Dépose cet instrument sur un MFD'
+      return
+    }
+    index = Number(target.dataset.screen)
+  }
+  selected = count() + index
+  screenList(detail)[index].source = source
+  detail.hidden = detail.hidden?.filter((n) => n !== selected)
+  render()
+  trackEdit()
+}
+function libraryButton(container, kind, name, insert) {
   const part = document.createElement('button')
   part.textContent = name
   part.dataset.part = kind
   part.onclick = (e) => {
-    if (!e.detail) insertPart(kind)
+    if (!e.detail) insert(kind)
   }
   part.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0) return
@@ -1962,12 +2132,14 @@ for (const [kind, name] of Object.entries(mechanisms)) {
       part.onpointercancel()
       const r = $('board').getBoundingClientRect()
       if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom)
-        insertPart(kind, { x: ev.clientX, y: ev.clientY })
-      else if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 8) insertPart(kind)
+        insert(kind, { x: ev.clientX, y: ev.clientY })
+      else if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 8) insert(kind)
     }
   }
-  $('parts').append(part)
+  $(container).append(part)
 }
+for (const [kind, name] of Object.entries(mechanisms)) libraryButton('parts', kind, name, insertPart)
+readings.forEach(([name], i) => libraryButton('instruments', i, name, putInstrument))
 async function loadPicture(input, background) {
   const file = input.files[0],
     target = background ? config : config.pages[page][selected],
@@ -2087,9 +2259,31 @@ function configureSelector(item) {
   actionSelect(step)
 }
 
+for (let n = 1; n <= 8; n++) $('cluster').add(new Option('Groupe ' + n, n))
+$('cluster').onchange = () => {
+  const item = config.pages[page][selected]
+  if (!editing || !item) return
+  if (Number($('cluster').value)) item.cluster = Number($('cluster').value)
+  else delete item.cluster
+  highlightCluster()
+}
+$('bezel').onchange = () => {
+  config.details[page].bezel = $('bezel').value
+  paint()
+  highlightCluster()
+}
+for (const format of ['wide', 'portrait'])
+  $(format).onclick = () => {
+    config.details[page].boxes = arrange(count(), format)
+    render()
+  }
 function inspector() {
   const isHud = selected >= count()
   const detail = config.details[page]
+  $('clusterLabel').hidden = isHud
+  $('cluster').value = config.pages[page][selected]?.cluster || 0
+  $('bezel').value = detail.bezel || 'standard'
+  highlightCluster()
   $('iconTools').hidden = isHud || !['key', 'lamp'].includes(config.pages[page][selected]?.mechanism || 'key')
   const items = isHud ? screenList(detail) : config.pages[page]
   const index = isHud ? selected - count() : selected
@@ -2450,6 +2644,13 @@ if (window.liraProjection) {
     render()
     $('feedback').textContent = 'Affectations mises à jour'
   })
+  setInterval(() => {
+    if (live || editing || document.hidden) return
+    for (const tile of $('hud').querySelectorAll('.instrument')) {
+      const h = screenList(config.details[page])[Number(tile.dataset.screen)]
+      if (h?.source === 12) readout(tile, h)
+    }
+  }, 1000)
   window.liraDeck?.onConfigureActions(configureActions)
   if (new URLSearchParams(location.search).get('configure') === '1') configureActions()
   else render()

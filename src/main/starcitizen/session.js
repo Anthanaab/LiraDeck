@@ -25,6 +25,8 @@ export function createSession(connect = subscribe, now = () => performance.now()
     watchdog,
     retryAt,
     attempts = 0
+  let started = null,
+    moving = 0
   let arrivals = []
   let status = 'Déconnecté'
   let simulation = false
@@ -51,7 +53,11 @@ export function createSession(connect = subscribe, now = () => performance.now()
     }
     return error
   }
-  function reset(message = 'Déconnecté') {
+  function reset(message = 'Déconnecté', reconnecting = false) {
+    if (!reconnecting) {
+      started = null
+      moving = 0
+    }
     generation++
     timers.clearTimeout(retry)
     timers.clearTimeout(watchdog)
@@ -87,6 +93,12 @@ export function createSession(connect = subscribe, now = () => performance.now()
     // Rate of change of speed, averaged over at least 150 ms. Never bridge a gap.
     const speed = valid(panel?.speed, 0, Infinity)
     const model = frame.vehicle?.model || null
+    started ??= next.received
+    // Seuls deux échantillons frais et consécutifs du même véhicule attestent
+    // du mouvement. Le temps de session, lui, reste continu à la reconnexion.
+    const elapsed = next.received - latest?.received
+    if (model === latest?.model && elapsed > 0 && elapsed < 2000 && latest.speed > 1 && speed > 1)
+      moving += elapsed
     const dt = next.received - baseline?.at
     let acceleration = null
     if (speed === null) baseline = null
@@ -121,7 +133,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
     retryAt = retry = undefined
     function lost(reason, retryable = true) {
       if (id !== generation) return
-      reset(reason)
+      reset(reason, retryable)
       if (!retryable || !phrase || reason === 'Phrase refusée ou renouvelée' || attempts >= 5) return
       const delay = [2000, 4000, 8000, 16000, 30000][attempts++]
       const token = generation
@@ -203,6 +215,8 @@ export function createSession(connect = subscribe, now = () => performance.now()
       const data = view.status === 'Données périmées' ? null : latest
       return {
         ...view,
+        sessionMs: started === null ? null : Math.max(0, time - started),
+        movingMs: started === null ? null : moving,
         actionsPending: !!catalog?.pending,
         actionsError: catalog?.error || '',
         manufacturer: data?.manufacturer ?? null,

@@ -48,6 +48,10 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 ## Lira Deck
 
+**0.1.53 en préparation** · Pour essayer le nouveau cockpit jeu fermé, ouvre **Profils → Bibliothèque de profils partagés** dans la simulation. Sélectionne **Mustang Gamma · Course**, examine les quatre pages et choisis **Ajouter à mes profils**. Deux autres exemples proposent un poste d’ingénierie vertical et une console copilote.
+
+Dans **Cockpit → Poste de pilotage**, **Annonces de vol** permet de personnaliser les alertes et de tester une voix française locale. Dans **Écrans et réseau**, tu peux attribuer un cockpit, un format et une qualité à chaque appareil confirmé. [Voir les réglages et les limites](docs/lira-deck.md#plusieurs-écrans-et-pages).
+
 **Prépare tes boutons hors jeu** dans **Commandes → Boutons du cockpit**. Choisis un cockpit, un profil, une page et un bouton. Saisis un identifiant API connu ou choisis une action du catalogue du jeu après autorisation. **Enregistrer l’affectation** ne déclenche aucune action.
 
 Pour placer les HUD et les boutons, utilise **Cockpit → Modifier la disposition**, puis **Tester les boutons** pour les essayer en simulation. Lira Deck ne simule plus de frappe Windows. Tu peux toujours choisir ton raccourci micro dans les réglages de Lira.

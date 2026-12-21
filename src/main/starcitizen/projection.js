@@ -15,10 +15,13 @@ export function createProjection(directory, cockpitContents) {
   function clear() {
     for (const page of views.keys()) remove(page)
   }
-  function start(slot, page) {
+  function start(key, { slot, format }) {
+    const [width, height] =
+      format === 'portrait' ? [720, 1280] : format === 'wide' ? [1512, 648] : [1280, 720]
     const window = new BrowserWindow({
-      width: 1280,
-      height: 720,
+      width,
+      height,
+      enableLargerThanScreen: true,
       useContentSize: true,
       show: false,
       backgroundColor: '#060e16',
@@ -34,7 +37,7 @@ export function createProjection(directory, cockpitContents) {
     cockpitContents.add(window.webContents)
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     window.webContents.on('will-navigate', (e) => e.preventDefault())
-    const view = { window, progress: performance.now() }
+    const view = { window, slot, format, progress: performance.now() }
     const contents = window.webContents
     contents.setFrameRate(40)
     contents.on('render-process-gone', () => {
@@ -47,11 +50,11 @@ export function createProjection(directory, cockpitContents) {
       if (!job?.layout || image.isEmpty() || view.failed) return
       try {
         const size = image.getSize()
-        if (size.width < 1 || Math.abs(size.width / size.height - 16 / 9) > 0.02) return
+        if (size.width < 1 || Math.abs(size.width / size.height - width / height) > 0.02) return
         const surface =
-          size.width === 1280 && size.height === 720
+          size.width === width && size.height === height
             ? image
-            : image.resize({ width: 1280, height: 720, quality: 'good' })
+            : image.resize({ width, height, quality: 'good' })
         const jpeg = surface.toJPEG(82)
         if (!jpeg.length) return
         const { at, count, targets, layout } = job
@@ -64,7 +67,7 @@ export function createProjection(directory, cockpitContents) {
         view.pending = null
       }
     })
-    views.set(page, view)
+    views.set(key, view)
     window
       .loadFile(join(directory, '../deck/index.html'), { query: { slot: String(slot) } })
       .then(() => {
@@ -102,28 +105,31 @@ export function createProjection(directory, cockpitContents) {
       clear()
       ipcMain.removeListener('sc:projected', rendered)
     },
-    draw(slot, pages, data) {
+    draw(pages, data) {
       // Reuse a surface on page turns. Invalidate any outstanding capture first.
-      const missing = [...pages].filter((p) => p && !views.has(p))
+      const missing = [...pages.keys()].filter((p) => p && !views.has(p))
       for (const [page, view] of views) {
         if (view.window.isDestroyed() || performance.now() - view.progress > (view.ready ? 2300 : 6500))
           remove(page)
         else if (!pages.has(page)) {
-          if (!missing.length) remove(page)
+          const index = missing.findIndex(
+            (key) => pages.get(key).slot === view.slot && pages.get(key).format === view.format
+          )
+          if (index < 0) remove(page)
           else {
             views.delete(page)
             view.frame = view.pending = null
-            views.set(missing.pop(), view)
+            views.set(missing.splice(index, 1)[0], view)
           }
         }
       }
-      for (const page of pages) {
-        if (!page) continue
-        const view = views.get(page) ?? start(slot, page)
+      for (const [key, request] of pages) {
+        if (!key) continue
+        const view = views.get(key) ?? start(key, request)
         const at = performance.now()
         if (!view.ready || view.failed || (view.pending && at - view.pending.at < 1200)) continue
         view.pending = { id: ++serial, at }
-        view.window.webContents.send('sc:project', serial, page, data)
+        view.window.webContents.send('sc:project', serial, request.page, data)
       }
     },
     read(page) {

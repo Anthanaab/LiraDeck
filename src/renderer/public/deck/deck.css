@@ -2269,7 +2269,7 @@ body:after {
 }
 .circuits span {
   border: 1px solid var(--line);
-  padding: 5px 1px;
+  padding: 2px 1px;
   color: #a6b0bd;
   font-size: clamp(9px, 3cqw, 14px);
   overflow-wrap: anywhere;
@@ -2399,7 +2399,19 @@ html[data-theme] #board .pad[data-mechanism='lamp']:is(.on, [data-state='true'])
   opacity: 0.56;
 }
 #board .engineering .readout .circuits span {
-  line-height: 1.35;
+  line-height: 1.15;
+}
+#board .engineering .readout:has(.circuits) {
+  padding: 3px 6px;
+  font-size: clamp(11px, min(5cqh, 4.7cqw), 16px);
+  gap: 3px;
+}
+#board .engineering .readout .meter { gap: 2px; }
+#board .engineering .readout .meter .track { height: 5px; }
+#board .engineering .readout .flightRow b { text-transform: none; }
+@container (height < 305px) {
+  .flightRow {grid-template-columns: 1fr auto; align-items: center; text-align:left;}
+  .flightRow b {font-size: 1.15em;}
 }
 .meter .track i {
   display: block;
@@ -2467,7 +2479,7 @@ html[data-theme] #board .pad[data-mechanism='lamp']:is(.on, [data-state='true'])
 }
 #copies,
 .palette,
-#minis {
+:is(#minis,#collection) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
@@ -2548,10 +2560,10 @@ html[data-theme] #board .pad[data-mechanism='lamp']:is(.on, [data-state='true'])
   cursor: pointer;
   padding: 9px 0;
 }
-#minis {
+:is(#minis,#collection) {
   margin-top: 12px;
 }
-#fleet #minis button {
+#fleet :is(#minis,#collection) button {
   height: auto;
   min-width: 0;
   padding: 9px;
@@ -2788,3 +2800,26 @@ body.projection #board .pad:disabled {
     }
   }
 }
+
+#arrangement, #incoming, #community {
+  border:1px solid var(--line); padding:10px; border-radius:8px;
+}
+#community summary, #arrangement summary { color:var(--cyan); cursor:pointer; padding:6px 0 }
+#arrangement p, #library p, #incoming p { color:#b5c8da; font-size:13px; line-height:1.45 }
+#instruments, #incomingPages {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px}
+#incomingPages {max-height:32vh; overflow:auto}
+#incomingPages figure {margin:0; font-size:13px; overflow-wrap:anywhere}
+#incomingPages figcaption {padding:5px 0 10px}
+#incoming h3 {overflow-wrap:anywhere}
+#board .pad.linked { outline:2px dashed var(--cyan); outline-offset:-4px }
+#board[data-bezel="double"] .instrument { outline:1px solid var(--cyan); outline-offset:-5px }
+#board[data-bezel="corners"] .instrument::before {
+  content:""; position:absolute; inset:3px; z-index:2; pointer-events:none; border:solid 3px var(--cyan);
+  mask:linear-gradient(black,black) top left,linear-gradient(black,black) top right,
+    linear-gradient(black,black) bottom left,linear-gradient(black,black) bottom right;
+  mask-size:18px 18px; mask-repeat:no-repeat;
+}
+@media (prefers-reduced-motion:no-preference) { body:after {transition:background .8s ease} }
+
+#community p, #incoming small { color:#b5c8da; font-size:13px; line-height:1.45 }
+#collection {max-height:42vh; overflow:auto; margin-bottom:8px}
