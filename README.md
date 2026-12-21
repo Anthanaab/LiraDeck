@@ -14,11 +14,11 @@ Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. F
 
 Depuis **Commandes**, ouvre **Boutons du cockpit** pour affecter les actions, **Voix du jeu** pour les phrases et les essais, ou **Commandes du chat** pour tes applications et outils. Tu peux modifier un bouton et sa phrase sans ouvrir de fenêtre de pilotage. Si le Deck est ouvert, le centre de commandes garde le profil, la page et le bouton sélectionnés quand tu enregistres la disposition.
 
-Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action, par exemple « Allume les phares » et « Active les feux ». Écris les réponses du personnage en cas d’acceptation ou de refus. **Entraînement avec le personnage** permet de les essayer jeu fermé. Le chat, le Deck et les essais au micro suivent **Réglages → Micro**. Whisper local traite la voix sur le PC. Si tu choisis un moteur en ligne, chaque prise audio est envoyée au service choisi. Les confirmations via Edge TTS sont réglables séparément.
+Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action, par exemple « Allume les phares » et « Active les feux ». Avec **Dicter ma commande**, relis la transcription, choisis si elle remplace la phrase ou ajoute une variante, puis clique sur **Enregistrer la phrase**. La dictée d’édition ne commande jamais le jeu. Tu peux aussi écrire les réponses du personnage en cas d’acceptation ou de refus. **Entraînement avec le personnage** permet de les essayer jeu fermé. Le chat, le Deck et les essais au micro suivent **Réglages → Micro**. Whisper local traite la voix sur le PC. Si tu choisis un moteur en ligne, chaque prise audio est envoyée au service choisi. Les confirmations vocales sont réglables séparément.
 
 - **Profils vocaux** — Les anciennes phrases forment le profil commun. Personnalise une action par cockpit ou modèle de vaisseau, puis exporte les phrases et réponses de ce profil en JSON.
 - **Micro** — Choisis **Bascule** ou **Maintien** dans **Réglages → Micro**. Le diagnostic local affiche la dernière commande entendue et le temps de reconnaissance.
-- **Voix de synthèse** — **Réglages → Voix → Tester** indique le résultat du test. Si Edge TTS est indisponible, Lira cherche une voix locale de la même langue. Sa disponibilité dépend du PC.
+- **Voix de synthèse** — Dans **Réglages → Voix**, choisis **Windows** pour lire sur le PC ou **Edge TTS** pour utiliser le service en ligne. Avec Windows, sélectionne une voix installée, ajuste le débit et clique sur **Tester**, puis **Enregistrer**. Une voix différente peut être attribuée à chaque personnage dans **Personas**.
 - **Écrans** — Sur le Deck, un symbole indique le résultat et un micro signale une commande vocale. Dans le navigateur, **Écran** permet de nommer le poste, de choisir sa page d’ouverture, de régler sa teinte et sa luminosité et de consulter la qualité de connexion.
 
 **Deck vocal dans le chat · 0.1.52**
@@ -42,7 +42,7 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 | Tu veux… | Par où commencer |
 | --- | --- |
 | Discuter avec un personnage | Choisis Ollama en local ou configure la clé de ton fournisseur en ligne. Personnalise la voix, les expressions et l’avatar Live2D. |
-| Utiliser la voix | Active la dictée locale avec Whisper ou choisis un fournisseur en ligne. Edge TTS peut lire les réponses. |
+| Utiliser la voix | Active la dictée locale avec Whisper ou choisis un fournisseur en ligne. Windows ou Edge TTS peut lire les réponses. |
 | Connecter tes outils | Configure Spotify, Philips Hue, Home Assistant ou une API HTTP. Tape `/help` dans le chat pour découvrir les commandes. |
 | Essayer le cockpit sans le jeu | Ouvre **Cockpit → En vol**. Les données simulées permettent de tester les écrans sans clé API ni modèle d’IA. |
 
@@ -50,7 +50,7 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 **0.1.53 en préparation** · Pour essayer le nouveau cockpit jeu fermé, ouvre **Profils → Bibliothèque de profils partagés** dans la simulation. Sélectionne **Mustang Gamma · Course**, examine les quatre pages et choisis **Ajouter à mes profils**. Deux autres exemples proposent un poste d’ingénierie vertical et une console copilote.
 
-Dans **Cockpit → Poste de pilotage → Annonces de vol**, choisis la voix Windows ou **Persona actif**. Sélectionne un ton, ajuste les répliques puis clique sur **Préparer la voix** pour les synthétiser avec Edge TTS. La préparation envoie les textes fixes et la voix choisie à Microsoft. En vol, Lira joue les extraits sur le PC sans transmettre les mesures. [Configurer la voix du persona](docs/lira-deck.md#annonces-de-vol).
+Dans **Cockpit → Poste de pilotage → Annonces de vol**, choisis **Persona actif**, puis un ton. **Dicter / ajouter** permet de personnaliser chaque alerte avec une réplique principale et jusqu’à cinq variantes. Windows les lit directement sur le PC. Avec Edge TTS, clique sur **Préparer la voix** pour envoyer les textes fixes et la voix choisie à Microsoft. En vol, Lira joue les extraits sur le PC sans transmettre les mesures. [Configurer la voix du persona](docs/lira-deck.md#annonces-de-vol).
 
 Dans **Écrans et réseau**, tu peux attribuer un cockpit, un format et une qualité à chaque appareil confirmé. [Voir les réglages et les limites](docs/lira-deck.md#plusieurs-écrans-et-pages).
 

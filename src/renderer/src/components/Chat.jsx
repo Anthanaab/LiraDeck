@@ -1,9 +1,9 @@
 import { micButton } from '../lib/micButton.js'
 import { useChatDeck } from './useChatDeck.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import Avatar from './Avatar.jsx'
 import Live2DStage from './Live2DStage.jsx'
-import { speak, startStream, stopSpeech } from '../lib/speech.js'
+import { speak, startStream, stopSpeech, voiceChoice } from '../lib/speech.js'
 import { startRecording, blobToFloat32Mono16k, beep, warmAudio } from '../lib/mic.js'
 import { dictate, localMic } from '../lib/dictation.js'
 import { matchCommand } from '../lib/commands.js'
@@ -51,7 +51,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
   const chatId = activePersona.id
   const voiceEnabled = settings.voice?.enabled
   const voiceStreaming = settings.voice?.streaming
-  const voiceName = activePersona.voiceName || settings.voice?.name
+  const voiceName = useMemo(() => voiceChoice(settings, activePersona), [settings, activePersona])
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
@@ -1037,7 +1037,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
                     settings.userName,
                     activePersona.name
                   ),
-                  activePersona.voiceName || voiceName
+                  voiceName
                 ).catch(() => {})
               }
               onEdit={() => beginEdit(i)}

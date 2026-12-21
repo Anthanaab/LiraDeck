@@ -1,3 +1,4 @@
+import WindowsVoice from './WindowsVoice.jsx'
 import { useState } from 'react'
 import { useDraft, ScreenShell, SaveBar, Section, Collapsible, Field, AvatarRow, Slider } from './settingsUI.jsx'
 import { EMOTIONS } from '../lib/expressions.js'
@@ -384,7 +385,10 @@ export default function Personas({ settings, onSave }) {
           />
         </Field>
         <Field label={t('Voix de cette persona (optionnel)')}>
-          {voices.length ? (
+          {draft.voice.engine === 'windows' ? (
+            <WindowsVoice persona language={draft.language} value={persona.windowsVoice}
+              onChange={(value) => set(`personas.${pIdx}.windowsVoice`, value)} />
+          ) : voices.length ? (
             <select
               value={persona.voiceName}
               onChange={(e) => set(`personas.${pIdx}.voiceName`, e.target.value)}

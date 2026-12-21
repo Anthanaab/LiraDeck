@@ -959,3 +959,35 @@
     padding: 16px 16px 4px;
   }
 }
+
+dialog.voice-entry {
+  position: fixed;
+  margin: auto;
+  width: min(94vw, 600px);
+  padding: clamp(16px, 3vw, 28px);
+  color: #e2effc;
+  background: #0c1928;
+  border: 1px solid #33586d;
+  border-radius: 18px;
+  box-shadow: 0 24px 80px #020711aa;
+  font-size: 14px;
+}
+dialog.voice-entry::backdrop {
+  background: rgb(2 8 15 / 78%);
+}
+.voice-entry .voice-capture {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.voice-entry button:disabled {
+  opacity: 0.45;
+}
+.voice-entry [role="status"] {
+  min-height: 1.5em;
+}
+.flight-replies {
+  border-top: 1px solid #263d4f;
+  padding-top: 12px;
+}

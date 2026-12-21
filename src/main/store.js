@@ -123,6 +123,9 @@ const DEFAULT_SETTINGS = {
   chatBackgroundDim: 70, // voile sombre par-dessus le fond, en % (lisibilité)
   autoOpenCharPanel: true, // ouvre le panneau du perso quand une réponse arrive
   voice: {
+    engine: 'edge', // edge | windows
+    windowsVoice: '',
+    windowsRate: 1,
     enabled: false, // lecture auto des réponses
     streaming: true, // commence à parler dès la 1re phrase, sans attendre la fin
     cleanMarkdown: true, // ne pas lire les symboles markdown (* _ # ...) à voix haute

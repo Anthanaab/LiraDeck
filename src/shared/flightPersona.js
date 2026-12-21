@@ -38,20 +38,55 @@ export function personaOptions(saved) {
       typeof saved?.lines?.[key] === 'string' ? saved.lines[key].slice(0, 120) : styles[style][key]
     ])
   )
-  return { usePersona: saved?.usePersona === true, includeLevel: saved?.includeLevel === true, style, lines }
+  const variants = Object.fromEntries(
+    keys.map((key) => {
+      const savedLines = saved?.variants?.[key]
+      return [
+        key,
+        Array.isArray(savedLines)
+          ? savedLines
+              .filter((v) => typeof v === 'string')
+              .slice(0, 5)
+              .map((v) => v.slice(0, 120))
+          : []
+      ]
+    })
+  )
+  return {
+    usePersona: saved?.usePersona === true,
+    includeLevel: saved?.includeLevel === true,
+    style,
+    lines,
+    variants
+  }
 }
 
-export function clipKey(key, face) {
-  return key === 'shield' ? 'shield-' + face : key
+export function clipKey(key, face, index = 0) {
+  const name = key === 'shield' ? 'shield-' + face : key
+  return index ? name + '-v' + index : name
 }
+
+// Chaque type d'alerte avance indépendamment. Les essais ne touchent pas au compteur.
+export function pickClip(options, positions, notice, preview) {
+  const { key, face } = notice
+  const index = preview ?? positions.get(key) ?? 0
+  if (preview == null) positions.set(key, (index + 1) % (1 + options.variants[key].length))
+  return clipKey(key, face, index)
+}
+
 export function scriptFor(options) {
   const lines = {}
   for (const key of keys) {
-    const text = options.lines[key].trim() || styles[options.style][key]
-    for (const face of key === 'shield' ? shieldFaces : ['']) {
-      const line = key === 'shield' ? text.replaceAll('{face}', face) : text
-      if (/[{}]/.test(line)) return null
-      lines[clipKey(key, face)] = line
+    const primary = options.lines[key].trim() || styles[options.style][key]
+    const phrases = [primary, ...options.variants[key].map((v) => v.trim())]
+    const unique = new Set(phrases.map((v) => v.normalize('NFC').toLowerCase()))
+    if (unique.has('') || unique.size !== phrases.length) return null
+    for (const [index, text] of phrases.entries()) {
+      for (const face of key === 'shield' ? shieldFaces : ['']) {
+        const line = key === 'shield' ? text.replaceAll('{face}', face) : text
+        if (/[{}]/.test(line)) return null
+        lines[clipKey(key, face, index)] = line
+      }
     }
   }
   return lines
@@ -60,6 +95,7 @@ const validAudio = (url) =>
   typeof url === 'string' && /^data:audio\/(?:mp3|mpeg|wav);base64,[a-z0-9+/]+=*$/i.test(url)
 export function matchingPack(pack, voice, script, clean) {
   if (!script || !pack || pack.voice !== voice || pack.clean !== clean) return false
+  if (Object.keys(pack.script || {}).length !== Object.keys(script).length) return false
   return Object.entries(script).every(
     ([key, text]) => pack.script?.[key] === text && validAudio(pack.clips?.[key])
   )
@@ -67,13 +103,14 @@ export function matchingPack(pack, voice, script, clean) {
 
 // Uniquement à la demande depuis le bouton de préparation. Aucune synthèse en vol.
 export async function makePack({ voice, script, clean, previous }, speak, signal, progress) {
+  if (typeof voice !== 'string' || !voice || !script) throw Error('Préparation Edge indisponible.')
   const clips = {}
   const audio = new Map()
   // Un changement de réplique ne renvoie pas les textes déjà enregistrés.
   if (previous?.voice === voice && previous.clean === clean) {
-    for (const [key, text] of Object.entries(script)) {
-      if (previous.script?.[key] === text && validAudio(previous.clips?.[key]))
-        audio.set(text, previous.clips[key])
+    const requested = new Set(Object.values(script))
+    for (const [key, text] of Object.entries(previous.script || {})) {
+      if (requested.has(text) && validAudio(previous.clips?.[key])) audio.set(text, previous.clips[key])
     }
   }
   const total = new Set(Object.values(script)).size

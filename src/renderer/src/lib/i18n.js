@@ -160,6 +160,9 @@ export const EN = {
 
   // — Settings —
   'Aucun modèle retourné.': 'No models returned.',
+  'Moteur de synthèse': 'Speech engine',
+  'Tu sais quoi ? On a encore le temps de faire un détour.': 'You know what? We still have time for a detour.',
+  'Attention, le bouclier avant faiblit. On se met à l’abri ?': 'Watch out, the front shield is weakening. Shall we take cover?',
   'Bonjour, voici ma voix.': 'Hello, this is my voice.',
   '🎤 Parle maintenant… puis clique « Arrêter ».': '🎤 Speak now… then click "Stop".',
   '(rien reconnu)': '(nothing recognized)',

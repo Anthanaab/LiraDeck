@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
 import { createSynthesizer } from '../src/main/tts.js'
-import { prepareSpeech, speak, startStream, stopSpeech } from '../src/renderer/src/lib/speech.js'
+import { voiceChoice, prepareSpeech, speak, startStream, stopSpeech } from '../src/renderer/src/lib/speech.js'
 import { prepareReplies } from '../src/renderer/src/lib/copilot.js'
 
 test('Une erreur Edge 403 suspend les requêtes une minute et libère la connexion', async () => {
@@ -116,4 +116,39 @@ test('Les confirmations peuvent utiliser une voix locale sans envoyer le résult
   assert.deepEqual(lines, [['Local FR', 'Reçu.']])
   assert.equal(sent.length, count)
   replies.dispose()
+})
+
+test('Windows reste local pour le chat et les confirmations, même si la voix choisie disparaît', async (t) => {
+  const { lines, voices } = mockSpeech(t)
+  const settings = { voice: { engine: 'windows', windowsVoice: 'Locale', windowsRate: 0.9 } }
+  const persona = { voiceName: 'fr-FR-DeniseNeural', windowsVoice: 'uri-persona' }
+  let requests = 0
+  window.api.tts.speak = () => {
+    requests++
+    throw Error('appel distant')
+  }
+  voices.push(
+    { localService: true, lang: 'fr-FR', name: 'Locale' },
+    { localService: true, lang: 'fr-CA', name: 'Persona', voiceURI: 'uri-persona' }
+  )
+  assert.equal(voiceChoice({ voice: { name: 'global' } }, persona), persona.voiceName)
+  const voice = voiceChoice(settings, persona)
+  assert.equal((await prepareSpeech('Texte', voice)).rate, 0.9)
+  await speak('**Lecture** locale.', voiceChoice(settings))
+  const stream = startStream(voice)
+  stream.push('Salut. Bravo !')
+  await new Promise((resolve) => setImmediate(resolve))
+  const replies = prepareReplies([{ action: 'v_lights', accepted: ['Reçu.'], refused: [] }], voice)
+  await replies.say('v_lights', 'Action acceptée', () => assert.fail())
+  replies.dispose()
+  assert.deepEqual(lines, [
+    ['Locale', 'Lecture locale.'],
+    ['Persona', 'Salut.'],
+    ['Persona', 'Bravo !'],
+    ['Persona', 'Reçu.']
+  ])
+  voices.pop()
+  await assert.rejects(speak('Privé.', voice), /Windows indisponible/)
+  await assert.rejects(speak('Privé.', { ...voice, name: 'Cloud' }), /Windows indisponible/)
+  assert.equal(requests, 0)
 })

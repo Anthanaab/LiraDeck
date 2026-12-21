@@ -1,5 +1,5 @@
 import { cleanRows, chooseLine, standard, effective } from '../../../shared/copilot.js'
-import { prepareSpeech, playPrepared, stopSpeech } from './speech.js'
+import { prepareSpeech, playPrepared, stopSpeech, voiceChoice } from './speech.js'
 
 export const profileKey = 'lira-voice-profiles-v2'
 export const slotKey = 'lira-voice-slot'
@@ -44,7 +44,7 @@ export function saveAudio(persona, enabled) {
   localStorage.setItem('lira-voice-audio-' + persona, enabled ? 'on' : 'off')
 }
 export function personaVoice(settings) {
-  return settings.personas.find((p) => p.id === settings.activePersonaId)?.voiceName || settings.voice.name
+  return voiceChoice(settings, settings.personas.find((p) => p.id === settings.activePersonaId))
 }
 export function phrasesOnly(rows) {
   return rows.map(({ phrase, aliases, action }) => ({ phrase, aliases, action }))

@@ -1,6 +1,7 @@
+import VoiceEntry from './VoiceEntry.jsx'
 import { micButton } from '../lib/micButton.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { dictionary, phraseKey, chatIntent } from '../../../shared/deckVoice.js'
+import { dictionary, phraseKey, chatIntent, chatPhrase } from '../../../shared/deckVoice.js'
 import { startRecording, blobToFloat32Mono16k, beep } from '../lib/mic.js'
 import { dictate, localMic, micLabel, prepareMic } from '../lib/dictation.js'
 
@@ -463,9 +464,38 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                 />
               </label>
             </div>
-            <p className="text-xs text-slate-300">
-              Enregistre la phrase sans « {wake} ». Dans le chat, dis « {wake} » au début ou à la fin.
-            </p>
+            <div className="flex flex-wrap gap-3 items-center">
+              <VoiceEntry
+                stt={stt}
+                title="Dicter ma commande"
+                label="Dicter ma commande"
+                hint={
+                  'Prononce la commande sans « ' + wake + ' ». Tu pourras la corriger avant de l’enregistrer.'
+                }
+                primary={phrase.trim() ? 'Remplacer la phrase' : 'Utiliser cette phrase'}
+                allowVariant={!!phrase.trim() && split(draft.aliases).length < 11}
+                validate={(value) => {
+                  const key = phraseKey(value)
+                  if (!/\p{L}/u.test(key)) return 'Utilise des lettres et des espaces.'
+                  if (!chatPhrase(value, wake)) return 'Retire le mot d’appel « ' + wake + ' ».'
+                  if ([phrase, ...split(draft.aliases)].some((t) => phraseKey(t) === key))
+                    return 'Cette formulation existe déjà.'
+                  if (words.has(key) && words.get(key) !== action.trim())
+                    return 'Déjà utilisé pour ' + words.get(key) + '.'
+                }}
+                onApply={(value, variant) => {
+                  setDraft(
+                    variant
+                      ? { ...draft, aliases: [...split(draft.aliases), value].join('\n') }
+                      : { ...draft, phrase: value }
+                  )
+                  setMessage('Vérifie le brouillon puis clique sur « Enregistrer la phrase ».')
+                }}
+              />
+              <p className="text-xs text-slate-300 flex-1 min-w-48">
+                Enregistre la phrase sans « {wake} ». Dans le chat, dis « {wake} » au début ou à la fin.
+              </p>
+            </div>
             {editing && (
               <>
                 <p className="text-xs text-slate-300">
@@ -584,8 +614,10 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                   setAudioEnabled(e.target.checked)
                 }}
               />{' '}
-              <strong>Réponses vocales du personnage</strong> · À l’activation ou en entraînement, Edge TTS
-              reçoit les textes de réponse standard et personnalisés. N’inscris aucun secret.
+              <strong>Réponses vocales du personnage</strong> ·{' '}
+              {voice?.engine === 'windows'
+                ? 'Les réponses sont lues par Windows sur ce PC.'
+                : 'À l’activation ou en entraînement, Edge TTS reçoit les textes de réponse standard et personnalisés. N’inscris aucun secret.'}
             </label>
           )}
           {!enabled && (

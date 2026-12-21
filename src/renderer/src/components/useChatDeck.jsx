@@ -176,10 +176,11 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
   }
   const [hint, label, navigate] = nextStep()
   const example = eligible[0]?.phrase.replace(/[.!?…]+$/u, '').trim()
+  const windows = voiceName?.engine === 'windows'
   const audioOption = (
     <label
       className="deck-chat-audio"
-      title="À l’activation, Edge TTS reçoit les textes de confirmation du personnage."
+      title={windows ? 'Lecture locale sur ce PC.' : 'À l’activation, Edge TTS reçoit les textes de confirmation du personnage.'}
     >
       <input
         type="checkbox"
@@ -189,7 +190,7 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
           setAudioEnabled(e.target.checked)
         }}
       />
-      Réponses vocales via Edge TTS
+      Réponses vocales via {windows ? 'Windows' : 'Edge TTS'}
     </label>
   )
   const panel = (
@@ -346,9 +347,9 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
             </ul>
           )}
           <p className="text-lira-muted">
-            {micLabel(stt)} · 10 s maximum par prise. Les conversations suivent les réglages du chat. Si les
-            réponses vocales sont cochées, Edge TTS reçoit les textes de confirmation à l’activation, même si
-            la lecture automatique est coupée.
+            {micLabel(stt)} · 10 s maximum par prise. Les conversations suivent les réglages du chat.{' '}
+            {windows ? 'Les confirmations sont lues par Windows sur ce PC.'
+             : 'Si les réponses vocales sont cochées, Edge TTS reçoit les textes de confirmation à l’activation, même si la lecture automatique est coupée.'}
           </p>
         </div>
       )}

@@ -14,7 +14,8 @@ function load(key) {
 export function useFlightPersona(settings) {
   const persona = settings?.personas?.find((p) => p.id === settings.activePersonaId)
   const id = persona?.id
-  const voice = id ? personaVoice(settings) : ''
+  const voice = useMemo(() => (id ? personaVoice(settings) : ''), [id, settings])
+  const windows = voice?.engine === 'windows'
   const clean = settings?.voice?.cleanMarkdown !== false
   const key = 'lira-flight-persona-v1-' + id
   const saved = useMemo(() => load(key), [key])
@@ -26,7 +27,8 @@ export function useFlightPersona(settings) {
   const [busy, progress] = useState('')
   const task = useRef(null)
   const available = cached?.id === id ? cached?.pack : null
-  const pack = options.usePersona && matchingPack(available, voice, script, clean) ? available : null
+  const pack =
+    !windows && options.usePersona && matchingPack(available, voice, script, clean) ? available : null
 
   useEffect(() => {
     let current = true
@@ -61,7 +63,7 @@ export function useFlightPersona(settings) {
     setDraft({ key, options: value })
   }
   async function prepare() {
-    if (!options.usePersona || !id || !script || !voice || busy || cached?.id !== id) return
+    if (windows || !options.usePersona || !id || !script || !voice || busy || cached?.id !== id) return
     const request = new AbortController()
     task.current = request
     const { signal } = request
@@ -103,6 +105,7 @@ export function useFlightPersona(settings) {
   return {
     persona,
     voice,
+    windows,
     options,
     update,
     script,

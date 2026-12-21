@@ -241,6 +241,8 @@ ipcMain.handle('tts:speak', async (_e, { text, voice }) => {
   try {
     // Nettoie le Markdown sauf si l'utilisateur l'a désactivé dans les réglages.
     const { voice: voiceSettings } = getSettings()
+    if (voiceSettings.engine === 'windows' || typeof voice === 'object')
+      return { ok: false, error: 'Synthèse Windows locale activée. Edge TTS est désactivé.' }
     spoken = voiceSettings.cleanMarkdown === false ? text : cleanForSpeech(text)
     if (!spoken || !spoken.trim()) return { ok: false, error: 'Texte vide après nettoyage.' }
     const buf = await synthesize(spoken, voice)

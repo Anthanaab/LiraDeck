@@ -1,3 +1,22 @@
+import { cleanForSpeech } from '../../../shared/cleanForSpeech.js'
+
+export function voiceChoice(settings, persona) {
+  const voice = settings.voice
+  if (voice?.engine === 'windows')
+    return {
+      engine: 'windows',
+      rate: Number.isFinite(voice.windowsRate) ? Math.max(0.75, Math.min(1.25, voice.windowsRate)) : 1,
+      name: persona?.windowsVoice || voice.windowsVoice || '',
+      language: settings.language === 'en' ? 'en-US' : 'fr-FR',
+      clean: voice.cleanMarkdown !== false
+    }
+  return persona?.voiceName || voice?.name
+}
+
+export function systemVoices() {
+  return Array.from(window.speechSynthesis?.getVoices() || []).filter((v) => v.localService === true)
+}
+
 // Gestion de la lecture vocale côté renderer.
 //
 // Deux modes :
@@ -84,7 +103,7 @@ export function stopSpeech() {
 // Une voix système doit être explicitement locale et de la bonne langue.
 // Ne jamais laisser le navigateur choisir une voix distante par défaut.
 export const speaking = () => !!(localReading || currentAudio || activeStream?.draining)
-export async function localVoice(voice) {
+export async function localVoice(voice, selected = '') {
   if (!window.SpeechSynthesisUtterance) return
   const locale = (voice || 'fr-FR').split('-').slice(0, 2).join('-').toLowerCase()
   const speech = window.speechSynthesis
@@ -101,7 +120,8 @@ export async function localVoice(voice) {
       speech.addEventListener('voiceschanged', done)
     })
   }
-  const voices = speech.getVoices().filter((v) => v.localService === true)
+  const voices = systemVoices()
+  if (selected) return voices.find((v) => (v.voiceURI || v.name) === selected)
   return (
     voices.find((v) => v.lang.toLowerCase() === locale) ||
     voices.find((v) => v.lang.toLowerCase().split('-')[0] === locale.split('-')[0])
@@ -109,6 +129,13 @@ export async function localVoice(voice) {
 }
 
 export async function prepareSpeech(text, voice) {
+  if (voice?.engine === 'windows') {
+    const local = await localVoice(voice.language, voice.name)
+    if (!local) throw Error('Voix Windows indisponible. Choisis une voix installée sur ce PC.')
+    const line = voice.clean ? cleanForSpeech(text) : text.trim()
+    if (!line) throw Error('Texte vide après nettoyage.')
+    return { text: line, voice: local, rate: voice.rate }
+  }
   const res = await window.api.tts.speak(text, voice)
   if (res?.ok && res.dataUrl) return res.dataUrl
   if (res?.fallbackText) {
@@ -128,6 +155,7 @@ function playLocal(clip) {
     const utterance = new window.SpeechSynthesisUtterance(clip.text)
     utterance.voice = clip.voice
     utterance.lang = clip.voice.lang
+    utterance.rate = clip.rate || 1
     const reading = {
       cancel() {
         finish()
@@ -162,7 +190,7 @@ export async function speak(text, voice) {
   if (id === generation)
     return typeof clip === 'string'
       ? 'Lecture avec Edge TTS.'
-      : clip.reason + ' Lecture locale avec ' + clip.voice.name + '.'
+      : (clip.reason ? clip.reason + ' ' : '') + 'Lecture locale avec ' + clip.voice.name + '.'
 }
 
 export function playPrepared(dataUrl) {

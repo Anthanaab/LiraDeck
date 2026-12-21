@@ -125,11 +125,11 @@ server.addService(
     await click('Réglages de la voix →')
     await app.evaluate(({ ipcMain }) => {
       ipcMain.removeHandler('tts:speak')
-      ipcMain.handle('tts:speak', (_, clip) => ({
-        ok: false,
-        error: 'Edge TTS a refusé la connexion (403).',
-        fallbackText: clip.text
-      }))
+      globalThis.edgeCalls = 0
+      ipcMain.handle('tts:speak', (_, clip) => {
+        globalThis.edgeCalls++
+        return { ok: false, error: 'Edge TTS a refusé la connexion (403).', fallbackText: clip.text }
+      })
     })
     await p.evaluate(() => {
       window.testVoices = [{ name: 'Cloud', lang: 'fr-FR', localService: false }]
@@ -139,7 +139,7 @@ server.addService(
         value: {
           getVoices: () => window.testVoices,
           speak: (utterance) => {
-            window.heard.push([utterance.voice.name, utterance.text])
+            window.heard.push([utterance.voice.name, utterance.text, utterance.rate])
             queueMicrotask(() => utterance.onend())
           },
           cancel() {}
@@ -165,7 +165,48 @@ server.addService(
       .getByRole('status')
       .filter({ hasText: /Lecture locale avec Locale/ })
       .waitFor()
-    assert.deepEqual(await p.evaluate(() => window.heard), [['Locale', 'Bonjour, voici ma voix.']])
+    assert.deepEqual(await p.evaluate(() => window.heard), [['Locale', 'Bonjour, voici ma voix.', 1]])
+    const engine = p.getByLabel('Moteur de synthèse', { exact: true })
+    await engine.selectOption('windows')
+    const choice = p.getByLabel('Voix Windows', { exact: true })
+    assert.equal(await choice.locator('option').count(), 2)
+    await choice.selectOption('Locale')
+    const rate = p.getByLabel('Débit de la voix Windows', { exact: true })
+    await rate.press('ArrowLeft')
+    await p.getByLabel('Phrase d’essai').selectOption('chat')
+    await click('▶ Tester')
+    await p.waitForFunction(() => window.heard.length === 2)
+    assert.deepEqual(await p.evaluate(() => window.heard[1]), [
+      'Locale',
+      'Tu sais quoi ? On a encore le temps de faire un détour.',
+      0.95
+    ])
+    await click('Enregistrer')
+    await p.waitForFunction(async () => (await window.api.settings.get()).voice.engine === 'windows')
+    if (process.env.LIRA_WINDOWS_SCREENSHOT)
+      await p.locator('.settings-layout').screenshot({ path: process.env.LIRA_WINDOWS_SCREENSHOT })
+    await click('Cockpit')
+    const settingsAlerts = p.locator('.flight-announcements')
+    await settingsAlerts.locator('summary').click()
+    await settingsAlerts.getByLabel('Voix des annonces').selectOption('persona')
+    assert.equal(await settingsAlerts.getByText('Préparer la voix').count(), 0)
+    await settingsAlerts.getByRole('button', { name: 'Personnaliser · Hydrogène' }).click()
+    const voiceEditor = p.getByRole('dialog')
+    await voiceEditor.getByLabel('Texte à vérifier').fill('On fait le plein ?')
+    await voiceEditor.getByRole('button', { name: 'Ajouter une variante' }).click()
+    await settingsAlerts.getByRole('button', { name: 'Écouter la variante 1 · Hydrogène' }).click()
+    await p.waitForFunction(() => window.heard.length === 3)
+    assert.deepEqual(await p.evaluate(() => window.heard[2]), ['Locale', 'On fait le plein ?', 0.95])
+    assert.equal(await app.evaluate(() => globalThis.edgeCalls), 2)
+    await settingsAlerts.getByLabel('Voix des annonces').selectOption('local')
+    await click('Réglages')
+    await p.getByText('Voix', { exact: true }).first().click()
+    assert.equal(await choice.inputValue(), 'Locale')
+    await engine.selectOption('edge')
+    assert(await p.getByRole('button', { name: '▶ Tester', exact: true }).isDisabled())
+    await click('Enregistrer')
+    await p.waitForFunction(async () => (await window.api.settings.get()).voice.engine === 'edge')
+    console.log('Windows · débit, voix locale, essai de variante du persona, zéro appel Edge en mode Windows')
     await p.evaluate(() => {
       delete window.speechSynthesis
       delete window.SpeechSynthesisUtterance
@@ -229,7 +270,48 @@ server.addService(
     await p.getByLabel('Action API', { exact: true }).fill(lights)
     await p.getByLabel('Phrase vocale').fill(spoken)
     const variant = 'Active les feux'
-    await p.getByLabel('Autres formulations').fill(variant)
+    const dictateDraft = async (value, hold = false) => {
+      await p.evaluate(
+        ({ value, hold }) => {
+          window.spoken = value
+          window.hold = hold
+          window.deliver = null
+        },
+        { value, hold }
+      )
+      await click('Dicter ma commande')
+      await voiceEditor.getByRole('button', { name: 'Démarrer la dictée' }).click()
+      const done = voiceEditor.getByRole('button', { name: 'Terminer la dictée' })
+      await done.waitFor()
+      await p.waitForTimeout(1250)
+      await done.click()
+      if (hold) await p.waitForFunction(() => !!window.deliver)
+      else
+        await p.waitForFunction(
+          (expected) => document.querySelector('dialog.voice-entry input')?.value === expected,
+          value
+        )
+    }
+    await dictateDraft('Lira ' + variant, true)
+    await voiceEditor.getByRole('button', { name: 'Annuler' }).click()
+    await p.evaluate(() => {
+      window.deliver()
+      window.deliver = null
+      window.hold = false
+    })
+    assert.equal(await p.getByLabel('Phrase vocale').inputValue(), spoken)
+    assert.equal(await p.getByLabel('Autres formulations').inputValue(), '')
+    await dictateDraft('Lira ' + variant)
+    const addVariant = voiceEditor.getByRole('button', { name: 'Ajouter une variante' })
+    assert(await addVariant.isDisabled())
+    await voiceEditor.getByLabel('Texte à vérifier').fill(variant)
+    if (process.env.LIRA_ENTRY_SCREENSHOT)
+      await voiceEditor.screenshot({ path: process.env.LIRA_ENTRY_SCREENSHOT })
+    await addVariant.click()
+    assert.equal(await p.getByLabel('Autres formulations').inputValue(), variant)
+    assert.equal(await p.evaluate(async () => (await window.api.starCitizen.voiceState()).voiceActive), false)
+    assert.equal(taps, 0)
+    console.log('Brouillon · dictée, annulation tardive, correction et ajout de variante sans action en jeu')
     await p.getByLabel('En cas d’acceptation').fill('Reçu capitaine.\nBien reçu.')
     await p.getByLabel('En cas de refus').fill('Manœuvre refusée.')
     for (const label of ['Poste vocal', 'Modifier le profil']) {
@@ -435,7 +517,8 @@ server.addService(
     const readyVoice = announcements.getByText('Voix prête · Lira')
     await readyVoice.waitFor()
     const prepared = await app.evaluate(() => globalThis.preflight)
-    assert.equal(prepared.length, 9)
+    assert.equal(prepared.length, 10)
+    assert(prepared.some((c) => c.text === 'On fait le plein ?'))
     assert(prepared.every((c) => c.voice === 'fr-FR-DeniseNeural' && !/persona-privé|%|\d/.test(c.text)))
     assert(prepared.some((c) => c.text === line))
     if (process.env.LIRA_ALERTS_SCREENSHOT)
@@ -493,7 +576,7 @@ server.addService(
     await readyVoice.waitFor()
     assert.equal(await announcements.getByLabel('Réplique · Carburant quantique').inputValue(), line)
     await narrator.selectOption('local')
-    assert.equal(await app.evaluate(() => globalThis.preflight.length), 9)
+    assert.equal(await app.evaluate(() => globalThis.preflight.length), 10)
     console.log(
       'Persona · styles séparés, refus 403, préparation unique, restauration du cache et coupure avant micro'
     )

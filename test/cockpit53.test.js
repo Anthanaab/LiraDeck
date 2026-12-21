@@ -1,4 +1,11 @@
-import { personaOptions, scriptFor, matchingPack, makePack, clipKey } from '../src/shared/flightPersona.js'
+import {
+  personaOptions,
+  scriptFor,
+  matchingPack,
+  makePack,
+  clipKey,
+  pickClip
+} from '../src/shared/flightPersona.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { alertSettings, flightAlerts } from '../src/shared/flightAlerts.js'
@@ -238,4 +245,56 @@ test('Voix du persona · une annulation ou un refus arrête la préparation, auc
     { name: 'AbortError' }
   )
   assert.equal(calls, 2)
+})
+
+test('Les variantes tournent par alerte, les essais restent indépendants et les anciennes répliques restent valides', async () => {
+  const legacy = personaOptions({ lines: { gear: 'Train verrouillé.' } })
+  assert.deepEqual(legacy.variants.gear, [])
+  assert.equal(legacy.lines.gear, 'Train verrouillé.')
+  const opts = personaOptions({
+    ...legacy,
+    variants: { shield: ['Attention à la face {face}.'], gear: ['Train ouvert.', 'Atterrissage en vue.'] }
+  })
+  const script = scriptFor(opts)
+  const pos = new Map()
+  const gear = { key: 'gear' }
+  const shield = { key: 'shield', face: 'avant' }
+  assert.equal(Object.keys(script).length, 16)
+  assert.equal(script[pickClip(opts, pos, gear)], 'Train verrouillé.')
+  assert.equal(script[pickClip(opts, pos, shield)], opts.lines.shield.replace('{face}', 'avant'))
+  assert.equal(script[pickClip(opts, pos, gear, 2)], 'Atterrissage en vue.')
+  assert.equal(script[pickClip(opts, pos, gear)], 'Train ouvert.')
+  assert.equal(script[pickClip(opts, pos, { ...shield, face: 'arrière' })], 'Attention à la face arrière.')
+  assert.equal(script[pickClip(opts, pos, gear)], 'Atterrissage en vue.')
+  assert.equal(script[pickClip(opts, pos, gear)], 'Train verrouillé.')
+  for (const text of ['{niveau}', ' ', 'TRAIN VERROUILLÉ.']) {
+    assert.equal(scriptFor(personaOptions({ ...legacy, variants: { gear: [text] } })), null)
+  }
+  assert.equal(personaOptions({ variants: { gear: Array(8).fill('a') } }).variants.gear.length, 5)
+  const config = { voice: 'test', script, clean: true }
+  const signal = new AbortController().signal
+  const pack = await makePack(
+    config,
+    async () => ({ ok: true, dataUrl: 'data:audio/mp3;base64,YQ==' }),
+    signal,
+    () => {}
+  )
+  assert(!matchingPack(pack, 'test', scriptFor(legacy), true))
+  const shorter = scriptFor(personaOptions({ ...legacy, variants: { gear: ['Atterrissage en vue.'] } }))
+  const reused = await makePack(
+    { ...config, script: shorter, previous: pack },
+    () => assert.fail('texte déjà enregistré'),
+    signal,
+    () => {}
+  )
+  assert(matchingPack(reused, 'test', shorter, true))
+  await assert.rejects(
+    makePack(
+      { ...config, voice: { engine: 'windows' } },
+      () => assert.fail(),
+      signal,
+      () => {}
+    ),
+    /indisponible/
+  )
 })
