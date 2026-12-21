@@ -212,3 +212,54 @@ test('Boucliers par face, niveau nul, absence et perte du flux', async () => {
   session.disconnect()
   assert.deepEqual(session.snapshot().faces, [])
 })
+
+test('Boucliers · le nombre de mesures suit la trame du jeu, même sans changement de modèle', async () => {
+  const { Writer } = (await import('protobufjs')).default
+  let push,
+    sequence = 0,
+    time = 0
+  const session = createSession(
+    (_, cb) => {
+      push = cb
+      return () => {}
+    },
+    () => time
+  )
+  session.start()
+  try {
+    for (const values of [[0], [1, 1], [1, 0, 0.25, 0.75], [0, 1, 0.75, 0.25], [0.5], [], [0, 0, 0], null]) {
+      const w = Writer.create()
+        .uint32(10)
+        .fork()
+        .uint32(8)
+        .uint64(++sequence)
+        .ldelim()
+        .uint32(26)
+        .fork()
+        .uint32(18)
+        .fork()
+        .uint32(18)
+        .string('TEST')
+      if (values) {
+        w.uint32(82).fork().uint32(13).float(0.5)
+        // Le même champ répété peut être transmis valeur par valeur.
+        for (const value of values) w.uint32(21).float(value)
+        w.ldelim()
+      }
+      push(decode(w.ldelim().ldelim().finish()))
+      const view = session.snapshot()
+      const count = values?.length ?? null
+      assert.equal(view.reportedFaces, count)
+      assert.equal(view.faceCount, [1, 2, 4].includes(count) ? count : 0)
+      assert.equal(view.shield, values ? 0.5 : null)
+      if (values) assert.deepEqual(view.faces.slice(0, values.length), values)
+    }
+    push({ header: { sequence: ++sequence }, vehicle: { model: 'TEST', shields: { faces: [1], level: 1 } } })
+    time += 2001
+    assert.equal(session.snapshot().reportedFaces, null)
+    assert.equal(session.snapshot().faceCount, 0)
+    assert.deepEqual(session.snapshot().faces, [])
+  } finally {
+    session.disconnect()
+  }
+})

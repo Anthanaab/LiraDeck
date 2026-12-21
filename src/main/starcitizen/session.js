@@ -82,6 +82,8 @@ export function createSession(connect = subscribe, now = () => performance.now()
       invalidate()
     const shield = frame.vehicle?.shields
     const ratio = (value) => valid(value, 0, 1)
+    // Le nombre reçu distingue un total seul des dispositions reconnues par le HUD.
+    const reportedFaces = shield ? (shield.faces?.length ?? 0) : null
     // Rate of change of speed, averaged over at least 150 ms. Never bridge a gap.
     const speed = valid(panel?.speed, 0, Infinity)
     const model = frame.vehicle?.model || null
@@ -101,7 +103,8 @@ export function createSession(connect = subscribe, now = () => performance.now()
       name: frame.vehicle?.name || frame.vehicle?.model || null,
       indicators: frame.vehicle?.indicators || {},
       shield: ratio(shield?.level),
-      faceCount: [1, 2, 4].includes(shield?.faces?.length) ? shield.faces.length : 0,
+      reportedFaces,
+      faceCount: [1, 2, 4].includes(reportedFaces) ? reportedFaces : 0,
       faces: Array.from({ length: 4 }, (_, i) => ratio(shield?.faces?.[i])),
       health: ratio(frame.vehicle?.health),
       speed,
@@ -216,6 +219,7 @@ export function createSession(connect = subscribe, now = () => performance.now()
             ? Math.round((10000 * (arrivals.length - 1)) / (data.received - arrivals[0])) / 10
             : null,
         shield: data?.shield ?? null,
+        reportedFaces: data?.reportedFaces ?? null,
         faceCount: data?.faceCount ?? 0,
         faces: data?.faces ?? [],
         health: data?.health ?? null,

@@ -9,7 +9,8 @@ const phrase = require('node:crypto').randomUUID()
 const server = new grpc.Server()
 const lights = 'v_test_landing_lights'
 const encoded = Buffer.from([10, lights.length, ...Buffer.from(lights)])
-let shieldFaces = 0,
+let shieldFaces = null,
+  shieldTotal = 0.5,
   lists = 0,
   taps = 0,
   actionResult = 1,
@@ -33,9 +34,11 @@ server.addService(
         if (frozen) return
         let b = Buffer.from('0a0208011a1212102801420c1a0a150000003f1d00000000', 'hex')
         if (shieldFaces) {
-          const values = Buffer.alloc(4 * shieldFaces)
-          for (let j = 0; j < shieldFaces; j++) values.writeFloatLE(j / 4, j * 4)
-          const protection = Buffer.concat([Buffer.from([82, values.length + 2, 18, values.length]), values])
+          const values = Buffer.alloc(4 * shieldFaces.length)
+          shieldFaces.forEach((value, j) => values.writeFloatLE(value, j * 4))
+          const header = Buffer.from([82, values.length + 7, 13, 0, 0, 0, 0, 18, values.length])
+          header.writeFloatLE(shieldTotal, 3)
+          const protection = Buffer.concat([header, values])
           b[5] += protection.length
           b[7] += protection.length
           b = Buffer.concat([b, protection])
@@ -803,20 +806,71 @@ server.addService(
       assert.ok(values.filter((v) => v > 50 && v < 75).length >= 3, JSON.stringify(values))
       console.log('Arc interpolé', selector, values.length, 'positions')
     }
-    for (const [count, label] of [
-      [1, 'BULLE'],
-      [2, '2 FACES'],
-      [4, '4 FACES'],
-      [0, '']
-    ]) {
-      shieldFaces = count
-      const total = d.locator('#hud .total')
-      if (count) await total.filter({ hasText: label }).waitFor()
-      else await total.filter({ hasNotText: /FACES|BULLE/ }).waitFor()
-      assert.equal(await d.locator('#hud [data-face]').count(), count)
+    const radar = d.locator('#hud .radar')
+    const diagnostic = p.getByRole('group', { name: 'Boucliers reçus du jeu' })
+    const gauge = d.locator('#hud .shieldDial')
+    const faceValues = (el) => el.locator('[data-face] .ratio').allTextContents()
+    shieldFaces = [0.5]
+    await radar.getByText('BOUCLIERS 50% · BULLE COMMUNE').waitFor()
+    await diagnostic.getByText('1 valeur reçue').waitFor()
+    assert.equal(await radar.locator('[data-face] .level').count(), 1)
+    await d.locator('#edit').click()
+    await d
+      .locator('#element')
+      .selectOption({ label: await d.locator('#element option').filter({ hasText: 'Vaisseau' }).innerText() })
+    await d.getByRole('button', { name: '4 arcs liés' }).click()
+    await d.locator('#save').click()
+    await d.locator('.mfdMenu').first().click()
+    await d.locator('#sources').getByText('Boucliers', { exact: true }).click()
+    await gauge.locator('.layout').filter({ hasText: 'BULLE COMMUNE' }).waitFor()
+    for (const value of [0.75, 0, 1]) {
+      shieldFaces = [value]
+      shieldTotal = value
+      await radar
+        .locator('.ratio')
+        .filter({ hasText: new RegExp('^' + value * 100 + '%$') })
+        .waitFor()
+      assert.equal(await radar.locator('[data-face]').count(), 1)
+      const levels = await radar
+        .locator('[data-face] .level')
+        .evaluateAll((nodes) => nodes.map((el) => parseFloat(el.getAttribute('stroke-dasharray'))))
+      assert.deepEqual(levels, Array(4).fill(value * 100))
       assert.equal(await d.locator('[data-zone]').count(), 0)
     }
-    console.log('Boucliers · bulle, 2 faces, 4 faces et absence de données sans cible fictive')
+    shieldFaces = [1, 1]
+    await radar.getByText('BOUCLIERS 100% · 2 FACES').waitFor()
+    await diagnostic.getByText('2 valeurs reçues').waitFor()
+    assert.deepEqual(await faceValues(radar), ['AV 100%', 'AR 100%'])
+    assert.equal(await radar.locator('[data-face] .level').count(), 2)
+    shieldTotal = 0.5
+    for (const faces of [
+      [1, 0, 0.25, 0.75],
+      [0, 1, 0.75, 0.25]
+    ]) {
+      shieldFaces = faces
+      const labels = ['AV', 'AR', 'G', 'D'].map((name, i) => name + ' ' + faces[i] * 100 + '%')
+      await radar.getByText('BOUCLIERS 50% · 4 FACES').waitFor()
+      await radar.locator('.ratio').filter({ hasText: labels[0] }).waitFor()
+      await diagnostic.getByText('4 valeurs reçues').waitFor()
+      await diagnostic.getByText('Avant ' + faces[0] * 100 + ' %', { exact: true }).waitFor()
+      assert.deepEqual(await faceValues(radar), labels)
+      assert.deepEqual(await faceValues(gauge), labels)
+      assert.equal(await d.locator('[data-zone]').count(), 0)
+    }
+    shieldFaces = []
+    await radar.getByText('BOUCLIERS 50% · TOTAL SEUL').waitFor()
+    await diagnostic.getByText('Total seul · aucune face transmise').waitFor()
+    assert.equal(await d.locator('#hud [data-face]').count(), 0)
+    shieldFaces = null
+    await radar.getByText('BOUCLIERS —', { exact: true }).waitFor()
+    await diagnostic.getByText('Aucune donnée de bouclier').waitFor()
+    await gauge.getByText('INDISPONIBLE').waitFor()
+    await d.locator('.mfdMenu').first().click()
+    await d.locator('#sources').getByText('Hydrogène').click()
+    assert.equal(taps, 0)
+    console.log(
+      'Boucliers · anneau, 4 arcs liés à une seule mesure, 2 et 4 faces synchronisées à total constant, total seul et perte'
+    )
     await click('Affecter les boutons →')
     await p.locator('.binding-item').nth(1).click()
     await saveBinding(lights)

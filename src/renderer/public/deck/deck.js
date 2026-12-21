@@ -764,7 +764,12 @@ function setLevel(path, value) {
 }
 
 function updateGauge(tile, h) {
-  const metric = ['hydrogen', 'quantum', 'shield', null][h.source]
+  if (h.source === 2) {
+    updateShields(tile)
+    tile.querySelector('.aux b').textContent = live ? measured('health', '%') : readings[2][4]
+    return
+  }
+  const metric = ['hydrogen', 'quantum', null, null][h.source]
   const ratio = telemetry?.[metric]
   const value = live ? (Number.isFinite(ratio) ? ratio * 100 : null) : readings[h.source][2]
   setLevel(tile.querySelector('.level'), value)
@@ -789,6 +794,18 @@ function updateGauge(tile, h) {
 
 function gauge(h) {
   const [name, symbol, , aux] = readings[h.source]
+  if (h.source === 2)
+    return (
+      '<span class="hudLabel">' +
+      icon(symbol) +
+      name +
+      '</span>' +
+      '<div class="shieldDial"><svg viewBox="-164 -150 328 300" fill="none">' +
+      shieldDisplay(h.style === 'Bar' ? 'Bar' : 'Arc') +
+      '</svg></div><div class="aux">' +
+      aux +
+      '<b></b></div>'
+    )
   const arc = 'M36 164 A93 93 0 1 1 184 164'
   let marks = ''
   for (let i = 0; i <= 44; i++) {
@@ -866,7 +883,19 @@ function airframe() {
 }
 let demoFaces = [0.94, 0.76, 0.38, 1]
 const faceCount = () => (live ? telemetry?.faceCount || 0 : demoFaces.length)
-function configureShields(detail) {
+function configureShields(item) {
+  row(
+    'Affichage d’une bulle unique',
+    [
+      [false, 'Anneau'],
+      [true, '4 arcs liés']
+    ],
+    item.linkedBubble === true,
+    (linked) => (item.linkedBubble = linked)
+  )
+  const help = document.createElement('small')
+  help.textContent = 'Les quatre arcs liés suivent la même valeur. Les vraies faces restent séparées.'
+  $('fields').append(help)
   if (!live) {
     row(
       'Simulation · faces du bouclier',
@@ -1414,30 +1443,55 @@ function chooseScreen(index) {
 }
 $('closeScreens').onclick = () => $('screens').close()
 
-function shieldRing() {
-  let ring = ''
-  for (const { index: i, angle, arc } of sectors(faceCount())) {
+// Chaque face est liée à son indice dans la trame, même à niveau global constant.
+function shieldDisplay(style, linkedBubble = false) {
+  const hud = style === 'Vaisseau'
+  const bars = style === 'Bar'
+  const count = faceCount()
+  const linked = hud && count === 1 && linkedBubble === true
+  let content = ''
+  for (const { index: i, name, angle, arc } of sectors(count)) {
     const [x, y] = [
-      [0, -118],
-      [0, 118],
-      [-128, 0],
-      [128, 0]
+      [0, -117],
+      [0, 117],
+      [-125, 0],
+      [125, 0]
     ][i]
-    ring +=
-      `<g data-face="${i}"><g transform="rotate(${angle})" stroke-linecap="round" stroke-width="6">` +
-      svg(arc, 'stroke="var(--hud-track, #254051)"') +
-      svg(arc, 'class="level" pathLength="100"') +
-      `</g><g transform="translate(${x} ${y})"><title></title><rect x="-24" y="-11" width="48" height="22" rx="6" fill="var(--hud-shadow, #061321)"/><text y="5" font-size="15"></text></g></g>`
+    const row = 46 + (i - (count - 1) / 2) * 51
+    const path = bars ? 'M-139 12H139' : linked ? sectors(4)[0].arc : arc
+    const track =
+      svg(path, 'stroke="var(--hud-track, #254051)"') +
+      svg(path, 'class="level" pathLength="100"') +
+      (bars ? svg(path, 'stroke="var(--base, #08131e)" pathLength="100" stroke-dasharray=".8 3.2"') : '')
+    const curve = (rotation) =>
+      `<g transform="rotate(${rotation})" stroke-linecap="round" stroke-width="${hud ? 7 : 10}">${track}</g>`
+    content +=
+      `<g data-face="${i}"><title></title>` +
+      (bars
+        ? `<g transform="translate(0 ${row})"><g stroke-width="12">${track}</g>
+        <text x="-139" y="-6" font-size="19" text-anchor="start" fill="var(--hud-legend, #a5bcca)">${name}</text>
+        <text class="ratio" x="139" y="-6" font-size="21" text-anchor="end"></text></g>`
+        : (linked ? [0, 90, 180, 270].map(curve).join('') : curve(angle)) +
+          `<g transform="translate(${x} ${y})"><rect x="-37" y="-12" width="74" height="24" rx="5" fill="var(--hud-shadow, #061321)"/>
+        <text class="ratio" y="5" font-size="15"></text></g>`) +
+      '</g>'
   }
+  const top = bars && count ? -105 : 0
   return (
     '<g text-anchor="middle" font-family="monospace" font-weight="bold">' +
-    ring +
-    '<text class="total" x="0" y="153" fill="var(--hud-lit, #adeeff)" font-size="13"></text></g>'
+    content +
+    (hud
+      ? '<text class="total" y="153" fill="var(--hud-lit, #adeeff)" font-size="13"></text>'
+      : `<text class="total" y="${top + 8}" fill="var(--hud-digits, #eff9ff)" font-size="44"></text>
+      <text class="layout" y="${top + 34}" fill="var(--hud-legend, #a5bcca)" font-size="16"></text>`) +
+    '</g>'
   )
 }
-function updateRadar(tile) {
+function updateShields(tile) {
+  const count = faceCount()
   const faces = live ? telemetry?.faces || [] : demoFaces
-  for (const { index: i, name } of sectors(faceCount())) {
+  const caption = tile.querySelector('.layout')
+  for (const { index: i, name, short } of sectors(count)) {
     const group = tile.querySelector('[data-face="' + i + '"]')
     const value = faces[i]
     const known = Number.isFinite(value)
@@ -1448,19 +1502,30 @@ function updateRadar(tile) {
         ? '#ff737e'
         : level <= 50
           ? '#ffb554'
-          : 'var(--shield-full, var(--hud-lit, #5eeaff))'
+          : caption
+            ? 'currentColor'
+            : 'var(--shield-full, var(--hud-lit, #5eeaff))'
     const label = known ? level + '%' : '—'
-    const path = group.querySelector('.level')
-    setLevel(path, known ? value * 100 : null)
-    path.setAttribute('stroke', color)
+    for (const path of group.querySelectorAll('.level')) {
+      setLevel(path, known ? value * 100 : null)
+      path.setAttribute('stroke', color)
+    }
     group.querySelector('title').textContent = name + ' · ' + label
-    group.querySelector('rect').setAttribute('stroke', color)
-    group.querySelector('text').setAttribute('fill', color)
-    group.querySelector('text').textContent = label
+    const box = group.querySelector('rect')
+    box?.setAttribute('stroke', color)
+    const text = group.querySelector('.ratio')
+    text.setAttribute('fill', color)
+    text.textContent = box && short ? short + ' ' + label : label
   }
-  const count = faceCount()
-  const layout = count === 1 ? ' · BULLE' : count ? ' · ' + count + ' FACES' : ''
-  tile.querySelector('.total').textContent = 'BOUCLIERS ' + (live ? measured('shield', '%') : '77%') + layout
+  const level = live ? measured('shield', '%') : '77%'
+  const layout = count === 1 ? 'BULLE COMMUNE' : count ? count + ' FACES' : level === '—' ? '' : 'TOTAL SEUL'
+  if (caption) caption.textContent = layout || 'INDISPONIBLE'
+  tile.querySelector('.total').textContent = caption
+    ? level
+    : 'BOUCLIERS ' + level + (layout ? ' · ' + layout : '')
+}
+function updateRadar(tile) {
+  updateShields(tile)
   tile.querySelector('.speed').textContent = live ? measured('speed', '') : '247'
   tile.querySelector('.heading').textContent = live ? measured('heading', '°') : '063°'
   tile
@@ -1474,7 +1539,7 @@ function updateRadar(tile) {
       live ? telemetry?.heading : 63
     )
 }
-function radar() {
+function radar(item) {
   const brand = document.documentElement.dataset.theme
   let ticks = ''
   for (let i = 0; i < 80; i++)
@@ -1502,7 +1567,7 @@ function radar() {
     '<g transform="scale(.82)">' +
     airframe() +
     '</g>' +
-    shieldRing() +
+    shieldDisplay('Vaisseau', item.linkedBubble) +
     '<g text-anchor="middle" font-family="monospace"><g fill="var(--hud-legend, #a2c3d6)" font-size="12"><text x="-204" y="-25">VITESSE</text><text x="204" y="-25">CAP</text></g><g fill="var(--hud-digits, #edfaff)" font-size="28"><text class="speed" x="-204" y="12"></text><text class="heading" x="204" y="12"></text></g><g fill="var(--hud-lit, #62eaff)" font-size="13"><text x="-204" y="34">m/s</text><text x="204" y="34">' +
     (live ? '' : 'ENE') +
     '</text></g></g></svg>'
@@ -1580,7 +1645,7 @@ function paintHud() {
     else if (h.source === 5) energyPanel(tile, h)
     else if (h.source === 6) {
       tile.classList.add('radar')
-      tile.innerHTML = '<div class="readings">' + radar() + '</div>'
+      tile.innerHTML = '<div class="readings">' + radar(h) + '</div>'
       updateRadar(tile)
       shieldTargets(tile)
     } else if (h.source >= 7) extraPanel(tile, h)
@@ -2075,7 +2140,7 @@ function inspector() {
       readings.map((r) => r[0])
     )
     if (item.source >= 7) return
-    if (item.source === 6) return configureShields(detail)
+    if (item.source === 6) return configureShields(item)
     if (item.source === 5) return configureEnergy(item)
     if (item.source === 4) {
       configurePower(item)

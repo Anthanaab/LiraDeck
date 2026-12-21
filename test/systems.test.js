@@ -136,6 +136,10 @@ test('Fichier partagé : aucune affectation active ou clé, rejet des données i
   assert.equal(clean().pages[0][0].activeColor, '#ff8800')
   assert.equal(clean().pages[0][0].idleColor, '#789abc')
   assert.equal(clean().details[0].hud[0].brightness, 65)
+  layout.details[0].center = { source: 6, color: 'blue', linkedBubble: true }
+  assert.equal(clean().details[0].center.linkedBubble, true)
+  layout.details[0].center.linkedBubble = 'true'
+  assert.equal(clean().details[0].center.linkedBubble, undefined)
   layout.pages[0][0].activeColor = 'url(example)'
   assert.equal(clean().pages[0][0].activeColor, undefined)
   layout.theme = 'drake'

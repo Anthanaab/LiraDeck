@@ -3,13 +3,23 @@ export const directions = ['Avant', 'Arrière', 'Gauche', 'Droite', 'Centre · r
 // Les quadrants suivent l'ordre de la télémétrie, pas celui des angles.
 export function sectors(count) {
   if (count === 1)
-    return [{ index: 0, angle: 0, name: 'Bulle', arc: 'M0 -135 A135 135 0 1 1 0 135 A135 135 0 1 1 0 -135' }]
+    return [
+      {
+        index: 0,
+        angle: 0,
+        name: 'Bulle',
+        short: '',
+        arc: 'M0 -135 A135 135 0 1 1 0 135 A135 135 0 1 1 0 -135'
+      }
+    ]
   if (count !== 2 && count !== 4) return []
   return [0, 180, -90, 90].slice(0, count).map((angle, index) => ({
     index,
     angle,
     name: directions[index],
-    arc: count === 2 ? 'M-135 -4 A135 135 0 0 1 135 -4' : 'M-89 -102 A135 135 0 0 1 89 -102'
+    short: ['AV', 'AR', 'G', 'D'][index],
+    // Garder des séparations visibles même à pleine charge, embouts arrondis compris.
+    arc: count === 2 ? 'M-134 -15 A135 135 0 0 1 134 -15' : 'M-83 -106 A135 135 0 0 1 83 -106'
   }))
 }
 

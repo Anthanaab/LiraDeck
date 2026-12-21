@@ -36,6 +36,42 @@ function Gauge({ label, value, color }) {
   )
 }
 
+function ShieldReadings({ data }) {
+  const { reportedFaces, faceCount, shield, faces } = data
+  const percent = (value) => (Number.isFinite(value) ? Math.round(value * 100) + ' %' : '—')
+  const labels = faceCount === 1 ? ['Bulle'] : ['Avant', 'Arrière', 'Gauche', 'Droite'].slice(0, faceCount)
+  const detail =
+    reportedFaces == null
+      ? 'Aucune donnée de bouclier'
+      : !reportedFaces
+        ? 'Total seul · aucune face transmise'
+        : !faceCount
+          ? reportedFaces + ' valeurs · format inconnu'
+          : faceCount === 1
+            ? '1 valeur reçue'
+            : faceCount + ' valeurs reçues'
+  return (
+    <div className="module space-y-2 text-sm tabular-nums" aria-label="Boucliers reçus du jeu" role="group">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <strong>Boucliers · {data.name || 'Jeu local'}</strong>
+        <span className="text-xs text-slate-300">{detail}</span>
+      </div>
+      {reportedFaces != null && (
+        <div className="flex flex-wrap gap-x-5 gap-y-1">
+          <span>
+            Total <b className="text-lira-accent">{percent(shield)}</b>
+          </span>
+          {labels.map((label, index) => (
+            <span key={label}>
+              {label} <b>{percent(faces[index])}</b>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const api = window.api.starCitizen
 const btn = 'persona-btn disabled:opacity-40 aria-pressed:text-lira-accent'
 const modes = ['En vol', 'Réservoirs vides', 'Sans réservoir quantique', 'À pied', 'Figer le flux']
@@ -265,7 +301,11 @@ export default function Fuel({ onCommands }) {
               Dans Star Citizen, choisis <b>Local Only</b> et active <b>Game Telemetry</b>. Pour utiliser les
               boutons, active aussi <b>Game Telemetry Actions</b>.
             </p>
-            <form onSubmit={(event) => event.preventDefault()} autoComplete="off" className="flex flex-wrap items-center gap-2">
+            <form
+              onSubmit={(event) => event.preventDefault()}
+              autoComplete="off"
+              className="flex flex-wrap items-center gap-2"
+            >
               <input
                 type="password"
                 className="input min-w-48 flex-1"
@@ -326,8 +366,8 @@ export default function Fuel({ onCommands }) {
                 Lira contacte le jeu sur ce PC uniquement (127.0.0.1:2942). Sans mémorisation, la phrase reste
                 en mémoire vive. L’option réseau partage une image sur les seuls écrans confirmés. En cas de
                 coupure, Lira tente cinq reconnexions. Si l’activation automatique est cochée à la connexion,
-                Lira redemande les actions disponibles au jeu. Un verrouillage manuel reste prioritaire.
-                La voix et les commandes réseau nécessitent une nouvelle autorisation. Déconnecter annule les
+                Lira redemande les actions disponibles au jeu. Un verrouillage manuel reste prioritaire. La
+                voix et les commandes réseau nécessitent une nouvelle autorisation. Déconnecter annule les
                 essais.
               </p>
               <p>
@@ -367,6 +407,7 @@ export default function Fuel({ onCommands }) {
               color="bg-lira-accent2"
             />
           </div>
+          {data.frameAge != null && <ShieldReadings data={data} />}
           <p className="text-sm text-slate-400">Un tiret indique une valeur indisponible.</p>
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-2 text-sm">Simulation</span>

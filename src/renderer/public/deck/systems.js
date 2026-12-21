@@ -93,6 +93,7 @@ export function portable(layout, symbols, colors) {
       return {
         source: h.source,
         color: color(h.color),
+        ...(h.linkedBubble === true ? { linkedBubble: true } : {}),
         ...(Number.isInteger(h.brightness) && h.brightness >= 20 && h.brightness <= 100
           ? { brightness: h.brightness }
           : {}),
