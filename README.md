@@ -21,7 +21,7 @@ Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action
 - **Voix de synthèse** — Dans **Réglages → Voix**, choisis **Windows** pour lire sur le PC ou **Edge TTS** pour utiliser le service en ligne. Avec Windows, sélectionne une voix installée, ajuste le débit et clique sur **Tester**, puis **Enregistrer**. Une voix différente peut être attribuée à chaque personnage dans **Personas**.
 - **Écrans** — Sur le Deck, un symbole indique le résultat et un micro signale une commande vocale. Dans le navigateur, **Écran** permet de nommer le poste, de choisir sa page d’ouverture, de régler sa teinte et sa luminosité et de consulter la qualité de connexion.
 
-**Deck vocal dans le chat · 0.1.52**
+**Deck vocal dans le chat**
 
 1. Enregistre **Allume les phares** une seule fois dans **Commandes → Voix du jeu**, sans le nom du personnage.
 2. Connecte le jeu dans **Cockpit** et vérifie que **Commandes actives** apparaît. Dans **Chat**, clique sur **Activer** au-dessus du micro. Le bandeau indique **Activé** ou te montre l’étape manquante.
@@ -48,7 +48,7 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 ## Lira Deck
 
-**0.1.53 en préparation** · Pour essayer le nouveau cockpit jeu fermé, ouvre **Profils → Bibliothèque de profils partagés** dans la simulation. Sélectionne **Mustang Gamma · Course**, examine les quatre pages et choisis **Ajouter à mes profils**. Deux autres exemples proposent un poste d’ingénierie vertical et une console copilote.
+**Nouveautés de la 0.1.53** · Pour essayer le nouveau cockpit jeu fermé, ouvre **Profils → Bibliothèque de profils partagés** dans la simulation. Sélectionne **Mustang Gamma · Course**, examine les quatre pages et choisis **Ajouter à mes profils**. Deux autres exemples proposent un poste d’ingénierie vertical et une console copilote.
 
 Dans **Cockpit → Poste de pilotage → Annonces de vol**, choisis **Persona actif**, puis un ton. **Dicter / ajouter** permet de personnaliser chaque alerte avec une réplique principale et jusqu’à cinq variantes. Windows les lit directement sur le PC. Avec Edge TTS, clique sur **Préparer la voix** pour envoyer les textes fixes et la voix choisie à Microsoft. En vol, Lira joue les extraits sur le PC sans transmettre les mesures. [Configurer la voix du persona](docs/lira-deck.md#annonces-de-vol).
 
