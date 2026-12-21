@@ -19,6 +19,11 @@ import remarkGfm from 'remark-gfm'
 export default function App() {
   useEffect(listenToRigs, [])
   const [view, setView] = useState('chat')
+  const [studioRequest, requestStudio] = useState(null)
+  useEffect(() => window.api.starCitizen.onOpenStudio(request => {
+    requestStudio(request)
+    setView('fuel')
+  }), [])
   const [entry,setEntry]=useState(null)
   const [settingsSection, setSettingsSection] = useState('model')
   function openSettings(section='model') {
@@ -250,7 +255,7 @@ export default function App() {
         {view === 'lore' && <Lore settings={settings} onSave={saveSettings} />}
         {view === 'tools' && <Tools settings={settings} onSave={saveSettings} />}
         {view === 'gallery' && <Gallery />}
-        {view === 'fuel' && <Fuel alerts={alerts} onCommands={showCommands} />}
+        {view === 'fuel' && <Fuel studioRequest={studioRequest} consumed={requestStudio} alerts={alerts} onCommands={showCommands} />}
         {view === 'commands' && <CommandCenter onVoiceSettings={()=>openSettings('voice')} entry={entry} onCockpit={()=>setView('fuel')} settings={settings} onSave={saveSettings} />}
         {view === 'advanced' && <Advanced settings={settings} onSave={saveSettings} />}
         {view === 'settings' && <Settings initial={settingsSection} settings={settings} onSave={saveSettings} gpu={gpu} />}

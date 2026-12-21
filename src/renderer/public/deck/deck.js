@@ -77,6 +77,11 @@ function adjacentSource(source, delta) {
   return mfdSources[(mfdSources.indexOf(source) + delta + mfdSources.length) % mfdSources.length]
 }
 const studio = window.parent !== window && new URLSearchParams(location.search).has('studio')
+// Le Studio ne reçoit que le modèle et les noms des actions. Aucun jeton de commande.
+const managed =
+  !studio && !!window.liraDeck?.openStudio && !new URLSearchParams(location.search).has('overlay')
+let studioContext = {},
+  testState = null
 const bus = new BroadcastChannel(studioChannel)
 let draft = null,
   focusIndex = null,
@@ -106,7 +111,11 @@ const readOnlyWarning = 'Profil illisible · sauvegarde désactivée pour proté
 let storageWarning = library.readOnly ? readOnlyWarning : ''
 const profile = () => library.entries[library.active]
 function persist() {
-  if (draft && !studio) return false
+  if ((draft && !studio) || testState) return false
+  if (studio && $('fleet').open && localStorage.getItem(bookKey) !== initialBook) {
+    $('fleetNotice').textContent = 'Ce profil a changé. Ferme et rouvre les profils pour le recharger.'
+    return false
+  }
   if (!live) pickedInDemo = true
   if (library.readOnly) {
     $('fleetNotice').textContent = $('feedback').textContent = storageWarning
@@ -114,6 +123,10 @@ function persist() {
   }
   try {
     localStorage.setItem(bookKey, JSON.stringify(identifyControls(library)))
+    if (studio && $('fleet').open) {
+      initialBook = localStorage.getItem(bookKey)
+      bus.postMessage({ type: 'saved', slot })
+    }
     storageWarning = ''
     return true
   } catch {
@@ -134,7 +147,7 @@ function switchProfile(index) {
 }
 function applyTheme() {
   const setting = themeChoice(config.theme)
-  const key = setting === 'auto' ? identify(live ? telemetry : null) : setting
+  const key = setting === 'auto' ? identify(studio ? studioContext : live ? telemetry : null) : setting
   const [name, accent, secondary, base, style] = themes[key]
   const root = document.documentElement
   root.dataset.theme = key
@@ -182,7 +195,7 @@ function dim(value) {
   $('percent').textContent = level + ' %'
   document.documentElement.style.setProperty('--night', 1 - level / 100)
   try {
-    if (!window.liraProjection && !studio) localStorage.setItem(lightKey, String(level))
+    if (!window.liraProjection && (!studio || $('fleet').open)) localStorage.setItem(lightKey, String(level))
   } catch {}
 }
 try {
@@ -232,7 +245,8 @@ function chime(flags) {
     tone.stop(at + 0.34)
   })
 }
-$('sounds').onchange = async () => {
+$('sounds').onchange = async (event) => {
+  if (studio) localStorage.setItem(roleKey + 'sounds', String($('sounds').checked))
   if (!$('sounds').checked) {
     await sound?.close()
     sound = null
@@ -241,7 +255,7 @@ $('sounds').onchange = async () => {
   try {
     sound ??= new AudioContext()
     await sound.resume()
-    chime(previousFlags.length ? previousFlags : ['Hydrogène'])
+    if (event?.isTrusted) chime(previousFlags.length ? previousFlags : ['Hydrogène'])
   } catch {
     $('sounds').checked = false
     $('fleetNotice').textContent = 'Audio indisponible sur cet écran.'
@@ -315,8 +329,14 @@ $('applyRole').onclick = () => {
   layout.theme = config.theme
   addProfile(role, layout, 'Poste · ' + role)
 }
-$('publish').hidden = !window.liraDeck?.publish
+$('publish').hidden = !studio && !window.liraDeck?.publish
 $('publish').onclick = async () => {
+  if (studio) {
+    const value = { name: profile().name, layout: portable(config, symbols, colors) }
+    window.parent.postMessage({ type: 'studio-share', role: $('role').value, value }, '*')
+    $('fleetNotice').textContent = 'Copie disponible pour ce rôle jusqu’à la fermeture du Studio.'
+    return
+  }
   const ok = await window.liraDeck.publish({
     role: $('role').value,
     name: profile().name,
@@ -330,6 +350,7 @@ $('pull').onclick = async () => {
   const role = $('role').value,
     origin = epoch
   try {
+    if (studio) return window.parent.postMessage({ type: 'studio-share', role }, '*')
     const shared = await window.liraDeck.shared(role)
     if (origin !== epoch || editing || !$('fleet').open) return
     if (!shared) {
@@ -490,7 +511,18 @@ function fleet() {
     $('shipInfo').textContent +=
       (library.auto === false ? ' · Rappel désactivé · ' : ' · Rappel pour ') +
       (entry.model || entry.autoShip)
-  $('profiles').textContent = 'Profils · ' + entry.name
+  if (studio) {
+    $('shipInfo').textContent =
+      (studioContext.model || (studioContext.connected ? 'Connecté au jeu' : 'Démonstration')) +
+      ' · ' +
+      entry.name
+    $('profileTitle').textContent = 'COCKPIT ' + slot + '  /  PROFILS ET RÉGLAGES'
+    $('linkModel').hidden = !studioContext.model && !entry.model && !entry.autoShip
+    $('linkModel').disabled = $('linkModel').hidden
+    if (entry.model || entry.autoShip)
+      $('shipInfo').textContent += ' · associé à ' + (entry.model || entry.autoShip)
+  }
+  $('profiles').textContent = managed ? 'Studio ↗' : 'Profils · ' + entry.name
 }
 function previewImport(name, layout, origin = 'Importé', ship) {
   incoming = { name: name.trim().slice(0, 36) || 'Profil', layout }
@@ -549,7 +581,7 @@ $('install').onclick = () => {
     $('fleetNotice').textContent = name + ' · profil personnel actif'
   $('savedProfiles').lastElementChild?.scrollIntoView({ block: 'nearest' })
 }
-$('profiles').onclick = () => {
+function openLibrary() {
   $('withImages').checked = false
   tab('personal')
   fleet()
@@ -559,9 +591,17 @@ $('profiles').onclick = () => {
   rememberView()
   personalCards()
 }
+$('profiles').onclick = () => (managed ? window.liraDeck.openStudio() : openLibrary())
 $('fleet').onclose = () => {
   rememberView()
   discardImport()
+  if (studio) {
+    document.body.classList.remove('libraryOpen')
+    dim(100)
+    openStudio()
+    window.parent.postMessage({ type: 'studio-mode', mode: 'edit' }, '*')
+    return
+  }
   if (!editing) wake()
   if (!editing) window.liraDeck?.edit(false)
 }
@@ -588,19 +628,20 @@ $('rename').onclick = () => {
     render()
   }
 }
-function addProfile(name, layout, origin = 'Personnel', autoShip) {
+function addProfile(name, layout, origin = 'Personnel', autoShip, last = 0) {
   const entries = library.entries
   entries.push({
     name: uniqueName(name, entries),
     layout,
-    last: 0,
+    last,
     origin,
     autoShip,
     imported: origin === 'Importé'
   })
   return switchProfile(entries.length - 1)
 }
-$('clone').onclick = () => addProfile(profile().name.slice(0, 28) + ' · copie', structuredClone(config))
+$('clone').onclick = () =>
+  addProfile(profile().name.slice(0, 28) + ' · copie', structuredClone(config), 'Personnel', undefined, page)
 $('deleteProfile').onclick = () => {
   const b = library
   if (b.entries.length > 1 && confirm('Supprimer le profil « ' + profile().name + ' » et ses pages ?')) {
@@ -616,12 +657,13 @@ $('autoProfiles').onchange = () => {
 }
 $('linkModel').onclick = () => {
   const entry = profile()
+  const model = studio ? studioContext.model : live && telemetry?.model
   if (entry.model || entry.autoShip) {
     delete entry.model
     delete entry.autoShip
-  } else if (live && telemetry?.model) {
-    for (const p of library.entries) if (p.model === telemetry.model) delete p.model
-    entry.model = telemetry.model
+  } else if (model) {
+    for (const p of library.entries) if (p.model === model) delete p.model
+    entry.model = model
   }
   persist()
   fleet()
@@ -730,26 +772,33 @@ const controls = () =>
 const info = () =>
   !live
     ? 'Aucun envoi au jeu'
-    : controls()
-      ? 'À définir · touche la tuile pour choisir son action'
-      : telemetry?.status === 'Flux actif'
-        ? 'Voyants actifs · touche Activer les actions'
-        : telemetry?.status || 'Connexion…'
+    : telemetry?.studioBusy
+      ? 'Modification dans le Studio · commandes suspendues'
+      : controls()
+        ? 'À définir · touche la tuile pour choisir son action'
+        : telemetry?.status === 'Flux actif'
+          ? 'Voyants actifs · touche Activer les actions'
+          : telemetry?.status || 'Connexion…'
 let authorizing = false
 function commandStatus() {
   const button = $('commandStatus')
   const ready = live && telemetry?.status === 'Flux actif'
   button.textContent = !live
-    ? 'Simulation'
-    : !ready
-      ? 'Lecture seule'
-      : controls()
-        ? 'Jeu · actif'
-        : 'Activer les actions'
-  button.disabled = !ready || editing
+    ? managed
+      ? 'Démonstration'
+      : 'Simulation'
+    : telemetry?.studioBusy
+      ? 'Studio · en pause'
+      : !ready
+        ? 'Lecture seule'
+        : controls()
+          ? 'Jeu · actif'
+          : 'Activer les actions'
+  button.disabled = !ready || editing || !!telemetry?.studioBusy
   button.dataset.active = String(!!controls())
 }
 function openCommands(index) {
+  if (managed && Number.isInteger(index)) return window.liraDeck.openStudio({ page, index })
   if (editing || !live || telemetry?.status !== 'Flux actif') return
   window.liraDeck.edit(true)
   $('commandNotice').textContent = ''
@@ -768,6 +817,17 @@ function drawCommands(index) {
   if (!access) {
     $('commandHelp').textContent =
       'Les voyants affichent l’état du vaisseau. Dans Star Citizen, active Game Telemetry Actions. Autorise ensuite les actions hors combat pour cette session sur les fenêtres locales de ce PC.'
+    return
+  }
+  if (managed) {
+    $('commandHelp').textContent = offered.length + ' actions disponibles. Règle les boutons dans le Studio.'
+    const open = document.createElement('button')
+    open.textContent = 'Ouvrir le Studio'
+    open.onclick = () => {
+      $('commands').close()
+      window.liraDeck.openStudio()
+    }
+    rows.append(open)
     return
   }
   if (!offered.length) {
@@ -862,9 +922,38 @@ function binding(item) {
   if (!value || !controls()?.actions.some((a) => a.name === value)) return null
   return { kind: 'api', value }
 }
-function actionSelect(item, title = 'Action proposée par le jeu') {
+function actionSelect(item, title = 'Action proposée par le jeu', attach) {
+  function assign(value) {
+    if (value) {
+      item.gameAction = value
+      attach?.(item)
+    } else delete item.gameAction
+    paint()
+  }
   const label = document.createElement('label')
   label.textContent = title
+  const catalog = studio ? studioContext.actions : controls()?.actions
+  if (studio && !catalog) {
+    const field = document.createElement('input')
+    field.type = 'text'
+    field.maxLength = 160
+    field.placeholder = 'Identifiant API facultatif'
+    field.value = item.gameAction || ''
+    const hint = document.createElement('small')
+    hint.textContent = 'Hors connexion ou commandes verrouillées · identifiant à vérifier en jeu.'
+    field.oninput = () => {
+      const name = field.value.trim()
+      if (name && !/^[a-z0-9_][a-z0-9_.:-]{0,159}$/i.test(name)) {
+        hint.textContent = 'Identifiant invalide · affectation précédente conservée'
+        return
+      }
+      assign(name)
+      hint.textContent = name ? 'À vérifier avec le catalogue du jeu' : 'Sans affectation'
+    }
+    label.append(field)
+    $('fields').append(label, hint)
+    return
+  }
   const select = document.createElement('select')
   select.add(new Option('Aucune affectation', ''))
   const groups = new Map()
@@ -877,7 +966,7 @@ function actionSelect(item, title = 'Action proposée par le jeu') {
     }
     groups.get(group).append(new Option(text, value))
   }
-  for (const a of controls()?.actions || []) add('API · ' + a.group, a.name, a.name)
+  for (const a of catalog || []) add('API · ' + a.group, a.name, a.name)
   const saved = item.gameAction
   select.value = saved || ''
   if (saved && select.selectedIndex < 0) {
@@ -893,14 +982,12 @@ function actionSelect(item, title = 'Action proposée par le jeu') {
     hint.hidden = false
     hint.classList.toggle('conflict', duplicates.length > 0)
     hint.textContent =
-      explain(item, controls(), telemetry?.status) +
+      explain(item, studio ? { actions: catalog } : controls(), studio ? 'Flux actif' : telemetry?.status) +
       (duplicates.length ? ' · Doublon avec ' + duplicates.join(', ') : '')
   }
   select.onchange = () => {
-    delete item.gameAction
-    if (select.value) item.gameAction = select.value
+    assign(select.value)
     refreshHint()
-    paint()
     if (selected >= count()) inspector()
   }
   label.append(select)
@@ -989,7 +1076,7 @@ function source(next, reason) {
   window.liraDeck?.edit(false)
   render()
   if (reason) $('feedback').textContent = reason
-  if (live) {
+  if (live || managed) {
     pendingModel = null
     poll(epoch)
   }
@@ -1000,6 +1087,31 @@ async function poll(origin) {
   try {
     const snapshot = await request()
     if (origin !== epoch) return
+    if (managed) {
+      // Une interruption transitoire reste en lecture seule. La démo reprend
+      // uniquement quand la connexion a été arrêtée ou qu’elle est simulée.
+      const connected =
+        !snapshot.simulation &&
+        (snapshot.active || snapshot.retryIn != null || snapshot.status === 'Flux actif')
+      if (live !== connected && !draft) {
+        if (!connected) return source(false)
+        live = true
+        telemetry = null
+        pendingModel = null
+        ignoreFirstModel = false
+        checks.clear()
+        historyWindow.clear()
+        sampleFuel(null, performance.now())
+        samples = []
+        closeFocus()
+        $('screens').close()
+        $('panelMenu').close()
+      }
+      if (!live) {
+        setTimeout(() => poll(origin), 350)
+        return
+      }
+    }
     // La simulation de la fenêtre principale ne fournit jamais de commandes au Deck.
     const data = snapshot.simulation
       ? { status: 'Hors jeu', faces: [], indicators: {}, controls: null }
@@ -1008,13 +1120,16 @@ async function poll(origin) {
     telemetry = data
     historyWindow.push(data, performance.now())
     samples = sampleFuel(data, performance.now())
-    if (previous?.model !== data.model) {
+    if (!previous || previous.model !== data.model) {
       checks.clear()
-      document.querySelector('.shipname').textContent = data.name || 'JEU LOCAL'
+      document.querySelector('.shipname').textContent = data.name || 'STAR CITIZEN'
       pendingModel = !data.rigActive && !ignoreFirstModel && library.auto !== false ? data.model : null
       ignoreFirstModel = false
     }
-    if ($('commands').open && (data.status !== 'Flux actif' || previous?.model !== data.model))
+    if (
+      $('commands').open &&
+      (data.studioBusy || data.status !== 'Flux actif' || previous?.model !== data.model)
+    )
       $('commands').close()
     if (pendingModel && !draft && !editing && !$('fleet').open && !$('panelMenu').open) {
       const index = matchProfile(library.entries, pendingModel)
@@ -1024,6 +1139,7 @@ async function poll(origin) {
     const changed =
       !previous ||
       !!previous.controls !== !!data.controls ||
+      previous.studioBusy !== data.studioBusy ||
       previous.status !== data.status ||
       previous.model !== data.model ||
       previous.manufacturer !== data.manufacturer ||
@@ -1041,6 +1157,14 @@ async function poll(origin) {
     setTimeout(() => poll(origin), document.hidden ? 500 : 1000 / cadence)
   } catch (error) {
     if (origin !== epoch) return
+    if (managed) {
+      telemetry = null
+      $('commands').close()
+      render()
+      $('feedback').textContent = 'Liaison indisponible · commandes suspendues'
+      setTimeout(() => poll(origin), 800)
+      return
+    }
     if (!editing) return source(false, 'Liaison locale perdue')
     telemetry = null
     historyWindow.clear()
@@ -1049,7 +1173,9 @@ async function poll(origin) {
     setTimeout(() => poll(origin), 1000)
   }
 }
-$('source').onclick = () => source(!live)
+$('source').onclick = () => {
+  if (!managed) source(!live)
+}
 function measured(key, unit) {
   const value = telemetry?.[key]
   return Number.isFinite(value) ? Math.round(unit === '%' ? value * 100 : value) + unit : '—'
@@ -2372,7 +2498,15 @@ function paint() {
       button.title =
         assigned?.value || (configured ? 'Commande indisponible ou verrouillée' : 'À affecter en édition')
     } else {
-      badge.textContent = 'Simulation'
+      badge.textContent = testState
+        ? 'Test'
+        : studio
+          ? item.gameAction
+            ? 'API'
+            : 'À définir'
+          : managed
+            ? 'Démo'
+            : 'Simulation'
     }
     if (item.mechanism === 'lamp') {
       button.disabled = !editing
@@ -2874,7 +3008,7 @@ function configureSelector(item) {
     positionIndex = 0
     render()
   })
-  if (!live) return
+  if (!live && !studio) return
   positionIndex = Math.min(n - 1, positionIndex)
   selectField(
     'Cran à affecter',
@@ -2885,8 +3019,11 @@ function configureSelector(item) {
       inspector()
     }
   )
-  const step = ((item.positions ??= {})[positionIndex] ??= {})
-  actionSelect(step)
+  const index = positionIndex
+  actionSelect(item.positions?.[index] || {}, 'Action proposée par le jeu', (step) => {
+    item.positions ??= {}
+    item.positions[index] = step
+  })
 }
 
 for (let n = 1; n <= 8; n++) $('cluster').add(new Option('Groupe ' + n, n))
@@ -3069,9 +3206,9 @@ function inspector() {
       (v) => (item.style = v)
     )
   } else {
-    if (live && !['selector', 'lamp'].includes(item.mechanism))
+    if ((live || studio) && !['selector', 'lamp'].includes(item.mechanism))
       actionSelect(item, item.mechanism === 'dial' ? 'Rotation +' : 'Action du jeu')
-    if (!live && item.mechanism !== 'lamp') {
+    if (!live && !studio && item.mechanism !== 'lamp') {
       const note = document.createElement('small')
       const actions = targets(item)
         .map(([, target]) => target?.gameAction)
@@ -3086,9 +3223,10 @@ function inspector() {
       item.mechanism = v
       render()
     })
-    if (item.mechanism === 'dial' && live) {
-      const minus = (item.minus ??= {})
-      actionSelect(minus, 'Rotation −')
+    if (item.mechanism === 'dial' && (live || studio)) {
+      actionSelect(item.minus || {}, 'Rotation −', (minus) => {
+        item.minus = minus
+      })
     }
     selectField('Voyant en jeu', { '': 'Aucun', ...indicatorNames }, signalOf(item), (v) => {
       item.signal = v
@@ -3137,6 +3275,7 @@ function inspector() {
   )
 }
 function rememberPage() {
+  if (studio) return false
   profile().last = page
   return persist()
 }
@@ -3230,7 +3369,7 @@ function restoreDeck(view) {
   }
   library.active = index
   profile().last = dest
-  source(view.live)
+  source(managed ? live : view.live)
   ignoreFirstModel = live
   if (view.brightness != null) dim(view.brightness)
   if (view.accent != null) changeAccent(view.accent)
@@ -3255,7 +3394,11 @@ function render() {
     ? live && !controls()
       ? 'Disposition et voyants · active les actions en pilotage'
       : 'Glisse pour déplacer · clic droit ou appui long pour les options'
-    : 'Cockpit ' + slot + ' / ' + (config.details[page].name || 'Page ' + (page + 1))
+    : (testState ? 'TEST · AUCUN ENVOI / ' : managed && !live ? 'DÉMONSTRATION · ' : '') +
+      'Cockpit ' +
+      slot +
+      ' / ' +
+      (config.details[page].name || 'Page ' + (page + 1))
   $('feedback').textContent = storageWarning || info()
   commandStatus()
   $('source').disabled = editing
@@ -3344,6 +3487,7 @@ $('full').onclick = async () => {
 $('edit').onclick = () => beginEditing()
 let editBase
 function beginEditing(index = selected) {
+  if (managed || testState) return
   if (draft && !studio) return
   closeFocus()
   if (!editing) {
@@ -3383,6 +3527,19 @@ $('reset').onclick = () => {
   render()
 }
 function panelActions(index) {
+  if (managed)
+    return {
+      title: 'Cockpit ' + slot,
+      kind: 'Pilotage',
+      actions: [
+        {
+          label: 'Modifier dans le Studio',
+          icon: icon('edit'),
+          run: () => window.liraDeck.openStudio({ page, index: index ?? 0 })
+        }
+      ]
+    }
+  if (testState) return
   const detail = config.details[page]
   const item = index == null ? null : elements()[index]
   if (index != null && !item) return
@@ -3469,15 +3626,6 @@ if (!window.liraProjection && !new URLSearchParams(location.search).has('overlay
   }
 }
 
-function configureActions() {
-  if (draft || studio) return
-  if (editing && !live) {
-    $('heading').textContent = 'Enregistre ou annule la simulation avant de choisir Jeu local.'
-    return
-  }
-  if (!live) source(true)
-  if (!editing) $('edit').click()
-}
 // The editor lives in an unprivileged frame of the host. A preview is volatile:
 // only the portable layout crosses windows; no binding, file or API credential.
 let initialBook, previewTimer, lastPreview, expire, identifyTimer, engineeringTimer
@@ -3671,6 +3819,11 @@ function displayMessage({ data: m }) {
     identifyTimer = setTimeout(() => ($('identifyDeck').hidden = true), 2400)
     return
   }
+  if (managed && ['preview', 'saved'].includes(m.type)) {
+    $('commands').close()
+    $('screens').close()
+    $('panelMenu').close()
+  }
   if (editing || document.querySelector('dialog[open]')) return
   if (m.type === 'saved' || m.type === 'cancel') {
     if (m.type === 'cancel' && !draft) return
@@ -3710,6 +3863,27 @@ if (!new URLSearchParams(location.search).has('overlay')) {
   if (!studio) {
     bus.postMessage({ type: 'hello', slot })
     window.addEventListener('storage', (e) => {
+      if (e.key === accentKey) {
+        customAccent = /^#[a-f0-9]{6}$/i.test(e.newValue) ? e.newValue : ''
+        applyTheme()
+        paintHud()
+        rememberView()
+      }
+      if (e.key === roleKey + '-visual') {
+        try {
+          thresholds = visualLimits(JSON.parse(e.newValue))
+        } catch {}
+      }
+      if (managed && e.key?.startsWith(roleKey)) {
+        const pref = e.key.slice(roleKey.length)
+        if (['effects', 'mechanics', 'followPower', 'rimLight', 'motion', 'sounds'].includes(pref)) {
+          $(pref).checked = e.newValue === 'true'
+          if (pref === 'sounds') $('sounds').onchange()
+        }
+        if (pref === 'intensity') $('intensity').value = e.newValue
+        if (!pref) $('role').value = e.newValue
+        rememberView()
+      }
       if (e.key === lightKey) dim(e.newValue)
       if (e.key === lightKey + '-hz')
         cadence = rates.includes(+e.newValue) ? +e.newValue : window.liraProjection ? 16 : 10
@@ -3718,9 +3892,82 @@ if (!new URLSearchParams(location.search).has('overlay')) {
 }
 if (studio) {
   document.body.classList.add('studio')
-  $('sounds').checked = $('effects').checked = false
+  $('sounds').checked = localStorage.getItem(roleKey + 'sounds') === 'true'
   window.addEventListener('message', ({ source, data }) => {
     if (source !== window.parent || data?.type !== 'studio') return
+    if (data.command === 'context') {
+      const changed = JSON.stringify(studioContext.actions) !== JSON.stringify(data.actions)
+      studioContext = data
+      applyTheme()
+      if ($('fleet').open) {
+        const input = $('profileName').value
+        fleet()
+        $('profileName').value = input
+      } else if (changed && editing && !$('fields').contains(document.activeElement)) inspector()
+      return
+    }
+    if (data.command === 'shared' && $('fleet').open) {
+      if (!data.value) $('fleetNotice').textContent = 'Aucune copie pour ce rôle dans le Studio.'
+      else
+        previewImport(
+          data.value.name.slice(0, 24) + ' · PC',
+          portable(data.value.layout, symbols, colors),
+          'Équipage'
+        )
+      return
+    }
+    if (data.command === 'back') {
+      if ($('fleet').open) $('fleet').close()
+      else if (testState) {
+        for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
+        closeFocus()
+        ;({ config, page, selected } = testState)
+        testState = null
+        editing = true
+        render()
+        window.parent.postMessage({ type: 'studio-mode', mode: 'edit' }, '*')
+        if (!lastPreview && localStorage.getItem(bookKey) !== initialBook) openStudio()
+        else queuePreview()
+      }
+      return
+    }
+    if (testState || $('fleet').open) return
+    if (data.command === 'library') {
+      if (document.querySelector('dialog[open]'))
+        return state('Ferme le panneau ouvert avant de gérer les profils.', lastPreview)
+      if (
+        lastPreview ||
+        library.active !== initialActive ||
+        page !== lastProfilePage(profile()) ||
+        JSON.stringify(config) !== JSON.stringify(backup)
+      ) {
+        state('Enregistre ou annule la disposition avant de gérer les profils.', lastPreview)
+        return
+      }
+      editing = false
+      config = profile().layout
+      document.body.classList.add('libraryOpen')
+      openLibrary()
+      if (['personal', 'models', 'display', 'transfer'].includes(data.tab)) tab(data.tab)
+      window.parent.postMessage({ type: 'studio-mode', mode: 'profiles' }, '*')
+      return
+    }
+    if (data.command === 'test') {
+      if (document.querySelector('dialog[open]')) return
+      testState = { config, page, selected }
+      config = structuredClone(config)
+      editing = false
+      render()
+      window.parent.postMessage({ type: 'studio-mode', mode: 'test' }, '*')
+      return
+    }
+    if (data.command === 'select' && config.details[data.page]?.boxes?.[data.index]) {
+      page = data.page
+      selected = data.index
+      render()
+      trackEdit()
+      $('fields').scrollIntoView({ block: 'nearest' })
+    }
     if (data.command === 'size') {
       const dropdown = $('resolution').querySelector('select')
       dropdown.querySelector('[data-custom]')?.remove()
@@ -3747,7 +3994,7 @@ if (studio) {
     if (lastPreview) bus.postMessage({ type: 'heartbeat', slot })
   }, 1000)
   window.addEventListener('storage', (event) => {
-    if (event.key === bookKey && !lastPreview && !previewTimer) openStudio()
+    if (event.key === bookKey && editing && !lastPreview && !previewTimer) openStudio()
   })
   openStudio()
 } else if (window.liraProjection) {
@@ -3867,7 +4114,13 @@ if (studio) {
     }
   }, 1000)
   window.liraDeck?.onRestore(restoreDeck)
-  window.liraDeck?.onConfigureActions(configureActions)
-  if (new URLSearchParams(location.search).get('configure') === '1') configureActions()
-  else render()
+  if (managed) {
+    $('source').hidden = true
+    document.querySelector('header .switch').hidden = true
+    $('profiles').title = 'Modifier ce poste dans le Studio'
+    $('sounds').checked = localStorage.getItem(roleKey + 'sounds') === 'true'
+    if ($('sounds').checked) $('sounds').onchange()
+    poll(epoch)
+  }
+  render()
 }

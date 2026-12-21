@@ -12,7 +12,7 @@ Télécharge le fichier `LiraOS-Setup-*.exe` dans la dernière version stable. F
 
 ## Commandes et voix
 
-Depuis **Commandes**, ouvre **Boutons du cockpit** pour affecter les actions, **Voix du jeu** pour les phrases et les essais, ou **Commandes du chat** pour tes applications et outils. Tu peux modifier un bouton et sa phrase sans ouvrir de fenêtre de pilotage. Si le Deck est ouvert, le centre de commandes garde le profil, la page et le bouton sélectionnés quand tu enregistres la disposition.
+Dans le **Studio**, sélectionne un bouton pour lui attribuer une action du jeu. **Commandes → Boutons du cockpit** donne aussi accès aux affectations par liste et aux phrases associées. Ouvre **Voix du jeu** pour les essais vocaux ou **Commandes du chat** pour tes applications et outils.
 
 Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action, par exemple « Allume les phares » et « Active les feux ». Avec **Dicter ma commande**, relis la transcription, choisis si elle remplace la phrase ou ajoute une variante, puis clique sur **Enregistrer la phrase**. La dictée d’édition ne commande jamais le jeu. Tu peux aussi écrire les réponses du personnage en cas d’acceptation ou de refus. **Entraînement avec le personnage** permet de les essayer jeu fermé. Le chat, le Deck et les essais au micro suivent **Réglages → Micro**. Whisper local traite la voix sur le PC. Si tu choisis un moteur en ligne, chaque prise audio est envoyée au service choisi. Les confirmations vocales sont réglables séparément.
 
@@ -44,16 +44,23 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 | Discuter avec un personnage | Choisis Ollama en local ou configure la clé de ton fournisseur en ligne. Personnalise la voix, les expressions et l’avatar Live2D. |
 | Utiliser la voix | Active la dictée locale avec Whisper ou choisis un fournisseur en ligne. Windows ou Edge TTS peut lire les réponses. |
 | Connecter tes outils | Configure Spotify, Philips Hue, Home Assistant ou une API HTTP. Tape `/help` dans le chat pour découvrir les commandes. |
-| Essayer le cockpit sans le jeu | Ouvre **Cockpit → En vol**. Les données simulées permettent de tester les écrans sans clé API ni modèle d’IA. |
+| Essayer le cockpit sans le jeu | Ouvre **Cockpit → Éditeur de cockpits · Studio → Tester** pour essayer la page sans envoi au jeu. |
 
 ## Lira Deck
 
-### 0.1.60 · Lira Deck Studio
+### 0.1.61 · Lira Deck Studio
 
-Dans **Cockpit → Lira Deck Studio**, choisis l’une des huit miniatures. Travaille depuis la fenêtre principale et vérifie le résultat sur tes écrans locaux ou réseau. L’aperçu suspend les commandes du poste concerné. **Enregistrer** applique la disposition, **Annuler** retrouve la version précédente.
+Ouvre **Cockpit → Éditeur de cockpits · Studio** dans la fenêtre principale. Les huit miniatures restent visibles dans une fenêtre compacte. Une image montre un écran ouvert et un schéma représente un poste fermé. Depuis un cockpit, **Studio ↗** retrouve directement son numéro.
 
-- **Un simulateur par vaisseau.** Place les fenêtres, nomme chaque écran réseau et ouvre **Simulateur**. Mémorise la configuration puis, en **Jeu local**, choisis **Associer à…**. Quand tu retrouves ce modèle, Lira rappelle les profils, les pages et l’affichage des huit cockpits, replace les fenêtres et réattribue les navigateurs déjà connectés. Ce rappel n’envoie aucune action au jeu.
-- Pour préparer un deuxième vaisseau, donne un autre nom et clique sur **Dupliquer les 8 profils**. Rappelle cette copie avant de la modifier. Chaque cockpit garde un brouillon local et jusqu’à huit versions précédentes par profil. L’export du simulateur exclut les actions et les autorisations.
+![Studio en fenêtre compacte, avec les huit cockpits et les réglages du poste 2 sur des données de démonstration](docs/lira-deck-studio.png)
+
+1. Choisis une miniature. **Mes profils** regroupe tes créations et leurs thèmes. **Modèles** crée une copie à personnaliser. **Écran et rôle** règle les effets et le poste d’équipage.
+2. Place tes instruments et tes boutons. **Tester** essaie le brouillon avec des données d’exemple, sans envoi au jeu. **Retour à l’éditeur** retrouve la page en cours. **Enregistrer** applique la disposition. **Annuler** restaure la précédente.
+3. Clique sur **Ouvrir le cockpit** pour piloter. La fenêtre affiche la démonstration hors connexion et suit automatiquement la connexion de Lira au jeu. Un même profil sert dans les deux cas.
+
+**Mes configurations** mémorise les huit postes, les fenêtres et les écrans réseau nommés. Une fois le vaisseau détecté, choisis **Associer à…** pour retrouver ton installation à chaque changement de modèle. Ce rappel n’envoie aucune action au jeu.
+
+- Pour préparer un deuxième vaisseau, donne un autre nom et clique sur **Dupliquer les 8 profils**. Rappelle cette copie avant de la modifier. Chaque cockpit garde un brouillon local et jusqu’à huit versions précédentes par profil. L’export de la configuration exclut les actions et les autorisations.
 - Glisse un instrument depuis **Composants et images**. Avec **Rectangle**, **Maj + glisser** ou **Ctrl + clic**, sélectionne plusieurs cartes à grouper, déplacer, redimensionner ou aligner. Copie un panneau vers un autre poste et choisis le style et le son de ses boutons.
 - En pilotage, touche deux fois un instrument pour l’agrandir. Touche **Retour au cockpit** pour retrouver la page.
 - **Écrans** montre les vues disponibles et permet de vérifier les dimensions. **Réseau** attribue un cockpit et une page aux navigateurs approuvés. **Nuit · tous** atténue les huit cockpits ensemble.
@@ -63,13 +70,13 @@ Dans **Cockpit → Lira Deck Studio**, choisis l’une des huit miniatures. Trav
 
 ### Ingénierie et grille étendue
 
-Essaie **Profils → Modèles → Exemples → Ingénierie · Suivi de vol** pour réunir l’hologramme, les courbes et la relecture sur une page.
+Essaie **Studio → Modèles → Exemples → Ingénierie · Suivi de vol** pour réunir l’hologramme, les courbes et la relecture sur une page.
 
 Sur le PC hôte, ouvre **MFD ▾ → Ingénierie** pour suivre la coque, les boucliers et les deux réservoirs. Sur un autre panneau, ouvre **Boîte noire** puis déplace le curseur pour revoir la dernière minute. **Direct** revient au présent. La relecture reste en mémoire et ne commande rien dans le jeu.
 
-Dans **Édition → Disposition et cadres**, choisis une grille de 4 × 3 à 16 × 12. Les grandes cartes peuvent couvrir plusieurs cases. **Une case par carte** permet de placer jusqu’à 96 panneaux ou décors et 96 boutons par page. Tes pages existantes conservent leurs positions jusqu’à ce que tu appliques une nouvelle disposition.
+Dans **Studio → Disposition et cadres**, choisis une grille de 4 × 3 à 16 × 12. Les grandes cartes peuvent couvrir plusieurs cases. **Une case par carte** permet de placer jusqu’à 96 panneaux ou décors et 96 boutons par page. Tes pages existantes conservent leurs positions jusqu’à ce que tu appliques une nouvelle disposition.
 
-Le bouton **☾** rappelle la luminosité de nuit de cet écran. Dans **Profils → Écran et rôle**, personnalise les seuils et le contour lumineux. Dans **Cockpit → Annonces de vol**, essaie le style Calme ou Technique et active la réplique de recharge si tu la souhaites. [Découvrir les mesures et leurs limites](docs/lira-deck.md#ingénierie-et-relecture).
+Le bouton **☾** rappelle la luminosité de nuit de cet écran. Dans **Studio → Écran et rôle**, personnalise les seuils et le contour lumineux. Dans **Cockpit → Annonces de vol**, essaie le style Calme ou Technique et active la réplique de recharge si tu la souhaites. [Découvrir les mesures et leurs limites](docs/lira-deck.md#ingénierie-et-relecture).
 
 ### Hologramme 3D et trajectoire
 
@@ -79,26 +86,24 @@ Sur le PC hôte, ouvre **MFD ▾ → Hologramme 3D**. Fais pivoter le modèle g�
 
 ### Modifier les panneaux du cockpit
 
-Sur le PC hôte, fais un **clic droit** ou un **appui long** sur un MFD, un bouton ou un décor pour ouvrir ses options. Tu peux modifier, dupliquer, copier, masquer ou supprimer l’élément, même s’il fait partie du cockpit d’origine. Un clic droit sur une zone vide permet d’ajouter un panneau. Utilise **↶ Annuler** pour corriger une erreur, puis **Enregistrer** pour conserver tes changements.
+Dans le cockpit, fais un **clic droit** ou un **appui long** sur un MFD, un bouton ou un décor puis choisis **Modifier dans le Studio**. Un clic droit dans le Studio permet de dupliquer, copier, masquer ou supprimer la carte. Sur une zone vide, tu peux ajouter un panneau. Utilise **↶ Annuler** pour corriger une erreur, puis **Enregistrer** pour conserver tes changements.
 
-### Du simulateur au jeu
+### Préparer son premier vol
 
-Chaque numéro de cockpit possède une bibliothèque **Mes profils** commune à **Simulation** et **Jeu local**. Prépare une page en simulation, enregistre-la puis clique sur **Jeu local**. Tu retrouves la même page, les mêmes instruments et les mêmes boutons. En simulation, les appuis restent fictifs. Pour essayer une variante sans toucher au profil d’origine, duplique-le.
-
-1. Dans **Profils → Modèles**, choisis une base par métier ou par vaisseau. Vérifie les pages, donne un nom à ta copie et clique sur **Ajouter à mes profils**.
-2. Dans **Édition**, ajoute un MFD **Diagnostic** ou **Checklist** avec **+ MFD / décor**. Dans **Disposition et cadres**, essaie les **Touches physiques** pour changer d’instrument ou passer en mode nuit. Les étapes manuelles restent à cocher sur le PC.
-3. En jeu, associe tes écrans au modèle détecté sous **Écrans et réseau** et personnalise ses **Annonces de vol**. Un changement de vaisseau peut rappeler les affichages. Il ne commande rien dans le jeu.
+1. Dans **Studio → Modèles**, choisis une base par métier ou par vaisseau. Vérifie les pages, donne un nom à ta copie et clique sur **Ajouter à mes profils**.
+2. Dans le **Studio**, ajoute un MFD **Diagnostic** ou **Checklist** avec **+ MFD / décor**. Dans **Disposition et cadres**, essaie les **Touches physiques** pour changer d’instrument ou passer en mode nuit. Les étapes manuelles restent à cocher sur le PC.
+3. En jeu, associe tes écrans au modèle détecté sous **Studio → Mes configurations** et personnalise ses **Annonces de vol**. Un changement de vaisseau peut rappeler les affichages. Il ne commande rien dans le jeu.
 4. Si tu as activé la conservation des vols dans **Cockpit → Boîte noire**, tu peux revoir tes courbes et comparer deux vols sur ce PC. [Guide du Deck](docs/lira-deck.md#profils-édition-et-partage).
 
 ### Essayer le copilote et l’approche
 
 - Jeu fermé, ouvre **Cockpit → Approche**. Dans la simulation du Deck, choisis **MFD ▾ → Atterrissage**. Observe la hauteur radar, le train et la vitesse verticale. Quand le radar disparaît, l’alerte de proximité s’éteint. Seul le signal du jeu confirme que le vaisseau est posé.
 - Dans **Chat → Options du Deck vocal**, coche **Questions au copilote**. Dis au micro « Lira, fais-moi un rapport de situation ». Les mesures restent sur ton PC et Windows lit la réponse. Les commandes de jeu peuvent rester désactivées. Le moteur de transcription suit **Réglages → Micro**.
-- **Écrans et réseau** mémorise tes postes. Dans **Édition**, duplique un MFD, verrouille sa position ou vérifie le panneau au format tablette. **Profils** permet d’ajuster les effets et de suivre l’alimentation.
+- Dans le **Studio**, duplique un MFD, verrouille sa position ou vérifie le panneau au format tablette. **Écran et rôle** permet d’ajuster les effets et de suivre l’alimentation.
 
 ### Profils et voix
 
-Pour essayer le cockpit jeu fermé, ouvre **Profils → Modèles → Exemples** dans la simulation. Sélectionne **Mustang Gamma · Course**, examine les quatre pages et choisis **Ajouter à mes profils**. Deux autres exemples proposent un poste d’ingénierie vertical et une console copilote.
+Pour essayer le cockpit jeu fermé, ouvre **Studio → Modèles → Exemples**. Sélectionne **Mustang Gamma · Course**, examine les quatre pages et choisis **Ajouter à mes profils**. Deux autres exemples proposent un poste d’ingénierie vertical et une console copilote.
 
 Dans **Cockpit → Poste de pilotage → Annonces de vol**, choisis **Persona actif**, puis un ton. **Dicter / ajouter** permet de personnaliser chaque alerte avec une réplique principale et jusqu’à cinq variantes. Windows les lit directement sur le PC. Avec Edge TTS, clique sur **Préparer la voix** pour envoyer les textes fixes et la voix choisie à Microsoft. En vol, Lira joue les extraits sur le PC sans transmettre les mesures. [Configurer la voix du persona](docs/lira-deck.md#annonces-de-vol).
 
@@ -106,7 +111,7 @@ Dans **Écrans et réseau**, tu peux attribuer un cockpit, un format et une qual
 
 **Prépare tes boutons hors jeu** dans **Commandes → Boutons du cockpit**. Choisis un cockpit, un profil, une page et un bouton. Saisis un identifiant API connu ou choisis une action du catalogue du jeu après autorisation. **Enregistrer l’affectation** ne déclenche aucune action.
 
-Pour placer les HUD et les boutons, utilise **Cockpit → Modifier la disposition**, puis **Tester les boutons** pour les essayer en simulation. Lira Deck ne simule plus de frappe Windows. Tu peux toujours choisir ton raccourci micro dans les réglages de Lira.
+Utilise **Tester** pour essayer la page dans le Studio. Les boutons de jeu passent exclusivement par les actions API. Tu peux toujours choisir ton raccourci micro dans les réglages de Lira.
 
 ![Affectation du bouton Phares et accès à sa phrase vocale](docs/lira-deck-commandes.png)
 
@@ -132,7 +137,7 @@ Dans **Cockpit**, **Poste de pilotage** ouvre le Deck et gère la connexion au j
 
 ## Aide et développement
 
-- **Anciens profils** — Si une commande affiche **À définir**, réaffecte son bouton en mode Édition. Les anciens scripts et raccourcis clavier vocaux sont désactivés. Vérifie tes outils HTTP avant de les réutiliser.
+- **Anciens profils** — Si une commande affiche **À définir**, réaffecte son bouton dans le Studio. Les anciens scripts et raccourcis clavier vocaux sont désactivés. Vérifie tes outils HTTP avant de les réutiliser.
 - **Assistance** — Dans un signalement public, indique la version et les étapes pour reproduire le problème. Retire les clés, phrases de télémétrie, codes d’association et données personnelles.
 - **Contribution** — [Installer les dépendances, tester et publier avec GitHub Actions](docs/developpement.md).
 

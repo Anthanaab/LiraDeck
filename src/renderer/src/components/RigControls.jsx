@@ -29,7 +29,7 @@ export function RigControls({ model, draft, notice, reload }) {
     return () => window.removeEventListener('lira-rig', recalled)
   }, [])
   function refresh(state) {
-    const current = state.items.filter((s) => s.views)
+    const current = state.items
     const all = [...current, ...legacy().filter((old) => !state.items.some((s) => s.name === old.name))]
     set(all)
     choose((prev) =>
@@ -91,7 +91,6 @@ export function RigControls({ model, draft, notice, reload }) {
       }
       if (op !== 'restore' || state.message !== 'Rappel en cours…') notice(state.message)
       reload()
-      window.dispatchEvent(new CustomEvent('lira-rigs-changed', { detail: { message: state.message } }))
     } catch {
       created?.rollback()
       notice('Opération impossible. Vérifie le stockage et les profils.')
@@ -106,7 +105,7 @@ export function RigControls({ model, draft, notice, reload }) {
       if (blob.size > 8 * 1024 * 1024) throw Error()
       const link = document.createElement('a')
       link.href = URL.createObjectURL(blob)
-      link.download = 'Lira-Deck-Simulateur.json'
+      link.download = 'Lira-Deck-Configuration.json'
       link.click()
       setTimeout(() => URL.revokeObjectURL(link.href), 30000)
     } catch {
@@ -122,18 +121,18 @@ export function RigControls({ model, draft, notice, reload }) {
     try {
       if (chosen.size > 8 * 1024 * 1024) throw Error()
       preview(lib.current.unpack(await chosen.text()))
-      titleTo('Simulateur importé')
+      titleTo('Configuration importée')
     } catch {
-      notice('Fichier de simulateur invalide ou trop volumineux.')
+      notice('Fichier de configuration invalide ou trop volumineux.')
     }
   }
   return (
     <details name="deck-options" className="rigControls">
-      <summary>Simulateur</summary>
+      <summary>Mes configurations</summary>
       <div>
         <b>Configurations par vaisseau</b>
         <p>
-          {model ? 'En vol · ' + model : 'Jeu local requis pour associer un vaisseau.'} Les huit postes, les
+          {model ? 'En vol · ' + model : 'Connecte le jeu pour associer un vaisseau.'} Les huit postes, les
           fenêtres et les écrans réseau nommés sont regroupés ici.
         </p>
         <select
@@ -180,6 +179,9 @@ export function RigControls({ model, draft, notice, reload }) {
             )}
           </>
         )}
+        {selected && !selected.views && (
+          <p>Ancienne disposition. Rappelle-la et mémorise-la à nouveau pour inclure les huit profils.</p>
+        )}
         <b>{file ? 'Importer une copie' : 'Créer ou actualiser'}</b>
         <input
           aria-label="Nom de la configuration"
@@ -199,7 +201,7 @@ export function RigControls({ model, draft, notice, reload }) {
             </button>
             <p>
               8 nouveaux profils · {file.placement.windows.length} fenêtres · {file.placement.clients.length}{' '}
-              navigateurs. Vérifie l’ordre des écrans avant de rappeler cette copie en simulation.
+              navigateurs. Vérifie l’ordre des écrans avant de rappeler cette copie. Les actions sont exclues.
             </p>
             <button onClick={() => preview(null)}>Abandonner</button>
           </>
@@ -214,12 +216,12 @@ export function RigControls({ model, draft, notice, reload }) {
             </button>
             <button
               data-sc-scene="copy"
-              disabled={unavailable || !selected || selected.legacy || !title.trim()}
+              disabled={unavailable || !selected?.views || selected.legacy || !title.trim()}
               onClick={() => run('copy')}
             >
               Dupliquer les 8 profils
             </button>
-            <button disabled={unavailable || !selected || selected.legacy} onClick={exportFile}>
+            <button disabled={unavailable || !selected?.views || selected.legacy} onClick={exportFile}>
               Exporter
             </button>
             <p>

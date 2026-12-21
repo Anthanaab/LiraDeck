@@ -1,5 +1,4 @@
 import { DeckStudio } from './DeckStudio.jsx'
-import { FlightScenes } from './FlightScenes.jsx'
 import { FlightJournal } from './FlightJournal.jsx'
 import { FlightAlerts } from './FlightAlerts.jsx'
 import { readDeckSlot, deckSlotKey } from '../lib/copilot.js'
@@ -57,7 +56,7 @@ function ShieldReadings({ data }) {
   return (
     <div className="module space-y-2 text-sm tabular-nums" aria-label="Boucliers reçus du jeu" role="group">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <strong>Boucliers · {data.name || 'Jeu local'}</strong>
+        <strong>Boucliers · {data.name || 'Vaisseau'}</strong>
         <span className="text-xs text-slate-300">{detail}</span>
       </div>
       {reportedFaces != null && (
@@ -80,10 +79,20 @@ const api = window.api.starCitizen
 const btn = 'persona-btn disabled:opacity-40 aria-pressed:text-lira-accent'
 const modes = ['En vol', 'Approche', 'Réservoirs vides', 'Sans réservoir quantique', 'À pied', 'Figer le flux']
 
-export default function Fuel({ onCommands, alerts }) {
+export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
   const [data, setData] = useState({ status: 'Déconnecté' })
   const [slot, setSlot] = useState(readDeckSlot)
-  const [studio, setStudio] = useState(false)
+  const [studio, setStudio] = useState(null)
+  useEffect(() => {
+    if (!studioRequest) return
+    setStudio(studioRequest)
+    consumed(null)
+  }, [studioRequest, consumed])
+  function chooseSlot(id) {
+    setSlot(id)
+    localStorage.setItem(deckSlotKey, String(id))
+  }
+  const edit = () => setStudio({slot})
   const [screensTab, setScreensTab] = useState(false)
   const [screens, setScreens] = useState([])
   const [display, setDisplay] = useState('')
@@ -215,13 +224,17 @@ export default function Fuel({ onCommands, alerts }) {
             <p className="eyebrow">STAR CITIZEN / INTÉGRATION NON OFFICIELLE</p>
             <h1>Cockpit</h1>
           </div>
+          <div className="flex flex-wrap items-center justify-end gap-4">
           <span className={'signal ' + (ready ? 'online' : '')}>
-            {data.simulation ? 'Simulation' : ready ? 'Jeu connecté' : 'Hors jeu'}
+            {data.simulation ? 'Démonstration' : ready ? 'Connecté au jeu' : 'Hors jeu'}
           </span>
+          <button type="button" className="rounded-lg bg-lira-accent px-4 py-2 font-semibold text-lira-bg" onClick={edit}>
+            Éditeur de cockpits · Studio
+          </button>
+          </div>
         </div>
-        {studio && <DeckStudio data={data} initial={slot} close={()=>setStudio(false)} clients={lan?.clients||[]} />}
+        {studio && <DeckStudio data={data} request={studio} onSlot={chooseSlot} close={()=>setStudio(null)} clients={lan?.clients||[]} />}
         <nav className="work-tabs" aria-label="Cockpit">
-          <button onClick={()=>setStudio(true)}>Lira Deck Studio</button>
           <button aria-pressed={!screensTab} onClick={() => setScreensTab(false)}>
             Poste de pilotage
           </button>
@@ -237,8 +250,7 @@ export default function Fuel({ onCommands, alerts }) {
                 Lira <span className="font-light text-lira-accent">Deck</span>
               </h2>
               <p className="mb-4 text-sm text-slate-300">
-                Choisis un cockpit pour cet écran. Ouvre un autre numéro pour afficher plusieurs postes à la
-                fois.
+                Choisis un cockpit pour piloter. Sans connexion au jeu, il affiche des données de démonstration. Gère tes profils et tes écrans dans le Studio.
               </p>
               <label className="persona-btn relative mr-2 inline-flex items-center gap-3 focus-within:ring-2 focus-within:ring-lira-accent">
                 <span aria-hidden="true">Cockpit {slot} ▾</span>
@@ -260,7 +272,7 @@ export default function Fuel({ onCommands, alerts }) {
               </label>
               <button
                 type="button"
-                className="rounded-lg bg-lira-accent px-4 py-2 font-semibold text-lira-bg"
+                className="persona-btn"
                 onClick={() => api.openDeck(slot)}
               >
                 Ouvrir Lira Deck {slot} ↗
@@ -272,14 +284,9 @@ export default function Fuel({ onCommands, alerts }) {
             aria-live="polite"
           >
             <div className="quick-links" hidden={screensTab}>
-              <button type="button" onClick={() => onCommands('buttons', slot)}>
-                Affecter les boutons →
-              </button>
+              <button type="button" onClick={() => setStudio({slot, configurations:true})}>Mes configurations →</button>
               <button type="button" onClick={() => onCommands('voice', slot)}>
                 Phrases vocales →
-              </button>
-              <button type="button" onClick={() => api.configureActions(slot)}>
-                Modifier la disposition ↗
               </button>
             </div>
             {!ready ? (
@@ -287,7 +294,7 @@ export default function Fuel({ onCommands, alerts }) {
                 <strong className="text-slate-200">En attente du jeu</strong>
                 <span className="text-slate-400">
                   {data.simulation
-                    ? 'Simulation en lecture seule. Connecte le jeu pour activer les commandes.'
+                    ? 'Démonstration en lecture seule. Connecte le jeu pour activer les commandes.'
                     : 'Connecte le jeu et prends les commandes d’un vaisseau.'}
                 </span>
               </div>
@@ -447,7 +454,7 @@ export default function Fuel({ onCommands, alerts }) {
           {data.frameAge != null && <ShieldReadings data={data} />}
           <p className="text-sm text-slate-400">Un tiret indique une valeur indisponible.</p>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-2 text-sm">Simulation</span>
+            <span className="mr-2 text-sm">Démonstration</span>
             {modes.map((name) => (
               <button
                 key={name}
@@ -462,7 +469,10 @@ export default function Fuel({ onCommands, alerts }) {
           </div>
         </div>
         <div className="space-y-4" hidden={!screensTab}>
-          <FlightScenes data={data} />
+          <div className="module flex flex-wrap items-center gap-3">
+            <p className="flex-1 text-slate-300">Gère les huit postes, les profils et le rappel par vaisseau dans le Studio.</p>
+            <button type="button" className="persona-btn" onClick={() => setStudio({slot, configurations:true})}>Mes configurations</button>
+          </div>
           <div className="module flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-60 flex-1">
               <h2 className="font-semibold">Instruments de vol · Lecture seule</h2>
@@ -598,7 +608,7 @@ export default function Fuel({ onCommands, alerts }) {
                 {lan.slot > 0 && (
                   <p>
                     {!ready
-                      ? 'Simulation ou jeu indisponible · lecture seule.'
+                      ? 'Démonstration ou jeu indisponible · lecture seule.'
                       : 'Changer le cockpit d’un écran retire son autorisation de commande. Vérifie les libellés de chaque profil avant de le partager.'}
                   </p>
                 )}

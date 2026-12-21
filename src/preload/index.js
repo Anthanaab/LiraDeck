@@ -100,7 +100,12 @@ const api = {
       return ipcRenderer.invoke('sc:enable', { api: true })
     },
     lock: ()=>ipcRenderer.invoke('sc:lock'),
-    configureActions: (slot) => ipcRenderer.invoke('sc:configureActions', slot),
+    onOpenStudio: (callback) => {
+      const receive = (_, request) => callback(request)
+      ipcRenderer.on('sc:openStudio', receive)
+      return () => ipcRenderer.removeListener('sc:openStudio', receive)
+    },
+    studioOverlay: (slot, show) => ipcRenderer.invoke('sc:studioOverlay', {slot, show}),
     openDeck: (slot) => ipcRenderer.invoke('sc:openDeck',slot),
     openPanel: displayId => ipcRenderer.invoke('sc:openPanel',displayId),
     screens: () => ipcRenderer.invoke('sc:screens'),

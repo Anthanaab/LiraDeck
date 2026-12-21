@@ -237,3 +237,44 @@ test('Aimantation · bords opposés et repère de centrage du cockpit', () => {
   assert(lines.some((l) => l.axis === 'x' && l.pos === 30))
   assert(lines.some((l) => l.axis === 'y' && l.pos === 50))
 })
+
+test('Studio · une configuration hors jeu peut être associée au modèle détecté puis actualisée hors connexion', (t) => {
+  storage(t)
+  const dir = mkdtempSync(join(tmpdir(), 'lira-studio-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'scenes.json')
+  const monitor = { id: 1, workArea: { x: 0, y: 0, width: 1200, height: 800 } }
+  const panel = {
+    isDestroyed: () => false,
+    getBounds: () => monitor.workArea,
+    isFullScreen: () => false,
+    isMaximized: () => false
+  }
+  const data = { active: true, status: 'Flux actif', simulation: true, model: 'Mustang' }
+  const view = { role: 'Pilote', live: false, page: 2, profile: 1 }
+  const deps = {
+    decks: new Map([[1, { view, panel }]]),
+    gauges: () => null,
+    lan: { current: () => null },
+    screen: { getDisplayMatching: () => monitor, getAllDisplays: () => [monitor] },
+    snapshot: () => data
+  }
+  const manage = scenes(file, deps)
+  const store = { op: 'store', name: 'Mon poste', views: captureViews() }
+  const link = { op: 'link', name: store.name, model: 'Mustang' }
+  assert.equal(manage(store).items[0].local, 1)
+  assert.equal(manage(link).items[0].model, null)
+  data.simulation = false
+  data.status = 'Données périmées'
+  assert.equal(manage(link).items[0].model, null)
+  data.status = 'Flux actif'
+  assert.equal(manage({ ...link, model: 'Vulture' }).items[0].model, null)
+  assert.equal(manage(link).items[0].model, 'Mustang')
+  data.status = 'Déconnecté'
+  data.active = false
+  store.views[0].hz = 4
+  const updated = manage({ ...store, replace: true }).items[0]
+  assert.equal(updated.views[0].hz, 4)
+  assert.equal(updated.model, 'Mustang')
+  assert(scenes(file, deps).hasRig('Mustang'))
+})

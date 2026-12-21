@@ -16,9 +16,7 @@ window.addEventListener(
 contextBridge.exposeInMainWorld('liraDeck', {
   view: (value) => ipcRenderer.invoke('sc:deckView', value),
   onRestore: (callback) => { ipcRenderer.on('sc:restoreDeck', (_, value) => callback(value)) },
-  onConfigureActions: (callback) => {
-    ipcRenderer.on('sc:configureActions', () => callback())
-  },
+  openStudio: (target) => ipcRenderer.invoke('sc:deckStudio',target),
   publish: (data) => ipcRenderer.invoke('sc:deckPublish', data),
   shared: (role) => ipcRenderer.invoke('sc:deckShared', role),
   overlay: (show) => ipcRenderer.invoke('sc:deckOverlay', show),

@@ -221,12 +221,9 @@ export function scenes(
                 ? structuredClone(original)
                 : capture(name, skipped)
           const item = { name, windows: source.windows, clients: source.clients, views }
-          if (found?.model && item.windows.every((w) => !w.slot || w.view?.live)) item.model = found.model
+          if (found?.model) item.model = found.model
           persist([...list.filter((s) => s !== found), item])
-          message =
-            found?.model && !item.model
-              ? 'Configuration mémorisée. Association retirée en simulation.'
-              : 'Les huit postes sont mémorisés.'
+          message = 'Les huit postes sont mémorisés.'
         }
       } else if (change.op === 'save' && name) {
         const item = capture(name, skipped)
@@ -243,8 +240,6 @@ export function scenes(
       } else if (change.op === 'link' && found) {
         const model = vessel()
         if (!model || model !== change.model) message = 'Vaisseau indisponible ou différent.'
-        else if (found.windows.some((w) => w.slot && !w.view?.live))
-          message = 'Enregistre une disposition avec les cockpits en mode Jeu local.'
         else {
           persist(
             list.map((item) =>

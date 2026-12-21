@@ -101,7 +101,7 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
                   : connected
                     ? 'Jeu connecté'
                     : state.simulation
-                      ? 'Simulation'
+                      ? 'Démonstration'
                       : 'Hors jeu'}
               </span>
               {connected ? (
@@ -370,7 +370,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
         </label>
       </div>
       {editing && (
-        <p className="work-warning">Édition ouverte dans le Deck. Termine-la pour enregistrer ici.</p>
+        <p className="work-warning">Modification en cours. Termine-la pour enregistrer ici.</p>
       )}
       <div className="bindings">
         <div className="binding-list">

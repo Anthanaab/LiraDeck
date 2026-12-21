@@ -47,21 +47,50 @@ function Mini({ screen, active, onClick, preview, monitor }) {
     </button>
   )
 }
-export function DeckStudio({ initial, close, clients, data }) {
+export function DeckStudio({ request, onSlot, close, clients, data }) {
   const dialog = useRef(null),
     frame = useRef(null),
     deck = useRef(null)
   const [screens, setScreens] = useState([])
-  const [slot, setSlot] = useState(initial)
+  const [slot, setSlot] = useState(request.slot)
+  const [mode, setMode] = useState('edit')
+  const [target, setTarget] = useState(request)
+  const previousRequest = useRef(request)
+  const shares = useRef(new Map())
+  const inGame = data.status === 'Flux actif' && !data.simulation
+  const context = JSON.stringify({
+    connected: inGame,
+    model: inGame ? data.model : null,
+    manufacturer: inGame ? data.manufacturer : null,
+    actions: inGame ? data.controls?.actions?.map(({ name, group }) => ({ name, group })) : null
+  })
+  const loadContext = () => send('context', JSON.parse(context))
+  useEffect(loadContext, [context])
+  useEffect(() => {
+    if (previousRequest.current === request) return
+    previousRequest.current = request
+    if (mode !== 'edit' || draft) {
+      setNotice('Termine la modification en cours avant de changer de poste.')
+      return
+    }
+    setTarget(request)
+    setSlot(request.slot)
+    setVersion((n) => n + 1)
+  }, [request])
+  useEffect(() => onSlot(slot), [slot])
+  useEffect(() => {
+    if (request.configurations && screens.length && dialog.current)
+      dialog.current.querySelector('.rigControls').open = true
+  }, [request, screens.length])
   const [draft, setDraft] = useState(null)
   const [notice, setNotice] = useState('')
   const [monitors, setMonitors] = useState([])
   const [night, setNight] = useState(() => !!localStorage.getItem('lira-studio-night'))
-  const liveModel = data.status === 'Flux actif' && !data.simulation ? data.model : ''
+  const liveModel = inGame ? data.model : ''
   const clipboard = useRef(null)
   const [version, setVersion] = useState(0)
   const current = screens[slot - 1]
-  const previewing = !!draft
+  const previewing = !!draft || mode !== 'edit'
   useEffect(() => {
     if (!previewing) return
     const refresh = () => window.api.starCitizen.studioEdit(slot)
@@ -101,6 +130,7 @@ export function DeckStudio({ initial, close, clients, data }) {
     update()
     function restored({ detail }) {
       if (detail.ok) {
+        setTarget({})
         setNight(false)
         reload()
         setVersion((n) => n + 1)
@@ -109,12 +139,24 @@ export function DeckStudio({ initial, close, clients, data }) {
     }
     window.addEventListener('lira-rig', restored)
     function receive({ source, data }) {
-      if (source === frame.current?.contentWindow && data?.type === 'studio-copy') {
+      if (!frame.current || source !== frame.current.contentWindow) return
+      if (data?.type === 'studio-mode' && ['edit', 'profiles', 'test'].includes(data.mode)) {
+        setMode(data.mode)
+        setNotice(data.notice || '')
+        reload()
+        return
+      }
+      if (data?.type === 'studio-share') {
+        if (data.value) shares.current.set(data.role, data.value)
+        else send('shared', { value: shares.current.get(data.role) })
+        return
+      }
+      if (data?.type === 'studio-copy') {
         clipboard.current = data.value
         setNotice('Copié. Choisis un autre cockpit, puis Coller.')
         return
       }
-      if (!frame.current || source !== frame.current.contentWindow || data?.type !== 'studio-state') return
+      if (data?.type !== 'studio-state') return
       setDraft(data.draft || null)
       setNotice(data.notice || '')
       if (!data.draft) reload()
@@ -142,6 +184,8 @@ export function DeckStudio({ initial, close, clients, data }) {
     )
       return
     send('discard')
+    setTarget({})
+    setMode('edit')
     setDraft(null)
     setNotice('')
     next()
@@ -171,6 +215,7 @@ export function DeckStudio({ initial, close, clients, data }) {
     }
   }
   const station = monitors.filter((m) => m.slot === slot)
+  const localMonitor = station.find((m) => !m.remote)
   const peers = clients.filter((c) => c.approved && c.slot === slot)
   const connected = clients.filter((c) => c.approved && c.slot)
   async function assign(client, prop, n) {
@@ -189,30 +234,52 @@ export function DeckStudio({ initial, close, clients, data }) {
   return createPortal(
     <dialog
       className="studioShell"
-      aria-label="Lira Deck Studio"
+      data-mode={mode}
+      aria-label="Éditeur de cockpits · Lira Deck Studio"
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault()
-        leave(close)
+        if (mode !== 'edit') send('back')
+        else leave(close)
       }}
     >
       <div className="studioTop">
         <strong>
-          LIRA <span>DECK STUDIO</span>
+          DECK <span>STUDIO</span>
         </strong>
-        <output>
+        <span className="studioSource" data-live={inGame && mode !== 'test'}>
+          {mode === 'test'
+            ? 'Démonstration'
+            : inGame
+              ? 'Connecté au jeu' + (liveModel ? ' · ' + liveModel : '')
+              : 'Démonstration'}
+        </span>
+        <output role="status">
           {notice ||
-            (draft
-              ? 'Aperçu en direct · commandes suspendues sur cet écran'
-              : 'Modifie une carte pour lancer l’aperçu en direct')}
+            (mode === 'profiles'
+              ? 'Cockpit ' + slot + ' · réglages enregistrés immédiatement'
+              : mode === 'test'
+                ? 'Test local · aucun envoi au jeu'
+                : draft
+                  ? 'Aperçu en direct · commandes suspendues'
+                  : 'Cockpit ' + slot + ' · valeurs d’exemple')}
         </output>
-        <button disabled={!draft} onClick={() => send('cancel')}>
-          Annuler
-        </button>
-        <button className="studioApply" disabled={!draft} onClick={() => send('save')}>
-          Enregistrer
-        </button>
-        <button onClick={() => leave(close)}>Fermer</button>
+        {mode === 'edit' ? (
+          <>
+            <button onClick={() => send('test')}>Tester</button>
+            <button disabled={!draft} onClick={() => send('cancel')}>
+              Annuler
+            </button>
+            <button className="studioApply" disabled={!draft} onClick={() => send('save')}>
+              Enregistrer
+            </button>
+            <button onClick={() => leave(close)}>Fermer</button>
+          </>
+        ) : (
+          <button className="studioApply" onClick={() => send('back')}>
+            Retour à l’éditeur
+          </button>
+        )}
       </div>
       <div className="studioFleet">
         {screens.map((s) => (
@@ -232,6 +299,22 @@ export function DeckStudio({ initial, close, clients, data }) {
       </div>
       {current && (
         <>
+          <div className="studioTools">
+            {Object.entries({
+              personal: 'Mes profils',
+              models: 'Modèles',
+              display: 'Écran et rôle',
+              transfer: 'Transférer'
+            }).map(([id, label]) => (
+              <button key={id} onClick={() => send('library', { tab: id })}>
+                {label}
+              </button>
+            ))}
+            <RigControls model={liveModel} draft={draft} notice={setNotice} reload={reload} />
+            <button className="launchDeck" onClick={() => window.api.starCitizen.openDeck(slot)}>
+              Ouvrir le cockpit {slot} ↗
+            </button>
+          </div>
           <div className="studioControls">
             <select
               aria-label="Profil du cockpit"
@@ -274,13 +357,21 @@ export function DeckStudio({ initial, close, clients, data }) {
             <button aria-pressed={night} onClick={toggleNight} title="Synchroniser les huit cockpits">
               {night ? 'Rétablir le jour' : 'Nuit · tous'}
             </button>
-            <RigControls model={liveModel} draft={draft} notice={setNotice} reload={reload} />
+
             <details className="viewSizes" name="deck-options">
               <summary>Écrans · {station.length}</summary>
               <div>
                 <b>Cockpit {slot} · aperçu à l’échelle</b>
                 {station.length === 0 && (
                   <p>Ouvre un Deck ou associe un navigateur pour obtenir sa résolution.</p>
+                )}
+                {localMonitor && (
+                  <button
+                    className="toggleHud"
+                    onClick={() => window.api.starCitizen.studioOverlay(slot, !localMonitor.overlay)}
+                  >
+                    {localMonitor.overlay ? 'Masquer' : 'Afficher'} le HUD transparent
+                  </button>
                 )}
                 {station.map((m, i) => (
                   <section key={i}>
@@ -387,6 +478,8 @@ export function DeckStudio({ initial, close, clients, data }) {
           <iframe
             ref={frame}
             onLoad={() => {
+              loadContext()
+              if (target?.slot === slot && Number.isInteger(target.index)) send('select', target)
               if (clipboard.current) send('pasteReady', { value: clipboard.current })
             }}
             key={slot + '-' + version}

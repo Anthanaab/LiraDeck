@@ -141,7 +141,7 @@
   margin-left: auto;
   max-width: 32%;
 }
-.studioControls details > div {
+:is(.studioControls, .studioTools) details > div {
   position: absolute;
   z-index: 5;
   right: 15px;
@@ -156,15 +156,24 @@
   width: 328px;
   box-shadow: 0 12px 36px #0009;
 }
-.studioControls details :is(b, p) {
+:is(.studioControls, .studioTools) details :is(b, p) {
   grid-column: 1/-1;
 }
-.studioControls p {
+:is(.studioTools, .studioControls) p {
   color: #a1bbd1;
   font-size: 12px;
 }
 @media (max-height: 730px) {
   .studioFleet button > i {
+    height: clamp(28px, 5.4vh, 40px);
+  }
+  .studioFleet {
+    padding-top: 5px;
+  }
+  .studioFleet button {
+    gap: 1px 5px;
+  }
+  .studioFleet button small:not(.studioStatus) {
     display: none;
   }
   .studioTop,
@@ -219,21 +228,21 @@
   background: #60efbe;
   box-shadow: 0 0 6px #60efbe;
 }
-.studioStatus[data-state='Simulation']:before {
+.studioStatus[data-state='Démonstration']:before {
   background: #ffbf69;
 }
-.studioControls details.rigControls > div,
-.studioControls details.viewSizes > div {
+:is(.studioControls, .studioTools) details.rigControls > div,
+:is(.studioControls, .studioTools) details.viewSizes > div {
   width: min(434px, 95vw);
   max-height: 60dvh;
   overflow-y: auto;
 }
-.studioControls .rigControls :is(select, input) {
+.studioTools .rigControls :is(select, input) {
   width: 100%;
   max-width: none;
   min-width: 0;
 }
-.studioControls .rigControls label,
+.studioTools .rigControls label,
 .studioControls .viewSizes section {
   grid-column: span 2;
 }
@@ -255,7 +264,7 @@
   color: #8edcf7;
   border-color: #5090ba;
 }
-.studioControls details[open] summary {
+:is(.studioControls, .studioTools) details[open] summary {
   color: #61e0fa;
   border-color: #5090ba;
 }
@@ -274,25 +283,110 @@
   }
 }
 
-.studioControls .rigControls > div {
+.studioTools .rigControls > div {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
-.studioControls .rigControls :is(select, label) {
+.studioTools .rigControls :is(select, label) {
   grid-column: 1/-1;
 }
-.studioControls .rigControls label {
+.studioTools .rigControls label {
   display: grid;
   grid-template-columns: 1fr;
 }
-.studioControls .rigControls input[type='file'] {
+.studioTools .rigControls input[type='file'] {
   font-size: 11px;
 }
-.studioControls .rigControls button {
+.studioTools .rigControls button {
   white-space: normal;
 }
-.studioControls .rigControls p {
+.studioTools .rigControls p {
   line-height: 1.55;
 }
-.studioControls .rigControls b {
+.studioTools .rigControls b {
   color: #c3e3ed;
+}
+
+.studioShell {
+  overflow: auto;
+}
+.studioShell > *:not(iframe) {
+  flex-shrink: 0;
+}
+.studioTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px 4px;
+  flex-wrap: wrap;
+}
+.studioTools summary,
+.studioTools button {
+  font-size: 12px;
+}
+.studioTools .launchDeck {
+  margin-left: auto;
+  color: #6ce6ff;
+}
+.studioTools .rigControls summary {
+  border-color: #397385;
+  color: #8cecff;
+}
+.studioTools .rigControls > div {
+  right: 16px;
+  max-height: min(480px, 54vh);
+}
+.studioTop .studioSource {
+  font-size: 12px;
+  max-width: 23vw;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #f8bf79;
+}
+.studioSource[data-live='true'] {
+  color: #70e5c4;
+}
+.studioShell:not([data-mode='edit']) :is(.studioFleet, .studioControls, .studioTools) {
+  display: none;
+}
+.studioShell .toggleHud {
+  grid-column: span 2;
+}
+.studioControls {
+  padding-top: 3px;
+}
+.studioControls > small {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-height: 730px), (max-width: 1030px) {
+  .studioTools,
+  .studioControls,
+  .studioTop {
+    padding: 4px 10px;
+    gap: 5px;
+  }
+  .studioShell :is(.studioControls, .studioTools, .studioTop) :is(button, summary, select) {
+    min-height: 30px;
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+  .studioTop strong {
+    font-size: 13px;
+  }
+  .studioFleet {
+    padding-inline: 10px;
+  }
+  .studioControls input[type='range'] {
+    width: 60px;
+  }
+}
+@media (max-width: 890px) {
+  .studioTop output {
+    flex-basis: 100%;
+    order: 10;
+  }
+  .studioFleet {
+    grid-template-columns: repeat(8, minmax(91px, 1fr));
+  }
 }

@@ -169,7 +169,7 @@ export function attachCockpit(owner) {
   }
   ipcMain.on('sc:image', acceptImage)
   let livePanel
-  function openWindow(preview, slot = 1, displayId, configure = false, automatic = false) {
+  function openWindow(preview, slot = 1, displayId, automatic = false) {
     const target = screen.getAllDisplays().find((d) => d.id === displayId)
     if (!Number.isInteger(slot) || slot < 1 || slot > 8) return
     let panel = preview ? decks.get(slot)?.panel : livePanel
@@ -178,11 +178,6 @@ export function attachCockpit(owner) {
         if (panel.isFullScreen()) panel.setFullScreen(false)
         panel.unmaximize()
         panel.setBounds(target.workArea)
-      }
-      if (configure) {
-        const edit = () => panel.webContents.send('sc:configureActions')
-        if (panel.webContents.isLoadingMainFrame()) panel.webContents.once('did-finish-load', edit)
-        else edit()
       }
       if (automatic) panel.showInactive()
       else {
@@ -242,10 +237,28 @@ export function attachCockpit(owner) {
       })
     panel.loadFile(
       join(directory, preview ? '../deck/index.html' : 'index.html'),
-      preview ? { query: { slot: String(slot), configure: configure ? '1' : '0' } } : {}
+      preview ? { query: { slot: String(slot) } } : {}
     )
   }
   const deckActions = {
+    deckStudio: ({ slot }, value) => {
+      if (owner.isDestroyed()) return
+      const { page, index } = value || {}
+      owner.webContents.send('sc:openStudio', {
+        slot,
+        ...(Number.isInteger(page) &&
+        page >= 0 &&
+        page < 24 &&
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < 192
+          ? { page, index }
+          : {})
+      })
+      if (owner.isMinimized()) owner.restore()
+      owner.show()
+      owner.focus()
+    },
     deckView: (entry, value) => {
       const view = screenView(value)
       if (entry.view?.live && !view?.live) voice.disable()
@@ -299,8 +312,16 @@ export function attachCockpit(owner) {
       panel.setFullScreen(false)
       return true
     },
-    deckRead: () => {
+    deckRead: ({ slot }) => {
       const data = session.deck('desktop')
+      if (editingStudio(slot))
+        return {
+          ...data,
+          ...comms(),
+          controls: null,
+          studioBusy: true,
+          rigActive: actions.scene.hasRig(data.model)
+        }
       return { ...data, ...comms(), rigActive: actions.scene.hasRig(data.model) }
     },
     deckAuthorizeApi: () => {
@@ -309,7 +330,7 @@ export function attachCockpit(owner) {
     },
     deckLock: () => session.lock(),
     deckTap: ({ slot, editing, view }, cmd) => {
-      if (!view?.live) return 'Simulation · aucun envoi'
+      if (!view?.live) return 'Démonstration · aucun envoi'
       if (editingStudio(slot) || editing || view.editing) return 'Édition en cours'
       return session.trigger('desktop', cmd)
     },
@@ -330,7 +351,7 @@ export function attachCockpit(owner) {
       disarm: () => voice.disable(),
       applyViews: (payload) => owner.webContents.send('sc:applyRig', payload),
       open: (slot, id, automatic) => {
-        openWindow(!!slot, slot || 1, id, false, automatic)
+        openWindow(!!slot, slot || 1, id, automatic)
         return slot ? decks.get(slot).panel : livePanel
       },
       overlay: deckActions.deckOverlay
@@ -394,7 +415,7 @@ export function attachCockpit(owner) {
           remote: true,
           name: c.name || 'Navigateur',
           viewport: c.viewport,
-          status: c.page == null ? 'Déconnecté' : stream.simulation ? 'Simulation' : 'Connecté',
+          status: c.page == null ? 'Déconnecté' : stream.simulation ? 'Démonstration' : 'Connecté',
           latency: c.latency,
           rate: c.rate,
           image: jpeg ? 'data:image/jpeg;base64,' + resize(jpeg, 288, 65).toString('base64') : null
@@ -409,9 +430,10 @@ export function attachCockpit(owner) {
             slot,
             viewport: width + 'x' + height,
             name: 'PC',
+            overlay: !!entry.overlay,
             status:
               !view.live || stream.simulation
-                ? 'Simulation'
+                ? 'Démonstration'
                 : stream.status === 'Flux actif'
                   ? 'Connecté'
                   : 'Déconnecté'
@@ -491,7 +513,10 @@ export function attachCockpit(owner) {
       session.simulate(mode)
     },
     openPanel: (displayId) => openWindow(false, 1, displayId),
-    configureActions: (slot) => openWindow(true, slot, undefined, true),
+    studioOverlay: ({ slot, show }) => {
+      const entry = decks.get(slot)
+      return entry && !entry.panel.isDestroyed() ? deckActions.deckOverlay(entry, show === true) : false
+    },
     openDeck: (slot) => openWindow(true, slot)
   }
   for (const [name, handler] of Object.entries(actions)) {

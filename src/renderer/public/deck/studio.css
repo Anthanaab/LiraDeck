@@ -238,3 +238,27 @@ body:not(.editing) .instrument {
   grid-template-columns: 1fr auto;
   gap: 6px;
 }
+
+.studio #fleet {
+  width: min(1080px, 97vw);
+  max-height: 97dvh;
+  margin: auto;
+}
+.studio #fleet .profileGrid {
+  max-height: 32dvh;
+}
+.studio #fleet .row:has(#brightness) {
+  display: none;
+}
+.studio.libraryOpen #workspace {
+  visibility: hidden;
+}
+.studio:not(.editing) #heading {
+  color: #ffcb86;
+}
+.studio:not(.editing) #workspace main {
+  width: 100%;
+}
+.studio :is(#personal, #transfer) p {
+  line-height: 1.55;
+}
