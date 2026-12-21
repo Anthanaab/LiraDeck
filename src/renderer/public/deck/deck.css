@@ -2745,13 +2745,16 @@ body.projection #board .pad:disabled {
   justify-content: center;
   gap: 0.2em;
   color: #baffda;
-  font: 700 clamp(18px, 3vw, 48px) system-ui;
+  font: 700 clamp(12px, min(3vw, 30cqw, 60cqh), 48px) system-ui;
   background: #061b21df;
   border: 2px solid currentColor;
   border-radius: 8px;
   pointer-events: none;
 }
+/* L’icône de confirmation reste visible même quand la tuile masque son pictogramme principal. */
 #pads .pad .answer .icon {
+  display: block;
+  max-height: 100%;
   width: 1em;
   height: 1em;
 }
@@ -3161,4 +3164,92 @@ body.projection #board .pad:disabled {
 #screenKind {
   min-width: 0;
   flex: 1;
+}
+
+
+/* Options des panneaux du cockpit local. */
+#panelMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(292px, 100vw - 16px);
+  max-width: none;
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid color-mix(in srgb, var(--cyan) 55%, #1c3445);
+  border-radius: 12px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--base, #101c29) 90%, #263444);
+  box-shadow: 0 14px 52px #000b;
+  color: #edf5fc;
+}
+#panelMenu::backdrop {
+  background: #0004;
+}
+#panelMenu > div {
+  padding: 7px 4px 11px 12px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+#panelMenu small {
+  display: block;
+  color: var(--cyan);
+  font: 600 11px/1.6 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+#panelMenu strong {
+  display: block;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+#panelMenu > div button {
+  flex: 0 0 44px;
+  font-size: 24px;
+  color: #bccdd6;
+}
+#panelMenu section button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 15px;
+}
+#panelMenu .icon {
+  width: 19px;
+  height: 19px;
+  color: var(--cyan);
+}
+#panelMenu button:enabled:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent);
+  outline-offset: -1px;
+}
+#panelMenu .danger {
+  margin-top: 5px;
+  border-top: 1px solid var(--line);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+#panelMenu .danger, #panelMenu .danger .icon {
+  color: #ffa196;
+}
+#panelMenu .danger:enabled:is(:hover, :focus-visible) {
+  background: #ff6d5f22;
+  outline-color: #ff6d5f77;
+}
+#board [data-panel] {
+  -webkit-touch-callout: none;
+}
+#panelOptions {
+  color: var(--cyan);
+  border: 1px solid var(--line);
+  width: 100%;
 }

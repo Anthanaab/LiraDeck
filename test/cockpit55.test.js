@@ -14,7 +14,7 @@ import {
   uniqueName,
   allScreens,
   addScreen,
-  removeExtra,
+  removeScreen,
   gridLayout,
   restoreImages,
   archiveImages,
@@ -60,8 +60,8 @@ test('MFD · ajouts, suppression, verrouillage, groupes et transfert sans accès
   assert.deepEqual(initial, d.boxes[8])
   assert(d.boxes.every(validBox))
   d.hidden = [0, 10, 12]
-  assert(!removeExtra(d, 8))
-  assert(removeExtra(d, 10))
+  assert(!removeScreen(d, 8))
+  assert(removeScreen(d, 10))
   assert.deepEqual(d.hidden, [0, 11])
   const data = portable(layout, symbols, colors)
   const copy = data.details[0]

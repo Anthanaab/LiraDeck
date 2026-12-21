@@ -89,13 +89,17 @@ export function portable(layout, symbols, colors) {
   })
   const details = layout.details.map((d, i) => {
     const extra = d.extra ?? []
-    check(Array.isArray(extra) && extra.length <= 45)
+    const free = d.screens !== undefined
+    if (free) check(Array.isArray(d.screens) && d.screens.length <= 48 && !d.hud && !d.center && !d.extra)
+    else {
+      check(Array.isArray(extra) && extra.length <= 45)
+      check(Array.isArray(d.hud) && d.hud.length === 2)
+    }
     check(
       Array.isArray(d.boxes) &&
-        d.boxes.length === pages[i].length + 3 + extra.length &&
+        d.boxes.length === pages[i].length + (free ? d.screens.length : 3 + extra.length) &&
         d.boxes.every(validBox)
     )
-    check(Array.isArray(d.hud) && d.hud.length === 2)
     const cleanHud = (h) => {
       check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 18)
       return {
@@ -113,17 +117,20 @@ export function portable(layout, symbols, colors) {
         style: h.style === 'Bar' ? 'Bar' : 'Arc'
       }
     }
-    const hud = d.hud.map(cleanHud)
-    const center = d.center ? cleanHud(d.center) : { source: 6, color: 'blue', style: 'Arc' }
+    const instruments = free
+      ? { screens: d.screens.map(cleanHud) }
+      : {
+          hud: d.hud.map(cleanHud),
+          center: d.center ? cleanHud(d.center) : { source: 6, color: 'blue', style: 'Arc' },
+          ...(extra.length ? { extra: extra.map(cleanHud) } : {})
+        }
     const hidden = d.hidden || []
     check(Array.isArray(hidden) && hidden.every((n) => Number.isInteger(n) && n >= 0 && n < d.boxes.length))
     return {
       name: text(d.name, 24),
       ...(['corners', 'double', 'physical'].includes(d.bezel) ? { bezel: d.bezel } : {}),
-      hud,
-      center,
+      ...instruments,
       hidden,
-      ...(extra.length ? { extra: extra.map(cleanHud) } : {}),
       boxes: d.boxes.map(({ x, y, w, h, locked }) => ({ x, y, w, h, ...(locked === true ? { locked } : {}) }))
     }
   })

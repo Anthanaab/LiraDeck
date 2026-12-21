@@ -159,7 +159,21 @@ du flux ou un changement de modèle redémarre la mesure. Le **Débit H₂** ind
 
 ## Atelier et immersion
 
-- Sélectionne une source puis **+ MFD / décor**. La page accepte jusqu’à 48 emplacements, dont trois de base, en plus de 48 boutons. Le Deck cherche un espace libre puis, si nécessaire, partage un emplacement non verrouillé. Vérifie la taille des cibles au format de ton écran. Masque les trois emplacements de base inutiles. Les ajouts se suppriment avec **Retirer**.
+### Modifier un panneau
+
+Dans le Deck sur le PC hôte, en **Pilotage** ou en **Édition**, fais un **clic droit** ou un **appui long** d’une demi-seconde sur l’élément. En édition, tu peux aussi le sélectionner dans **Élément** puis ouvrir **Options du panneau**. Un déplacement du doigt sert à déplacer l’élément en édition. L’ouverture du menu n’envoie aucune action au jeu. **Échap** ou un appui en dehors du menu le ferme.
+
+- **Modifier** ouvre les réglages de l’élément. **Changer de panneau** remplace l’instrument à cet emplacement.
+- **Dupliquer** ajoute une copie à la page. Pour réutiliser un élément ailleurs, choisis **Copier**, puis ouvre le menu de la page de destination et choisis **Coller**. Pour un MFD, choisis la cible ou **Ajouter sans remplacer**.
+- **Masquer** garde la configuration. Pour retrouver un élément masqué, sélectionne-le dans **Élément** et choisis **Afficher cet élément**.
+- **Supprimer** retire un élément de la page, y compris les jauges et le vaisseau de départ. Un élément verrouillé doit d’abord être déverrouillé. Utilise **↶ Annuler** ou **Ctrl+Z** pour le récupérer avant d’enregistrer.
+- Sur une zone vide, ouvre le même menu pour ajouter un panneau, un bouton ou réafficher les éléments masqués. Une page peut rester entièrement vide.
+
+**Enregistrer** ou **Pilotage** valide l’édition pour les deux modes. Le bouton **Annuler** près d’**Enregistrer** abandonne l’ensemble des modifications de la session. Les écrans réseau affichent le résultat enregistré. Le menu d’édition reste sur le PC hôte.
+
+### Composer la page
+
+- Sélectionne une source puis **+ MFD / décor**. La page accepte jusqu’à 48 instruments ou décors et 48 boutons. Le Deck cherche un espace libre puis, si nécessaire, partage un emplacement non verrouillé. Vérifie la taille des cibles au format de ton écran.
 - Choisis **Texte**, **Séparateur** ou **Zone** pour délimiter tes groupes. Règle la teinte, la police et la luminosité de chaque instrument ou décor.
 - Choisis **Disposition et cadres → Touches physiques** pour ajouter cinq touches en bas de chaque MFD. En pilotage sur le PC, les flèches changent d’instrument, les touches − et + règlent sa luminosité et **Nuit** l’atténue sans perdre le réglage de jour.
 - **Diagnostic** affiche le schéma du vaisseau, la coque, le bouclier global et six circuits. **Checklist** passe du démarrage au décollage puis à l’atterrissage en touchant le titre. Les étapes automatiques suivent les données disponibles et peuvent repasser en attente. Seul un signal de contact confirme le posé. Coche les étapes manuelles, comme l’autorisation reçue. **Réinitialiser** efface les coches manuelles de cette phase. Les coches sont temporaires et propres à la fenêtre locale. Le navigateur distant reçoit une image indépendante, sans les commandes des MFD.
@@ -168,7 +182,7 @@ du flux ou un changement de modèle redémarre la mesure. Le **Débit H₂** ind
 - **Disposition et cadres → Aperçu par résolution** montre une copie statique du panneau sans commandes actives. Choisis l’un des cinq formats, du portrait à l’ultralarge.
 - Dans **Profils → Écran et rôle → Mode nuit, sons et immersion**, règle l’intensité des effets et des sons mécaniques. La veille facultative des MFD suit le signal de coupure des réacteurs. Les commandes et menus restent accessibles. Le mode d’édition lève la veille.
 
-- Dans **Édition → Composants et images**, glisse un instrument sur un MFD pour le remplacer. Un appui remplace le MFD sélectionné ou, si un bouton est sélectionné, le MFD central.
+- Dans **Édition → Composants et images**, glisse un instrument sur un MFD pour le remplacer. Un appui remplace le MFD sélectionné. Si un bouton est sélectionné, le Deck remplace le MFD central sur une page classique ou ajoute un panneau sur une page dont tu as retiré un MFD d’origine.
 - Dans **Disposition et cadres**, choisis **Portrait** ou **Ultralarge** pour réorganiser la page, puis ajoute des équerres ou un double filet. Le choix du format de projection réseau est indépendant.
 - Sélectionne un bouton, un instrument ou un décor, choisis **Déplacer avec le groupe** et répète sur les éléments à réunir. Quand tu en déplaces un, les autres gardent leur espacement. Chaque bouton conserve sa taille et son action. **Indépendant** retire un bouton du groupe. La grille peut aussi aligner les bords et les centres sur les éléments visibles.
 - Les silhouettes sont des schémas originaux par famille de vaisseaux. Le modèle ou le nom reçu détermine le dessin. Si le modèle est inconnu, Lira garde son vaisseau générique. Avec les effets activés, une baisse mesurée éclaire brièvement le secteur concerné. Le mode nuit change progressivement la luminosité. La préférence système de réduction des animations est respectée.
@@ -222,13 +236,13 @@ le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
 **Préparer un vol.** En simulation, choisis ton profil et ta page, modifie le cockpit puis enregistre. Clique sur **Jeu local** pour reprendre la même page. Le thème, les MFD, les boutons et leurs affectations suivent le profil. Les appuis simulés ne transmettent aucune action. En jeu, un bouton affecté nécessite encore une action disponible et autorisée. Un changement de mode ne déclenche aucune action.
 
-**Après la mise à jour.** Lira reprend le profil de jeu actif s’il existe et ajoute les anciens profils de simulation. En cas de nom identique, la copie de simulation reçoit le suffixe « · Simulation ». Les deux restent modifiables et utilisables dans les deux modes. Si tu avais seulement des profils de simulation, leur sélection est conservée. Le premier enregistrement fixe la nouvelle liste. Renommer ou supprimer un profil s’applique aux deux modes. Pour expérimenter, choisis **Dupliquer**.
+**Migration depuis la 0.1.55 ou une version antérieure.** Lira reprend le profil de jeu actif s’il existe et ajoute les anciens profils de simulation. En cas de nom identique, la copie de simulation reçoit le suffixe « · Simulation ». Les deux restent modifiables et utilisables dans les deux modes. Si tu avais seulement des profils de simulation, leur sélection est conservée. Le premier enregistrement fixe la nouvelle liste. Renommer ou supprimer un profil s’applique aux deux modes. Pour expérimenter, choisis **Dupliquer**.
 
 **Modèles** propose des bases à copier. Les métiers Combat, Minage, Transport, Récupération et Exploration, les onze modèles de vaisseaux et les exemples sont disponibles hors jeu. Choisis une miniature pour voir toutes les pages. Donne un nom à ta copie, puis clique sur **Ajouter à mes profils**. **Annuler** laisse la liste intacte. La copie démarre sans action. Les modifications ultérieures ne changent jamais le modèle de départ.
 
 **Rappel du profil**. Pour une base de vaisseau, coche la case de rappel dans l’aperçu, même en simulation. Si tu viens de choisir ou de modifier un profil en simulation, Lira conserve ton choix au passage en jeu. Le rappel reprend au prochain changement de vaisseau. Pour toute configuration existante, **Associer au vaisseau actuel** enregistre le modèle exact détecté. Ce lien a priorité sur la reconnaissance d’un modèle générique. **Dissocier ce vaisseau** retire le lien. Décoche **Charger le profil associé au changement de vaisseau** pour désactiver le rappel individuel. Une disposition complète associée séparément reste prioritaire.
 
-**Transférer** permet d’exporter ou d’importer une copie JSON de 4 Mo maximum, avec toutes les pages, positions, groupes, MFD, boutons et styles. Les images WebP du profil et son fond sont facultatifs à l’export. Vérifie tes textes et tes droits sur les images avant de transmettre le fichier. Les anciens fichiers restent lisibles. Les actions, commandes vocales, réglages d’écran, autorisations, codes, relevés et associations de vaisseaux sont exclus. L’import crée une copie après aperçu et confirmation.
+**Transférer** permet d’exporter ou d’importer une copie JSON de 4 Mo maximum, avec toutes les pages, positions, groupes, MFD, boutons et styles. Les images WebP du profil et son fond sont facultatifs à l’export. Vérifie tes textes et tes droits sur les images avant de transmettre le fichier. Les anciens fichiers restent lisibles. Un profil dont tu as supprimé au moins un MFD d’origine utilise le format `lira-deck-3` et nécessite LiraOS 0.1.57 ou une version ultérieure. Les actions, commandes vocales, réglages d’écran, autorisations, codes, relevés et associations de vaisseaux sont exclus. L’import crée une copie après aperçu et confirmation.
 
 - En **Édition**, utilise **+ Bouton** et **Retirer**. La grille magnétique de 2 %
   se désactive avec **Grille 2 %**. **Replacer** répartit les éléments sur la page.

@@ -34,11 +34,12 @@ export function restoreImages(layout, images) {
 }
 export const fonts = { theme: 'Du thème', mono: 'Console', sans: 'Sans sérif', narrow: 'Condensée' }
 export function allScreens(detail) {
+  if (detail.screens) return detail.screens
   detail.center ??= { source: 6, color: 'blue', style: 'Arc' }
   return [...detail.hud, detail.center, ...(detail.extra ?? [])]
 }
 export function addScreen(detail, item) {
-  if ((detail.extra?.length ?? 0) >= 45) return false
+  if (allScreens(detail).length >= 48) return false
   const visible = detail.boxes.filter((_, i) => !detail.hidden?.includes(i))
   let box
   for (const [w, h] of [
@@ -68,11 +69,13 @@ export function addScreen(detail, item) {
       box = { ...part, x: part.x + part.w }
     }
   }
-  ;(detail.extra ??= []).push(structuredClone(item))
+  const list = detail.screens ?? (detail.extra ??= [])
+  list.push(structuredClone(item))
   detail.boxes.push(box)
   return true
 }
 export function gridLayout(count, total, format) {
+  if (!total) return []
   const cols = Math.max(
     Math.ceil(total / 8),
     Math.min(11, Math.ceil(Math.sqrt(total * (format === 'portrait' ? 0.6 : format === 'wide' ? 2.4 : 1.55))))
@@ -88,10 +91,22 @@ export function gridLayout(count, total, format) {
     }
   })
 }
-export function removeExtra(detail, index) {
-  const n = index - (detail.boxes.length - (detail.extra?.length ?? 0))
-  if (n < 0 || !detail.extra?.[n] || detail.boxes[index].locked) return false
-  detail.extra.splice(n, 1)
+// Les pages historiques gardent leurs trois emplacements tant qu’ils existent.
+// Après le retrait d’un emplacement de base, la liste libre peut même être vide.
+export function removeScreen(detail, index) {
+  const box = detail.boxes[index]
+  if (!box || box.locked || !Number.isInteger(index)) return false
+  const screens = allScreens(detail)
+  const offset = index - (detail.boxes.length - screens.length)
+  if (offset < 0 || !screens[offset]) return false
+  if (!detail.screens && offset >= 3) detail.extra.splice(offset - 3, 1)
+  else {
+    screens.splice(offset, 1)
+    detail.screens = screens
+    delete detail.hud
+    delete detail.center
+    delete detail.extra
+  }
   detail.boxes.splice(index, 1)
   detail.hidden = detail.hidden?.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i))
   return true

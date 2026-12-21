@@ -67,7 +67,7 @@ export function pack(count) {
 export function changeButtons(layout, page, index, item) {
   const row = layout.pages[page],
     d = layout.details[page]
-  const automatic = JSON.stringify(d.boxes) === JSON.stringify(pack(row.length))
+  const automatic = item && !d.screens && JSON.stringify(d.boxes) === JSON.stringify(pack(row.length))
   if (item) {
     const b = { x: 40, y: 40, w: 16, h: 18 }
     outer: for (let y = 0; y <= 82; y += 2)

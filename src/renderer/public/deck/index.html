@@ -26,6 +26,13 @@
       <div class="switch"><button id="pilot">Pilotage</button><button id="edit">Édition</button></div>
       <button id="full" aria-label="Plein écran" title="Plein écran"></button>
     </header>
+    <dialog id="panelMenu" aria-labelledby="panelTitle">
+      <div>
+        <div><small></small><strong id="panelTitle"></strong></div>
+        <button aria-label="Fermer les options">×</button>
+      </div>
+      <section></section>
+    </dialog>
     <dialog id="instrumentTarget">
       <div class="section"><span>Copier le MFD</span><i></i><button id="cancelTarget">Annuler</button></div>
       <p>Choisis l’instrument à remplacer sur cette page. Sa position et sa taille seront conservées.</p>
@@ -54,7 +61,7 @@
       </div>
     </dialog>
     <dialog id="screens">
-      <h2>Écran multifonction</h2>
+      <h2 id="screensTitle">Écran multifonction</h2>
       <div id="sources"></div>
       <button id="closeScreens">Annuler</button>
     </dialog>
@@ -216,7 +223,7 @@
           <summary>Composants et images</summary>
           <p>Glisse un bouton sur le cockpit ou touche pour l’ajouter.</p>
           <div id="parts"></div>
-          <p>Dépose un instrument sur un MFD pour le remplacer. Un appui remplace le MFD sélectionné ou celui du centre.</p>
+          <p>Dépose un instrument sur un MFD pour le remplacer. Un appui remplace le MFD sélectionné ou celui du centre. Si le centre a été supprimé, tu peux ajouter un nouveau panneau.</p>
           <div id="instruments"></div>
           <label
             >Fond du profil<input
@@ -250,6 +257,7 @@
             <button id="copyPage">+ Dupliquer</button><button id="removePage">Supprimer</button>
           </div>
           <label>Élément<select id="element"></select></label>
+          <button id="panelOptions" aria-haspopup="dialog">••• Options du panneau</button>
           <div class="row"><button id="addPad">+ Bouton</button><button id="deletePad">Retirer</button></div>
           <button id="positionLock" aria-pressed="false">Verrouiller la position</button>
           <div class="row"><button id="visibility"></button><button id="snap">Grille 2 %</button></div>

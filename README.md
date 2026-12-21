@@ -48,7 +48,11 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 ## Lira Deck
 
-### 0.1.56 · Du simulateur au jeu
+### 0.1.57 · Modifier les panneaux du cockpit
+
+Sur le PC hôte, fais un **clic droit** ou un **appui long** sur un MFD, un bouton ou un décor pour ouvrir ses options. Tu peux modifier, dupliquer, copier, masquer ou supprimer l’élément, même s’il fait partie du cockpit d’origine. Un clic droit sur une zone vide permet d’ajouter un panneau. Utilise **↶ Annuler** pour corriger une erreur, puis **Enregistrer** pour conserver tes changements.
+
+### Du simulateur au jeu
 
 Chaque numéro de cockpit possède une bibliothèque **Mes profils** commune à **Simulation** et **Jeu local**. Prépare une page en simulation, enregistre-la puis clique sur **Jeu local**. Tu retrouves la même page, les mêmes instruments et les mêmes boutons. En simulation, les appuis restent fictifs. Pour essayer une variante sans toucher au profil d’origine, duplique-le.
 

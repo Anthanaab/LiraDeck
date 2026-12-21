@@ -5,11 +5,12 @@ import {
   fonts,
   allScreens as screenList,
   addScreen,
-  removeExtra,
+  removeScreen,
   gridLayout,
   checklist,
   procedures
 } from './cockpit.js'
+import { bindPanelMenu } from './panel-menu.js'
 import { guides, displayGuides, preview } from './workbench.js'
 import { approach, landingDemo, landingPanel } from './approach.js'
 import { gallery } from './gallery.js'
@@ -432,7 +433,7 @@ function previewImport(name, layout, origin = 'Importé', ship) {
       const title = document.createElement('figcaption')
       title.textContent = detail.name + ' · ' + layout.pages[i].length + ' boutons'
       const instruments = document.createElement('small')
-      instruments.textContent = [detail.hud[0], detail.center, detail.hud[1], ...(detail.extra || [])]
+      instruments.textContent = screenList(detail)
         .map((h) => readings[h.source][0])
         .join(' · ')
       item.append(miniature(layout, i), title, instruments)
@@ -557,6 +558,7 @@ $('exportFile').onclick = () => {
     data.images = archiveImages(config)
     data.format = 'lira-deck-2'
   }
+  if (layout.details.some((detail) => detail.screens)) data.format = 'lira-deck-3'
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
   if (blob.size > 4 * 1024 * 1024) {
     $('fleetNotice').textContent = 'Profil supérieur à 4 Mo. Exporte sans les images.'
@@ -578,7 +580,8 @@ $('file').onchange = async (e) => {
   try {
     if (file.size > 4 * 1024 * 1024) throw Error()
     const data = JSON.parse(await file.text())
-    if (!['lira-deck-1', 'lira-deck-2'].includes(data.format) || typeof data.name !== 'string') throw Error()
+    if (!['lira-deck-1', 'lira-deck-2', 'lira-deck-3'].includes(data.format) || typeof data.name !== 'string')
+      throw Error()
     const layout = portable(data.layout, symbols, colors)
     if (origin !== epoch || editing || !$('fleet').open) return
     if (data.format === 'lira-deck-2') restoreImages(layout, data.images)
@@ -608,18 +611,18 @@ $('addPad').onclick = () => {
   })
   render()
 }
-$('deletePad').onclick = () => {
-  if (selected >= count()) {
-    if (removeExtra(config.details[page], selected)) {
-      selected = 0
-      render()
-    }
-    return
-  }
-  changeButtons(config, page, selected)
-  selected = Math.min(selected, Math.max(0, count() - 1))
+function deleteSelected() {
+  const detail = config.details[page]
+  if (!editing || !detail.boxes[selected] || detail.boxes[selected].locked) return
+  const button = selected < count()
+  if (button) changeButtons(config, page, selected)
+  else if (!removeScreen(detail, selected)) return
+  selected = Math.max(0, Math.min(selected, (button ? count() : detail.boxes.length) - 1))
   render()
+  trackEdit()
+  $('heading').textContent = 'Élément supprimé · ↶ Annuler pour le retrouver'
 }
+$('deletePad').onclick = deleteSelected
 const count = () => config.pages[page].length
 config = profile().layout
 page = lastProfilePage(profile())
@@ -874,6 +877,7 @@ function source(next, reason) {
   $('fleet').close()
   $('commands').close()
   $('screens').close()
+  $('panelMenu').close()
   immersion(false)
   live = next
   config = profile().layout
@@ -912,7 +916,7 @@ async function poll(origin) {
     }
     if ($('commands').open && (data.status !== 'Flux actif' || previous?.model !== data.model))
       $('commands').close()
-    if (pendingModel && !editing && !$('fleet').open) {
+    if (pendingModel && !editing && !$('fleet').open && !$('panelMenu').open) {
       const index = matchProfile(library.entries, pendingModel)
       pendingModel = null
       if (index >= 0 && index !== library.active) switchProfile(index)
@@ -1733,19 +1737,26 @@ function refreshInstruments() {
   }
   updateStatus()
 }
-function chooseScreen(index) {
+function chooseScreen(index, adding = false) {
   const detail = config.details[page]
   const h = screenList(detail)[index]
   $('sources').replaceChildren()
-  readings.slice(0, 16).forEach(([name, symbol], source) => {
+  const draft = editing
+  $('screensTitle').textContent = adding
+    ? 'Ajouter un panneau'
+    : draft
+      ? 'Changer de panneau'
+      : 'Écran multifonction'
+  readings.slice(0, draft ? readings.length : 16).forEach(([name, symbol], source) => {
     const option = document.createElement('button')
     option.innerHTML = icon(symbol) + name
-    option.setAttribute('aria-pressed', h.source === source)
+    option.setAttribute('aria-pressed', h?.source === source)
     option.onclick = () => {
       $('screens').close()
-      if (config.details[page] !== detail || editing) return
+      if (config.details[page] !== detail || editing !== draft) return
+      if (adding) return insertScreen({ source, style: 'Arc', color: 'blue' })
       h.source = source
-      persist()
+      if (!draft) persist()
       render()
     }
     $('sources').append(option)
@@ -1922,6 +1933,7 @@ function highlightCluster() {
   )
 }
 function positionTile(tile, i) {
+  tile.dataset.panel = i
   const detail = config.details[page]
   const boxes = detail.boxes
   tile.hidden = detail.hidden?.includes(i) === true
@@ -2013,8 +2025,10 @@ function softKeys(tile, item) {
 function paintHud() {
   $('hud').replaceChildren()
   const detail = config.details[page]
-  for (const i of [0, 2, 1, ...(detail.extra ?? []).map((_, j) => 3 + j)]) {
-    const h = screenList(config.details[page])[i]
+  const screens = screenList(detail)
+  const order = detail.screens ? screens.keys() : [0, 2, 1, ...screens.slice(3).map((_, j) => 3 + j)]
+  for (const i of order) {
+    const h = screens[i]
     const tile = document.createElement(editing ? 'button' : 'div')
     tile.dataset.screen = i
     const brightness = Math.max(20, Math.min(100, h.brightness ?? 100)) * (h.night ? 0.4 : 1)
@@ -2052,7 +2066,10 @@ function paintHud() {
       menu.textContent = 'MFD ▾'
       menu.setAttribute(
         'aria-label',
-        'Changer MFD ' + (['gauche', 'droit', 'central'][i] || String(i + 1)) + ' · ' + readings[h.source][0]
+        'Changer MFD ' +
+          ((!detail.screens && ['gauche', 'droit', 'central'][i]) || String(i + 1)) +
+          ' · ' +
+          readings[h.source][0]
       )
       menu.onclick = () => chooseScreen(i)
       tile.append(menu)
@@ -2277,7 +2294,7 @@ function restore(from, to) {
   const next = from.pop()
   config = JSON.parse(next.layout)
   page = next.page
-  selected = Math.min(next.selected, config.details[page].boxes.length - 1)
+  selected = Math.max(0, Math.min(next.selected, config.details[page].boxes.length - 1))
   lastEdit = null
   render()
   trackEdit()
@@ -2348,7 +2365,7 @@ $('screenKind').value = '15'
 function putInstrument(source, point) {
   if (!editing) return
   const detail = config.details[page]
-  let index = selected >= count() ? selected - count() : 2
+  let index = selected >= count() ? selected - count() : detail.screens ? -1 : 2
   if (point) {
     const target = [...$('hud').children].reverse().find((tile) => {
       const r = tile.getBoundingClientRect()
@@ -2362,6 +2379,7 @@ function putInstrument(source, point) {
     }
     index = Number(target.dataset.screen)
   }
+  if (!screenList(detail)[index]) return insertScreen({ source, style: 'Arc', color: 'blue' })
   selected = count() + index
   screenList(detail)[index].source = source
   detail.hidden = detail.hidden?.filter((n) => n !== selected)
@@ -2453,12 +2471,15 @@ function copyInstrument(item, origin = -1) {
   screenList(detail).forEach((target, i) => {
     const button = document.createElement('button')
     button.textContent =
-      (['Gauche', 'Droite', 'Centre'][i] || 'MFD ' + (i + 1)) + ' · ' + readings[target.source][0]
+      ((!detail.screens && ['Gauche', 'Droite', 'Centre'][i]) || 'MFD ' + (i + 1)) +
+      ' · ' +
+      readings[target.source][0]
     button.disabled = i === origin
     button.onclick = () => {
       $('instrumentTarget').close()
       if (!editing || detail !== config.details[page]) return
-      if (i === 2) detail.center = structuredClone(item)
+      if (detail.screens) detail.screens[i] = structuredClone(item)
+      else if (i === 2) detail.center = structuredClone(item)
       else if (i >= 3) detail.extra[i - 3] = structuredClone(item)
       else detail.hud[i] = structuredClone(item)
       selected = count() + i
@@ -2605,9 +2626,10 @@ $('bezel').onchange = () => {
 for (const format of ['wide', 'portrait'])
   $(format).onclick = () => {
     const detail = config.details[page]
-    detail.boxes = detail.extra?.length
-      ? gridLayout(count(), detail.boxes.length, format)
-      : arrange(count(), format)
+    detail.boxes =
+      detail.screens || detail.extra?.length
+        ? gridLayout(count(), detail.boxes.length, format)
+        : arrange(count(), format)
     render()
   }
 function inspector() {
@@ -2620,20 +2642,23 @@ function inspector() {
   const items = isHud ? screenList(detail) : config.pages[page]
   const index = isHud ? selected - count() : selected
   const item = items[index]
-  showSize()
+  const empty = !item
+  for (const id of ['element', 'positionLock', 'visibility', 'copyPad', 'cluster']) $(id).disabled = empty
+  if (empty) $('type').textContent = 'Page vide'
+  else showSize()
   $('visibility').textContent = detail.hidden?.includes(selected)
     ? 'Afficher cet élément'
     : 'Masquer cet élément'
   $('pageName').value = detail.name
   $('copyPage').disabled = config.pages.length >= 24
-  const locked = !!detail.boxes[selected].locked
+  const locked = !!detail.boxes[selected]?.locked
   $('positionLock').textContent = locked ? 'Déverrouiller la position' : 'Verrouiller la position'
   $('positionLock').setAttribute('aria-pressed', locked)
   for (const id of ['reset', 'wide', 'portrait']) {
     $(id).disabled = detail.boxes.some((b) => b.locked)
     $(id).title = $(id).disabled ? 'Déverrouille toutes les positions pour réorganiser la page' : ''
   }
-  $('deletePad').disabled = (isHud && index < 3) || locked
+  $('deletePad').disabled = empty || locked
   $('addScreen').disabled = screenList(detail).length >= 48
   $('addPad').disabled = count() >= 48
   $('snap').setAttribute('aria-pressed', config.snap !== false)
@@ -2647,9 +2672,13 @@ function inspector() {
   $('element').value = selected
   $('fields').replaceChildren()
   $('duplicatePad').textContent = isHud ? 'Dupliquer le MFD…' : 'Dupliquer le bouton'
-  $('duplicatePad').disabled = !isHud && count() >= 48
+  $('duplicatePad').disabled = empty || (!isHud && count() >= 48)
   $('pastePad').textContent = clipboardPad?.hud ? 'Coller le MFD…' : 'Coller'
   $('pastePad').disabled = clipboardPad?.live !== live || (!clipboardPad?.hud && count() >= 48)
+  if (empty) {
+    $('fields').textContent = 'Ajoute un bouton ou un panneau avec un clic droit sur la page vide.'
+    return
+  }
 
   if (isHud) {
     const light = document.createElement('label')
@@ -2881,6 +2910,7 @@ function restoreDeck(view) {
   persist()
 }
 function render() {
+  if ($('panelMenu').open) $('panelMenu').close()
   document.body.classList.toggle('editing', editing)
   document.querySelector('aside').hidden = !editing
   $('edit').setAttribute('aria-pressed', editing)
@@ -2888,7 +2918,7 @@ function render() {
   $('heading').textContent = editing
     ? live && !controls()
       ? 'Disposition et voyants · active les actions en pilotage'
-      : 'Glisse un élément · tire le coin pour le redimensionner'
+      : 'Glisse pour déplacer · clic droit ou appui long pour les options'
     : 'Cockpit ' + slot + ' / ' + (config.details[page].name || 'Page ' + (page + 1))
   $('feedback').textContent = storageWarning || info()
   commandStatus()
@@ -2908,6 +2938,7 @@ function finish(save) {
   $('bench').close()
   if (!save) {
     config = backup
+    selected = 0
     page = lastProfilePage(profile())
   }
   editing = false
@@ -2921,10 +2952,15 @@ function finish(save) {
   window.scrollTo(0, 0)
 }
 $('edit').innerHTML = icon('edit') + 'Édition'
+$('edit').title = 'Clic droit ou appui long sur un panneau pour ouvrir ses options'
 $('pilot').innerHTML = icon('pilot') + 'Pilotage'
 $('full').innerHTML = icon('full')
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && document.body.classList.contains('immersed')) {
+  if (
+    event.key === 'Escape' &&
+    !document.querySelector('dialog[open]') &&
+    document.body.classList.contains('immersed')
+  ) {
     immersion(false)
     event.preventDefault()
     return
@@ -2952,8 +2988,11 @@ $('full').onclick = async () => {
     $('feedback').textContent = 'Plein écran indisponible'
   }
 }
-$('edit').onclick = () => {
+$('edit').onclick = () => beginEditing()
+function beginEditing(index = selected) {
   if (!editing) {
+    if (document.body.classList.contains('immersed')) immersion(false)
+    selected = index
     backup = config
     config = structuredClone(config)
     const copied = config.pages.flat()
@@ -2969,15 +3008,96 @@ $('edit').onclick = () => {
       .forEach((animation) => animation.cancel())
     window.liraDeck?.edit(true)
     render()
-  }
+  } else if (index !== selected) selectItem(index)
 }
 $('cancel').onclick = () => finish(false)
 $('pilot').onclick = $('save').onclick = () => finish(true)
 $('reset').onclick = () => {
   const detail = config.details[page]
-  detail.boxes = detail.extra?.length ? gridLayout(count(), detail.boxes.length) : pack(count())
+  detail.boxes =
+    detail.screens || detail.extra?.length ? gridLayout(count(), detail.boxes.length) : pack(count())
   render()
 }
+function panelActions(index) {
+  const detail = config.details[page]
+  const item = index == null ? null : elements()[index]
+  if (index != null && !item) return
+  const screen = index != null && index >= count()
+  const locked = !!detail.boxes[index]?.locked
+  const hidden = detail.hidden?.includes(index)
+  const actions = []
+  function add(label, symbol, work, disabled = false, danger = false) {
+    actions.push({
+      label,
+      icon: icon(symbol),
+      disabled,
+      danger,
+      run: () => {
+        if (detail !== config.details[page]) return
+        beginEditing(index ?? selected)
+        trackEdit()
+        work()
+      }
+    })
+  }
+  if (item) {
+    add('Modifier', 'edit', () => {
+      const field = $('fields').querySelector(screen ? 'input[type="range"]' : 'input:not([type="range"])')
+      $('fields').scrollIntoView({ block: 'nearest' })
+      field?.focus()
+      if (field?.type === 'text') field.select()
+    })
+    if (screen) add('Changer de panneau…', 'system', () => chooseScreen(index - count()))
+    add(
+      'Dupliquer',
+      'duplicate',
+      () => (screen ? insertScreen(item) : duplicate(item)),
+      screen ? screenList(detail).length >= 48 : count() >= 48
+    )
+    add('Copier', 'copy', () => $('copyPad').click())
+  } else {
+    add('Ajouter un panneau…', 'system', () => chooseScreen(-1, true), screenList(detail).length >= 48)
+    add('Ajouter un bouton', 'plus', () => $('addPad').click(), count() >= 48)
+    if (detail.hidden?.length)
+      add('Afficher les éléments masqués', 'eye', () => {
+        config.details[page].hidden = []
+        render()
+      })
+  }
+  if (clipboardPad?.live === live)
+    add(
+      clipboardPad.hud ? 'Coller le panneau…' : 'Coller le bouton',
+      'paste',
+      () => $('pastePad').click(),
+      !clipboardPad.hud && count() >= 48
+    )
+  if (item) {
+    add(locked ? 'Déverrouiller la position' : 'Verrouiller la position', locked ? 'unlock' : 'lock', () =>
+      $('positionLock').click()
+    )
+    add(hidden ? 'Afficher' : 'Masquer', 'eye', () => $('visibility').click())
+    add('Supprimer', 'trash', deleteSelected, locked, true)
+  }
+  return {
+    title: !item ? detail.name : screen ? item.caption || readings[item.source][0] : item.label || 'Sans nom',
+    kind: !item
+      ? 'Page'
+      : screen
+        ? item.source >= 16
+          ? 'Décor'
+          : 'Panneau MFD'
+        : mechanisms[item.mechanism || 'key'],
+    actions
+  }
+}
+if (!window.liraProjection && !new URLSearchParams(location.search).has('overlay')) {
+  const openMenu = bindPanelMenu($('board'), $('panelMenu'), panelActions)
+  $('panelOptions').onclick = () => {
+    const r = $('panelOptions').getBoundingClientRect()
+    openMenu(elements()[selected] ? selected : null, r.left, r.bottom)
+  }
+}
+
 function configureActions() {
   if (editing && !live) {
     $('heading').textContent = 'Enregistre ou annule la simulation avant de choisir Jeu local.'

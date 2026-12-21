@@ -41,6 +41,12 @@ const paths = {
   clock: 'M12 3a9 9 0 1 0 .01 0M12 6v6l4 3',
   ramp: 'M2 18L20 6v12zM11 12v6M16 9v9',
   headset: 'M3 15v-4a9 9 0 0 1 18 0v5M3 12h4v6H3zM17 12h4v6h-4zM19 18l-3 3h-5',
+  duplicate: 'M8 8h13v13H8zM4 16H3V3h13v1M11 14.5h7m-3.5-3.5v7',
+  copy: 'M9 8h12v13H9zM5 16H3V3h12v2',
+  paste: 'M8 5H4v16h16V5h-4M9 3h6v4H9zM8 12h8M8 16h6',
+  unlock: 'M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0M12 14v3',
+  trash: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+  plus: 'M12 4v16M4 12h16',
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7'
 }
