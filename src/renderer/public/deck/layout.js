@@ -8,8 +8,79 @@ export function initialBoxes() {
   ]
 }
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
-// La grille la plus dense compte 12 colonnes et 8 lignes.
-const minWidth = 100 / 12
+// Les anciens profils gardent leurs coordonnées en pourcentage.
+export const maxCards = 96
+export const grids = { 4: 3, 6: 4, 8: 6, 12: 8, 16: 12 }
+export const minWidth = 100 / 16
+export const minHeight = 100 / 12
+
+export function cell(cols, rows, index) {
+  return {
+    x: ((index % cols) * 100) / cols,
+    y: (Math.floor(index / cols) * 100) / rows,
+    w: 100 / cols,
+    h: 100 / rows
+  }
+}
+export function fits(a, b) {
+  const gap = 0.00001
+  return a.x + a.w <= b.x + gap || a.x >= b.x + b.w - gap || a.y + a.h <= b.y + gap || a.y >= b.y + b.h - gap
+}
+// En disposition adaptée, les courbes et le vaisseau gardent de la place.
+// En disposition compacte, chaque élément peut occuper une seule case.
+export function nextCell(detail, panel = false) {
+  const cols = detail.grid,
+    rows = grids[cols]
+  const pad = cols >= 12 ? 2 : 1
+  const sizes = detail.compact
+    ? []
+    : panel
+      ? [
+          [Math.max(2, Math.floor(cols / 4)), Math.ceil(rows / 2)],
+          [2, 2]
+        ]
+      : [[pad, pad]]
+  for (const [width, height] of [...sizes, [1, 1]]) {
+    for (let i = 0; i < cols * rows; i++) {
+      if ((i % cols) + width > cols || Math.floor(i / cols) + height > rows) continue
+      const box = cell(cols, rows, i)
+      box.w *= width
+      box.h *= height
+      if (detail.boxes.every((b) => fits(box, b))) return box
+    }
+  }
+  return null
+}
+export function setGrid(detail, count, cols, compact = false) {
+  if (!cols) {
+    delete detail.grid
+    delete detail.compact
+    return true
+  }
+  const n = detail.boxes.length
+  if (!Number.isInteger(cols) || !grids[cols] || n > cols * grids[cols] || detail.boxes.some((b) => b.locked))
+    return false
+  const plan = { grid: cols, compact, boxes: [] }
+  for (let i = 0; i < n; i++) {
+    const box = nextCell(plan, i < n - count)
+    if (!box) return compact ? false : setGrid(detail, count, cols, true)
+    plan.boxes.push(box)
+  }
+  detail.boxes = detail.boxes.map((_, i) => plan.boxes[(i + n - count) % n])
+  detail.grid = cols
+  detail.compact = compact
+  return true
+}
+export function gridDelta(detail, start, resize, dx, dy) {
+  const align = (v, delta, n) => (Math.round(((v + delta) * n) / 100) * 100) / n - v
+  const cols = detail.grid
+  if (!grids[cols]) return [dx, dy]
+  const w = resize ? start.w : start.x,
+    h = resize ? start.h : start.y
+  const x = align(w, dx, cols),
+    y = align(h, dy, grids[cols])
+  return [resize ? Math.max(100 / cols - w, x) : x, resize ? Math.max(100 / grids[cols] - h, y) : y]
+}
 export function transform(box, dx, dy, resize, snap = false) {
   const { x, y, w, h } = box
   if (snap && (Math.abs(dx) > 0.35 || Math.abs(dy) > 0.35)) {
@@ -18,7 +89,7 @@ export function transform(box, dx, dy, resize, snap = false) {
     dy = align(resize ? h : y, dy)
   }
   return resize
-    ? { x, y, w: clamp(w + dx, minWidth, 100 - x), h: clamp(h + dy, 12, 100 - y) }
+    ? { x, y, w: clamp(w + dx, minWidth, 100 - x), h: clamp(h + dy, minHeight, 100 - y) }
     : { x: clamp(x + dx, 0, 100 - w), y: clamp(y + dy, 0, 100 - h), w, h }
 }
 export function validBox(b) {
@@ -27,8 +98,8 @@ export function validBox(b) {
     [b.x, b.y, b.w, b.h].every(Number.isFinite) &&
     b.x >= 0 &&
     b.y >= 0 &&
-    b.w >= minWidth &&
-    b.h >= 12 &&
+    b.w >= minWidth - 1e-8 &&
+    b.h >= minHeight - 1e-8 &&
     b.x + b.w <= 100.001 &&
     b.y + b.h <= 100.001
   )
@@ -48,6 +119,18 @@ export function prepareLayout(layout, names) {
 
 export function pack(count) {
   if (count === 6) return initialBoxes()
+  if (count > 48) {
+    const cols = Math.ceil(count / 7)
+    return [
+      ...Array.from({ length: count }, (_, i) => {
+        const b = cell(cols, 10, i)
+        return { ...b, y: b.y + 30 }
+      }),
+      ...initialBoxes()
+        .slice(-3)
+        .map((b) => ({ ...b, h: 29 }))
+    ]
+  }
   const columns = Math.max(1, Math.min(10, Math.max(Math.min(6, count), Math.ceil(Math.sqrt(count * 2)))))
   const rows = Math.max(1, Math.ceil(count / columns))
   const top = Math.max(25, Math.min(65, 100 - rows * 15))
@@ -67,22 +150,30 @@ export function pack(count) {
 export function changeButtons(layout, page, index, item) {
   const row = layout.pages[page],
     d = layout.details[page]
-  const automatic = item && !d.screens && JSON.stringify(d.boxes) === JSON.stringify(pack(row.length))
+  const automatic =
+    item && !d.grid && !d.screens && JSON.stringify(d.boxes) === JSON.stringify(pack(row.length))
   if (item) {
-    const b = { x: 40, y: 40, w: 16, h: 18 }
-    outer: for (let y = 0; y <= 82; y += 2)
-      for (let x = 0; x <= 84; x += 2) {
-        if (
-          d.boxes.every(
-            (r, i) =>
-              d.hidden?.includes(i) || x >= r.x + r.w || x + b.w <= r.x || y >= r.y + r.h || y + b.h <= r.y
-          )
-        ) {
-          b.x = x
-          b.y = y
-          break outer
-        }
+    if (row.length >= maxCards) return false
+    let box = d.grid ? nextCell(d) : null
+    if (d.grid && !box) return false
+    if (!box && !automatic) {
+      outer: for (const [w, h] of [
+        [16, 18],
+        [10, 12],
+        [minWidth, minHeight]
+      ]) {
+        for (let y = 0; y <= 100 - h; y += 1)
+          for (let x = 0; x <= 100 - w; x += 1) {
+            const b = { x, y, w, h }
+            if (d.boxes.every((r, i) => d.hidden?.includes(i) || fits(b, r))) {
+              box = b
+              break outer
+            }
+          }
       }
+    }
+    // En mode libre, le nouveau bouton reste déplaçable à la main.
+    const b = box ?? { x: 40, y: 40, w: 16, h: 18 }
     row.splice(index, 0, item)
     d.boxes.splice(index, 0, b)
     d.hidden = (d.hidden || []).map((i) => (i >= index ? i + 1 : i))
@@ -92,6 +183,7 @@ export function changeButtons(layout, page, index, item) {
     d.hidden = (d.hidden || []).filter((i) => i !== index).map((i) => (i > index ? i - 1 : i))
   }
   if (automatic) d.boxes = pack(row.length)
+  return true
 }
 
 // Ne jamais réactiver une ancienne liaison, même sous un sélecteur ou une molette.
@@ -136,6 +228,7 @@ export function localLayout(value) {
 // Les trois MFD de base suivent les boutons dans boxes. Les formats ne changent
 // ni les affectations ni l'ordre des éléments dans le profil.
 export function arrange(n, format) {
+  if (n > 48) return pack(n)
   if (format !== 'portrait' && format !== 'wide') return pack(n)
   const vertical = format === 'portrait'
   const columns = vertical ? Math.max(3, Math.ceil(n / 5)) : Math.max(6, Math.ceil(n / 5))

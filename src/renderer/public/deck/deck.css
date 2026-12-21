@@ -978,7 +978,10 @@ header {
 .immersed #heading {
   display: none;
 }
+/* Réserver la place des alertes pour ne pas déplacer les cibles sous le doigt. */
+main > .section { min-height: 28px; }
 #alerts {
+  white-space: nowrap;
   font: bold 12px var(--mono);
   letter-spacing: 0.03em;
   color: #ffba76;
@@ -3436,4 +3439,140 @@ body.projection #board .pad:disabled {
   .holoStats {
     padding-top: 7px;
   }
+}
+
+/* Le contour ne capte aucun geste, même en immersion. */
+#rim {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9000;
+  opacity: var(--intensity, .65);
+}
+#rim[data-kind="critical"] { --edge: #ff344d; }
+#rim[data-kind="hit"] { --edge: #ff8456; }
+#rim[data-kind="low"] { --edge: #ffaa38; }
+#rim[data-kind]:not([data-kind=""]) {
+  box-shadow: inset 0 0 4px 2px var(--edge), inset 0 0 4vmin color-mix(in srgb, var(--edge) 62%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #rim.pulse[data-kind="low"] { animation: edgeGlow 1.65s ease-in-out infinite alternate; }
+  #rim.pulse[data-kind="hit"] { animation: edgeGlow .55s ease-out 2 alternate; }
+}
+@keyframes edgeGlow { to { opacity: calc(.35 * var(--intensity)); } }
+#quickNight {
+  font-size: 23px;
+  min-width: 38px;
+  padding-inline: 5px;
+}
+#quickNight[aria-pressed=true] { color: var(--base); background: var(--cyan); }
+#thresholds { padding: 10px; border: 1px solid var(--line); border-radius: 6px; }
+#thresholds label {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr) 4em;
+  gap: 6px;
+  align-items: center;
+  margin-block: 10px;
+}
+#thresholds input { min-width: 0; width: 100%; accent-color: var(--cyan); }
+#thresholds output { text-align: right; color: var(--cyan); }
+#board .telemetryCard { grid-template-columns: minmax(0,1fr); }
+.telemetryPlot {
+  --ink: color-mix(in srgb, var(--cyan) 60%, white);
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(4px, 2cqh, 10px);
+  font: 600 clamp(10px, min(3.2cqw, 4.5cqh), 15px) var(--mono);
+  overflow: hidden;
+  text-transform: none;
+}
+.trendRows { display: grid; grid-template: repeat(2, minmax(0,1fr)) / repeat(2, minmax(0,1fr)); gap: 2%; }
+.trendRows > div {
+  --series: var(--cyan);
+  position: relative;
+  color: var(--series);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  background: linear-gradient(0deg,color-mix(in srgb, currentColor 7%, transparent),transparent);
+  padding: clamp(2px, 1.2cqw, 9px);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.trendRows [data-curve=health] { --series: #81efd1; }
+.trendRows [data-curve=hydrogen] { --series: var(--secondary, #ffbe6b); }
+.trendRows [data-curve=quantum] { --series: #b7adff; }
+.trendRows [data-low=true] { --series: #ff7966; border-color: currentColor; }
+.trendRows [data-low=true] span:before { content: '⚠ '; }
+.trendBar, .trendRows > div > div, .trendFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.trendBar { text-transform: uppercase; letter-spacing: .04em; font-size: .88em; }
+.trendBar b { color: var(--ink); }
+.trendRows b { font-size: 1.23em; }
+.telemetryPlot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: none;
+  background: linear-gradient(90deg, transparent 98%, var(--line) 98%) 0 0/16.666% 100%,
+    linear-gradient(0deg, transparent 48%, var(--line) 49% 51%,transparent 52%);
+}
+.trendRows .seeking svg {
+  background-image: linear-gradient(90deg, transparent calc(var(--cursor) - 1px), white var(--cursor), transparent calc(var(--cursor) + 1px));
+  background-size: 100% 100%;
+}
+.trendFooter, .trendRows small { font-size: .88em; color: var(--ink); line-height: 1.4; }
+.trendFooter { justify-content: center; }
+.trendFooter input { min-height: 28px; width: 0; min-width: 0; flex: 1; accent-color: var(--cyan); height: 32px; touch-action: none; }
+.trendFooter button { min-height: 32px; padding: 2px 9px; font-size: inherit; }
+@container (max-width: 310px) and (min-height: 300px) {
+  .trendRows { grid-template: repeat(4, minmax(0,1fr)) / 1fr; }
+  .trendRows > div { grid-template-columns: 44% 1fr; grid-template-rows: 1fr 1fr; gap: 3px; }
+  .trendRows > div > div { grid-column: 1; grid-row: 1 / 3; flex-direction: column; justify-content: center; }
+}
+@container (max-width: 250px) or (max-height: 215px) {
+  .trendRows small, .trendBar { display: none; }
+  .telemetryPlot { grid-template-rows: minmax(0,1fr) auto; }
+  .trendRows > div > div { flex-direction: column; gap: 0; }
+}
+@container (max-width: 170px) or (max-height: 145px) {
+  .instrument:has(.telemetryPlot) .panelName, .trendFooter { display: none; }
+  .trendRows > div { padding: 0; }
+  .trendRows b { font-size: 1em; }
+}
+.editing #board.slotted {
+  background: linear-gradient(90deg, #55728b 1px, transparent 1px),
+    linear-gradient(#55728b 1px, transparent 1px);
+  background-size: var(--cells);
+  outline: 1px solid #55728b;
+}
+#gridHint { color: var(--cyan); }
+@container (max-width: 154px) or (max-height: 100px) {
+  #board .instrument .mfdMenu { padding: 1px 5px; min-height: 22px; left: 2px; top: 2px; font-size: 9px; }
+  #board .instrument .panelName { font-size: 9px; top: 5px; left: 43px; letter-spacing: 0; overflow: hidden; }
+}
+.telemetryPlot.noTelemetry {
+  grid-template-rows: 1fr;
+  align-items: center;
+}
+.telemetryPlot.noTelemetry .trendBar {
+  display: flex;
+  justify-content: center;
+  font-size: 1em;
+  color: var(--ink);
+}
+.telemetryPlot.noTelemetry :is(.trendFooter, .trendRows, .trendBar b) { display:none; }
+#arrangement label.compactCheck { display: flex; align-items: center; gap: 7px; }
+.compactCheck input { min-height: 20px; width: 18px; accent-color: var(--cyan); }
+#applyGrid { width:100%; border-color: var(--cyan); color: var(--cyan); }
+@container (max-width: 90px) or (max-height: 72px) {
+  .grip { height: 23px; width: 23px; }
+  .grip:after { bottom: 3px; right: 3px; width: 5px; height: 5px; }
 }

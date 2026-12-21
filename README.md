@@ -35,7 +35,7 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 - Les boutons de jeu passent exclusivement par les actions API proposées par Star Citizen. Une ancienne touche Windows redevient **À définir**. Pour le micro de Lira, ouvre **Réglages → Micro → Modifier**. Presse la combinaison puis clique sur **Enregistrer**. Dans le chat, ce raccourci active ou coupe la dictée.
 - Le chat individuel et les personnages restent disponibles. La bêta **Groupes** est retirée. Les anciens échanges de groupe ne sont plus accessibles dans le chat. Les historiques existants restent dans le stockage local et dans l’export complet, qui contient aussi tes clés en clair. Garde cet export privé.
-- Le Deck propose 11 modèles personnalisables, un MFD **Trajectoire** et des alertes visuelles. Sur le réseau, tu peux fixer une page par appareil et masquer la navigation avec **Immersion**.
+- Le Deck propose 13 modèles de vaisseaux personnalisables, un MFD **Trajectoire** et des alertes visuelles. Sur le réseau, tu peux fixer une page par appareil et masquer la navigation avec **Immersion**.
 
 ## Choisir ton premier essai
 
@@ -48,7 +48,17 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 ## Lira Deck
 
-### 0.1.58 · Hologramme 3D et trajectoire
+### 0.1.59 · Ingénierie et grille étendue
+
+Essaie **Profils → Modèles → Exemples → Ingénierie · Suivi de vol** pour réunir l’hologramme, les courbes et la relecture sur une page.
+
+Sur le PC hôte, ouvre **MFD ▾ → Ingénierie** pour suivre la coque, les boucliers et les deux réservoirs. Sur un autre panneau, ouvre **Boîte noire** puis déplace le curseur pour revoir la dernière minute. **Direct** revient au présent. La relecture reste en mémoire et ne commande rien dans le jeu.
+
+Dans **Édition → Disposition et cadres**, choisis une grille de 4 × 3 à 16 × 12. Les grandes cartes peuvent couvrir plusieurs cases. **Une case par carte** permet de placer jusqu’à 96 panneaux ou décors et 96 boutons par page. Tes pages existantes conservent leurs positions jusqu’à ce que tu appliques une nouvelle disposition.
+
+Le bouton **☾** rappelle la luminosité de nuit de cet écran. Dans **Profils → Écran et rôle**, personnalise les seuils et le contour lumineux. Dans **Cockpit → Annonces de vol**, essaie le style Calme ou Technique et active la réplique de recharge si tu la souhaites. [Découvrir les mesures et leurs limites](docs/lira-deck.md#ingénierie-et-relecture).
+
+### Hologramme 3D et trajectoire
 
 Sur le PC hôte, ouvre **MFD ▾ → Hologramme 3D**. Fais pivoter le modèle générique de Lira avec la souris ou le doigt. En simulation, touche **Impact** pour essayer l’alerte. La teinte du vaisseau suit son intégrité globale. Un secteur marqué « ? » indique la face de bouclier probablement touchée. La position des dégâts reste inconnue.
 
@@ -65,7 +75,7 @@ Chaque numéro de cockpit possède une bibliothèque **Mes profils** commune à 
 1. Dans **Profils → Modèles**, choisis une base par métier ou par vaisseau. Vérifie les pages, donne un nom à ta copie et clique sur **Ajouter à mes profils**.
 2. Dans **Édition**, ajoute un MFD **Diagnostic** ou **Checklist** avec **+ MFD / décor**. Dans **Disposition et cadres**, essaie les **Touches physiques** pour changer d’instrument ou passer en mode nuit. Les étapes manuelles restent à cocher sur le PC.
 3. En jeu, associe tes écrans au modèle détecté sous **Écrans et réseau** et personnalise ses **Annonces de vol**. Un changement de vaisseau peut rappeler les affichages. Il ne commande rien dans le jeu.
-4. Si tu as activé la **Boîte noire**, tu peux revoir tes courbes et comparer deux vols sur ce PC. [Guide du Deck](docs/lira-deck.md#profils-édition-et-partage).
+4. Si tu as activé la conservation des vols dans **Cockpit → Boîte noire**, tu peux revoir tes courbes et comparer deux vols sur ce PC. [Guide du Deck](docs/lira-deck.md#profils-édition-et-partage).
 
 ### Essayer le copilote et l’approche
 

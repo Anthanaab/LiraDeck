@@ -6,8 +6,9 @@ import { arrange } from './layout.js'
 export function gallery() {
   return [
     ['Mustang Gamma · Course', 'lira', 'wide', 'corners', [10, 6, 12]],
-    ['Ingénierie · Portrait', 'drake', 'portrait', 'double', [7, 8, 2]],
-    ['Copilote · Transit', 'origin', 'landscape', 'corners', [8, 11, 13]]
+    ['Ingénierie · Portrait', 'drake', 'portrait', 'double', [21, 20, 2]],
+    ['Copilote · Transit', 'origin', 'landscape', 'corners', [8, 11, 13]],
+    ['Ingénierie · Suivi de vol', 'lira', 'landscape', 'standard', [19, 20, 21]]
   ].map(([name, theme, format, bezel, first]) => {
     const layout = upgrade(fresh())
     layout.theme = theme
@@ -26,6 +27,10 @@ export function gallery() {
       d.boxes = arrange(layout.pages[i].length, format)
       for (const [k, b] of layout.pages[i].entries()) b.cluster = 1 + Math.floor(k / 3)
     }
-    return { format: 'lira-deck-1', name, layout: portable(layout, symbols, colors) }
+    return {
+      format: first.some((n) => n >= 15) ? 'lira-deck-2' : 'lira-deck-1',
+      name,
+      layout: portable(layout, symbols, colors)
+    }
   })
 }

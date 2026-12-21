@@ -31,7 +31,7 @@ test('Chaque métier crée une page indépendante avec quatre mécanismes et san
     pages: [[], []],
     details: ['Vol', 'Combat'].map((name) => ({ name, hud: [{ source: 0 }, { source: 1 }] }))
   }
-  assert.equal(Object.keys(careers).length, 5)
+  assert.equal(Object.keys(careers).length, 6)
   for (const name of Object.keys(careers)) {
     const layout = careerLayout(name, base)
     assert.equal(layout.details[0].name, name)
@@ -57,6 +57,8 @@ test('Portabilité MFD · conserve les mécanismes, exclut toutes les affectatio
   assert.equal(portable(layout, { bolt: 'Énergie' }, ['blue']).details[0].center.source, 6)
   h.source = 13
   assert.doesNotThrow(() => portable(layout, { bolt: 'Énergie' }, ['blue']))
-  h.source = 20
+  h.source = 21
+  assert.doesNotThrow(() => portable(layout, { bolt: 'Énergie' }, ['blue']))
+  h.source = 22
   assert.throws(() => portable(layout, { bolt: 'Énergie' }, ['blue']))
 })

@@ -137,11 +137,21 @@ Sélectionne le bouclier global, la vitesse, l’altitude mer, la consommation c
 
 **Comparer ce vol à** juxtapose les durées, vitesses maximales et pertes de deux vols. **Totaux par modèle** regroupe les vols conservés, y compris le vol en cours. Les totaux ne comprennent que les mesures disponibles.
 
+## Ingénierie et relecture
+
+Pour essayer les trois panneaux ensemble, ouvre **Profils → Modèles → Exemples → Ingénierie · Suivi de vol** et choisis **Ajouter à mes profils**. En simulation, touche **Impact** sous le vaisseau, puis explore les courbes à droite.
+
+- **MFD ▾ → Ingénierie** affiche la coque, les boucliers, l’hydrogène et le carburant quantique. Les courbes vont de 0 à 100 % et défilent sur une minute. Un tiret indique une valeur inconnue. Zéro reste une mesure.
+- **%/min** indique la baisse du niveau en points de réservoir par minute, sur les cinq dernières secondes disponibles. L’autonomie **≈** suppose que la consommation récente se poursuit. Il faut au moins 30 secondes continues et une consommation mesurable. Un plein ou une valeur manquante réinitialise l’estimation de ce réservoir. Un saut quantique ponctuel ne permet pas de prédire une distance.
+- **MFD ▾ → Boîte noire** affiche la dernière minute disponible dans ce Deck. Les traits orange indiquent des impacts signalés. Sur le PC, glisse le curseur pour relire les niveaux au même instant, puis touche **Direct**. Le repère blanc suit la sélection. Le « ? » signale une face probable. La relecture ne change ni les autres instruments ni les commandes. Elle revient au direct quand le point sort de la fenêtre.
+- La fenêtre conserve en mémoire les niveaux et les impacts récents pendant la réception, même si tu changes de page. Les données disparaissent à la perte de signal, au changement de modèle, au changement de mode ou à la fermeture. Le journal de 20 vols dans **Cockpit → Boîte noire** reste facultatif et indépendant. La projection affiche une image de son propre suivi en direct, sans curseur distant.
+- En **Simulation**, une minute d’exemple permet d’essayer la relecture jeu fermé. L’exemple ne provient d’aucun profil ou vol réel.
+
 ## Équipage et mode ingénieur
 
 Dans **Profils → Écran et rôle → Équipage et profils du PC**, sélectionne Pilote, Copilote ou Ingénieur,
 puis **Créer le poste de ce rôle**. Les rôles proposent des dispositions et ne donnent
-aucun droit de commande. Le poste Ingénieur regroupe le diagnostic, les neuf circuits,
+aucun droit de commande. Le poste Ingénieur regroupe les courbes d’Ingénierie, les neuf circuits,
 la gestion d’énergie et six voyants indépendants. Les données absentes sont marquées —.
 
 Pour copier une disposition entre fenêtres du même PC, choisis le même rôle puis
@@ -173,7 +183,9 @@ Dans le Deck sur le PC hôte, en **Pilotage** ou en **Édition**, fais un **clic
 
 ### Composer la page
 
-- Sélectionne une source puis **+ MFD / décor**. La page accepte jusqu’à 48 instruments ou décors et 48 boutons. Le Deck cherche un espace libre puis, si nécessaire, partage un emplacement non verrouillé. Vérifie la taille des cibles au format de ton écran.
+- Dans **Disposition et cadres**, choisis **Grille de la page → Appliquer la grille**. Les formats disponibles sont 4 × 3, 6 × 4, 8 × 6, 12 × 8 et 16 × 12. Par défaut, les instruments utilisent plusieurs cases si possible. Coche **Une case par carte** pour la densité maximale. Les cartes masquées gardent leur place. La réorganisation est bloquée si une position est verrouillée. Tu peux annuler immédiatement ou enregistrer la page.
+- L’aimantation aligne les déplacements et les tailles sur les cases. Désactive-la pour ajuster librement. **Libre · garder les positions** conserve les dimensions actuelles et quitte le placement par cases. Sur un petit écran tactile, essaie 6 × 4 ou 8 × 6. Les grands instruments ont besoin de place pour leurs courbes et leurs commandes.
+- Sélectionne une source puis **+ MFD / décor**. La page accepte jusqu’à 96 instruments ou décors et 96 boutons. En grille, un ajout prend une place libre. En mode libre, le Deck cherche un espace libre puis, si nécessaire, partage un emplacement non verrouillé. Vérifie la taille des cibles au format de ton écran.
 - Choisis **Texte**, **Séparateur** ou **Zone** pour délimiter tes groupes. Règle la teinte, la police et la luminosité de chaque instrument ou décor.
 - Choisis **Disposition et cadres → Touches physiques** pour ajouter cinq touches en bas de chaque MFD. En pilotage sur le PC, les flèches changent d’instrument, les touches − et + règlent sa luminosité et **Nuit** l’atténue sans perdre le réglage de jour.
 - **Diagnostic** affiche le schéma du vaisseau, la coque, le bouclier global et six circuits. **Checklist** passe du démarrage au décollage puis à l’atterrissage en touchant le titre. Les étapes automatiques suivent les données disponibles et peuvent repasser en attente. Seul un signal de contact confirme le posé. Coche les étapes manuelles, comme l’autorisation reçue. **Réinitialiser** efface les coches manuelles de cette phase. Les coches sont temporaires et propres à la fenêtre locale. Le navigateur distant reçoit une image indépendante, sans les commandes des MFD.
@@ -201,7 +213,7 @@ Dans **Profils → Écran et rôle → Mode nuit, sons et immersion**, règle **
 
 Dans **Profils → Écran et rôle → Mode nuit, sons et immersion**, active les sons mécaniques et les effets
 visuels. Les transitions d’allumage suivent le style du constructeur. Les dégâts provoquent
-un assombrissement bref à 75 % et 30 % d’intégrité. Le réglage système de réduction
+un assombrissement bref au seuil de coque choisi (75 % par défaut), puis à 30 % d’intégrité. Le réglage système de réduction
 des animations est respecté. Depuis une fenêtre Deck de Lira, active le HUD transparent
 en lecture seule sur le moniteur principal, de préférence avec le jeu en mode fenêtré
 sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
@@ -230,9 +242,9 @@ Pour essayer l’effet hors jeu, ouvre **Simulation**, choisis le nombre de face
 - Les MFD **Énergie** et **Alimentation** sont en lecture seule en jeu.
   Les répartitions et les commutateurs de circuit sont disponibles en simulation.
 - Dans **Profils → Écran et rôle → Mode nuit, sons et immersion**, règle la luminosité de 20 à 100 %
-  par emplacement de cockpit local. Le bouton Jour / nuit passe de 100 à 35 %.
+  par emplacement de cockpit local. Le bouton Jour / nuit rappelle tes deux niveaux, initialement 100 et 35 %.
   Les sons sont facultatifs par session. Après le son de test, une alerte retentit
-  à l’apparition d’un risque en jeu (carburant ≤ 15 %, bouclier ou face ≤ 25 %,
+  à l’apparition d’un risque en jeu (par défaut, carburant ≤ 15 %, bouclier ou face ≤ 25 %,
   intégrité ≤ 75 %). Un risque persistant ne déclenche pas de boucle sonore.
 
 ## Thèmes par constructeur
@@ -251,13 +263,13 @@ le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
 **Migration depuis la 0.1.55 ou une version antérieure.** Lira reprend le profil de jeu actif s’il existe et ajoute les anciens profils de simulation. En cas de nom identique, la copie de simulation reçoit le suffixe « · Simulation ». Les deux restent modifiables et utilisables dans les deux modes. Si tu avais seulement des profils de simulation, leur sélection est conservée. Le premier enregistrement fixe la nouvelle liste. Renommer ou supprimer un profil s’applique aux deux modes. Pour expérimenter, choisis **Dupliquer**.
 
-**Modèles** propose des bases à copier. Les métiers Combat, Minage, Transport, Récupération et Exploration, les onze modèles de vaisseaux et les exemples sont disponibles hors jeu. Choisis une miniature pour voir toutes les pages. Donne un nom à ta copie, puis clique sur **Ajouter à mes profils**. **Annuler** laisse la liste intacte. La copie démarre sans action. Les modifications ultérieures ne changent jamais le modèle de départ.
+**Modèles** propose des bases à copier. Les métiers Combat, Minage, Transport, Récupération, Exploration et Course, les treize modèles de vaisseaux et les exemples sont disponibles hors jeu. Choisis une miniature pour voir toutes les pages. Donne un nom à ta copie, puis clique sur **Ajouter à mes profils**. **Annuler** laisse la liste intacte. La copie démarre sans action. Les modifications ultérieures ne changent jamais le modèle de départ.
 
-**Rappel du profil**. Pour une base de vaisseau, coche la case de rappel dans l’aperçu, même en simulation. Si tu viens de choisir ou de modifier un profil en simulation, Lira conserve ton choix au passage en jeu. Le rappel reprend au prochain changement de vaisseau. Pour toute configuration existante, **Associer au vaisseau actuel** enregistre le modèle exact détecté. Ce lien a priorité sur la reconnaissance d’un modèle générique. **Dissocier ce vaisseau** retire le lien. Décoche **Charger le profil associé au changement de vaisseau** pour désactiver le rappel individuel. Une disposition complète associée séparément reste prioritaire.
+**Rappel du profil**. Essaie **C.O. Mustang Gamma** pour la course, **Drake Cutlass Black** pour le transport polyvalent ou **Drake Caterpillar** pour le transport avec Ingénierie. Chaque copie reprend le thème du constructeur. Pour une base de vaisseau, coche la case de rappel dans l’aperçu, même en simulation. Si tu viens de choisir ou de modifier un profil en simulation, Lira conserve ton choix au passage en jeu. Le rappel reprend au prochain changement de vaisseau. Pour toute configuration existante, **Associer au vaisseau actuel** enregistre le modèle exact détecté. Ce lien a priorité sur la reconnaissance d’un modèle générique. **Dissocier ce vaisseau** retire le lien. Décoche **Charger le profil associé au changement de vaisseau** pour désactiver le rappel individuel. Une disposition complète associée séparément reste prioritaire.
 
-**Transférer** permet d’exporter ou d’importer une copie JSON de 4 Mo maximum, avec toutes les pages, positions, groupes, MFD, boutons et styles. Les images WebP du profil et son fond sont facultatifs à l’export. Vérifie tes textes et tes droits sur les images avant de transmettre le fichier. Les anciens fichiers restent lisibles. Pour importer un profil contenant le nouvel hologramme, utilise LiraOS 0.1.58 ou une version ultérieure. Un profil dont tu as supprimé au moins un MFD d’origine utilise le format `lira-deck-3` et nécessite LiraOS 0.1.57 ou une version ultérieure. Les actions, commandes vocales, réglages d’écran, autorisations, codes, relevés et associations de vaisseaux sont exclus. L’import crée une copie après aperçu et confirmation.
+**Transférer** permet d’exporter ou d’importer une copie JSON de 4 Mo maximum, avec toutes les pages, positions, groupes, MFD, boutons et styles. Les images WebP du profil et son fond sont facultatifs à l’export. Vérifie tes textes et tes droits sur les images avant de transmettre le fichier. Les anciens fichiers restent lisibles. Pour importer un profil contenant les nouvelles grilles ou les MFD Ingénierie et Boîte noire, utilise LiraOS 0.1.59 ou une version ultérieure. Un profil dont tu as supprimé au moins un MFD d’origine utilise le format `lira-deck-3` et nécessite LiraOS 0.1.57 ou une version ultérieure. Les actions, commandes vocales, réglages d’écran, autorisations, codes, relevés et associations de vaisseaux sont exclus. L’import crée une copie après aperçu et confirmation.
 
-- En **Édition**, utilise **+ Bouton** et **Retirer**. La grille magnétique de 2 %
+- En **Édition**, utilise **+ Bouton** et **Retirer**. En placement libre, la grille magnétique
   se désactive avec **Grille 2 %**. **Replacer** répartit les éléments sur la page.
   En **Pilotage**, **Immersion** masque les menus. Touche **Menu** ou presse
   **Échap** pour les retrouver.
@@ -289,10 +301,12 @@ Les annonces d’entrée à bord, d’allumage des réacteurs, de rentrée du tr
 
 Les seuils vocaux sont indépendants des alertes visuelles. Par défaut, le carburant est signalé à 15 % et les boucliers à 25 %. Un seuil se réarme après une remontée de cinq points. Deux annonces identiques sont espacées d’au moins 30 secondes pour un même vaisseau. Le train est annoncé au passage de rentré à sorti. Le retour du signal peut également être annoncé.
 
+**Recharge des boucliers** est facultative. Lira surveille une hausse durable de la charge globale. Une redistribution entre faces à charge globale constante ne déclenche aucune annonce. Active cette option avant de préparer les extraits Edge. Les textes prédéfinis et les variantes du persona sont préparés sans mesures du jeu.
+
 ### Donner la parole au persona
 
 1. Dans **Voix des annonces**, sélectionne **Persona actif**. La voix vient de la fiche du personnage ou, si elle est vide, de **Réglages → Voix**.
-2. Choisis **Complice**, **Officier de bord** ou **Concise**. Changer de style remplace les cinq répliques principales et conserve tes variantes. Tu peux écrire ou dicter les textes sans demander à une IA de les inventer. Utilise `{face}` pour les boucliers ou écris une phrase commune à toutes les faces.
+2. Choisis **Complice**, **Officier de bord**, **Calme**, **Technique** ou **Concise**. Changer de style remplace les répliques principales et conserve tes variantes. Tu peux écrire ou dicter les textes sans demander à une IA de les inventer. Utilise `{face}` pour les boucliers ou écris une phrase commune à toutes les faces.
 3. Clique sur **Dicter / ajouter**, saisis ton texte ou dicte-le, puis clique sur **Remplacer la réplique** ou **Ajouter une variante**. Lira alterne jusqu’à six répliques par alerte, indépendamment des autres alertes. Tu peux modifier ou retirer une variante à tout moment. Les essais ne décalent pas l’ordre de lecture en vol.
 4. Avec Windows, clique directement sur **Écouter**. Avec Edge TTS, relis d’abord les textes puis clique sur **Préparer la voix**. Lira envoie les nouvelles répliques et l’identifiant de la voix à Microsoft. Les versions avant, arrière, gauche, droite et globale sont préparées ensemble. N’inclus aucun secret. La préparation ne lit ni le chat ni les données du vaisseau. Une fois la voix prête, clique sur **Écouter** pour essayer chaque réplique.
 5. Coche **Activer les annonces de vol**. Si tu coches **Ajouter le pourcentage exact**, Windows lit le niveau après la réplique. Le test utilise le seuil choisi comme exemple. Les répliques et le style suivent le persona actif. Avec Edge, prépare à nouveau les extraits après modification. **Supprimer les extraits** efface les enregistrements du persona sur ce PC.
@@ -301,7 +315,9 @@ Une seule fenêtre parle sur le PC hôte, même avec plusieurs écrans. En cas d
 
 ## Alimentation, voyants et alertes
 
-Une nouvelle alerte anime brièvement le bandeau, sauf si la réduction des animations est activée dans le système.
+Dans **Profils → Écran et rôle → Seuils visuels de cet écran**, règle les niveaux de chacune des quatre jauges de 1 à 95 %. Ces réglages s’appliquent au bandeau, aux bips et à Ingénierie. Les seuils de la voix et du journal de vol sont indépendants.
+
+Le contour s’allume lors d’un impact, pulse en orange dès qu’un bouclier passe sous le seuil et devient rouge si la coque atteint 30 % ou moins. Dans **Mode nuit, sons et immersion**, règle l’intensité, désactive le contour ou coupe les animations. Lira respecte la réduction des animations du système. Le bouton **☾** du Deck bascule entre deux luminosités mémorisées par numéro de cockpit. Le seuil entre nuit et jour se situe à 45 %. Dans le navigateur déporté, utilise **Jour / nuit** dans les options, puis **Terminer**. Ses réglages restent propres au navigateur.
 
 Dans une jauge latérale, choisis **Donnée affichée → Alimentation**. Le panneau
 indique les états des [neuf circuits RSI](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehiclepowerstate/).
@@ -309,7 +325,7 @@ Les circuits sont en lecture seule en jeu. Le jeu transmet des états de
 marche et d’arrêt. Aucun pourcentage de puissance n’est déduit de ces états.
 
 Chaque bouton peut suivre un **Voyant en jeu** indépendant de sa commande.
-Un tiret indique une valeur indisponible ou en transition. Les alertes visuelles
+Un tiret indique une valeur indisponible ou en transition. Par défaut, les alertes visuelles
 apparaissent à 25 % de bouclier global ou par face, à 15 % d’hydrogène ou de
 carburant quantique et à 75 % d’intégrité, ou sous ces seuils. Elles restent
 visibles en immersion et ne déclenchent aucune action.
@@ -340,8 +356,8 @@ bouton plein écran. **Échap** quitte le plein écran.
   positions et tailles de la page en conservant les affectations.
 - **Dupliquer** crée une page à partir de la page active, jusqu’à 24 par cockpit.
   Donne-lui un nom et masque les éléments inutiles. Le menu **Élément** permet de
-  retrouver un bouton masqué ou recouvert. Chaque page accepte jusqu’à 48 boutons, deux
-  instruments latéraux et le vaisseau central. **Enregistrer** valide les changements de toutes
+  retrouver un bouton masqué ou recouvert. Chaque page accepte jusqu’à 96 boutons et
+  96 instruments ou décors. **Enregistrer** valide les changements de toutes
   les pages. **Annuler** restaure la dernière disposition enregistrée.
 - Le PC de jeu conserve les dispositions par numéro de cockpit. Dans **Cockpit → Écrans et réseau**, démarre un partage avec cockpit et confirme chaque écran. Choisis un numéro de cockpit pour chacun, puis **Fixer la page** si nécessaire. Changer de cockpit remet la navigation en mode libre et retire l’autorisation des commandes de cet appareil. Un partage limité aux jauges reste limité aux jauges. **Navigation libre** lui rend le choix de la page. **Immersion** masque la barre du navigateur Lira Deck. **☰** la rétablit.
 - La miniature présente la dernière image envoyée. Le délai réseau est indicatif. Choisis le format du cockpit projeté (paysage 16:9, portrait 9:16 ou ultralarge 21:9). Les jauges seules restent au format paysage. Le mode **Économique** réduit la résolution et la qualité JPEG. Le mode **Automatique** passe en économique à 8 images/s maximum après quatre mesures lissées au-dessus de 160 ms. Il rétablit la qualité standard et la cadence choisie après douze mesures sous 85 ms. L’indicateur de chaque écran montre la latence et le nombre d’images effectivement dessinées par seconde. Une image inchangée peut faire baisser ce compteur. Essaie 8 ou 12 images/s si le réseau sature. Le réglage 16 images/s fixe une limite supérieure, sans garantir la cadence.

@@ -107,7 +107,7 @@ export function bindPanelMenu(board, dialog, describe) {
         !event.isPrimary ||
         event.button !== 0 ||
         !['touch', 'pen'].includes(event.pointerType) ||
-        event.target.closest('.grip')
+        event.target.closest('.grip, input[type=range]')
       )
         return
       const tile = tileOf(event)

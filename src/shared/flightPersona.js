@@ -2,7 +2,8 @@
 // sont toujours préparées ensemble, y compris si aucun vaisseau n'est connecté.
 export const styles = {
   friendly: {
-    name: 'Complice',
+    name: 'Complice · familier',
+    recharge: 'Nos boucliers reprennent des forces.',
     hydrogen: 'On commence à manquer d’hydrogène. Je te conseille une escale.',
     quantum: 'Il nous reste peu de carburant quantique. On fait le plein avant le prochain saut ?',
     shield: 'Attention, le bouclier {face} faiblit !',
@@ -10,15 +11,35 @@ export const styles = {
     link: 'Je te retrouve ! La liaison est rétablie.'
   },
   officer: {
-    name: 'Officier de bord',
+    name: 'Officier de bord · militaire',
+    recharge: 'Commandant, recharge des boucliers engagée.',
     hydrogen: 'Commandant, la réserve d’hydrogène est faible.',
     quantum: 'Commandant, je recommande un ravitaillement en carburant quantique.',
     shield: 'Alerte, bouclier {face} sous le seuil de sécurité.',
     gear: 'Train d’atterrissage déployé, Commandant.',
     link: 'Télémétrie rétablie, Commandant.'
   },
+  calm: {
+    name: 'Calme',
+    hydrogen: 'Notre réserve d’hydrogène baisse. Prévoyons une escale.',
+    quantum: 'Pensons au carburant quantique avant le prochain saut.',
+    shield: 'Le bouclier {face} est faible.',
+    recharge: 'Les boucliers se rechargent.',
+    gear: 'Le train est sorti. Approche en douceur.',
+    link: 'Nous avons retrouvé la liaison.'
+  },
+  technical: {
+    name: 'Technique',
+    hydrogen: 'Hydrogène sous le seuil de réserve.',
+    quantum: 'Carburant quantique sous le seuil de réserve.',
+    shield: 'Bouclier {face}. Seuil bas atteint.',
+    recharge: 'Charge globale des boucliers en hausse.',
+    gear: 'Train déployé. Position confirmée.',
+    link: 'Flux de télémétrie rétabli.'
+  },
   brief: {
     name: 'Concise',
+    recharge: 'Boucliers en recharge.',
     hydrogen: 'Hydrogène faible.',
     quantum: 'Réserve quantique faible.',
     shield: 'Bouclier {face} faible.',
@@ -28,7 +49,7 @@ export const styles = {
 }
 
 export const shieldFaces = ['avant', 'arrière', 'gauche', 'droit', 'global']
-const keys = ['hydrogen', 'quantum', 'shield', 'gear', 'link']
+const keys = ['hydrogen', 'quantum', 'shield', 'gear', 'link', 'recharge']
 
 export function personaOptions(saved) {
   const style = Object.hasOwn(styles, saved?.style) ? saved.style : 'friendly'
@@ -74,9 +95,11 @@ export function pickClip(options, positions, notice, preview) {
   return clipKey(key, face, index)
 }
 
-export function scriptFor(options) {
+// Les packs Edge existants restent utilisables tant que la nouvelle annonce est désactivée.
+export function scriptFor(options, withRecharge = false) {
   const lines = {}
   for (const key of keys) {
+    if (!withRecharge && key === 'recharge') continue
     const primary = options.lines[key].trim() || styles[options.style][key]
     const phrases = [primary, ...options.variants[key].map((v) => v.trim())]
     const unique = new Set(phrases.map((v) => v.normalize('NFC').toLowerCase()))

@@ -29,10 +29,11 @@ function readShips() {
 
 // Une seule sortie dans la fenêtre principale, même avec plusieurs cockpits.
 export function useFlightAlerts(settings) {
-  const pilot = useFlightPersona(settings)
-  const { options, pack, persona, voice, windows, script } = pilot
   const [defaults, set] = useState(read)
   const [ships, updateShips] = useState(readShips)
+  const withRecharge = defaults.recharge.on || [...ships.values()].some((row) => row.recharge.on)
+  const pilot = useFlightPersona(settings, withRecharge)
+  const { options, pack, persona, voice, windows, script } = pilot
   const [model, selectModel] = useState('')
   const custom = ships.has(model)
   const values = ships.get(model) ?? defaults
@@ -179,7 +180,7 @@ export function useFlightAlerts(settings) {
           )
         )
           cancel()
-        if (data.status !== 'Flux actif' || data.simulation) {
+        if (data.status !== 'Flux actif' || data.simulation || data.frameAge >= 2000) {
           if (!engine.manual) cancel()
         } else if (notices.length) void say(notices)
       } catch {
@@ -285,8 +286,8 @@ function PersonaSetup({ pilot }) {
             </span>
           </div>
           <p className="text-xs text-slate-300">
-            Changer de style remplace les cinq répliques principales et conserve tes variantes. Lira alterne
-            les répliques de chaque alerte. Utilise {'{face}'} pour le côté du bouclier.
+            Changer de style remplace les répliques principales et conserve tes variantes. Lira alterne les
+            répliques de chaque alerte. Utilise {'{face}'} pour le côté du bouclier.
           </p>
           <label className="flex items-center gap-2">
             <input
@@ -457,6 +458,7 @@ export function FlightAlerts({
       {Object.entries(alertTypes).map(([key, [name, sample, limit]]) => {
         const row = values[key]
         const edit = (patch) => change({ ...values, [key]: { ...row, ...patch } })
+        const canPreview = ready && !!pilot.script?.[key === 'shield' ? 'shield-avant' : key]
         const variants = options.variants[key]
         const saveVariants = (lines) => update({ variants: { ...options.variants, [key]: lines } })
         const setLine = (value) =>
@@ -468,6 +470,12 @@ export function FlightAlerts({
                 <input type="checkbox" checked={row.on} onChange={(e) => edit({ on: e.target.checked })} />{' '}
                 {name}
               </label>
+              {key === 'recharge' && (
+                <span className="text-xs text-slate-300">
+                  Lira attend une hausse durable de la charge globale.
+                  {options.usePersona && !windows && ' Active cette annonce avant de préparer la voix Edge.'}
+                </span>
+              )}
               {limit && (
                 <label className="flex items-center gap-1">
                   <input
@@ -523,7 +531,7 @@ export function FlightAlerts({
                 type="button"
                 className="persona-btn"
                 aria-label={'Écouter · ' + name}
-                disabled={options.usePersona && !ready}
+                disabled={options.usePersona && !canPreview}
                 onClick={() => test(key)}
               >
                 Écouter
@@ -552,7 +560,7 @@ export function FlightAlerts({
                   <button
                     className="persona-btn"
                     aria-label={'Écouter la variante ' + (i + 1) + ' · ' + name}
-                    disabled={!ready}
+                    disabled={!canPreview}
                     onClick={() => test(key, i + 1)}
                   >
                     Écouter

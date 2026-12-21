@@ -38,7 +38,7 @@ test('Postes équipage et partage sans image ni commande', () => {
   )
   const engineer = crewLayout('Ingénieur', layout)
   assert.ok(engineer.pages[0].every((b) => b.mechanism === 'lamp'))
-  assert.equal(engineer.details[0].center.source, 7)
+  assert.equal(engineer.details[0].center.source, 20)
   assert.equal(crewLayout('Copilote', layout).details[0].center.source, 9)
   assert.equal(crewLayout('Pilote', layout).details[0].center.source, 6)
   const item = engineer.pages[0][0]

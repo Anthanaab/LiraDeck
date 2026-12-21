@@ -82,7 +82,7 @@ async function check() {
       if (!process.env.LIRA_PANEL_SCREENSHOTS) return
       await p.mouse.move(8, 8)
       await p.screenshot({
-        path: path.join(process.env.LIRA_PANEL_SCREENSHOTS, 'LiraOS-058-' + label + '.png'),
+        path: path.join(process.env.LIRA_PANEL_SCREENSHOTS, 'LiraOS-059-' + label + '.png'),
         animations: 'disabled'
       })
     }
@@ -273,6 +273,7 @@ async function check() {
     await simulate.tap()
     await q('.holoFaces [data-face="2"] .impactRing.lit').waitFor()
     await p.waitForTimeout(220)
+    assert.equal(await q('#rim').getAttribute('data-kind'), 'hit')
     await shot('impact')
     await q('.impactRing.lit').waitFor({ state: 'detached' })
     await right(center)
@@ -305,6 +306,193 @@ async function check() {
     console.log(
       'Hologramme · rotation au doigt, dessus, menu tactile, impact de démo sur face et bulle, reprise du profil, trajectoire et perte du signal'
     )
+    await p.setViewportSize({ width: 1440, height: 900 })
+    await p.goto(host + 'index.html?slot=8')
+    await mfd(center, 'Ingénierie')
+    await mfd(first, 'Hologramme 3D')
+    const starboard = q('#hud [data-screen="1"]')
+    await mfd(starboard, 'Boîte noire')
+    const slider = q('.trendFooter input')
+    await slider.fill('37')
+    await q('.trendBar').getByText('Relecture · −23 s').waitFor()
+    await p.waitForTimeout(500)
+    await shot('ingenierie')
+    await q('.trendFooter button').tap()
+    await q('.trendBar').getByText('Direct · 60 s').waitFor()
+    const bounds = await pad.boundingBox()
+    await simulate.tap()
+    await center.getByText('68 %', { exact: true }).waitFor()
+    await starboard.getByText('3 impacts').waitFor()
+    assert.deepEqual(await pad.boundingBox(), bounds)
+    await shot('alerte')
+    await center.getByText('98 %', { exact: true }).waitFor()
+    await click('quickNight')
+    await p.reload()
+    assert.equal(await q('#brightness').inputValue(), '35')
+    await click('quickNight')
+    assert.equal(await q('#brightness').inputValue(), '100')
+    await click('profiles')
+    await q('[data-tab=display]').click()
+    await q('#thresholds summary').click()
+    await q('#shieldLimit').fill('40')
+    await q('#displayOptions summary').click()
+    await q('#motion').uncheck()
+    await p.keyboard.press('Escape')
+    await q('#rim[data-kind=low]').waitFor()
+    assert(!(await q('#rim').evaluate((el) => el.getAnimations().length)))
+    await click('source')
+    const push = (frame) =>
+      p.evaluate((v) => {
+        window.current = v
+      }, frame)
+    const flight = { shield: 0.7, hydrogen: 0.8, quantum: 0, health: 0.85, faceCount: 2, faces: [0.3, 0.8] }
+    await push(flight)
+    await center.getByText('85 %', { exact: true }).waitFor()
+    await q('#rim[data-kind=low]').waitFor()
+    await push({ ...flight, health: 0.25, impact: { id: 3, face: 1, age: 10 } })
+    await q('#rim[data-kind=critical]').waitFor()
+    await starboard.getByText('1 impact', { exact: true }).waitFor()
+    await p.waitForTimeout(410)
+    assert.equal(await slider.isEnabled(), true)
+    await push({ status: 'Données périmées' })
+    await center.getByText('Sans signal').waitFor()
+    assert.equal(await q('#rim').getAttribute('data-kind'), '')
+    assert.equal(await slider.isEnabled(), false)
+    assert.equal(await q('.trendRows path:not([d=""])').count(), 0)
+    await click('source')
+    await click('edit')
+    await q('#arrangement summary').click()
+    await q('#gridSize').selectOption('8')
+    await click('applyGrid')
+    await q('#screenKind').selectOption('14')
+    await click('addScreen')
+    await click('addPad')
+    assert.equal(await hud.count(), 4)
+    assert.equal(await q('#pads .pad').count(), 7)
+    await click('undo')
+    assert.equal(await q('#pads .pad').count(), 6)
+    await click('redo')
+    await click('save')
+    await p.reload()
+    await p.waitForFunction(() => document.querySelectorAll('#pads .pad').length === 7)
+    const result = await p.evaluate(() =>
+      JSON.parse(localStorage.getItem('lira-deck-shared-v1-layout2-8-profiles'))
+    )
+    const layout = result.entries[0].layout
+    assert.equal(layout.details[0].grid, 8)
+    assert.equal(layout.details[0].boxes.length, 11)
+    assert.equal(layout.details[0].boxes[10].w, 25)
+    assert.equal(layout.details[0].extra[0].source, 14)
+    await click('edit')
+    await q('#arrangement summary').click()
+    await q('#gridSize').selectOption('16')
+    await click('applyGrid')
+    await shot('grille')
+    await q('#compactGrid').check()
+    await click('applyGrid')
+    assert.equal(await first.evaluate((el) => el.style.width), '6.25%')
+    await click('undo')
+    assert.equal(await first.evaluate((el) => el.style.width), '25%')
+    await click('save')
+    await p.reload()
+    await p.waitForFunction(() => document.querySelectorAll('#pads .pad').length === 7)
+    assert.equal(await first.evaluate((el) => el.style.width), '25%')
+    await click('profiles')
+    await q('[data-tab=models]').click()
+    await q('#modelType').selectOption('ship')
+    await q('#minis button').filter({ hasText: 'Mustang Gamma' }).click()
+    await q('#linkNew').check()
+    await click('install')
+    await q('#savedProfiles button').first().click()
+    await p.keyboard.press('Escape')
+    await p.reload()
+    await push({ ...flight, model: 'CNOU_Mustang_Gamma' })
+    await click('source')
+    await q('#profiles').filter({ hasText: 'Mustang Gamma' }).waitFor()
+    assert.equal(await q('html').getAttribute('data-theme'), 'co')
+    await click('source')
+    await click('profiles')
+    await q('[data-tab=models]').click()
+    await q('#modelType').selectOption('example')
+    await q('#minis button').filter({ hasText: 'Suivi de vol' }).click()
+    await click('install')
+    await click('done')
+    await center.getByText('Ingénierie', { exact: true }).waitFor()
+    await first.locator('.shipView').waitFor()
+    await starboard.getByText('Boîte noire', { exact: true }).waitFor()
+    assert.equal(await tapCount(), 0)
+    assert.deepEqual(errors, [])
+    console.log(
+      'Ingénierie, boîte noire, relecture, perte de signal, contour, nuit, grille et rappel Mustang sans envoi'
+    )
+    // Grille maximale après import et réouverture sur un autre poste de test.
+    {
+      await p.setViewportSize({ width: 3840, height: 2160 })
+      await p.goto(host + 'index.html?slot=6')
+      const raw = await p.evaluate(async () => {
+        const { setGrid } = await import('./layout.js')
+        const { upgrade, fresh } = await import('./profiles.js')
+        const layout = upgrade(fresh())
+        const d = layout.details[0]
+        delete d.hud
+        d.screens = Array.from({ length: 96 }, (_, i) => ({ source: i % 4, color: 'blue' }))
+        layout.pages[0] = Array.from({ length: 96 }, (_, i) => ({
+          label: 'P' + (i + 1),
+          symbol: 'bolt',
+          color: 'blue'
+        }))
+        d.boxes = Array.from({ length: 192 }, () => ({}))
+        if (!setGrid(d, 96, 16, true)) throw Error('Grille')
+        return JSON.stringify({ format: 'lira-deck-3', name: 'Recette 4K', layout })
+      })
+      await click('profiles')
+      await q('[data-tab=transfer]').click()
+      await q('#file').setInputFiles({
+        name: '4K.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(raw)
+      })
+      await q('#incoming').waitFor()
+      await click('install')
+      await click('done')
+      await p.reload()
+      await q('#pads .pad').last().waitFor()
+      assert.equal(await hud.count(), 96)
+      assert.equal(await q('#pads .pad').count(), 96)
+      const result = await p.evaluate(() => {
+        const board = document.querySelector('#board').getBoundingClientRect()
+        const r = [...document.querySelectorAll('#board [data-panel]')].map((e) => e.getBoundingClientRect())
+        const onBoard = r.every(
+          (b) =>
+            b.width > 0 &&
+            b.height > 0 &&
+            b.x >= board.x - 1 &&
+            b.y >= board.y - 1 &&
+            b.right <= board.right + 1 &&
+            b.bottom <= board.bottom + 1
+        )
+        const overlaps = r.some((b, i) =>
+          r
+            .slice(i + 1)
+            .some(
+              (a) =>
+                Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+                Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+            )
+        )
+        return { cards: r.length, onBoard, overlaps }
+      })
+      assert.deepEqual(result, { cards: 192, onBoard: true, overlaps: false })
+      await click('edit')
+      assert(await q('#addPad').isDisabled())
+      assert(await q('#addScreen').isDisabled())
+      await click('cancel')
+      assert.equal(await tapCount(), 0)
+      assert.deepEqual(errors, [])
+      console.log(
+        'Import 4K et réouverture · 96 boutons et 96 MFD sur 16 × 12, 192 cibles dans la page, aucun chevauchement ni envoi'
+      )
+    }
   } finally {
     await browser.close()
   }

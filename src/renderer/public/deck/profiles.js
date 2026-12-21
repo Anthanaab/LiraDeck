@@ -146,7 +146,9 @@ const readings = [
   ['Texte', 'nav'],
   ['Séparateur', 'ramp'],
   ['Zone', 'cargo'],
-  ['Hologramme 3D', 'orbit']
+  ['Hologramme 3D', 'orbit'],
+  ['Ingénierie', 'system'],
+  ['Boîte noire', 'clock']
 ]
 const fresh = () => ({
   hud: [

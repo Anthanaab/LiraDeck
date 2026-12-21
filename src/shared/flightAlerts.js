@@ -1,3 +1,4 @@
+import { rechargeDetector } from '../renderer/public/deck/engineering.js'
 import { shieldFaces } from './flightPersona.js'
 
 // Les événements restent sur le PC. Aucun accès aux commandes du jeu.
@@ -5,6 +6,7 @@ export const alertTypes = {
   hydrogen: ['Hydrogène', 'Hydrogène à {niveau} %.', 15],
   quantum: ['Carburant quantique', 'Carburant quantique à {niveau} %.', 15],
   shield: ['Boucliers', 'Bouclier {face} à {niveau} %.', 25],
+  recharge: ['Recharge des boucliers', 'Recharge des boucliers en cours.'],
   gear: ['Train sorti', 'Train d’atterrissage déployé.'],
   link: ['Reconnexion', 'Liaison avec le vaisseau rétablie.']
 }
@@ -22,7 +24,7 @@ export function alertSettings(saved) {
   for (const [key, [, message, limit]] of Object.entries(alertTypes)) {
     const row = saved?.[key]
     values[key] = {
-      on: row?.on !== false,
+      on: key === 'recharge' ? row?.on === true : row?.on !== false,
       text: typeof row?.text === 'string' ? row.text.slice(0, 120) : message,
       limit: limit && Number.isInteger(row?.limit) ? Math.min(95, Math.max(1, row.limit)) : limit
     }
@@ -51,9 +53,14 @@ export function flightAlerts() {
     reconnecting = false,
     gear = null,
     count = 0
+  const charging = rechargeDetector()
   const active = new Set(),
     last = new Map()
   return (data, options, now) => {
+    if (!options.enabled || data.simulation || data.status !== 'Flux actif' || data.frameAge >= 2000) {
+      charging(null, now)
+      active.delete('recharge')
+    }
     if (!options.enabled || data.simulation || data.status === 'Déconnecté') {
       ship = undefined
       online = reconnecting = false
@@ -63,7 +70,7 @@ export function flightAlerts() {
       last.clear()
       return []
     }
-    if (data.status !== 'Flux actif') {
+    if (data.status !== 'Flux actif' || data.frameAge >= 2000) {
       active.delete('terrain')
       active.delete('sink')
       if (online && data.status !== 'Sans données') reconnecting = true
@@ -125,6 +132,11 @@ export function flightAlerts() {
     if ([2, 4].includes(count) && data.faces?.slice(0, count).some(Number.isFinite)) {
       for (let i = 0; i < count; i++) limit('shield', data.faces[i], 'shield' + i, shieldFaces[i])
     } else limit('shield', count === 1 ? (data.faces?.[0] ?? data.shield) : data.shield, 'shield', 'global')
+    if (!charging(data, now)) active.delete('recharge')
+    else if (!active.has('recharge')) {
+      active.add('recharge')
+      if (!lines.length) emit('recharge')
+    }
     if (gear === false && data.indicators?.gear === true) emit('gear')
     if (typeof data.indicators?.gear === 'boolean') gear = data.indicators.gear
     for (const [key, event] of [

@@ -1,5 +1,5 @@
 import { themeChoice } from './themes.js'
-import { validBox } from './layout.js'
+import { validBox, grids, maxCards } from './layout.js'
 export const powerNames = {
   reactors: 'Réacteurs',
   engines: 'Moteurs',
@@ -30,13 +30,14 @@ export const defaultSignals = {
   Puissance: 'reactors',
   Éclairage: 'lights'
 }
-export function warnings(data) {
+export function warnings(data, thresholds = {}) {
   const messages = []
-  const low = (v, limit) => Number.isFinite(v) && Math.round(v * 100) <= limit * 100
-  if (low(data?.shield, 0.25) || data?.faces?.some((v) => low(v, 0.25))) messages.push('Boucliers')
-  if (low(data?.hydrogen, 0.15)) messages.push('Hydrogène')
-  if (low(data?.quantum, 0.15)) messages.push('Quantique')
-  if (low(data?.health, 0.75)) messages.push('Dégâts')
+  const low = (v, limit) => Number.isFinite(v) && v >= 0 && v <= 1 && Math.round(v * 100) <= limit
+  if (low(data?.shield, thresholds.shield ?? 25) || data?.faces?.some((v) => low(v, thresholds.shield ?? 25)))
+    messages.push('Boucliers')
+  if (low(data?.hydrogen, thresholds.hydrogen ?? 15)) messages.push('Hydrogène')
+  if (low(data?.quantum, thresholds.quantum ?? 15)) messages.push('Quantique')
+  if (low(data?.health, thresholds.health ?? 75)) messages.push('Dégâts')
   return messages
 }
 // Le fichier partagé ne contient ni commandes ni données de connexion.
@@ -60,7 +61,7 @@ export function portable(layout, symbols, colors) {
       layout.details.length === layout.pages.length
   )
   const pages = layout.pages.map((row) => {
-    check(Array.isArray(row) && row.length <= 48)
+    check(Array.isArray(row) && row.length <= maxCards)
     return row.map((b) => {
       check(Object.hasOwn(symbols, b.symbol) && typeof b.symbol === 'string')
       return {
@@ -90,9 +91,10 @@ export function portable(layout, symbols, colors) {
   const details = layout.details.map((d, i) => {
     const extra = d.extra ?? []
     const free = d.screens !== undefined
-    if (free) check(Array.isArray(d.screens) && d.screens.length <= 48 && !d.hud && !d.center && !d.extra)
+    if (free)
+      check(Array.isArray(d.screens) && d.screens.length <= maxCards && !d.hud && !d.center && !d.extra)
     else {
-      check(Array.isArray(extra) && extra.length <= 45)
+      check(Array.isArray(extra) && extra.length <= maxCards - 3)
       check(Array.isArray(d.hud) && d.hud.length === 2)
     }
     check(
@@ -101,7 +103,7 @@ export function portable(layout, symbols, colors) {
         d.boxes.every(validBox)
     )
     const cleanHud = (h) => {
-      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 19)
+      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 21)
       return {
         source: h.source,
         ...(Number.isInteger(h.cluster) && h.cluster >= 1 && h.cluster <= 8 ? { cluster: h.cluster } : {}),
@@ -128,6 +130,7 @@ export function portable(layout, symbols, colors) {
     check(Array.isArray(hidden) && hidden.every((n) => Number.isInteger(n) && n >= 0 && n < d.boxes.length))
     return {
       name: text(d.name, 24),
+      ...(Number.isInteger(d.grid) && grids[d.grid] ? { grid: d.grid, compact: d.compact === true } : {}),
       ...(['corners', 'double', 'physical'].includes(d.bezel) ? { bezel: d.bezel } : {}),
       ...instruments,
       hidden,
@@ -212,6 +215,16 @@ export const careers = {
     'Balise|lights',
     'Moteurs|power',
     'Saut|bolt'
+  ],
+  Course: [
+    11,
+    12,
+    'Train|gear',
+    'Phares|lights',
+    'VTOL|vtol',
+    'Chrono|clock',
+    'Moteurs|power',
+    'Énergie|bolt'
   ]
 }
 export function careerLayout(name, base) {
@@ -291,7 +304,7 @@ export function crewLayout(role, base) {
   const layout = structuredClone(base)
   const first = layout.details[0]
   first.name = role
-  const [l, c, r] = role === 'Ingénieur' ? [4, 7, 5] : role === 'Copilote' ? [8, 9, 10] : [0, 6, 1]
+  const [l, c, r] = role === 'Ingénieur' ? [4, 20, 5] : role === 'Copilote' ? [8, 9, 10] : [0, 6, 1]
   first.hud[0].source = l
   first.hud[1].source = r
   first.center = { source: c, style: 'Arc', color: 'blue' }

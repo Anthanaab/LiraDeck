@@ -73,6 +73,12 @@ function adjust() {
 }
 adjust()
 light.oninput = tint.oninput = adjust
+byId('night').onclick = () => {
+  const day = Number(light.value) > 45
+  writePref(day ? 'day' : 'night', light.value)
+  light.value = day ? readPref('night', 35, 20, 45) : readPref('day', 100, 46, 100)
+  adjust()
+}
 byId('neutral').onclick = () => {
   light.value = 100
   tint.value = 0

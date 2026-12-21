@@ -11,7 +11,7 @@ function load(key) {
   }
 }
 
-export function useFlightPersona(settings) {
+export function useFlightPersona(settings, withRecharge) {
   const persona = settings?.personas?.find((p) => p.id === settings.activePersonaId)
   const id = persona?.id
   const voice = useMemo(() => (id ? personaVoice(settings) : ''), [id, settings])
@@ -21,7 +21,7 @@ export function useFlightPersona(settings) {
   const saved = useMemo(() => load(key), [key])
   const [draft, setDraft] = useState(null)
   const options = draft?.key === key ? draft.options : saved
-  const script = useMemo(() => scriptFor(options), [options])
+  const script = useMemo(() => scriptFor(options, windows || withRecharge), [options, windows, withRecharge])
   const [cached, setCached] = useState(null)
   const [notice, show] = useState('')
   const [busy, progress] = useState('')

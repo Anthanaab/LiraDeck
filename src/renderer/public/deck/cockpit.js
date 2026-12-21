@@ -1,3 +1,4 @@
+import { cell, maxCards, minWidth, minHeight, nextCell } from './layout.js'
 export function uniqueName(input, entries) {
   const name = input.trim().slice(0, 36) || 'Mon cockpit'
   const used = new Set(entries.map((item) => item.name.trim().toLocaleLowerCase('fr')))
@@ -39,9 +40,10 @@ export function allScreens(detail) {
   return [...detail.hud, detail.center, ...(detail.extra ?? [])]
 }
 export function addScreen(detail, item) {
-  if (allScreens(detail).length >= 48) return false
+  if (allScreens(detail).length >= maxCards) return false
   const visible = detail.boxes.filter((_, i) => !detail.hidden?.includes(i))
-  let box
+  let box = detail.grid ? nextCell(detail, true) : null
+  if (detail.grid && !box) return false
   for (const [w, h] of [
     [25, 32],
     [17, 22]
@@ -57,10 +59,10 @@ export function addScreen(detail, item) {
   }
   if (!box) {
     const part = visible
-      .filter((b) => !b.locked && (b.w >= 18 || b.h >= 24))
+      .filter((b) => !b.locked && (b.w >= 2 * minWidth || b.h >= 2 * minHeight))
       .sort((a, b) => b.w * b.h - a.w * a.h)[0]
     if (!part) return false
-    const vertical = part.w < 18 || (part.h >= 24 && part.h > part.w * 1.35)
+    const vertical = part.w < 2 * minWidth || (part.h >= 2 * minHeight && part.h > part.w * 1.35)
     if (vertical) {
       part.h /= 2
       box = { ...part, y: part.y + part.h }
@@ -77,18 +79,13 @@ export function addScreen(detail, item) {
 export function gridLayout(count, total, format) {
   if (!total) return []
   const cols = Math.max(
-    Math.ceil(total / 8),
-    Math.min(11, Math.ceil(Math.sqrt(total * (format === 'portrait' ? 0.6 : format === 'wide' ? 2.4 : 1.55))))
+    Math.ceil(total / 12),
+    Math.min(16, Math.ceil(Math.sqrt(total * (format === 'portrait' ? 0.6 : format === 'wide' ? 2.4 : 1.55))))
   )
   const rows = Math.ceil(total / cols)
   return Array.from({ length: total }, (_, i) => {
     const j = i < count ? i + total - count : i - count
-    return {
-      x: ((j % cols) * 100) / cols,
-      y: (Math.floor(j / cols) * 100) / rows,
-      w: 100 / cols,
-      h: 100 / rows
-    }
+    return cell(cols, rows, j)
   })
 }
 // Les pages historiques gardent leurs trois emplacements tant qu’ils existent.

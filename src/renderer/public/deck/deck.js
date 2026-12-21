@@ -15,6 +15,7 @@ import { guides, displayGuides, preview } from './workbench.js'
 import { approach, landingDemo, landingPanel } from './approach.js'
 import { gallery } from './gallery.js'
 import { hologram, markImpact } from './hologram.js'
+import { recorder, demoRecorder, engineering, limits, visualLimits } from './engineering.js'
 import { trajectory } from './trajectory.js'
 import { silhouette } from './ships.js'
 import { flightSlope, conflicts, targets, explain, presets, matchProfile } from './workshop.js'
@@ -40,7 +41,17 @@ import {
   portable,
   warnings
 } from './systems.js'
-import { pack, changeButtons, transform, moveCluster, arrange } from './layout.js'
+import {
+  maxCards,
+  grids,
+  setGrid,
+  gridDelta,
+  pack,
+  changeButtons,
+  transform,
+  moveCluster,
+  arrange
+} from './layout.js'
 import {
   icon,
   paths,
@@ -154,6 +165,8 @@ let sound,
   previousFlags = []
 function dim(value) {
   const level = Math.min(100, Math.max(20, Number(value) || 100))
+  $('quickNight').setAttribute('aria-pressed', level <= 45)
+  $('quickNight').title = level <= 45 ? 'Revenir au jour' : 'Mode nuit'
   $('brightness').value = level
   $('percent').textContent = level + ' %'
   document.documentElement.style.setProperty('--night', 1 - level / 100)
@@ -169,10 +182,28 @@ try {
   dim(100)
 }
 $('brightness').oninput = (e) => dim(e.target.value)
-$('night').onclick = () => dim(Number($('brightness').value) > 45 ? 35 : 100)
+let day = 100,
+  night = 35
+try {
+  day = Math.max(46, Math.min(100, Number(localStorage.getItem(lightKey + '-day')) || day))
+  night = Math.max(20, Math.min(45, Number(localStorage.getItem(lightKey + '-night')) || night))
+} catch {}
+function rememberLight() {
+  const level = Number($('brightness').value)
+  if (level > 45) day = level
+  else night = level
+  try {
+    localStorage.setItem(lightKey + (level > 45 ? '-day' : '-night'), String(level))
+  } catch {}
+}
+$('brightness').onchange = rememberLight
+$('quickNight').onclick = $('night').onclick = () => {
+  rememberLight()
+  dim(Number($('brightness').value) > 45 ? night : day)
+}
 function chime(flags) {
   if (!sound || sound.state !== 'running' || !$('sounds').checked) return
-  const frequencies = { Boucliers: 660, Hydrogène: 430, Quantique: 530, Dégâts: 850 }
+  const frequencies = { Boucliers: 660, Hydrogène: 430, Quantique: 530, Dégâts: 850, 'Coque critique': 950 }
   flags.forEach((flag, i) => {
     const at = sound.currentTime + i * 0.42
     const tone = sound.createOscillator(),
@@ -204,7 +235,33 @@ $('sounds').onchange = async () => {
   }
 }
 const roleKey = 'lira-role-' + slot
-for (const pref of ['effects', 'mechanics', 'followPower']) {
+const historyWindow = recorder()
+let demoHistory = demoRecorder()
+let thresholds = visualLimits()
+try {
+  thresholds = visualLimits(JSON.parse(localStorage.getItem(roleKey + '-visual')))
+} catch {}
+for (const key of Object.keys(limits)) {
+  const input = $(key + 'Limit')
+  input.value = thresholds[key]
+  input.nextElementSibling.textContent = thresholds[key] + ' %'
+  input.oninput = () => {
+    thresholds[key] = Number(input.value)
+    input.nextElementSibling.textContent = input.value + ' %'
+    try {
+      localStorage.setItem(roleKey + '-visual', JSON.stringify(thresholds))
+    } catch {}
+    refreshInstruments()
+  }
+}
+$('defaultLimits').onclick = () => {
+  for (const [key, value] of Object.entries(limits)) {
+    const input = $(key + 'Limit')
+    input.value = value
+    input.oninput()
+  }
+}
+for (const pref of ['effects', 'mechanics', 'followPower', 'rimLight', 'motion']) {
   try {
     const saved = localStorage.getItem(roleKey + pref)
     if (saved !== null) $(pref).checked = saved === 'true'
@@ -592,7 +649,7 @@ $('file').onchange = async (e) => {
       throw Error()
     const layout = portable(data.layout, symbols, colors)
     if (origin !== epoch || editing || !$('fleet').open) return
-    if (data.format === 'lira-deck-2') restoreImages(layout, data.images)
+    if (data.format !== 'lira-deck-1') restoreImages(layout, data.images)
     previewImport(data.name, layout)
   } catch {
     $('fleetNotice').textContent = 'Fichier invalide ou trop volumineux (4 Mo maximum).'
@@ -609,15 +666,22 @@ $('snap').onclick = () => {
   render()
 }
 $('addPad').onclick = () => {
-  if (count() >= 48) return
-  selected = count()
-  changeButtons(config, page, selected, {
-    label: 'Bouton ' + (selected + 1),
-    symbol: 'bolt',
-    color: 'blue',
-    action: 0
-  })
+  if (count() >= maxCards) return
+  const index = count()
+  if (
+    !changeButtons(config, page, index, {
+      label: 'Bouton ' + (index + 1),
+      symbol: 'bolt',
+      color: 'blue',
+      action: 0
+    })
+  )
+    return gridFull()
+  selected = index
   render()
+}
+function gridFull() {
+  $('heading').textContent = 'Grille pleine · active « Une case par carte » ou agrandis la grille'
 }
 function deleteSelected() {
   const detail = config.details[page]
@@ -878,6 +942,9 @@ function source(next, reason) {
   ignoreFirstModel = next && pickedInDemo
   pickedInDemo = false
   epoch++
+  historyWindow.clear()
+  demoHistory = demoRecorder()
+  demoHit = null
   sampleFuel(null, performance.now())
   samples = []
   checks.clear()
@@ -915,6 +982,7 @@ async function poll(origin) {
       : snapshot
     const previous = telemetry
     telemetry = data
+    historyWindow.push(data, performance.now())
     samples = sampleFuel(data, performance.now())
     if (previous?.model !== data.model) {
       checks.clear()
@@ -951,6 +1019,8 @@ async function poll(origin) {
     if (origin !== epoch) return
     if (!editing) return source(false, 'Liaison locale perdue')
     telemetry = null
+    historyWindow.clear()
+    damage()
     $('feedback').textContent = 'Hors jeu · modifications conservées dans l’éditeur'
     setTimeout(() => poll(origin), 1000)
   }
@@ -1336,13 +1406,19 @@ const signalOf = (item) =>
 function updateStatus() {
   voiceFeedback()
   damage()
-  const flags = warnings(live ? telemetry : { faces: demoFaces })
+  const sourceData = alertData()
+  const flags = warnings(sourceData, thresholds)
+  if (sourceData?.impact) flags.unshift('Impact')
+  if (Number.isFinite(sourceData?.health) && sourceData.health <= 0.3) {
+    if (flags.includes('Dégâts')) flags.splice(flags.indexOf('Dégâts'), 1)
+    flags.unshift('Coque critique')
+  }
   if (!flags.length) for (const effect of $('alerts').getAnimations()) effect.cancel()
   if (live && !editing) {
-    const added = newWarnings(previousFlags, flags)
+    const added = newWarnings(previousFlags, flags).filter((flag) => flag !== 'Impact')
     if (added.length) {
       chime(added)
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      if (impactEffects())
         $('alerts').animate(
           [
             { backgroundColor: '#853809', color: '#fff' },
@@ -1403,6 +1479,16 @@ function readout(tile, h) {
   const pct = (v) => (Number.isFinite(v) ? Math.round(v * 100) + ' %' : '—')
   const unit = (v, u) => (Number.isFinite(v) ? Math.round(v) + u : '—')
   const panel = tile.querySelector('.readout')
+  if (h.source === 20 || h.source === 21) {
+    panel.update ??= engineering(
+      panel,
+      live ? historyWindow : demoHistory,
+      h.source === 21,
+      !editing && !window.liraProjection,
+      !live || data?.simulation
+    )
+    return panel.update(thresholds)
+  }
   if (h.source === 9) {
     panel.update(
       live
@@ -1450,6 +1536,7 @@ function readout(tile, h) {
         : hologram(panel, {
             interactive: !editing && !window.liraProjection,
             demo: !live,
+            onImpact: previewImpact,
             animate: impactEffects
           })
     panel.update(live && data?.status !== 'Flux actif' ? null : data)
@@ -1667,6 +1754,29 @@ $('resumeDemo').onclick = () => {
     refreshInstruments()
   }
 }
+let demoHit = null
+let demoSerial = 0
+function previewImpact(sample) {
+  if (live || editing || window.liraProjection || demoHit) return
+  const baseline = demoHistory.current
+  demoHit = sample
+  const event = { ...sample.impact, id: 'demo-' + ++demoSerial }
+  demoHistory.push({ ...sample, status: 'Flux actif', simulation: true, impact: event }, baseline.t + 500)
+  refreshInstruments()
+  setTimeout(() => {
+    if (live || demoHit !== sample) return
+    demoHit = null
+    demoHistory.push(
+      { ...baseline, status: 'Flux actif', simulation: true, faceCount: demoFaces.length },
+      baseline.t + 1900
+    )
+    refreshInstruments()
+  }, 1400)
+}
+function alertData() {
+  if (!live) return demoHit ?? { faces: demoFaces, health: 0.98, hydrogen: 0.72, quantum: 0.38, shield: 0.77 }
+  return telemetry?.status === 'Flux actif' && !(telemetry.frameAge >= 2000) ? telemetry : null
+}
 function damage() {
   const powered = live
     ? telemetry?.status === 'Flux actif'
@@ -1677,16 +1787,25 @@ function damage() {
   $('hud').classList.toggle('standby', standby)
   $('hud').inert = standby
   $('resumeDemo').hidden = live || !standby
-  const hp = live ? telemetry?.health : null
+  const sourceData = alertData()
+  const hp = live ? sourceData?.health : null
+  const rim = $('rim')
+  const enabled = !editing && !standby && !window.liraProjection && $('rimLight').checked && strength() > 0
+  const critical = Number.isFinite(hp) && hp <= 0.3
+  const low = warnings(sourceData, thresholds).includes('Boucliers')
+  rim.dataset.kind = !enabled ? '' : critical ? 'critical' : sourceData?.impact ? 'hit' : low ? 'low' : ''
+  rim.style.setProperty('--intensity', strength())
+  rim.classList.toggle('pulse', impactEffects())
   const level =
-    $('effects').checked && strength() && Number.isFinite(hp) ? (hp <= 0.3 ? 2 : hp <= 0.75 ? 1 : 0) : 0
+    $('effects').checked && strength() && Number.isFinite(hp)
+      ? critical
+        ? 2
+        : Math.round(hp * 100) <= thresholds.health
+          ? 1
+          : 0
+      : 0
   document.body.dataset.damage = level
-  if (
-    level > damageStage &&
-    !standby &&
-    !editing &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
+  if (level > damageStage && !standby && impactEffects()) {
     const offset = (level * strength() * 3).toFixed(1) + 'px'
     $('hud').animate(
       [
@@ -1820,6 +1939,7 @@ function impactEffects() {
   return (
     !editing &&
     $('effects').checked &&
+    $('motion').checked &&
     strength() > 0 &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches
   )
@@ -1980,9 +2100,12 @@ function positionTile(tile, i) {
     tile.setPointerCapture(id)
     tile.onpointermove = (e) => {
       if (e.pointerId !== id) return
-      const dx = ((e.clientX - event.clientX) * 100) / board.width
-      const dy = ((e.clientY - event.clientY) * 100) / board.height
-      const snap = config.snap !== false
+      let dx = ((e.clientX - event.clientX) * 100) / board.width
+      let dy = ((e.clientY - event.clientY) * 100) / board.height
+      const snap = config.snap !== false && !detail.grid
+      if (detail.grid && config.snap !== false) {
+        ;[dx, dy] = gridDelta(detail, start, resize, dx, dy)
+      }
       apply(
         resize
           ? [transform(start, dx, dy, true, snap)]
@@ -2096,6 +2219,9 @@ function paint() {
     ? 'linear-gradient(#05090c55,#05090c55),url("' + config.wallpaper + '")'
     : ''
   $('board').classList.toggle('aligned', config.snap !== false)
+  const cols = config.details[page].grid
+  $('board').classList.toggle('slotted', !!cols)
+  if (cols) $('board').style.setProperty('--cells', 100 / cols + '% ' + 100 / grids[cols] + '%')
   paintHud()
   $('pads').replaceChildren()
   config.pages[page].forEach((item, i) => {
@@ -2322,19 +2448,22 @@ document.addEventListener('keydown', (e) => {
 for (const type of ['click', 'input', 'change', 'lostpointercapture'])
   document.addEventListener(type, () => queueMicrotask(trackEdit))
 function insertPart(kind, point) {
-  if (!editing || count() >= 48) return
+  if (!editing || count() >= maxCards) return
   const index = count()
   const d = config.details[page]
   const boxes = structuredClone(d.boxes)
-  changeButtons(config, page, index, {
-    label: mechanisms[kind],
-    mechanism: kind,
-    symbol: kind === 'lamp' ? 'lights' : 'bolt',
-    color: 'blue',
-    signal: kind === 'lamp' ? 'lights' : '',
-    action: 0
-  })
-  if (point) {
+  if (
+    !changeButtons(config, page, index, {
+      label: mechanisms[kind],
+      mechanism: kind,
+      symbol: kind === 'lamp' ? 'lights' : 'bolt',
+      color: 'blue',
+      signal: kind === 'lamp' ? 'lights' : '',
+      action: 0
+    })
+  )
+    return gridFull()
+  if (point && !d.grid) {
     const b = { x: 0, y: 0, w: 16, h: kind === 'lamp' ? 14 : 22 }
     const r = $('board').getBoundingClientRect()
     boxes.splice(
@@ -2358,6 +2487,7 @@ function insertScreen(item) {
   if (!editing) return
   const detail = config.details[page]
   if (!addScreen(detail, item)) {
+    if (detail.grid) return gridFull()
     $('heading').textContent = 'Libère de la place ou déverrouille une position'
     return
   }
@@ -2463,11 +2593,11 @@ $('clearPicture').onclick = () => {
 }
 let clipboardPad
 function duplicate(item) {
-  if (!editing || !item || count() >= 48) return
-  selected = count()
+  if (!editing || !item || count() >= maxCards) return
   const copy = structuredClone(item)
   delete copy.localId
-  changeButtons(config, page, selected, copy)
+  if (!changeButtons(config, page, count(), copy)) return gridFull()
+  selected = count() - 1
   render()
   trackEdit()
 }
@@ -2630,9 +2760,22 @@ $('bezel').onchange = () => {
   paint()
   highlightCluster()
 }
+for (const [cols, rows] of Object.entries(grids))
+  $('gridSize').add(new Option(cols + ' × ' + rows + ' · ' + cols * rows + ' cases', cols))
+$('applyGrid').onclick = () => {
+  const detail = config.details[page]
+  if (!setGrid(detail, count(), Number($('gridSize').value), $('compactGrid').checked)) {
+    $('gridHint').textContent = detail.boxes.some((b) => b.locked)
+      ? 'Déverrouille les positions avant de réorganiser.'
+      : 'Choisis une grille plus grande pour cette page.'
+    return
+  }
+  render()
+}
 for (const format of ['wide', 'portrait'])
   $(format).onclick = () => {
     const detail = config.details[page]
+    setGrid(detail, count(), 0)
     detail.boxes =
       detail.screens || detail.extra?.length
         ? gridLayout(count(), detail.boxes.length, format)
@@ -2666,8 +2809,13 @@ function inspector() {
     $(id).title = $(id).disabled ? 'Déverrouille toutes les positions pour réorganiser la page' : ''
   }
   $('deletePad').disabled = empty || locked
-  $('addScreen').disabled = screenList(detail).length >= 48
-  $('addPad').disabled = count() >= 48
+  $('gridSize').value = String(detail.grid || 0)
+  $('compactGrid').checked = detail.compact === true
+  $('snap').textContent = detail.grid ? 'Aimantation' : 'Grille 2 %'
+  $('gridHint').textContent =
+    count() + '/' + maxCards + ' boutons · ' + screenList(detail).length + '/' + maxCards + ' panneaux'
+  $('addScreen').disabled = screenList(detail).length >= maxCards
+  $('addPad').disabled = count() >= maxCards
   $('snap').setAttribute('aria-pressed', config.snap !== false)
   $('removePage').disabled = config.pages.length === 1
   $('element').replaceChildren(
@@ -2679,9 +2827,9 @@ function inspector() {
   $('element').value = selected
   $('fields').replaceChildren()
   $('duplicatePad').textContent = isHud ? 'Dupliquer le MFD…' : 'Dupliquer le bouton'
-  $('duplicatePad').disabled = empty || (!isHud && count() >= 48)
+  $('duplicatePad').disabled = empty || (!isHud && count() >= maxCards)
   $('pastePad').textContent = clipboardPad?.hud ? 'Coller le MFD…' : 'Coller'
-  $('pastePad').disabled = clipboardPad?.live !== live || (!clipboardPad?.hud && count() >= 48)
+  $('pastePad').disabled = clipboardPad?.live !== live || (!clipboardPad?.hud && count() >= maxCards)
   if (empty) {
     $('fields').textContent = 'Ajoute un bouton ou un panneau avec un clic droit sur la page vide.'
     return
@@ -2736,6 +2884,14 @@ function inspector() {
       'source',
       readings.map((r) => r[0])
     )
+    if (item.source === 20 || item.source === 21) {
+      $('fields').append(
+        item.source === 20
+          ? 'Charge, carburants et autonomie estimée après 30 s de mesures. Les seuils se règlent dans Profils → Écran et rôle.'
+          : 'Relecture de la dernière minute en mémoire. En pilotage, fais glisser le curseur pour remonter le temps.'
+      )
+      return
+    }
     if (item.source === 19) {
       $('fields').append(
         'Vue 3D générique. Glisse pour tourner en Pilotage. Le ? indique une face probable, sans position de dégât.'
@@ -3038,6 +3194,7 @@ $('cancel').onclick = () => finish(false)
 $('pilot').onclick = $('save').onclick = () => finish(true)
 $('reset').onclick = () => {
   const detail = config.details[page]
+  setGrid(detail, count(), 0)
   detail.boxes =
     detail.screens || detail.extra?.length ? gridLayout(count(), detail.boxes.length) : pack(count())
   render()
@@ -3076,12 +3233,12 @@ function panelActions(index) {
       'Dupliquer',
       'duplicate',
       () => (screen ? insertScreen(item) : duplicate(item)),
-      screen ? screenList(detail).length >= 48 : count() >= 48
+      screen ? screenList(detail).length >= maxCards : count() >= maxCards
     )
     add('Copier', 'copy', () => $('copyPad').click())
   } else {
-    add('Ajouter un panneau…', 'system', () => chooseScreen(-1, true), screenList(detail).length >= 48)
-    add('Ajouter un bouton', 'plus', () => $('addPad').click(), count() >= 48)
+    add('Ajouter un panneau…', 'system', () => chooseScreen(-1, true), screenList(detail).length >= maxCards)
+    add('Ajouter un bouton', 'plus', () => $('addPad').click(), count() >= maxCards)
     if (detail.hidden?.length)
       add('Afficher les éléments masqués', 'eye', () => {
         config.details[page].hidden = []
@@ -3093,7 +3250,7 @@ function panelActions(index) {
       clipboardPad.hud ? 'Coller le panneau…' : 'Coller le bouton',
       'paste',
       () => $('pastePad').click(),
-      !clipboardPad.hud && count() >= 48
+      !clipboardPad.hud && count() >= maxCards
     )
   if (item) {
     add(locked ? 'Déverrouiller la position' : 'Verrouiller la position', locked ? 'unlock' : 'lock', () =>
@@ -3142,6 +3299,7 @@ if (window.liraProjection) {
   window.liraProjection.onFrame((requested, data) => {
     const previous = telemetry
     telemetry = data
+    historyWindow.push(data, performance.now())
     samples = sampleFuel(data, performance.now())
     if (
       dirty ||

@@ -54,6 +54,8 @@ export const presets = [
   ['Argo MOLE', 'argo', 'Minage', /\bmole$/, [4, 11]],
   ['RSI Constellation Andromeda', 'rsi', 'Transport', /\bconstellation andromeda$/, [11, 7]],
   ['Crusader Mercury Star Runner', 'crusader', 'Transport', /\bmercury( star runner)?$/, [8, 11]],
+  ['C.O. Mustang Gamma', 'co', 'Course', /\bmustang gamma$/, [11, 12]],
+  ['Drake Caterpillar', 'drake', 'Transport', /\bcaterpillar$/, [20, 8]],
   ['Crusader C2 Hercules', 'crusader', 'Transport', /\b(c2 hercules|hercules c2|crus c2)$/, [10, 0]]
 ]
 export function matchProfile(entries, model) {

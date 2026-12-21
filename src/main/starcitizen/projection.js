@@ -1,3 +1,4 @@
+import { maxCards } from '../../renderer/public/deck/layout.js'
 import { randomUUID } from 'node:crypto'
 import { BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
@@ -92,7 +93,7 @@ export function createProjection(directory, cockpitContents) {
       count < 1 ||
       count > 24 ||
       !Array.isArray(targets) ||
-      targets.length > 48
+      targets.length > maxCards
     )
       return
     Object.assign(view.pending, { count, targets, layout: JSON.stringify(targets) })

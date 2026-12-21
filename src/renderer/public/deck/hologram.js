@@ -47,7 +47,7 @@ export function markImpact(root, event, animate) {
   )
 }
 
-export function hologram(panel, { interactive, demo, animate }) {
+export function hologram(panel, { interactive, demo, animate, onImpact }) {
   panel.classList.add('hologram')
   panel.innerHTML = `
     <svg viewBox="-317 -182 634 364" class="shipView" role="img" aria-label="Vue 3D manuelle du vaisseau générique">
@@ -167,6 +167,7 @@ export function hologram(panel, { interactive, demo, animate }) {
         }
         simulate.disabled = true
         paint(sample)
+        onImpact?.(sample)
         setTimeout(() => {
           if (!panel.isConnected) return
           sample = null
