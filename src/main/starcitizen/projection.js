@@ -58,9 +58,9 @@ export function createProjection(directory, cockpitContents) {
             : image.resize({ width, height, quality: 'good' })
         const jpeg = surface.toJPEG(82)
         if (!jpeg.length) return
-        const { at, count, targets, layout } = job
+        const { at, count, targets, layout, panels, cadence, preview } = job
         const version = view.frame?.layout === layout ? view.frame.version : randomUUID()
-        view.frame = { at, count, targets, layout, version, jpeg }
+        view.frame = { at, count, targets, layout, version, jpeg, panels, cadence, preview }
         view.progress = performance.now()
       } catch {
         // Keep the previous frame within its freshness limit.
@@ -80,7 +80,7 @@ export function createProjection(directory, cockpitContents) {
       })
     return view
   }
-  function rendered(event, id, count, targets) {
+  function rendered(event, id, count, targets, panels, cadence, preview) {
     const view = [...views.values()].find(
       (v) => !v.window.isDestroyed() && v.window.webContents === event.sender
     )
@@ -93,10 +93,18 @@ export function createProjection(directory, cockpitContents) {
       count < 1 ||
       count > 24 ||
       !Array.isArray(targets) ||
+      ![4, 8, 10, 16].includes(cadence) ||
+      !Array.isArray(panels) ||
+      panels.length > maxCards ||
+      panels.some(
+        (r) =>
+          !Array.isArray(r) || r.length !== 4 || !r.every((n) => Number.isInteger(n) && n >= 0 && n <= 10000)
+      ) ||
       targets.length > maxCards
     )
       return
-    Object.assign(view.pending, { count, targets, layout: JSON.stringify(targets) })
+    if (preview) targets = []
+    Object.assign(view.pending, { count, targets, panels, cadence, preview, layout: JSON.stringify(targets) })
     event.sender.invalidate()
   }
   ipcMain.on('sc:projected', rendered)
@@ -129,6 +137,11 @@ export function createProjection(directory, cockpitContents) {
         const view = views.get(key) ?? start(key, request)
         const at = performance.now()
         if (!view.ready || view.failed || (view.pending && at - view.pending.at < 1200)) continue
+        // Match the fastest active viewer. Carry the fractional frame interval
+        // across the 60 ms scheduler ticks without replaying missed frames.
+        const interval = 1000 / Math.min(request.fps || 16, view.frame?.cadence || 16)
+        if (view.frame && view.due > at + 5) continue
+        view.due = Math.max(view.due || at, at - 60) + interval
         view.pending = { id: ++serial, at }
         view.window.webContents.send('sc:project', serial, request.page, data)
       }

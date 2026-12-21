@@ -438,3 +438,6 @@ path.marks {
   .viewer #targets button:active { outline: 3px solid #fff; outline-offset: -3px; }
   .viewer #options { max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; }
 }
+
+.viewer #image { touch-action: manipulation; }
+.viewer #backToDeck { position:absolute; top:8px; right:8px; z-index:2; background:#0b1c2b; color:#d5faff; border:1px solid #65d8ff; }

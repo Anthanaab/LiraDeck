@@ -168,12 +168,81 @@ function resetTargets() {
   clearTimeout(feedbackTimer)
   result.textContent = ''
 }
+// A viewer enlarges its own JPEG only. No command, no change to other viewers.
+let panels = [],
+  enlarged = null,
+  lastTouch = null,
+  pointer = null
+const backToDeck = byId('backToDeck')
+function focusPanel(rect) {
+  resetTargets()
+  enlarged = rect
+  painted = ''
+  lastTouch = null
+  backToDeck.hidden = !rect
+  image.classList.toggle('magnified', !!rect)
+}
+backToDeck.onclick = () => focusPanel(null)
+window.addEventListener('keydown', (e) => {
+  if (enlarged && e.key === 'Escape') focusPanel(null)
+})
+image.onpointerdown = (e) => {
+  if (e.isPrimary && e.button === 0)
+    pointer = { x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now() }
+}
+image.onpointerup = (e) => {
+  const start = pointer
+  pointer = null
+  if (
+    !start ||
+    !page ||
+    start.id !== e.pointerId ||
+    performance.now() - start.t > 350 ||
+    Math.hypot(start.x - e.clientX, start.y - e.clientY) > 12
+  )
+    return
+  const r = image.getBoundingClientRect()
+  const x = ((e.clientX - r.left) * 10000) / r.width,
+    y = ((e.clientY - r.top) * 10000) / r.height
+  const hit = panels.findLast(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h)
+  if (!hit && !enlarged) return
+  if (
+    lastTouch &&
+    start.t - lastTouch.t < 420 &&
+    Math.hypot(start.x - lastTouch.x, start.y - lastTouch.y) < 32
+  )
+    focusPanel(enlarged ? null : hit)
+  else lastTouch = start
+}
+function receivePanels(response) {
+  const next = JSON.parse(response.headers.get('X-Lira-Panels') || '[]')
+  if (enlarged && !next.some((box) => box.join() === enlarged.join())) focusPanel(null)
+  panels = next
+}
+function drawPanel(bitmap) {
+  if (!enlarged) return ctx.drawImage(bitmap, 0, 0)
+  const [x, y, w, h] = enlarged.map((n, i) => (n * (i % 2 ? bitmap.height : bitmap.width)) / 10000)
+  const scale = Math.min(image.width / w, image.height / h)
+  ctx.fillStyle = '#06101a'
+  ctx.fillRect(0, 0, image.width, image.height)
+  ctx.drawImage(
+    bitmap,
+    x,
+    y,
+    w,
+    h,
+    (image.width - w * scale) / 2,
+    (image.height - h * scale) / 2,
+    w * scale,
+    h * scale
+  )
+}
 function showTargets(response, token) {
   const next = response.headers.get('X-Lira-Ticket')
   const boxes = response.headers.get('X-Lira-Buttons') || '[]'
   const reason = response.headers.get('X-Lira-Read-Only') || 'locked'
   const version = response.headers.get('X-Lira-Layout') || reason
-  if (!page || document.hidden) return resetTargets()
+  if (!page || document.hidden || enlarged) return resetTargets()
   if (layout !== version) {
     resetTargets()
     layout = version
@@ -254,7 +323,8 @@ function showTargets(response, token) {
   ticket = next || ''
 }
 function clear(message) {
-  resetTargets()
+  panels = []
+  focusPanel(null)
   painted = ''
   delete image.dataset.page
   clearTimeout(staleTimer)
@@ -298,7 +368,8 @@ async function watch(token, screen) {
   if (document.hidden) return schedule(400)
   try {
     const start = performance.now()
-    const requested = page
+    const requested = page,
+      requestedZoom = enlarged
     const response = await fetch(page ? '/display/cockpit/' + page : '/display', {
       headers: {
         Authorization: 'Bearer ' + token,
@@ -372,6 +443,7 @@ async function watch(token, screen) {
       clear('Confirme l’écran ' + screen + ' sur le PC de jeu dans les deux minutes.')
     else if (response.status === 204) {
       if (painted && response.headers.get('X-Lira-Frame') === painted) {
+        receivePanels(response)
         fresh()
         showTargets(response, token)
       } else if (response.headers.get('X-Lira-Wait') === 'render' && !image.hidden) {
@@ -395,13 +467,14 @@ async function watch(token, screen) {
       // Decode off-screen, then replace the entire frame in one paint.
       const bitmap = await createImageBitmap(blob)
       try {
-        if (requested !== page || document.hidden) return schedule(60)
+        if (requested !== page || requestedZoom !== enlarged || document.hidden) return schedule(60)
         if (bitmap.width !== image.width || bitmap.height !== image.height) {
           image.width = bitmap.width
           image.height = bitmap.height
           byId('surface').style.setProperty('--aspect', String(bitmap.width / bitmap.height))
         }
-        ctx.drawImage(bitmap, 0, 0)
+        receivePanels(response)
+        drawPanel(bitmap)
       } finally {
         bitmap.close()
       }

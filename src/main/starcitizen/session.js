@@ -273,6 +273,7 @@ export function createSession(
           !simulation && data && arrivals.length > 1 && data.received > arrivals[0]
             ? Math.round((10000 * (arrivals.length - 1)) / (data.received - arrivals[0])) / 10
             : null,
+        recentImpacts: view.status === 'Flux actif' && !simulation ? impacts.summary(time) : null,
         impact: view.status === 'Flux actif' ? impacts.read(time) : null,
         hit: data?.hit ?? null,
         shield: data?.shield ?? null,

@@ -1,3 +1,4 @@
+import { DeckStudio } from './DeckStudio.jsx'
 import { FlightScenes } from './FlightScenes.jsx'
 import { FlightJournal } from './FlightJournal.jsx'
 import { FlightAlerts } from './FlightAlerts.jsx'
@@ -82,6 +83,7 @@ const modes = ['En vol', 'Approche', 'Réservoirs vides', 'Sans réservoir quant
 export default function Fuel({ onCommands, alerts }) {
   const [data, setData] = useState({ status: 'Déconnecté' })
   const [slot, setSlot] = useState(readDeckSlot)
+  const [studio, setStudio] = useState(false)
   const [screensTab, setScreensTab] = useState(false)
   const [screens, setScreens] = useState([])
   const [display, setDisplay] = useState('')
@@ -217,7 +219,9 @@ export default function Fuel({ onCommands, alerts }) {
             {data.simulation ? 'Simulation' : ready ? 'Jeu connecté' : 'Hors jeu'}
           </span>
         </div>
+        {studio && <DeckStudio initial={slot} close={()=>setStudio(false)} clients={lan?.clients||[]} />}
         <nav className="work-tabs" aria-label="Cockpit">
+          <button onClick={()=>setStudio(true)}>Lira Deck Studio</button>
           <button aria-pressed={!screensTab} onClick={() => setScreensTab(false)}>
             Poste de pilotage
           </button>

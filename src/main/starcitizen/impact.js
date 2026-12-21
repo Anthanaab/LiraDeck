@@ -41,16 +41,19 @@ function likelyFace(samples) {
 // Suivre les trames à la source pour ne pas manquer un voyant plus court
 // que la période de lecture du Deck. Un front = un seul événement par session.
 export function createImpactTracker() {
-  let recent = [],
+  let hits = [],
+    recent = [],
     event = null,
     serial = 0
   function reset() {
+    hits = []
     recent = []
     event = null
   }
   function settle() {
     if (!event?.samples) return
     event.face = likelyFace(event.samples)
+    if (hits.at(-1)?.id === event.id) hits.at(-1).face = event.face
     event.samples = null
   }
   return {
@@ -76,11 +79,20 @@ export function createImpactTracker() {
           face: null
         }
       }
+      if (event && hits.at(-1)?.id !== event.id) {
+        hits.push({ id: event.id, at: event.at, face: event.face })
+        hits = hits.filter((hit) => frame.received - hit.at <= 60000).slice(-256)
+      }
       recent.push(frame)
       if (event?.samples) {
         if (frame.received - event.at <= after) event.samples.push(frame)
         if (frame.received - event.at >= after) settle()
       }
+    },
+    summary(time) {
+      if (!recent.length) return null
+      const seen = hits.filter((hit) => time - hit.at >= after && time - hit.at <= 60000)
+      return { count: seen.length, face: seen.at(-1)?.face ?? null }
     },
     read(time) {
       if (!event || time - event.at < after || time - event.at >= lifetime) return null

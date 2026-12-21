@@ -82,7 +82,7 @@ async function check() {
       if (!process.env.LIRA_PANEL_SCREENSHOTS) return
       await p.mouse.move(8, 8)
       await p.screenshot({
-        path: path.join(process.env.LIRA_PANEL_SCREENSHOTS, 'LiraOS-059-' + label + '.png'),
+        path: path.join(process.env.LIRA_PANEL_SCREENSHOTS, 'LiraOS-060-' + label + '.png'),
         animations: 'disabled'
       })
     }

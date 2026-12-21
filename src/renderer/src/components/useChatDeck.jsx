@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { chatIntent, chatPhrase, dictionary, wakeKey } from '../../../shared/deckVoice.js'
 import { localMic, micLabel } from '../lib/dictation.js'
-import { reportIntent, flightReport, questions } from '../../../shared/flightReports.js'
+import { displayIntent, reportIntent, flightReport, questions } from '../../../shared/flightReports.js'
 import { speak, stopSpeech } from '../lib/speech.js'
 import { effective } from '../../../shared/copilot.js'
 import {
@@ -60,11 +60,19 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
   }, [persona, reports])
   async function report(text, current) {
     if (!reports) return false
+    const target = displayIntent(wake, text)
     const kind = reportIntent(wake, text)
-    if (!kind) return false
-    const data = await api.instruments().catch(() => null)
+    if (!kind && !target) return false
+    const data = target ? null : await api.instruments().catch(() => null)
     if (!current()) return true
-    const line = flightReport(kind, data)
+    if (target) {
+      const bus = new BroadcastChannel('lira-atelier-v1')
+      bus.postMessage({ type: 'engineering', slot: target })
+      bus.close()
+    }
+    const line = target
+      ? 'Affichage de l’ingénierie demandé au cockpit ' + target + ' pour trente secondes.'
+      : flightReport(kind, data)
     setDiagnosis(null)
     setNotice(line)
     const token = {}
@@ -356,7 +364,8 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
               {Object.values(questions)
                 .map((v) => v[0])
                 .join(' · ')}
-              . Réponses sur ce PC uniquement.
+              . « {wake}, affiche l’ingénierie sur l’écran deux » agrandit temporairement ce panneau sur le
+              cockpit ouvert. Réponses sur ce PC uniquement.
             </p>
           )}
           {diagnosis && (

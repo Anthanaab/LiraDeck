@@ -1,3 +1,5 @@
+import { attachTools, applySkin } from './tools.js'
+import { resizeGroup, rates, studioChannel } from './studio.js'
 import {
   uniqueName,
   archiveImages,
@@ -73,6 +75,13 @@ const mfdSources = readings.map((_, i) => i).filter((i) => !ornament(i))
 function adjacentSource(source, delta) {
   return mfdSources[(mfdSources.indexOf(source) + delta + mfdSources.length) % mfdSources.length]
 }
+const studio = window.parent !== window && new URLSearchParams(location.search).has('studio')
+const bus = new BroadcastChannel(studioChannel)
+let draft = null,
+  focusIndex = null,
+  engineeringMode = false,
+  drawingDirty = true
+let cadence = window.liraProjection ? 16 : 10
 const requestedSlot = Number(new URLSearchParams(location.search).get('slot'))
 const slot = Number.isInteger(requestedSlot) && requestedSlot >= 1 && requestedSlot <= 8 ? requestedSlot : 1
 document.title = 'Lira Deck · Cockpit ' + slot
@@ -96,6 +105,7 @@ const readOnlyWarning = 'Profil illisible · sauvegarde désactivée pour proté
 let storageWarning = library.readOnly ? readOnlyWarning : ''
 const profile = () => library.entries[library.active]
 function persist() {
+  if (draft && !studio) return false
   if (!live) pickedInDemo = true
   if (library.readOnly) {
     $('fleetNotice').textContent = $('feedback').textContent = storageWarning
@@ -171,13 +181,15 @@ function dim(value) {
   $('percent').textContent = level + ' %'
   document.documentElement.style.setProperty('--night', 1 - level / 100)
   try {
-    if (!window.liraProjection) localStorage.setItem(lightKey, String(level))
+    if (!window.liraProjection && !studio) localStorage.setItem(lightKey, String(level))
   } catch {}
 }
 try {
   const saved = localStorage.getItem(accentKey)
   if (!window.liraProjection && /^#[a-f0-9]{6}$/i.test(saved)) customAccent = saved
-  dim(window.liraProjection ? 100 : localStorage.getItem(lightKey))
+  dim(studio ? 100 : localStorage.getItem(lightKey))
+  const hz = Number(localStorage.getItem(lightKey + '-hz'))
+  if (rates.includes(hz)) cadence = hz
 } catch {
   dim(100)
 }
@@ -706,7 +718,14 @@ let live = false,
   epoch = 0,
   pending = false
 const controls = () =>
-  live && !telemetry?.simulation && telemetry?.status === 'Flux actif' ? telemetry.controls : null
+  !draft &&
+  !studio &&
+  !engineeringMode &&
+  live &&
+  !telemetry?.simulation &&
+  telemetry?.status === 'Flux actif'
+    ? telemetry.controls
+    : null
 const info = () =>
   !live
     ? 'Aucun envoi au jeu'
@@ -888,6 +907,7 @@ function actionSelect(item, title = 'Action proposée par le jeu') {
   $('fields').append(label, hint)
 }
 async function request(command) {
+  if (command && (studio || draft || engineeringMode)) return 'Commandes suspendues'
   return command ? window.liraDeck.tap(command) : window.liraDeck.read()
 }
 let lastVoice = 0
@@ -906,7 +926,7 @@ function flash(button, result, voice = false) {
 }
 function voiceFeedback() {
   const event = telemetry?.feedback
-  if (!live || editing || !event || event.id === lastVoice) return
+  if (draft || !live || editing || !event || event.id === lastVoice) return
   lastVoice = event.id
   const layout = window.liraProjection ? profile().layout : config
   layout.pages[page].forEach((item, index) => {
@@ -938,6 +958,9 @@ async function press(item, button) {
   }
 }
 function source(next, reason) {
+  if (studio) return
+  if (draft) stopPreview()
+  closeFocus()
   // Le choix explicite fait en simulation prime sur le premier rappel du vaisseau.
   ignoreFirstModel = next && pickedInDemo
   pickedInDemo = false
@@ -992,7 +1015,7 @@ async function poll(origin) {
     }
     if ($('commands').open && (data.status !== 'Flux actif' || previous?.model !== data.model))
       $('commands').close()
-    if (pendingModel && !editing && !$('fleet').open && !$('panelMenu').open) {
+    if (pendingModel && !draft && !editing && !$('fleet').open && !$('panelMenu').open) {
       const index = matchProfile(library.entries, pendingModel)
       pendingModel = null
       if (index >= 0 && index !== library.active) switchProfile(index)
@@ -1014,7 +1037,7 @@ async function poll(origin) {
         drawCommands()
       render()
     } else if (!editing) refreshInstruments()
-    setTimeout(() => poll(origin), 100)
+    setTimeout(() => poll(origin), document.hidden ? 500 : 1000 / cadence)
   } catch (error) {
     if (origin !== epoch) return
     if (!editing) return source(false, 'Liaison locale perdue')
@@ -1846,9 +1869,17 @@ function overlayRead() {
 }
 
 function refreshInstruments() {
+  if (engineeringMode) {
+    updateStatus()
+    const tile = $('hud').querySelector('.focusTile')
+    if (tile) readout(tile, { source: 20 })
+    return
+  }
   const tiles = $('hud').children
+  const screens = screenList(config.details[page])
   for (const tile of tiles) {
-    const h = screenList(config.details[page])[Number(tile.dataset.screen)]
+    if (tile.hidden || (focusIndex !== null && focusIndex !== Number(tile.dataset.screen))) continue
+    const h = screens[Number(tile.dataset.screen)]
     if (ornament(h.source)) continue
     if (h.source === 4) updatePower(tile, h)
     else if (h.source === 5) updateEnergy(tile, h)
@@ -2038,11 +2069,20 @@ function radar(item) {
     '</text></g></g></svg>'
   )
 }
+const tools = attachTools({
+  detail: () => config.details[page],
+  items: elements,
+  selected: () => selected,
+  render,
+  paint
+})
 function selectItem(i) {
+  tools.clear()
   selected = i
   render()
 }
 function place(tile, box) {
+  tile.style.zIndex = Number.isInteger(box.z) && box.z > 0 && box.z <= 192 ? String(box.z) : ''
   for (const [prop, value] of Object.entries({ left: box.x, top: box.y, width: box.w, height: box.h }))
     tile.style[prop] = value + '%'
 }
@@ -2078,13 +2118,22 @@ function positionTile(tile, i) {
     const initial = boxes.slice()
     const start = initial[i]
     const group = elements()[i]?.cluster
-    const members = !resize && group ? elements().flatMap((b, j) => (b.cluster === group ? [j] : [])) : [i]
+    const choice = tools.members(i, event)
+    if (choice.select != null) {
+      selected = choice.select
+      render()
+      return
+    }
+    const members =
+      choice.indices ||
+      (!resize && group ? elements().flatMap((b, j) => (b.cluster === group ? [j] : [])) : [i])
     function apply(next) {
       members.forEach((j, k) => {
         boxes[j] = next[k]
         place(elementTile(j), boxes[j])
       })
       showSize()
+      if (studio) queuePreview()
     }
     const board = $('board').getBoundingClientRect()
     const id = event.pointerId
@@ -2108,7 +2157,9 @@ function positionTile(tile, i) {
       }
       apply(
         resize
-          ? [transform(start, dx, dy, true, snap)]
+          ? members.length > 1
+            ? resizeGroup(initial, members, dx, dy)
+            : [{ ...start, ...transform(start, dx, dy, true, snap) }]
           : moveCluster(initial, members, detail.hidden, dx, dy, snap)
       )
       if (snap) displayGuides($('board'), guides(boxes, members, detail.hidden))
@@ -2116,6 +2167,7 @@ function positionTile(tile, i) {
     tile.onlostpointercapture = (e) => {
       if (e.pointerId !== id) return
       displayGuides($('board'))
+      inspector()
       tile.onpointermove = null
       tile.onlostpointercapture = null
     }
@@ -2168,6 +2220,11 @@ function paintHud() {
       for (const property of ['--cyan', '--hud-lit', '--hud-digits', 'color'])
         tile.style.setProperty(property, h.tint)
     tile.dataset.font = h.font || 'theme'
+    if (!editing && detail.hidden?.includes(count() + i)) {
+      positionTile(tile, count() + i)
+      $('hud').append(tile)
+      continue
+    }
     if (ornament(h.source)) {
       tile.classList.add('ornament')
       tile.dataset.kind = h.source
@@ -2189,7 +2246,7 @@ function paintHud() {
       tile.innerHTML = '<div class="gaugeBody">' + gauge(h) + '</div>'
       updateGauge(tile, h)
     }
-    if (!editing && !ornament(h.source) && !window.liraProjection) {
+    if (!editing && !draft && !ornament(h.source) && !window.liraProjection) {
       if (detail.bezel === 'physical') softKeys(tile, h)
       const menu = document.createElement('button')
       menu.className = 'mfdMenu'
@@ -2227,6 +2284,7 @@ function paint() {
   config.pages[page].forEach((item, i) => {
     const button = document.createElement('button')
     button.className = 'pad ' + item.color
+    applySkin(button, item)
     for (const [key, css] of [
       ['activeColor', 'active'],
       ['idleColor', 'idle']
@@ -2412,6 +2470,7 @@ function snapshotEdit() {
 function trackEdit() {
   if (!editing) return
   const next = snapshotEdit()
+  if (studio && (!lastEdit || lastEdit.layout !== next.layout || lastEdit.page !== next.page)) queuePreview()
   if (lastEdit && lastEdit.layout !== next.layout) {
     undo.push(lastEdit)
     if (undo.length > 24) undo.shift()
@@ -2483,7 +2542,7 @@ function insertPart(kind, point) {
   render()
   trackEdit()
 }
-function insertScreen(item) {
+function insertScreen(item, point) {
   if (!editing) return
   const detail = config.details[page]
   if (!addScreen(detail, item)) {
@@ -2492,6 +2551,12 @@ function insertScreen(item) {
     return
   }
   selected = detail.boxes.length - 1
+  if (point && !detail.grid) {
+    const r = $('board').getBoundingClientRect(),
+      b = detail.boxes[selected]
+    b.x = Math.min(100 - b.w, Math.max(0, (100 * (point.x - r.left)) / r.width - b.w / 2))
+    b.y = Math.min(100 - b.h, Math.max(0, (100 * (point.y - r.top)) / r.height - b.h / 2))
+  }
   render()
   trackEdit()
 }
@@ -2510,10 +2575,7 @@ function putInstrument(source, point) {
         !tile.hidden && point.x >= r.left && point.x <= r.right && point.y >= r.top && point.y <= r.bottom
       )
     })
-    if (!target) {
-      $('heading').textContent = 'Dépose cet instrument sur un MFD'
-      return
-    }
+    if (!target) return insertScreen({ source, style: 'Arc', color: 'blue' }, point)
     index = Number(target.dataset.screen)
   }
   if (!screenList(detail)[index]) return insertScreen({ source, style: 'Arc', color: 'blue' })
@@ -2788,6 +2850,7 @@ function inspector() {
   $('cluster').value = elements()[selected]?.cluster || 0
   $('bezel').value = detail.bezel || 'standard'
   highlightCluster()
+  tools.inspect(isHud)
   $('iconTools').hidden = isHud || !['key', 'lamp'].includes(config.pages[page][selected]?.mechanism || 'key')
   const items = isHud ? screenList(detail) : config.pages[page]
   const index = isHud ? selected - count() : selected
@@ -2955,7 +3018,8 @@ function inspector() {
     palette.className = 'palette'
     for (const [prop, title, initial] of [
       ['idleColor', 'Au repos', '#59e5ff'],
-      ['activeColor', 'Actif', '#78ffd1']
+      ['activeColor', 'Actif', '#78ffd1'],
+      ['blockedColor', 'Indisponible', '#a8b5c5']
     ]) {
       const label = document.createElement('label')
       label.textContent = title
@@ -2974,6 +3038,7 @@ function inspector() {
     reset.onclick = () => {
       delete item.activeColor
       delete item.idleColor
+      delete item.blockedColor
       render()
     }
     palette.append(reset)
@@ -3003,6 +3068,9 @@ function tabs() {
     tab.append(name || 'Page ' + (i + 1))
     tab.setAttribute('aria-pressed', page === i)
     tab.onclick = () => {
+      if (draft && !studio) return
+      closeFocus()
+      tools.clear()
       page = i
       selected = 0
       if (!editing) rememberPage()
@@ -3048,7 +3116,7 @@ $('removePage').onclick = () => {
 }
 $('element').onchange = (e) => selectItem(Number(e.target.value))
 function rememberView() {
-  if (!window.liraDeck?.view || !config) return
+  if (studio || draft || !window.liraDeck?.view || !config) return
   identifyControls(library)
   window.liraDeck.view({
     live,
@@ -3064,7 +3132,7 @@ function rememberView() {
   })
 }
 function restoreDeck(view) {
-  if (editing || $('fleet').open) return
+  if (draft || editing || $('fleet').open) return
   const index = sceneProfileIndex(library, view)
   const layout = library.entries[index]?.layout
   const dest = layout?.details.findIndex((detail) => detail.localId === view.page)
@@ -3107,6 +3175,7 @@ function render() {
   fleet()
   tabs()
   paint()
+  showFocus()
   if (editing) {
     inspector()
     if (!lastEdit) trackEdit()
@@ -3115,9 +3184,20 @@ function render() {
 }
 function finish(save) {
   if (!editing) return
+  if (studio) return completeStudio(save)
+  if (save && localStorage.getItem(bookKey) !== editBase) {
+    $('heading').textContent = 'Profil modifié sur un autre écran · annule pour le recharger'
+    return
+  }
+  tools.clear()
+  $('zoomLevel').value = '1'
+  $('zoomLevel').onchange()
   $('bench').close()
   if (!save) {
-    config = backup
+    if (localStorage.getItem(bookKey) !== editBase) {
+      library = bookFor()
+      config = profile().layout
+    } else config = backup
     selected = 0
     page = lastProfilePage(profile())
   }
@@ -3169,10 +3249,14 @@ $('full').onclick = async () => {
   }
 }
 $('edit').onclick = () => beginEditing()
+let editBase
 function beginEditing(index = selected) {
+  if (draft && !studio) return
+  closeFocus()
   if (!editing) {
     if (document.body.classList.contains('immersed')) immersion(false)
     selected = index
+    editBase = localStorage.getItem(bookKey)
     backup = config
     config = structuredClone(config)
     const copied = config.pages.flat()
@@ -3280,6 +3364,7 @@ if (!window.liraProjection && !new URLSearchParams(location.search).has('overlay
 }
 
 function configureActions() {
+  if (draft || studio) return
   if (editing && !live) {
     $('heading').textContent = 'Enregistre ou annule la simulation avant de choisir Jeu local.'
     return
@@ -3287,12 +3372,267 @@ function configureActions() {
   if (!live) source(true)
   if (!editing) $('edit').click()
 }
-if (window.liraProjection) {
+// The editor lives in an unprivileged frame of the host. A preview is volatile:
+// only the portable layout crosses windows; no binding, file or API credential.
+let initialBook, previewTimer, lastPreview, expire, identifyTimer, engineeringTimer
+function state(notice = '', preview = null) {
+  window.parent.postMessage({ type: 'studio-state', notice, draft: preview }, '*')
+}
+function queuePreview() {
+  if (!studio || previewTimer) return
+  previewTimer = setTimeout(() => {
+    previewTimer = null
+    if (!editing) return
+    if (
+      page === lastProfilePage(profile()) &&
+      library.active === initialActive &&
+      JSON.stringify(config) === JSON.stringify(backup)
+    ) {
+      if (lastPreview) {
+        endPreview()
+        state()
+      }
+      return
+    }
+    try {
+      lastPreview = {
+        type: 'preview',
+        slot,
+        active: library.active,
+        page,
+        layout: portable(config, symbols, colors)
+      }
+      bus.postMessage(lastPreview)
+      state('', lastPreview)
+    } catch {
+      state('Aperçu impossible. Vérifie la disposition.', lastPreview)
+    }
+  }, 70)
+}
+let initialActive
+function openStudio() {
+  library = bookFor()
+  initialBook = localStorage.getItem(bookKey)
+  initialActive = library.active
+  editProfile(initialActive)
+}
+function editProfile(index) {
+  if (!library.entries[index]) return
+  library.active = index
+  page = lastProfilePage(profile())
+  config = profile().layout
+  // Materialize the legacy center before taking the snapshot: rendering it lazily
+  // must not mark an untouched editor dirty.
+  config.details.forEach(screenList)
+  tools.clear()
+  editing = false
+  beginEditing(0)
+  queuePreview()
+}
+function endPreview(type = 'cancel') {
+  clearTimeout(previewTimer)
+  previewTimer = lastPreview = null
+  bus.postMessage({ type, slot })
+}
+function completeStudio(save) {
+  $('bench').close()
+  if (save) {
+    if (library.readOnly || localStorage.getItem(bookKey) !== initialBook)
+      return state('Le profil a changé ailleurs. Annule pour recharger la dernière version.', lastPreview)
+    profile().layout = config
+    profile().last = page
+    if (!persist()) return state('Impossible d’enregistrer. Vérifie le stockage.', lastPreview)
+  }
+  endPreview(save ? 'saved' : 'cancel')
+  openStudio()
+  state(save ? 'Disposition enregistrée sur le poste ' + slot : 'Disposition précédente rétablie')
+}
+function stopPreview(saved = false) {
+  clearTimeout(expire)
+  if (!draft && !saved) return
+  draft = null
+  $('studioNotice').hidden = true
+  $('workspace').inert = false
+  document.querySelector('header').inert = false
+  drawingDirty = true
+  if (window.liraProjection) return
+  library = bookFor()
+  config = profile().layout
+  page = lastProfilePage(profile())
+  selected = 0
+  if (window.liraDeck) window.liraDeck.edit(false)
+  render()
+}
+function showFocus() {
+  if (engineeringMode) {
+    const tile = document.createElement('div')
+    tile.className = 'instrument focusTile blue'
+    extraPanel(tile, { source: 20 })
+    $('hud').append(tile)
+  } else if (focusIndex !== null) {
+    const tile = $('hud').querySelector('[data-screen="' + focusIndex + '"]')
+    if (!tile || tile.hidden) focusIndex = null
+    else tile.classList.add('focusTile')
+  }
+  const enabled = engineeringMode || focusIndex !== null
+  document.body.classList.toggle('focused', enabled)
+  $('closeFocus').hidden = !enabled || !!window.liraProjection
+}
+function closeFocus() {
+  clearTimeout(engineeringTimer)
+  if (!engineeringMode && focusIndex === null) return
+  if (engineeringMode) $('hud').querySelector('.focusTile')?.remove()
+  else $('hud').querySelector('.focusTile')?.classList.remove('focusTile')
+  focusIndex = null
+  engineeringMode = false
+  drawingDirty = true
+  showFocus()
+}
+function resetFocus() {
+  closeFocus()
+  if (!window.liraProjection) render()
+}
+$('closeFocus').onclick = resetFocus
+let tapStart, lastTap
+$('board').addEventListener(
+  'pointerdown',
+  (e) => {
+    if (
+      editing ||
+      draft ||
+      window.liraProjection ||
+      !e.isPrimary ||
+      e.button !== 0 ||
+      e.target.closest('button,input,select,[data-zone]')
+    )
+      return
+    const tile = e.target.closest('.instrument:not(.ornament)')
+    if (tile) tapStart = { tile, x: e.clientX, y: e.clientY, id: e.pointerId, time: performance.now() }
+  },
+  true
+)
+$('board').addEventListener(
+  'pointerup',
+  (e) => {
+    const tap = tapStart
+    tapStart = null
+    if (
+      !tap ||
+      editing ||
+      draft ||
+      tap.id !== e.pointerId ||
+      performance.now() - tap.time > 350 ||
+      Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 12
+    )
+      return
+    if (
+      lastTap?.tile === tap.tile &&
+      tap.time - lastTap.time < 420 &&
+      Math.hypot(lastTap.x - tap.x, lastTap.y - tap.y) < 32
+    ) {
+      lastTap = null
+      if (focusIndex !== null || engineeringMode) return resetFocus()
+      focusIndex = Number(tap.tile.dataset.screen)
+      showFocus()
+    } else lastTap = tap
+  },
+  true
+)
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key === 'Escape' && (focusIndex !== null || engineeringMode)) {
+      e.stopImmediatePropagation()
+      e.preventDefault()
+      resetFocus()
+    }
+  },
+  true
+)
+function displayMessage({ data: m }) {
+  if (!m || m.slot !== slot) return
+  if (studio) {
+    if (m.type === 'hello' && lastPreview) bus.postMessage(lastPreview)
+    return
+  }
+  if (m.type === 'identify') {
+    $('identifyDeck').textContent = 'COCKPIT 0' + slot
+    $('identifyDeck').hidden = false
+    clearTimeout(identifyTimer)
+    identifyTimer = setTimeout(() => ($('identifyDeck').hidden = true), 2400)
+    return
+  }
+  if (editing || document.querySelector('dialog[open]')) return
+  if (m.type === 'saved' || m.type === 'cancel') {
+    if (m.type === 'cancel' && !draft) return
+    closeFocus()
+    stopPreview(m.type === 'saved')
+  } else if (m.type === 'engineering' && !draft) {
+    closeFocus()
+    engineeringMode = true
+    drawingDirty = true
+    if (!window.liraProjection) render()
+    engineeringTimer = setTimeout(resetFocus, 30000)
+  } else if (m.type === 'preview' && Number.isInteger(m.page) && m.layout?.pages?.[m.page]) {
+    closeFocus()
+    const layout = portable(m.layout, symbols, colors)
+    if (!draft) window.liraDeck?.edit(true)
+    draft = { layout, page: m.page }
+    $('studioNotice').hidden = false
+    $('studioNotice').textContent = 'STUDIO · APERÇU 0' + slot + ' · LECTURE SEULE'
+    $('workspace').inert = true
+    document.querySelector('header').inert = true
+    drawingDirty = true
+    if (!window.liraProjection) {
+      config = layout
+      page = m.page
+      render()
+    }
+  } else if (m.type === 'heartbeat' && !draft) {
+    bus.postMessage({ slot, type: 'hello' })
+  }
+  if (draft && ['heartbeat', 'preview'].includes(m.type)) {
+    clearTimeout(expire)
+    expire = setTimeout(() => stopPreview(), 4500)
+  }
+}
+if (!new URLSearchParams(location.search).has('overlay')) {
+  bus.onmessage = displayMessage
+  if (!studio) {
+    bus.postMessage({ type: 'hello', slot })
+    window.addEventListener('storage', (e) => {
+      if (e.key === lightKey) dim(e.newValue)
+      if (e.key === lightKey + '-hz')
+        cadence = rates.includes(+e.newValue) ? +e.newValue : window.liraProjection ? 16 : 10
+    })
+  }
+}
+if (studio) {
+  document.body.classList.add('studio')
+  $('sounds').checked = $('effects').checked = false
+  window.addEventListener('message', ({ source, data }) => {
+    if (source !== window.parent || data?.type !== 'studio') return
+    if (data.command === 'save') completeStudio(true)
+    if (data.command === 'cancel') completeStudio(false)
+    if (data.command === 'discard') endPreview()
+    if (data.command === 'profile' && Number.isInteger(data.index)) editProfile(data.index)
+    if (data.command === 'identify') bus.postMessage({ type: 'identify', slot })
+  })
+  window.addEventListener('pagehide', () => endPreview())
+  setInterval(() => {
+    if (lastPreview) bus.postMessage({ type: 'heartbeat', slot })
+  }, 1000)
+  window.addEventListener('storage', (event) => {
+    if (event.key === bookKey && !lastPreview && !previewTimer) openStudio()
+  })
+  openStudio()
+} else if (window.liraProjection) {
   document.body.classList.add('projection', 'immersed')
   $('effects').checked = $('sounds').checked = false
   live = true
   let dirty = true,
-    targets = []
+    targets = [],
+    panels = []
   window.addEventListener('storage', (event) => {
     if (event.key === bookKey || event.key === null) dirty = true
   })
@@ -3303,7 +3643,8 @@ if (window.liraProjection) {
     samples = sampleFuel(data, performance.now())
     if (
       dirty ||
-      page !== (requested <= config.pages.length ? requested - 1 : 0) ||
+      drawingDirty ||
+      page !== (draft ? draft.page : requested <= config.pages.length ? requested - 1 : 0) ||
       previous?.model !== data.model ||
       previous?.simulation !== data.simulation ||
       previous?.faceCount !== data.faceCount ||
@@ -3316,42 +3657,63 @@ if (window.liraProjection) {
         const index = matchProfile(library.entries, data.model)
         if (index >= 0) library.active = index
       }
-      config = portable(profile().layout, symbols, colors)
-      page = requested <= config.pages.length ? requested - 1 : 0
+      config = draft?.layout || portable(profile().layout, symbols, colors)
+      page = draft ? draft.page : requested <= config.pages.length ? requested - 1 : 0
       render()
       // Keep bindings on the host. Exclude covered controls and multi-step mechanisms.
       const pads = [...$('pads').children]
       const tiles = [...pads, ...$('hud').children].filter((el) => !el.hidden)
       targets = []
-      profile().layout.pages[page].forEach((item, i) => {
-        const el = pads[i]
-        if (
-          data.simulation ||
-          !item.gameAction ||
-          el.hidden ||
-          !['key', 'lever'].includes(item.mechanism || 'key')
-        )
-          return
-        const r = el.getBoundingClientRect()
-        if (
-          !r.width ||
-          !r.height ||
-          tiles.some((other) => {
-            if (other === el) return false
-            const b = other.getBoundingClientRect()
-            return b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top
-          })
-        )
-          return
-        const box = [r.x / innerWidth, r.y / innerHeight, r.width / innerWidth, r.height / innerHeight].map(
-          (n) => Math.round(n * 10000)
-        )
-        targets.push({ action: item.gameAction, box })
-      })
-      dirty = false
+      panels =
+        draft || engineeringMode
+          ? []
+          : [...$('hud').children].flatMap((tile) => {
+              if (tile.hidden || tile.classList.contains('ornament')) return []
+              const r = tile.getBoundingClientRect()
+              return r.width && r.height
+                ? [
+                    [r.x / innerWidth, r.y / innerHeight, r.width / innerWidth, r.height / innerHeight].map(
+                      (n) => Math.round(n * 10000)
+                    )
+                  ]
+                : []
+            })
+      if (!draft && !engineeringMode)
+        profile().layout.pages[page].forEach((item, i) => {
+          const el = pads[i]
+          if (
+            data.simulation ||
+            !item.gameAction ||
+            el.hidden ||
+            !['key', 'lever'].includes(item.mechanism || 'key')
+          )
+            return
+          const r = el.getBoundingClientRect()
+          if (
+            !r.width ||
+            !r.height ||
+            tiles.some((other) => {
+              if (other === el) return false
+              const b = other.getBoundingClientRect()
+              return b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top
+            })
+          )
+            return
+          const box = [r.x / innerWidth, r.y / innerHeight, r.width / innerWidth, r.height / innerHeight].map(
+            (n) => Math.round(n * 10000)
+          )
+          targets.push({ action: item.gameAction, box })
+        })
+      dirty = drawingDirty = false
     } else refreshInstruments()
     $('feedback').textContent = data.simulation ? 'Simulation · Lecture seule' : 'Écran réseau'
-    return { count: config.pages.length, targets }
+    return {
+      count: profile().layout.pages.length,
+      targets,
+      panels,
+      cadence,
+      preview: !!draft || engineeringMode
+    }
   })
 } else if (window.liraDeck && new URLSearchParams(location.search).has('overlay')) {
   document.documentElement.classList.add('glassMode')
@@ -3362,7 +3724,7 @@ if (window.liraProjection) {
   // Un changement de liaison depuis Lira ne déclenche jamais une commande.
   window.addEventListener('storage', (event) => {
     if (event.key !== bookKey || !event.newValue) return
-    if (editing || $('commands').open || $('fleet').open) return
+    if (draft || editing || $('commands').open || $('fleet').open) return
     library = bookFor()
     storageWarning = library.readOnly ? readOnlyWarning : ''
     config = profile().layout
@@ -3372,9 +3734,10 @@ if (window.liraProjection) {
     $('feedback').textContent = storageWarning || 'Affectations mises à jour'
   })
   setInterval(() => {
-    if (live || editing || document.hidden) return
+    if (live || editing || document.hidden || engineeringMode) return
     if (demoApproach()) return refreshInstruments()
     for (const tile of $('hud').querySelectorAll('.instrument')) {
+      if (tile.hidden || (focusIndex !== null && focusIndex !== +tile.dataset.screen)) continue
       const h = screenList(config.details[page])[Number(tile.dataset.screen)]
       if (h?.source === 12 || h?.source === 14 || h?.source === 9) readout(tile, h)
     }

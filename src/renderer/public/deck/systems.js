@@ -1,3 +1,4 @@
+import { appearance } from './studio.js'
 import { themeChoice } from './themes.js'
 import { validBox, grids, maxCards } from './layout.js'
 export const powerNames = {
@@ -72,12 +73,7 @@ export function portable(layout, symbols, colors) {
           typeof b.mechanism === 'string' && Object.hasOwn(mechanisms, b.mechanism) ? b.mechanism : 'key',
         symbol: b.symbol,
         color: color(b.color),
-        ...(typeof b.activeColor === 'string' && /^#[0-9a-f]{6}$/i.test(b.activeColor)
-          ? { activeColor: b.activeColor }
-          : {}),
-        ...(typeof b.idleColor === 'string' && /^#[0-9a-f]{6}$/i.test(b.idleColor)
-          ? { idleColor: b.idleColor }
-          : {}),
+        ...appearance(b),
         signal:
           typeof b.signal === 'string' && Object.hasOwn(indicatorNames, b.signal)
             ? b.signal
@@ -134,7 +130,14 @@ export function portable(layout, symbols, colors) {
       ...(['corners', 'double', 'physical'].includes(d.bezel) ? { bezel: d.bezel } : {}),
       ...instruments,
       hidden,
-      boxes: d.boxes.map(({ x, y, w, h, locked }) => ({ x, y, w, h, ...(locked === true ? { locked } : {}) }))
+      boxes: d.boxes.map(({ x, y, w, h, locked, z }) => ({
+        x,
+        y,
+        w,
+        h,
+        ...(Number.isInteger(z) && z > 0 && z <= 192 ? { z } : {}),
+        ...(locked === true ? { locked } : {})
+      }))
     }
   })
   return { pages, details, theme: themeChoice(layout.theme), snap: layout.snap !== false }

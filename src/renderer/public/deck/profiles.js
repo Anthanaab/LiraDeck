@@ -40,6 +40,13 @@ const paths = {
   docking: 'M3 3h5v18H3zM16 3h5v18h-5zM8 7h8M8 17h8M12 7v10',
   clock: 'M12 3a9 9 0 1 0 .01 0M12 6v6l4 3',
   ramp: 'M2 18L20 6v12zM11 12v6M16 9v9',
+  turbine:
+    'M12 3v6l-3 3-6-3M21 12h-6l-3-3 3-6M12 21v-6l3-3 6 3M3 12h6l3 3-3 6M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20',
+  radiator: 'M4 5h16v14H4zM8 5v14M12 5v14M16 5v14M2 9h2M20 15h2',
+  air: 'M3 8h11a3 3 0 1 0-3-3M3 12h16a2 2 0 1 0-2-2M3 16h10a3 3 0 1 1-3 3',
+  waveform: 'M2 12h5l3-9 4 18 3-9h5',
+  antennaDish: 'M4 5l15 15M4 5a11 11 0 0 0 15 15M12 12l6-6M16 4h4v4M9 16l-4 5h9',
+  horizon: 'M2 12h7l3 3 3-3h7M8 7h8M9 19h6M12 2v3',
   headset: 'M3 15v-4a9 9 0 0 1 18 0v5M3 12h4v6H3zM17 12h4v6h-4zM19 18l-3 3h-5',
   duplicate: 'M8 8h13v13H8zM4 16H3V3h13v1M11 14.5h7m-3.5-3.5v7',
   copy: 'M9 8h12v13H9zM5 16H3V3h12v2',
@@ -84,7 +91,13 @@ const symbols = {
   docking: 'Sas',
   clock: 'Chrono',
   ramp: 'Rampe',
-  headset: 'Intercom'
+  headset: 'Intercom',
+  turbine: 'Turbine',
+  radiator: 'Radiateur',
+  air: 'Air',
+  waveform: 'Signal',
+  antennaDish: 'Parabole',
+  horizon: 'Horizon'
 }
 const pages = [
   ['pilot', 'Vol'],

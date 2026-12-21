@@ -54,6 +54,7 @@ const api = {
     },
     flightLog: (change) => ipcRenderer.invoke('sc:flightLog', change),
     instruments: () => ipcRenderer.invoke('sc:instruments'),
+    studioEdit: slot => ipcRenderer.invoke('sc:studioEdit', slot),
     micStatus: active => ipcRenderer.invoke('sc:micStatus', active),
     voiceState: () => ipcRenderer.invoke('sc:voiceState'),
     voiceChat: (rows, wake) => voiceGesture('chat') ? ipcRenderer.invoke('sc:voiceChat', { rows, wake }) : Promise.resolve(false),

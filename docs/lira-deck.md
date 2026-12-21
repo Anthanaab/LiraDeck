@@ -2,6 +2,35 @@
 
 [Premiers pas](../README.md) · [Notice et partage réseau](cockpit-local.md)
 
+## Lira Deck Studio
+
+Dans la fenêtre principale, ouvre **Cockpit → Lira Deck Studio**. Les huit miniatures représentent les dispositions des cockpits, y compris les postes fermés. Le numéro identifie le cockpit Lira. Le numéro de l’écran dans Windows peut être différent.
+
+1. Sélectionne une miniature, puis **Identifier** pour afficher le numéro sur les vues déjà ouvertes. Choisis le profil dans la liste et la page en bas de l’éditeur. Pour créer un profil, utilise **Profils** dans le Deck.
+2. Ouvre **Composants et images**. Glisse un bouton ou un instrument sur la page, ou dépose un instrument sur un MFD pour le remplacer. Ouvre **Style du bouton** pour choisir sa forme, doser le halo et rendre le fond transparent. Les trois couleurs différencient repos, activité et indisponibilité. Pour reprendre ces réglages, nomme le style, clique sur **Mémoriser**, puis sur **Appliquer** sur une autre touche. Les affectations restent séparées dans **Commandes**.
+3. Dans **Disposition**, active **Sélection multiple** ou maintiens **Ctrl** en cliquant. Déplace la sélection ou tire une poignée pour la redimensionner. Aligne les bords, égalise les espaces ou modifie les plans. **Dégager** cherche des emplacements libres en préservant les cartes verrouillées. Si la place manque, réduis les cartes ou utilise une autre page. La loupe de l’éditeur va de 100 à 200 % et ne change jamais la taille du cockpit projeté.
+4. L’éditeur utilise des instruments simulés. Les écrans locaux en pilotage et les navigateurs approuvés affichant ce cockpit prévisualisent la disposition avec leurs propres mesures. Une fenêtre en édition locale conserve son travail. Termine cette édition pour voir les changements. Les textes du brouillon deviennent visibles sur les écrans associés. Les images personnelles, les raccourcis et les affectations restent sur le PC hôte.
+5. **Enregistrer** conserve le profil, sa disposition et la page du poste local. **Annuler** retire le brouillon. Une reconnexion en cours d’édition retrouve l’aperçu du même cockpit. Si le Studio disparaît sans se fermer normalement, le dernier aperçu expire après quelques secondes. L’aperçu ne lance aucune action en jeu. Vérifie les libellés, puis réactive explicitement les commandes vocales ou réseau si nécessaire.
+
+### Piloter plusieurs écrans
+
+**Lumière** et **Hz** agissent immédiatement sur le cockpit sélectionné. Une cadence basse limite les rafraîchissements sur un PC chargé. **Hz auto** laisse le Deck lire les instruments à 10 Hz sur le PC et adapte la projection aux navigateurs, jusqu’à 16 images par seconde. La fréquence des mesures du jeu et la qualité du réseau peuvent être inférieures.
+
+**Simulateur** mémorise les profils, les pages, les luminosités et les cadences des huit postes. Enregistre le brouillon avant de mémoriser. Un rappel utilise les profils actuels. Si un profil ou une page a disparu, le rappel est annulé. Pour conserver également les fenêtres Windows et la répartition des navigateurs nommés, utilise **Cockpit → Écrans et réseau → Enregistrer les écrans**.
+
+Dans **Réseau**, visible quand un navigateur est approuvé pour les cockpits, choisis son poste, sa page et sa cadence. La latence et le débit d’images sont indiqués par appareil. **Page libre** laisse le navigateur retrouver sa propre page après l’aperçu. Une page imposée revient après l’aperçu. Le mode **Jauges** seul ne montre pas le cockpit. Change de poste uniquement après avoir vérifié l’appareil destinataire.
+
+### Agrandir un instrument et interroger le copilote
+
+En pilotage, double-clique ou touche deux fois la surface d’un instrument, en dehors de ses commandes. Utilise **Retour au cockpit** ou répète le geste pour revenir. Le navigateur agrandit son image localement. Les zones d’action sont retirées pendant le zoom. Les autres écrans conservent leur vue.
+
+Active **Chat → Options du Deck vocal → Questions au copilote**, puis utilise le micro avec ton mot déclencheur au début ou à la fin de la phrase.
+
+- « Lira, combien de temps je peux encore voler ? » utilise la consommation mesurée d’hydrogène.
+- « Lira, quel est l’état de mon vaisseau ? » donne un bilan des instruments disponibles.
+- « Lira, résume-moi les derniers impacts. » utilise au plus la dernière minute observée. La dernière face probable reste une estimation. Une donnée absente ne vaut jamais zéro.
+- « Lira, affiche l’ingénierie sur l’écran deux. » demande le panneau pendant 30 secondes sur les vues ouvertes du cockpit 2, hors édition. Utilise un numéro de 1 à 8. La demande change uniquement l’affichage de Lira.
+
 ## Préparer les boutons hors jeu
 
 1. Dans **Commandes → Boutons du cockpit**, choisis le cockpit, le profil et la page. Tu peux aussi partir de **Cockpit → Affecter les boutons**.

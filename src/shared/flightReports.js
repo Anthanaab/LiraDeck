@@ -2,7 +2,14 @@ import { chatIntent } from './deckVoice.js'
 import { shieldFaces } from './flightPersona.js'
 
 export const questions = {
-  status: ['fais-moi un rapport de situation', 'rapport de situation', 'état du vaisseau', 'bilan de vol'],
+  status: [
+    'fais-moi un rapport de situation',
+    'rapport de situation',
+    'état du vaisseau',
+    'bilan de vol',
+    'quel est l’état de mon vaisseau',
+    'comment va mon vaisseau'
+  ],
   fuel: [
     'combien de carburant il me reste',
     'combien de carburant me reste-t-il',
@@ -10,7 +17,14 @@ export const questions = {
     'carburant restant'
   ],
   shields: ['état des boucliers', 'état du bouclier', 'comment sont les boucliers'],
-  range: ['quelle est notre autonomie', 'autonomie restante', 'quelle est mon autonomie'],
+  range: [
+    'quelle est notre autonomie',
+    'autonomie restante',
+    'quelle est mon autonomie',
+    'combien de temps je peux encore voler',
+    'combien de temps puis-je encore voler'
+  ],
+  impacts: ['résume-moi les derniers impacts', 'derniers impacts', 'combien d’impacts avons-nous reçus'],
   approach: ['rapport d’approche', 'état du train', 'hauteur radar']
 }
 const words = new Map(
@@ -18,6 +32,14 @@ const words = new Map(
     lines.map((line) => [line.replace(/[’'-]/gu, ' '), key])
   )
 )
+const displayWords = new Map()
+for (const [i, name] of ['un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit'].entries())
+  for (const n of [name, String(i + 1)])
+    for (const device of ['l écran', 'le cockpit'])
+      displayWords.set('affiche l ingénierie sur ' + device + ' ' + n, i + 1)
+export function displayIntent(wake, text) {
+  return chatIntent(displayWords, wake, text)?.action ?? null
+}
 export function reportIntent(wake, text) {
   return chatIntent(words, wake, text)?.action ?? null
 }
@@ -50,6 +72,21 @@ export function flightReport(kind, d) {
               (d.rangeMinutes ? d.rangeMinutes + ' minutes.' : 'moins d’une minute.')
             : 'Autonomie inconnue. Il faut au moins trente secondes de consommation mesurable.'
       break
+    case 'impacts': {
+      const summary = d.recentImpacts
+      if (!summary) line = 'Historique des impacts indisponible.'
+      else if (!summary.count) line = 'Aucun impact détecté sur la période observée.'
+      else {
+        const last = shieldFaces[summary.face]
+        line =
+          (summary.count === 256 ? 'Au moins ' : '') +
+          summary.count +
+          (summary.count === 1 ? ' impact détecté' : ' impacts détectés') +
+          ' dans la dernière minute. '
+        line += last ? 'Dernière face probable, ' + last + '.' : 'Dernière face indéterminée.'
+      }
+      break
+    }
     case 'approach': {
       const a = d.approach
       line =

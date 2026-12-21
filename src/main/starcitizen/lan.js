@@ -380,6 +380,12 @@ export function createLan(
               res.removeHeader('X-Lira-Pin')
             }
             res.setHeader('X-Lira-Pages', view.count)
+            if (view.panels?.length) res.setHeader('X-Lira-Panels', JSON.stringify(view.panels))
+            if (view.cadence) res.setHeader('X-Lira-Interval', Math.ceil(1000 / Math.min(fps, view.cadence)))
+            if (view.preview) {
+              client.tap = null
+              res.setHeader('X-Lira-Read-Only', 'editing')
+            }
           }
           const image = page ? view?.jpeg : readImage()
           const jpeg = image && quality === 'eco' ? economy(image) : image
@@ -389,8 +395,9 @@ export function createLan(
             if (signalActive()) res.setHeader('X-Lira-Wait', 'render')
             return reject(204)
           }
-          if (page && !client.access) res.setHeader('X-Lira-Read-Only', remoteStatus(client.slot))
-          if (view && client.access) {
+          if (page && !client.access && !view?.preview)
+            res.setHeader('X-Lira-Read-Only', remoteStatus(client.slot))
+          if (view && client.access && !view.preview) {
             const targets = view.targets.filter((t) => client.access.allows(t.action))
             if (!client.tap || client.tap.layout !== view.layout || now() - client.tap.at > 1000) {
               // A press can cross the next image response. Both tokens share one consumption.

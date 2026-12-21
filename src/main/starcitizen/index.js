@@ -31,8 +31,11 @@ export function attachCockpit(owner) {
   }
   let confirmation,
     sequence = 0
+  let studioSlot = 0,
+    studioUntil = 0
+  const editingStudio = (slot) => performance.now() < studioUntil && slot === studioSlot
   const voice = createVoice(
-    () => ([...decks.values()].some((d) => d.editing) ? null : session.remote()),
+    () => (editingStudio(studioSlot) || [...decks.values()].some((d) => d.editing) ? null : session.remote()),
     undefined,
     (action, result) => {
       confirmation = {
@@ -82,14 +85,14 @@ export function attachCockpit(owner) {
       remoteStatus: (slot) =>
         session.snapshot().simulation || decks.get(slot)?.view?.live === false
           ? 'simulation'
-          : decks.get(slot)?.editing
+          : editingStudio(slot) || decks.get(slot)?.editing
             ? 'editing'
             : session.remote()
               ? 'approval'
               : 'locked',
       remote: (slot) => {
         const deck = decks.get(slot)
-        return deck?.editing || deck?.view?.live === false ? null : session.remote()
+        return editingStudio(slot) || deck?.editing || deck?.view?.live === false ? null : session.remote()
       },
       economy: (jpeg) => {
         if (!scaled.has(jpeg)) scaled.set(jpeg, resize(jpeg, 848, 55))
@@ -112,11 +115,13 @@ export function attachCockpit(owner) {
       return
     }
     if (network && !session.snapshot().active) return stopScreens()
-    const pages = new Map(
-      network?.clients
-        .filter((c) => c.approved && c.page != null)
-        .map((c) => [surface(c.slot, c.page, c.format), c])
-    )
+    const pages = new Map()
+    for (const c of network?.clients || []) {
+      if (!c.approved || c.page == null) continue
+      const key = surface(c.slot, c.page, c.format)
+      const fps = c.limited ? Math.min(8, c.fps) : c.fps
+      if (!pages.has(key) || pages.get(key).fps < fps) pages.set(key, { ...c, fps })
+    }
     if (!pages.size || owner.isDestroyed()) {
       projection.clear()
       pending = frame = null
@@ -225,7 +230,7 @@ export function attachCockpit(owner) {
     panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     panel.webContents.on('will-navigate', (event) => event.preventDefault())
     if (preview) {
-      decks.set(slot, { panel, editing: false })
+      decks.set(slot, { panel, slot, editing: false })
       panel.once('closed', () => {
         decks.get(slot)?.overlay?.destroy()
         decks.delete(slot)
@@ -300,9 +305,9 @@ export function attachCockpit(owner) {
       return session.enable({ api: true })
     },
     deckLock: () => session.lock(),
-    deckTap: ({ editing, view }, cmd) => {
+    deckTap: ({ slot, editing, view }, cmd) => {
       if (!view?.live) return 'Simulation · aucun envoi'
-      if (editing || view.editing) return 'Édition en cours'
+      if (editingStudio(slot) || editing || view.editing) return 'Édition en cours'
       return session.trigger('desktop', cmd)
     },
     deckEdit: (entry, value) => {
@@ -325,6 +330,12 @@ export function attachCockpit(owner) {
       overlay: deckActions.deckOverlay
     }),
     flightLog: log.manage,
+    studioEdit: (slot) => {
+      if (!Number.isInteger(slot) || slot < 0 || slot > 8) return
+      studioSlot = slot
+      studioUntil = slot ? performance.now() + 4500 : 0
+      if (slot) voice.disable()
+    },
     instruments: () => session.snapshot(),
     micStatus: (value) => {
       mic = value === true
@@ -339,7 +350,9 @@ export function attachCockpit(owner) {
         simulation,
         status,
         voiceActive: voice.active(),
-        editingSlots: [...decks.entries()].filter(([, entry]) => entry.editing).map(([slot]) => slot)
+        editingSlots: [...decks.entries()]
+          .filter(([slot, entry]) => editingStudio(slot) || entry.editing)
+          .map(([slot]) => slot)
       }
     },
     voiceArm: voice.arm,
@@ -378,7 +391,8 @@ export function attachCockpit(owner) {
       if (!slot) return 'Écran non confirmé.'
       if (decks.get(slot)?.view?.live === false)
         return 'Choisis Jeu local dans ce cockpit avant d’autoriser cet écran.'
-      if (decks.get(slot)?.editing) return 'Termine l’édition du cockpit avant d’autoriser cet écran.'
+      if (editingStudio(slot) || decks.get(slot)?.editing)
+        return 'Termine l’édition du cockpit avant d’autoriser cet écran.'
       if (!session.remote()) {
         if (!activate || session.deck('owner').controls)
           return 'Verrouille les commandes puis active les actions API.'

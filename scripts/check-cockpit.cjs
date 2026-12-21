@@ -439,6 +439,101 @@ server.addService(
     const hostDeck = await open('Ouvrir Lira Deck 1 ↗')
     await windowChoice.selectOption('2')
     const auxDeck = await open('Ouvrir Lira Deck 2 ↗')
+    // Le véritable Studio dans la fenêtre principale et deux Deck locaux.
+    await click('Lira Deck Studio')
+    const studio = p.locator('.studioShell')
+    const atelier = p.frameLocator('.studioShell iframe')
+    await atelier.locator('body.studio.editing').waitFor()
+    assert.equal(await studio.locator('.studioFleet button').count(), 8)
+    await p.waitForTimeout(200)
+    assert(await studio.locator('.studioApply').isDisabled())
+    assert(await auxDeck.locator('#studioNotice').isHidden())
+    await studio.getByText('Identifier 2').click()
+    await auxDeck.locator('#identifyDeck').waitFor()
+    assert(await hostDeck.locator('#identifyDeck').isHidden())
+    const name = atelier.getByLabel('Nom du bouton')
+    const originalName = await name.inputValue()
+    const beforeStudio = await p.evaluate(() =>
+      localStorage.getItem('lira-deck-shared-v1-layout2-2-profiles')
+    )
+    await name.fill('TEST STUDIO')
+    await auxDeck.getByText('TEST STUDIO', { exact: true }).first().waitFor()
+    assert(await auxDeck.locator('#workspace').evaluate((e) => e.inert))
+    assert(await hostDeck.locator('#studioNotice').isHidden())
+    assert.equal(
+      await p.evaluate(() => localStorage.getItem('lira-deck-shared-v1-layout2-2-profiles')),
+      beforeStudio
+    )
+    await studio.getByText('Annuler', { exact: true }).click()
+    await auxDeck.locator('#studioNotice').waitFor({ state: 'hidden' })
+    await studio.getByText('Disposition précédente rétablie').waitFor()
+    assert.equal(await name.inputValue(), originalName)
+    await studio.locator('.studioFleet button').nth(7).click()
+    await studio.getByText('Identifier 8').waitFor()
+    await atelier.locator('body.studio.editing').waitFor()
+    await atelier
+      .locator('#pads .pad')
+      .nth(1)
+      .click({ modifiers: ['Control'] })
+    assert.equal(await atelier.locator('.multiSelected').count(), 2)
+    await atelier.locator('[data-arrange=front]').click()
+    await atelier.locator('#multi').click()
+    const pair = atelier.locator('#pads .pad')
+    const left = await pair.nth(0).boundingBox()
+    const right = await pair.nth(1).boundingBox()
+    await p.mouse.move(left.x + left.width / 2, left.y + left.height / 2)
+    await p.mouse.down()
+    await p.mouse.move(left.x + left.width / 2 + 38, left.y + left.height / 2, { steps: 4 })
+    await p.mouse.up()
+    const shift = (await pair.nth(0).boundingBox()).x - left.x
+    assert(shift > 0 && Math.abs((await pair.nth(1).boundingBox()).x - right.x - shift) < 1)
+    await atelier.locator('#undo').click()
+    assert.equal((await pair.nth(0).boundingBox()).x, left.x)
+    await atelier.locator('#zoomLevel').selectOption('1.5')
+    assert(await atelier.locator('main').evaluate((el) => el.scrollWidth > el.clientWidth))
+    await atelier.locator('#zoomLevel').selectOption('1')
+    await atelier.locator('#pages button').nth(2).click()
+    await name.fill('BOUTON 8')
+    await atelier.locator('#skin summary').click()
+    await atelier.locator('#shape').selectOption('round')
+    await atelier.locator('#styleName').fill('Poste test')
+    await atelier.locator('#saveStyle').click()
+    await atelier.locator('#shape').selectOption('industrial')
+    await atelier.locator('#applyStyle').click()
+    assert.equal(await atelier.locator('#shape').inputValue(), 'round')
+    await atelier.locator('aside').evaluate((e) => (e.scrollTop = 0))
+    if (process.env.LIRA_STUDIO_PNG) await p.screenshot({ path: process.env.LIRA_STUDIO_PNG })
+    await studio.locator('.studioApply').click()
+    await studio.getByText(/Disposition enregistrée sur le poste 8/).waitFor()
+    const eight = await p.evaluate(
+      () => JSON.parse(localStorage.getItem('lira-deck-shared-v1-layout2-8-profiles')).entries[0]
+    )
+    assert.equal(eight.last, 2)
+    assert.equal(eight.layout.pages[2][0].shape, 'round')
+    assert.equal(eight.layout.pages[2][0].label, 'BOUTON 8')
+    assert(eight.layout.details[0].boxes[0].z > 2)
+    await studio.getByText('Simulateur', { exact: true }).click()
+    await studio.getByLabel('Nom de la configuration').fill('Cabine')
+    await studio.getByText('Mémoriser', { exact: true }).click()
+    await studio.getByText('Les huit postes sont mémorisés.').waitFor()
+    await studio.getByLabel('Cadence maximale du cockpit').selectOption('4')
+    await studio.getByText('Rappeler', { exact: true }).click()
+    await studio.getByText('Configuration rappelée sur les huit postes.').waitFor()
+    assert.equal(await studio.getByLabel('Cadence maximale du cockpit').inputValue(), '0')
+    await studio.getByText('Fermer', { exact: true }).click()
+    await auxDeck.locator('.instrument').first().dblclick()
+    await auxDeck.locator('#closeFocus').waitFor()
+    await auxDeck.locator('#closeFocus').click()
+    await p.evaluate(() => {
+      const channel = new BroadcastChannel('lira-atelier-v1')
+      channel.postMessage({ slot: 2, type: 'engineering' })
+      channel.close()
+    })
+    await auxDeck.locator('.focusTile.engineering').waitFor()
+    assert.equal(await hostDeck.locator('.focusTile').count(), 0)
+    await auxDeck.locator('#closeFocus').click()
+    assert.equal(taps, 0)
+    console.log('Studio · aperçu, annulation et enregistrement isolés, zoom local OK')
     // Deux écrans en simulation et restitution du poste sans démarrer le partage.
     await auxDeck.locator('#pages button').nth(1).click()
     await click('Écrans et réseau')
@@ -801,7 +896,7 @@ server.addService(
     await offline.locator('#deletePad').click()
     assert.equal(await offline.locator('#pads .pad').count(), 6)
     await offline.locator('#element').selectOption('1')
-    assert.equal(await offline.locator('.symbols button').count(), 30)
+    assert.equal(await offline.locator('.symbols button').count(), 36)
     await offline.getByLabel('Actif', { exact: true }).fill('#ee9900')
     await offline.locator('#tryPage').click()
     const sample = offline.locator('#trials article').nth(1)
@@ -1252,6 +1347,22 @@ server.addService(
     await say('Lira, combien de carburant il me reste ?')
     await p.waitForFunction(() => window.localReport?.includes('Hydrogène'))
     await voiceBar.getByText(/Hydrogène.*Carburant quantique/).waitFor()
+    await p.evaluate(() => {
+      window.displayRequests = []
+      window.deskProbe = new BroadcastChannel('lira-atelier-v1')
+      window.deskProbe.onmessage = (e) => window.displayRequests.push(e.data)
+    })
+    await say('Lira, affiche l’ingénierie sur l’écran deux.')
+    await p.waitForFunction(() => window.localReport?.includes('cockpit 2'))
+    await say('Lira, résume-moi les derniers impacts.')
+    await p.waitForFunction(() => /impact/i.test(window.localReport))
+    assert.deepEqual(
+      await p.evaluate(() => {
+        window.deskProbe.close()
+        return window.displayRequests
+      }),
+      [{ type: 'engineering', slot: 2 }]
+    )
     assert.equal(await app.evaluate(() => globalThis.clips.length), priorClips)
     assert.equal(await app.evaluate(() => globalThis.syntheticChat), 2)
     assert.equal(taps, 1)
@@ -1868,6 +1979,31 @@ server.addService(
         assert.equal(await screen.locator('#image').evaluate((i) => i.width), 1280)
         if (process.env.LIRA_DECK_SCREENSHOT)
           await screen.screenshot({ path: process.env.LIRA_DECK_SCREENSHOT })
+        // Aperçu Studio dans le vrai flux HTTPS, y compris au retour depuis un zoom tactile.
+        const firstPanel = await screen.waitForResponse(
+          (r) => r.url().endsWith('/display/cockpit/1') && !!r.headers()['x-lira-panels']
+        )
+        const [x, y, width, height] = JSON.parse(firstPanel.headers()['x-lira-panels'])[0]
+        const rect = await screen.locator('#image').boundingBox()
+        for (let i = 0; i < 2; i++)
+          await screen.touchscreen.tap(
+            rect.x + (rect.width * (x + width / 2)) / 10000,
+            rect.y + (rect.height * (y + height / 2)) / 10000
+          )
+        await screen.locator('#backToDeck').waitFor()
+        await screen.locator('#backToDeck').tap()
+        await click('Lira Deck Studio')
+        await studio.locator('.studioFleet button').first().click()
+        await studio.getByText('Identifier 1').waitFor()
+        await atelier.locator('body.studio.editing').waitFor()
+        await atelier.getByLabel('Nom du bouton').fill('TEST RESEAU')
+        await screen.getByText(/termine l’édition du cockpit/).waitFor()
+        assert.equal(await screen.locator('#targets button').count(), 0)
+        if (process.env.LIRA_REMOTE_PNG) await screen.screenshot({ path: process.env.LIRA_REMOTE_PNG })
+        await studio.getByText('Annuler', { exact: true }).click()
+        await studio.getByText('Disposition précédente rétablie').waitFor()
+        await studio.getByText('Fermer', { exact: true }).click()
+        console.log('Studio · aperçu HTTPS et zoom tactile OK')
         const target = screen.getByRole('button', { name: 'Action API 1', exact: true })
         assert.equal(await target.count(), 0)
         await screen.getByText(/Sur le PC, choisis « Activer l’API/).waitFor()
@@ -2035,6 +2171,56 @@ server.addService(
         console.log('Écrans indépendants · deux cockpits, miniatures, qualités et cadences distinctes')
         await second.locator('#image[data-page="1"]').waitFor()
         assert(await second.locator('#next').isDisabled())
+        // Restart only projection 2, reload its browser with the same pairing, then cancel.
+        const storedPair = () =>
+          p.evaluate(() =>
+            [1, 2].map((n) => localStorage.getItem('lira-deck-shared-v1-layout2-' + n + '-profiles'))
+          )
+        const originals = await storedPair()
+        const projectedNames = () =>
+          app.evaluate(async ({ BrowserWindow }) => {
+            const views = BrowserWindow.getAllWindows().filter((w) => w.webContents.isOffscreen())
+            return Object.fromEntries(
+              await Promise.all(
+                views.map(async (w) => [
+                  new URL(w.webContents.getURL()).searchParams.get('slot'),
+                  await w.webContents.executeJavaScript(
+                    "document.querySelector('#pads .keyname')?.textContent"
+                  )
+                ])
+              )
+            )
+          })
+        const namesBefore = await projectedNames()
+        assert(namesBefore['1'] && namesBefore['2'])
+        await click('Lira Deck Studio')
+        await studio.locator('.studioFleet button').nth(1).click()
+        await studio.getByText('Identifier 2').waitFor()
+        await atelier.locator('body.studio.editing').waitFor()
+        await atelier.getByLabel('Nom du bouton').fill('REPRISE 02')
+        await second.getByText(/termine l’édition du cockpit/).waitFor()
+        await app.evaluate(({ BrowserWindow }) => {
+          const view = BrowserWindow.getAllWindows().find(
+            (w) =>
+              w.webContents.isOffscreen() && new URL(w.webContents.getURL()).searchParams.get('slot') === '2'
+          )
+          view.destroy()
+        })
+        await second.reload()
+        await second.locator('#image[data-page="1"]').waitFor()
+        await second.getByText(/termine l’édition du cockpit/).waitFor()
+        assert.deepEqual(await projectedNames(), { ...namesBefore, 2: 'REPRISE 02' })
+        assert(await screen.locator('#image[data-page="2"]').isVisible())
+        await studio.getByText('Annuler', { exact: true }).click()
+        await studio.getByText('Disposition précédente rétablie').waitFor()
+        await second.getByText(/termine l’édition du cockpit/).waitFor({ state: 'hidden' })
+        await studio.getByText('Fermer', { exact: true }).click()
+        assert.deepEqual(await projectedNames(), namesBefore)
+        assert.deepEqual(await storedPair(), originals)
+        assert.equal(taps, 4)
+        console.log(
+          'Reconnexion pendant édition · brouillon du poste 2 retrouvé, poste 1 intact, annulation et stockage inchangés'
+        )
         await second.locator('#immerse').tap()
         await second.reload()
         await second.locator('#image[data-page="1"]').waitFor()

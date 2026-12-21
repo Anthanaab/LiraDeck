@@ -48,7 +48,18 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 ## Lira Deck
 
-### 0.1.59 · Ingénierie et grille étendue
+### 0.1.60 · Lira Deck Studio
+
+Dans **Cockpit → Lira Deck Studio**, choisis l’une des huit miniatures. Travaille depuis la fenêtre principale et vérifie le résultat sur tes écrans locaux ou réseau. L’aperçu suspend les commandes du poste concerné. **Enregistrer** applique la disposition, **Annuler** retrouve la version précédente.
+
+- Glisse un instrument depuis **Composants et images**. Avec **Ctrl + clic** ou **Sélection multiple**, déplace, redimensionne et aligne plusieurs cartes ensemble. Mémorise le style de tes boutons.
+- En pilotage, touche deux fois un instrument pour l’agrandir. Touche **Retour au cockpit** pour retrouver la page.
+- Pour chaque poste, règle la lumière et la cadence. **Simulateur** mémorise les choix des huit postes. **Réseau** permet d’attribuer un cockpit et une page aux navigateurs déjà approuvés.
+- Dans le chat, active **Questions au copilote** et dis « Lira, affiche l’ingénierie sur l’écran deux ». Lira agrandit le panneau pendant 30 secondes sur le cockpit 2 ouvert.
+
+[Guide du Studio et du partage en direct](docs/lira-deck.md#lira-deck-studio)
+
+### Ingénierie et grille étendue
 
 Essaie **Profils → Modèles → Exemples → Ingénierie · Suivi de vol** pour réunir l’hologramme, les courbes et la relecture sur une page.
 

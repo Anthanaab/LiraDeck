@@ -6,10 +6,13 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
     <title>Lira Deck · Cockpit tactile</title>
     <link rel="stylesheet" href="deck.css" />
+    <link rel="stylesheet" href="studio.css" />
   </head>
   <body>
     <div id="rim" aria-hidden="true"></div>
     <div id="boot"></div>
+    <div id="studioNotice" hidden></div><div id="identifyDeck" hidden></div>
+    <button id="closeFocus" hidden>↙ Retour au cockpit</button>
     <div id="glass" hidden></div>
     <div id="ghost" hidden></div>
     <header>
@@ -232,11 +235,24 @@
       <aside hidden>
         <div class="section"><span id="type">Bouton</span><i></i><button id="reset">Replacer</button></div>
         <div class="row"><button id="undo">↶ Annuler</button><button id="redo">↷ Rétablir</button></div>
+        <details id="geometry" open>
+          <summary>Disposition · <span id="selectionSize"></span></summary>
+          <div class="tools">
+            <button id="multi" aria-pressed="false" title="Ou Ctrl + clic">Sélection multiple</button>
+            <select id="zoomLevel" aria-label="Zoom de l’éditeur">
+              <option value="1">100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option><option value="2">200 %</option>
+            </select>
+            <button data-arrange="left">Aligner à gauche</button><button data-arrange="top">En haut</button>
+            <button data-arrange="spaceX">Espacer ↔</button><button data-arrange="spaceY">Espacer ↕</button>
+            <button data-arrange="front">Premier plan</button><button data-arrange="back">Arrière-plan</button>
+            <span id="collisions" role="status"></span><button data-arrange="resolve">Dégager</button>
+          </div>
+        </details>
         <details id="library">
           <summary>Composants et images</summary>
           <p>Glisse un bouton sur le cockpit ou touche pour l’ajouter.</p>
           <div id="parts"></div>
-          <p>Dépose un instrument sur un MFD pour le remplacer. Un appui remplace le MFD sélectionné ou celui du centre. Si le centre a été supprimé, tu peux ajouter un nouveau panneau.</p>
+          <p>Glisse un instrument dans un espace libre pour l’ajouter ou sur un MFD pour le remplacer. Un appui remplace le MFD sélectionné ou celui du centre. Si le centre a été supprimé, tu peux ajouter un nouveau panneau.</p>
           <div id="instruments"></div>
           <label
             >Fond du profil<input
@@ -284,6 +300,14 @@
           <button id="copyPad">Copier</button><button id="pastePad">Coller</button>
           <button id="duplicatePad">Dupliquer le bouton</button>
         </div>
+        <details id="skin">
+          <summary>Style du bouton</summary>
+          <label>Forme<select id="shape"><option value="">Thème</option></select></label>
+          <label>Opacité du fond<input type="range" min="0" max="100" id="opacity"></label>
+          <label>Halo du contour<input type="range" min="0" max="100" id="glow"></label>
+          <div class="row"><input id="styleName" placeholder="Nom du style" maxlength="24" aria-label="Nom du style"><button id="saveStyle">Mémoriser</button></div>
+          <div class="row"><select id="styles" aria-label="Styles enregistrés"></select><button id="applyStyle">Appliquer</button><button id="dropStyle">Retirer</button></div>
+        </details>
         <div id="fields"></div>
         <div class="save"><button id="cancel">Annuler</button><button id="save">Enregistrer</button></div>
       </aside>

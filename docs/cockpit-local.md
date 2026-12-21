@@ -1,6 +1,6 @@
 # LiraOS et Lira Deck · notice avant installation
 
-## Version 0.1.54 · Windows
+## Version 0.1.60 · Windows
 
 LiraOS et Lira Deck sont des projets indépendants et non officiels. Ils ne sont affiliés ni à Cloud Imperium Games (CIG), ni à Roberts Space Industries (RSI), ni à l’équipe de Star Citizen. CIG et RSI ne les approuvent pas et n’en assurent pas le support. Aucun achat, publicité, abonnement ou don ne conditionne les fonctions de Lira Deck. Le jeu nécessite ses propres droits d’accès. Les fournisseurs externes facultatifs de l’assistant général ont leurs propres tarifs. Le cockpit fonctionne sans leur concours.
 
@@ -39,6 +39,12 @@ Les phrases, réponses personnalisées et identifiants sont enregistrés en clai
 Les confirmations vocales sont activées par défaut. Pour les couper, décoche **Réponses vocales via Windows** ou **Réponses vocales via Edge TTS** dans le chat ou **Réponses vocales du personnage** dans les commandes avant de démarrer. Ce réglage est commun aux deux écrans pour le personnage actif.
 
 Si les confirmations sont activées avec le moteur Edge, Microsoft reçoit les textes de confirmation standard et personnalisés et le nom de la voix choisie. Lira prépare les sons dès l’activation du Deck vocal ou l’ouverture de l’entraînement, même si la lecture automatique du chat est coupée. Lira choisit ensuite le son sur le PC. Elle ne transmet à la synthèse ni résultat d’action, ni formulation de commande, ni mot déclencheur, ni jauges. N’inscris aucune donnée sensible dans les réponses et relis les profils importés. Sans son disponible, le résultat reste affiché. Le diagnostic de reconnaissance disparaît au prochain essai ou en quittant le panneau.
+
+## Studio et affichage en direct
+
+Le Studio conserve les styles et les configurations sur ce PC. Les brouillons circulent en mémoire entre les fenêtres locales. Si tu as déjà partagé un cockpit, ses écrans approuvés voient aussi les textes et la disposition en cours de modification dans le rendu du PC hôte. Le navigateur reçoit l’image et les rectangles nécessaires au zoom. Les fichiers d’images personnels et les liaisons API ne font pas partie de cet aperçu. Ne saisis aucune information confidentielle dans les libellés. L’aperçu est en lecture seule et ne démarre aucun partage. Annuler retire l’aperçu. Les réglages de lumière et de cadence sont immédiats.
+
+Les questions au copilote peuvent résumer les impacts observés sur une minute en mémoire et agrandir temporairement un instrument dans Lira. Elles ne déclenchent aucune action dans le jeu.
 
 ## Deuxième écran et confidentialité
 
