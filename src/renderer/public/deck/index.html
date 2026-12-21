@@ -64,86 +64,134 @@
       <output id="result" aria-live="polite">Aucune commande exécutée</output>
       <div id="trials"></div>
     </dialog>
-    <dialog id="fleet">
-      <div class="section">PROFILS DE VAISSEAU<i></i><button id="done">Fermer</button></div>
+    <dialog id="fleet" aria-labelledby="profileTitle">
+      <div class="section">
+        <strong id="profileTitle">PROFILS DU COCKPIT</strong><i></i><button id="done">Fermer</button>
+      </div>
       <p id="shipInfo"></p>
-      <details id="hangar">
-        <summary>Aperçu des profils et modèles de vaisseaux</summary>
-        <p>Choisis un profil existant ou crée une disposition sans commandes. En jeu, un modèle associé rappelle son profil.</p>
-        <input id="findShip" type="search" placeholder="Vaisseau ou métier" aria-label="Filtrer les profils et modèles" />
-        <div id="minis"></div>
-      </details>
-      <details id="community">
-        <summary>Bibliothèque de profils partagés</summary>
-        <p>Choisis un exemple ou une disposition importée pour examiner ses pages et créer une copie. Cette collection reste sur ton PC.</p>
-        <div id="collection"></div>
-        <button id="browse">Choisir un fichier de profil</button>
-      </details>
-      <details id="crew">
-        <summary>Équipage et profils du PC</summary>
-        <label
-          >Rôle de cet écran<select id="role">
-            <option>Pilote</option>
-            <option>Ingénieur</option>
-            <option>Copilote</option>
-          </select></label
-        >
-        <button id="applyRole">Créer le poste de ce rôle</button>
-        <div class="row">
-          <button id="publish">Copier pour les fenêtres locales</button><button id="pull">Charger la copie locale</button>
-        </div>
-        <p>Synchronisation manuelle par rôle. Chaque réception crée une copie sans commandes ni images.</p>
-      </details>
-      <details id="displayOptions">
-        <summary>Mode nuit, sons et immersion</summary>
-        <label class="soundCheck"><input id="mechanics" type="checkbox" />Sons mécaniques</label>
-        <label class="soundCheck"
-          ><input id="effects" type="checkbox" checked />Allumage et effets de dégâts</label
-        >
-        <div class="row">
-          <label>Intensité des effets<input id="intensity" type="range" min="0" max="100" step="5" value="65"/></label>
-          <output id="effectLevel"></output>
-        </div>
-        <label class="soundCheck"><input id="followPower" type="checkbox"/>Mettre les MFD en veille si les réacteurs sont coupés</label>
-        <div class="row">
-          <label>Accent de cet écran<input id="accent" type="color" /></label
-          ><button id="resetAccent">Suivre le thème</button>
-        </div>
-        <button id="overlay">Afficher le HUD transparent</button>
-        <div class="row">
-          <button id="night">Jour / nuit</button
-          ><input id="brightness" type="range" min="20" max="100" aria-label="Luminosité du Deck" /><output
-            id="percent"
-          ></output>
-        </div>
-        <label class="soundCheck"
-          ><input id="sounds" type="checkbox" />Alertes sonores en jeu · test à l’activation</label
-        >
-      </details>
-      <div class="row">
-        <select id="career" aria-label="Métier"></select
-        ><button id="createCareer">Créer un profil métier</button>
+      <div id="profileTabs" role="group" aria-label="Gestion des profils">
+        <button data-tab="personal" aria-pressed="true">Mes profils</button>
+        <button data-tab="models">Modèles</button>
+        <button data-tab="display">Écran et rôle</button>
+        <button data-tab="transfer">Transférer</button>
       </div>
-      <label>Profil actif<select id="choose"></select></label>
-      <label>Thème du cockpit<select id="theme"></select></label>
-      <div id="preview"><i></i><i></i><span id="themeName"></span></div>
-      <label>Nom du profil<input id="profileName" maxlength="36" /></label>
-      <div class="row"><button id="rename">Renommer</button><button id="clone">Dupliquer</button></div>
-      <label id="autoLabel"><input type="checkbox" id="autoProfiles" /> Charger le profil associé au changement de vaisseau</label>
-      <button id="linkModel"></button>
-      <div class="row">
-        <button id="exportFile">Exporter</button><button id="importFile">Importer</button>
-      </div>
-      <p>Avant de partager, relis le nom du profil et les libellés des boutons et des pages. L’export exclut les images, les affectations, les réglages vocaux et les accès.</p>
+      <section id="personal" class="profileSection">
+        <div class="section">
+          <strong>Mes profils</strong><i></i><button id="fromTemplate">+ Créer un profil</button>
+        </div>
+        <p>Choisis le profil à utiliser. Pour partir d’un métier sans modifier tes profils, ouvre Modèles.</p>
+        <div id="savedProfiles" class="profileGrid"></div>
+        <div class="profileSettings">
+          <label>Profil à utiliser<select id="choose"></select></label>
+          <label>Thème du cockpit<select id="theme"></select></label>
+          <div id="preview"><i></i><i></i><span id="themeName"></span></div>
+          <label>Nom du profil<input id="profileName" maxlength="36" /></label>
+          <div class="row"><button id="rename">Renommer</button><button id="clone">Dupliquer</button></div>
+          <label id="autoLabel"
+            ><input type="checkbox" id="autoProfiles" /> Charger le profil associé au changement de
+            vaisseau</label
+          >
+          <button id="linkModel"></button>
+
+          <button id="deleteProfile">Supprimer ce profil</button>
+        </div>
+      </section>
+      <section id="models" class="profileSection" hidden>
+        <p>
+          Choisis une base, donne un nom à ta copie et ajoute-la à tes profils. Le modèle d’origine reste
+          disponible.
+        </p>
+        <div class="row">
+          <select id="modelType" aria-label="Type de modèle">
+            <option value="career">Par métier</option>
+            <option value="ship">Par vaisseau</option>
+            <option value="example">Exemples</option>
+          </select>
+          <input id="findShip" type="search" placeholder="Filtrer les modèles" aria-label="Filtrer les modèles" />
+        </div>
+        <div id="minis" class="profileGrid"></div>
+        <p id="noModel" hidden>Aucun modèle pour cette recherche.</p>
+      </section>
+      <section id="display" class="profileSection" hidden>
+        <details id="displayOptions">
+          <summary>Mode nuit, sons et immersion</summary>
+          <label class="soundCheck"><input id="mechanics" type="checkbox" />Sons mécaniques</label>
+          <label class="soundCheck"
+            ><input id="effects" type="checkbox" checked />Allumage et effets de dégâts</label
+          >
+          <div class="row">
+            <label
+              >Intensité des effets<input id="intensity" type="range" min="0" max="100" step="5" value="65"
+            /></label>
+            <output id="effectLevel"></output>
+          </div>
+          <label class="soundCheck"
+            ><input id="followPower" type="checkbox" />Mettre les MFD en veille si les réacteurs sont
+            coupés</label
+          >
+          <div class="row">
+            <label>Accent de cet écran<input id="accent" type="color" /></label
+            ><button id="resetAccent">Suivre le thème</button>
+          </div>
+          <button id="overlay">Afficher le HUD transparent</button>
+          <div class="row">
+            <button id="night">Jour / nuit</button
+            ><input id="brightness" type="range" min="20" max="100" aria-label="Luminosité du Deck" /><output
+              id="percent"
+            ></output>
+          </div>
+          <label class="soundCheck"
+            ><input id="sounds" type="checkbox" />Alertes sonores en jeu · test à l’activation</label
+          >
+        </details>
+        <details id="crew">
+          <summary>Équipage et profils du PC</summary>
+          <label
+            >Rôle de cet écran<select id="role">
+              <option>Pilote</option>
+              <option>Ingénieur</option>
+              <option>Copilote</option>
+            </select></label
+          >
+          <button id="applyRole">Créer le poste de ce rôle</button>
+          <div class="row">
+            <button id="publish">Copier pour les fenêtres locales</button
+            ><button id="pull">Charger la copie locale</button>
+          </div>
+          <p>Synchronisation manuelle par rôle. Chaque réception crée une copie sans commandes ni images.</p>
+        </details>
+      </section>
+      <section id="transfer" class="profileSection" hidden>
+        <strong id="outgoingName"></strong>
+        <p>
+          Le fichier JSON contient toutes les pages du profil, ses MFD, boutons, zones, polices et couleurs. Les
+          actions de jeu, accès, associations et réglages vocaux restent sur ce PC.
+        </p>
+        <label class="soundCheck"
+          ><input id="withImages" type="checkbox" />Inclure mes images et mon fond personnel</label
+        >
+        <p>Vérifie les libellés et les droits des images avant tout partage.</p>
+        <div class="row">
+          <button id="exportFile">Exporter ce profil</button><button id="importFile">Importer une copie</button>
+        </div>
+      </section>
       <section id="incoming" hidden>
-        <div class="section">APERÇU AVANT IMPORT</div>
-        <h3 id="incomingName"></h3><div id="incomingPages"></div>
-        <p>Les libellés, les couleurs et la disposition seront ajoutés à tes profils. Aucune commande ne sera activée.</p>
-        <div class="row"><button id="discard">Annuler</button><button id="install">Ajouter à mes profils</button></div>
+        <div class="section">APERÇU DE LA COPIE</div>
+        <h3 id="incomingName"></h3>
+        <div id="incomingPages"></div>
+        <label>Nom du nouveau profil<input id="copyName" maxlength="36" /></label>
+        <p>
+          Le nouveau profil deviendra actif. Les commandes seront à affecter et les profils existants seront
+          conservés.
+        </p>
+        <label class="soundCheck" id="linkNewLabel"
+          ><input type="checkbox" id="linkNew" /><span id="linkNewText"></span
+        ></label>
+        <div class="row">
+          <button id="discard">Annuler</button><button id="install">Ajouter à mes profils</button>
+        </div>
       </section>
       <input id="file" type="file" hidden accept=".json,application/json" />
-      <p>Utilise uniquement des images dont tu détiens les droits. Le partage JSON conserve la disposition et les voyants. Les commandes restent sur ton appareil.</p>
-      <button id="deleteProfile">Supprimer ce profil</button>
       <div id="fleetNotice" role="status"></div>
     </dialog>
     <div id="workspace">
@@ -187,10 +235,11 @@
           <button id="previewPage">Aperçu par résolution</button>
           <p>Réorganiser la page actuelle</p>
           <div class="row"><button id="portrait">Portrait</button><button id="wide">Ultralarge</button></div>
-          <label>Cadres des instruments<select id="bezel"><option value="standard">Du thème</option><option value="corners">Équerres</option><option value="double">Double filet</option></select></label>
+          <label>Cadres des instruments<select id="bezel"><option value="standard">Du thème</option><option value="corners">Équerres</option><option value="double">Double filet</option><option value="physical">Touches physiques</option></select></label>
           <label id="clusterLabel">Déplacer avec le groupe<select id="cluster"><option value="0">Indépendant</option></select></label>
-          <p>Les boutons d’un même groupe se déplacent ensemble. Chaque commande reste indépendante.</p>
+          <p>Les éléments d’un même groupe se déplacent ensemble. Chaque commande reste indépendante.</p>
         </details>
+        <div class="row"><select id="screenKind" aria-label="Instrument ou décor à ajouter"></select><button id="addScreen">+ MFD / décor</button></div>
         <button id="tryPage">Tester les boutons</button>
         <div class="pageTools">
           <label>Nom de la page<input id="pageName" maxlength="24" /></label>

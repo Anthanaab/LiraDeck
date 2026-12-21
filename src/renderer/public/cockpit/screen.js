@@ -57,6 +57,13 @@ for (let i = 1; i <= 24; i++) preferred.add(new Option('Page ' + i, i))
 let activeSlot = 0,
   restore = true,
   latency = 0
+let measuredAt = performance.now(),
+  frames = 0,
+  rate = 0
+function resetMeter() {
+  measuredAt = performance.now()
+  frames = rate = 0
+}
 function adjust() {
   const filter = 'brightness(' + light.value + '%) hue-rotate(' + tint.value + 'deg)'
   image.style.filter = filter
@@ -273,6 +280,13 @@ function resumeReads() {
   if (connection && retry && !document.hidden) schedule(0)
 }
 window.addEventListener('online', resumeReads)
+window.addEventListener('pageshow', resumeReads)
+window.addEventListener('offline', () => {
+  resetTargets()
+  resetMeter()
+  quality('Hors ligne · reconnexion…')
+})
+document.addEventListener('visibilitychange', resetMeter)
 document.addEventListener('visibilitychange', resumeReads)
 async function watch(token, screen) {
   if (document.hidden) return schedule(400)
@@ -284,6 +298,7 @@ async function watch(token, screen) {
         Authorization: 'Bearer ' + token,
         'X-Lira-Frame': painted,
         'X-Lira-Latency': String(Math.round(latency)),
+        'X-Lira-Rate': String(rate),
         'X-Lira-Name': encodeURIComponent(label)
       },
       signal: AbortSignal.timeout(1600),
@@ -303,12 +318,20 @@ async function watch(token, screen) {
       byId('immerse').hidden = false
       if (performance.now() - lastMetric > 800) {
         lastMetric = performance.now()
+        if (lastMetric - measuredAt >= 800) {
+          rate = Math.round((frames * 1000) / (lastMetric - measuredAt))
+          measuredAt = lastMetric
+          frames = 0
+        }
         byId('latency').hidden = false
         quality(
           (latency < 80 ? 'Fluide' : latency < 200 ? 'Variable' : 'Lent') +
             ' · ' +
             Math.round(latency) +
-            ' ms'
+            ' ms · ' +
+            rate +
+            ' i/s · ' +
+            (response.headers.get('X-Lira-Quality') === 'eco' ? 'Éco' : 'Standard')
         )
       }
       pin = Number(response.headers.get('X-Lira-Pin'))
@@ -381,6 +404,7 @@ async function watch(token, screen) {
       showTargets(response, token)
       image.dataset.page = page
       image.hidden = false
+      frames++
       image.dispatchEvent(new Event('frame'))
       notice.textContent = ''
     } else throw Error()
@@ -393,6 +417,7 @@ async function watch(token, screen) {
     if (connection && ++failures <= 900) {
       quality('Reconnexion · ' + failures)
       lastMetric = latency = 0
+      resetMeter()
       if (failures >= 4) clear('Réseau interrompu · reconnexion…')
       return schedule(Math.min(1000, 60 * 2 ** Math.min(5, failures - 1)))
     }

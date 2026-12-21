@@ -2087,18 +2087,9 @@ body:after {
   min-height: 20px;
   accent-color: var(--cyan);
 }
-#career {
-  min-width: 0;
-  flex: 1;
-}
-#fleet #createCareer,
 #fleet #night {
   width: auto;
   flex: none;
-}
-#fleet #career {
-  width: 45%;
-  padding: 0 6px;
 }
 #fleet #brightness {
   width: auto;
@@ -2478,8 +2469,7 @@ html[data-theme] #board .pad[data-mechanism='lamp']:is(.on, [data-state='true'])
   border-color: var(--cyan);
 }
 #copies,
-.palette,
-:is(#minis,#collection) {
+.palette {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
@@ -2516,8 +2506,7 @@ html[data-theme] #board .pad[data-mechanism='lamp']:is(.on, [data-state='true'])
 #bench::backdrop {
   background: #010810eb;
 }
-#bench p,
-#hangar p {
+#bench p {
   font-size: 13px;
   color: #a9c5d5;
 }
@@ -2554,23 +2543,6 @@ html[data-theme] #board .pad[data-mechanism='lamp']:is(.on, [data-state='true'])
 #trials .glow {
   border-color: var(--lamp);
   box-shadow: inset 0 0 16px color-mix(in srgb, var(--lamp) 35%, transparent);
-}
-#hangar summary {
-  color: var(--cyan);
-  cursor: pointer;
-  padding: 9px 0;
-}
-:is(#minis,#collection) {
-  margin-top: 12px;
-}
-#fleet :is(#minis,#collection) button {
-  height: auto;
-  min-width: 0;
-  padding: 9px;
-  display: grid;
-  gap: 6px;
-  text-align: left;
-  overflow-wrap: anywhere;
 }
 .miniMap {
   position: relative;
@@ -2801,13 +2773,13 @@ body.projection #board .pad:disabled {
   }
 }
 
-#arrangement, #incoming, #community {
+#arrangement, #incoming {
   border:1px solid var(--line); padding:10px; border-radius:8px;
 }
-#community summary, #arrangement summary { color:var(--cyan); cursor:pointer; padding:6px 0 }
+#arrangement summary { color:var(--cyan); cursor:pointer; padding:6px 0 }
 #arrangement p, #library p, #incoming p { color:#b5c8da; font-size:13px; line-height:1.45 }
 #instruments, #incomingPages {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px}
-#incomingPages {max-height:32vh; overflow:auto}
+#incomingPages {max-height:32vh; overflow:auto; grid-auto-rows:max-content}
 #incomingPages figure {margin:0; font-size:13px; overflow-wrap:anywhere}
 #incomingPages figcaption {padding:5px 0 10px}
 #incoming h3 {overflow-wrap:anywhere}
@@ -2821,8 +2793,7 @@ body.projection #board .pad:disabled {
 }
 @media (prefers-reduced-motion:no-preference) { body:after {transition:background .8s ease} }
 
-#community p, #incoming small { color:#b5c8da; font-size:13px; line-height:1.45 }
-#collection {max-height:42vh; overflow:auto; margin-bottom:8px}
+#incoming small { color:#b5c8da; font-size:13px; line-height:1.45 }
 
 /* Approche. Le zéro du variomètre reste fixe. */
 .readout.landing {
@@ -2943,4 +2914,245 @@ body.projection #board .pad:disabled {
 #targetChoices {
   display: grid;
   gap: 8px;
+}
+
+/* Profils, modèles et instruments supplémentaires. */
+#fleet {
+  width: min(790px, 96vw);
+  max-height: 92vh;
+  padding: clamp(12px, 3vw, 26px);
+  overflow: auto;
+}
+#fleet .profileSection:not([hidden]),
+#fleet #incoming:not([hidden]) {
+  display: grid;
+  gap: 14px;
+}
+#fleet #profileTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+#fleet #profileTabs button {
+  flex: 1;
+  min-width: 110px;
+}
+#fleet :is(#profileTabs, .profileGrid) button[aria-pressed='true'] {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 11%, #08151e);
+}
+#fleet .profileGrid {
+  display: grid;
+  grid-auto-rows: max-content;
+  grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+#fleet .profileGrid button {
+  min-width: 0;
+  height: auto;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  padding: 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#fleet .profileGrid small {
+  font: 12px/1.45 var(--mono);
+  letter-spacing: normal;
+  text-transform: none;
+  color: #aac0d0;
+}
+#fleet .profileGrid button[aria-pressed='true'] small {
+  color: var(--cyan);
+}
+#fleet .profileGrid .miniMap {
+  width: 100%;
+  aspect-ratio: 2.5;
+}
+#fleet .profileGrid {
+  align-content: start;
+}
+#fleet .profileGrid button {
+  grid-template-rows: auto auto 1fr;
+}
+#fleet .profileGrid button strong {
+  font-size: 14px;
+}
+#fleet .profileGrid button:hover {
+  border-color: var(--cyan);
+}
+#fleet #incoming h3 {
+  margin: 0;
+}
+#fleet #incomingPages {
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+}
+
+#fleet .profileSettings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 12px;
+  align-items: end;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+#fleet .profileSettings label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+#fleet .profileSettings label[hidden],
+#fleet [hidden] {
+  display: none !important;
+}
+#fleet #autoLabel:not([hidden]) {
+  display: flex;
+  align-items: center;
+}
+#fleet #preview {
+  align-self: center;
+}
+#fleet #incoming {
+  padding: 16px;
+  border: 1px solid var(--cyan);
+  border-radius: 8px;
+  background: #0b1c28;
+}
+#fleet #fleetNotice:not(:empty) {
+  color: var(--cyan);
+  font-size: 14px;
+}
+#fleet #savedProfiles {
+  max-height: 34vh;
+  overflow: auto;
+}
+#fleet #minis {
+  max-height: 43vh;
+  overflow: auto;
+}
+
+#board .instrument[data-font='mono'],
+#board .instrument[data-font='mono'] * {
+  font-family: Consolas, monospace !important;
+}
+#board .instrument[data-font='sans'],
+#board .instrument[data-font='sans'] * {
+  font-family: Arial, sans-serif !important;
+}
+#board .instrument[data-font='narrow'],
+#board .instrument[data-font='narrow'] * {
+  font-family: 'Arial Narrow', 'Liberation Sans Narrow', sans-serif !important;
+  font-stretch: condensed;
+}
+#board .instrument.ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 4px;
+  color: var(--cyan);
+  font: 700 14px var(--mono);
+}
+#board .ornament[data-kind='16'] .ornamentText {
+  font-size: clamp(10px, min(13cqw, 40cqh), 42px);
+  text-wrap: balance;
+}
+#board .ornament[data-kind='17']::before {
+  content: '';
+  width: 96%;
+  height: 2px;
+  background: currentColor;
+}
+#board .ornament[data-kind='18'] {
+  border: 1px dashed currentColor;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  align-items: flex-start;
+  font-size: 14px;
+}
+#board .instrument.linked {
+  outline: 2px dashed var(--cyan);
+  outline-offset: -4px;
+}
+#board .softKeys {
+  position: absolute;
+  inset: auto 4px 3px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  z-index: 5;
+}
+#board .softKeys button {
+  color: var(--cyan);
+  font: 700 clamp(9px, 4cqw, 13px) var(--mono);
+  min-width: 0;
+  padding: 0;
+  min-height: 32px;
+  background: linear-gradient(#2c3640, #0a1016);
+  border: 1px solid #495966;
+  border-bottom: 3px solid #040609;
+  border-radius: 4px;
+  touch-action: manipulation;
+}
+#board .softKeys button:active {
+  transform: translateY(2px);
+  background: #354a5b;
+}
+#board .instrument:has(.softKeys) {
+  padding-bottom: 40px !important;
+}
+#board .radar:has(.softKeys) .unit {
+  bottom: 42px;
+}
+#board .diagnostic {
+  display: grid;
+  grid-template-rows: auto minmax(40px, 1fr) auto;
+  gap: 4px;
+  font-size: clamp(10px, min(4.5cqw, 5.4cqh), 16px);
+}
+.diagnostic > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+#board .diagnostic > div:first-child {
+  display: flex;
+  justify-content: space-evenly;
+  flex-wrap: wrap;
+  white-space: nowrap;
+}
+#board .diagnostic svg {
+  height: 100%;
+  max-height: none;
+  background: radial-gradient(ellipse, #16374780, transparent 70%);
+}
+.diagCells span,
+.procedure span {
+  font-size: 0.86em;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+#board :is(.procedure, .diagCells) [data-ok='true'] {
+  color: #81ffbe;
+  background: #0b382b;
+}
+#board .procedure > * {
+  flex: none;
+  font-size: clamp(10px, 4cqw, 15px);
+}
+#board .procedure {
+  justify-content: safe space-evenly;
+}
+#screenKind {
+  min-width: 0;
+  flex: 1;
 }

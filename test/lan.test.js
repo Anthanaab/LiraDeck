@@ -215,6 +215,22 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
   assert.equal(otherSlot.data, 'eco 2 page 2')
   assert.equal(lan.current().clients[0].latency, 97)
   assert.equal(lan.previews()[0][1].toString(), otherSlot.data)
+  assert(lan.configure({ id, quality: 'auto', fps: 16 }))
+  for (const [latency, n, quality] of [
+    [230, 4, 'eco'],
+    [32, 12, 'standard']
+  ]) {
+    let reply
+    for (let i = 0; i < n; i++) {
+      time += 130
+      reply = await call(page, { ...headers, 'x-lira-latency': String(latency), 'x-lira-rate': '7' })
+      if (i < n - 1) assert.notEqual(reply.headers['x-lira-quality'], quality)
+    }
+    assert.equal(reply.headers['x-lira-quality'], quality)
+    assert.equal(reply.headers['x-lira-interval'], quality === 'eco' ? '125' : '63')
+    assert.equal(lan.current().clients[0].rate, 7)
+    assert.equal(lan.current().clients[1].limited, false)
+  }
   assert(lan.authorize({ id, enable: true }))
   const old = await ticket()
   access = { ...access }

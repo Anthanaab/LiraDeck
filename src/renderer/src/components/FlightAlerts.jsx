@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { alertTypes, alertSettings, flightAlerts } from '../../../shared/flightAlerts.js'
+import { contextAlerts, alertTypes, alertSettings, flightAlerts } from '../../../shared/flightAlerts.js'
 import { localVoice, speaking, speechEvents } from '../lib/speech.js'
 import { styles, personaOptions, pickClip } from '../../../shared/flightPersona.js'
 import VoiceEntry from './VoiceEntry.jsx'
@@ -15,11 +15,35 @@ function read() {
   }
 }
 
+const shipStore = store + '-ships'
+function readShips() {
+  try {
+    const rows = JSON.parse(localStorage.getItem(shipStore))
+    return new Map(
+      rows.filter(([name]) => typeof name === 'string').map(([name, value]) => [name, alertSettings(value)])
+    )
+  } catch {
+    return new Map()
+  }
+}
+
 // Une seule sortie dans la fenêtre principale, même avec plusieurs cockpits.
 export function useFlightAlerts(settings) {
   const pilot = useFlightPersona(settings)
   const { options, pack, persona, voice, windows, script } = pilot
-  const [values, set] = useState(read)
+  const [defaults, set] = useState(read)
+  const [ships, updateShips] = useState(readShips)
+  const [model, selectModel] = useState('')
+  const custom = ships.has(model)
+  const values = ships.get(model) ?? defaults
+  function saveShips(next) {
+    try {
+      localStorage.setItem(shipStore, JSON.stringify([...next]))
+    } catch {
+      show('Stockage indisponible · choix temporaire')
+    }
+    updateShips(next)
+  }
   const [status, show] = useState('')
   const [engine] = useState(() => ({ process: flightAlerts(), current: null }))
   useEffect(() => {
@@ -64,6 +88,13 @@ export function useFlightAlerts(settings) {
         const name = await local(approach.map((n) => n.text).join(' '))
         if (engine.current === job) engine.approach = null
         if (name) show('Approche · Windows · ' + name)
+        if (!notices.length || signal.aborted) return
+      }
+      const contextual = notices.filter((n) => Object.hasOwn(contextAlerts, n.key))
+      if (contextual.length) {
+        notices = notices.filter((n) => !contextual.includes(n))
+        const name = await local(contextual.map((n) => n.text).join(' '))
+        if (name && !signal.aborted) show('Vaisseau · Windows · ' + name)
         if (!notices.length || signal.aborted) return
       }
       if (windows && options.usePersona && script) {
@@ -121,7 +152,7 @@ export function useFlightAlerts(settings) {
   }, [])
   useEffect(() => {
     show('')
-    if (!values.enabled || !persona) {
+    if (!persona) {
       cancel()
       engine.process = flightAlerts()
       return
@@ -132,7 +163,13 @@ export function useFlightAlerts(settings) {
       try {
         const data = await window.api.starCitizen.instruments()
         if (disposed || !data) return
-        const notices = engine.process(data, values, performance.now())
+        const ship = (data.status === 'Flux actif' && !data.simulation && data.model) || ''
+        if (ship !== engine.model) {
+          if (!engine.manual) cancel()
+          engine.model = ship
+          selectModel(ship)
+        }
+        const notices = engine.process(data, ships.get(ship) ?? defaults, performance.now())
         if (
           !engine.manual &&
           engine.approach?.some((key) =>
@@ -157,11 +194,21 @@ export function useFlightAlerts(settings) {
       clearTimeout(timer)
       cancel()
     }
-  }, [values, persona?.id, voice, options, pack])
+  }, [defaults, ships, persona?.id, voice, options, pack])
   return {
     values,
     status,
+    model,
+    custom,
+    toggleShip() {
+      if (!model) return
+      const next = new Map(ships)
+      if (custom) next.delete(model)
+      else next.set(model, defaults)
+      saveShips(next)
+    },
     change(next) {
+      if (custom) return saveShips(new Map(ships).set(model, next))
       try {
         localStorage.setItem(store, JSON.stringify(next))
         show('')
@@ -315,7 +362,9 @@ function PersonaSetup({ pilot }) {
     </div>
   )
 }
-export function FlightAlerts({ alerts: { values, change, status, test, pilot, stt } }) {
+export function FlightAlerts({
+  alerts: { values, change, status, test, pilot, stt, model, custom, toggleShip }
+}) {
   const { options, update, busy, pack, script, windows } = pilot
   const ready = windows ? !!script : !!pack
   return (
@@ -327,6 +376,25 @@ export function FlightAlerts({ alerts: { values, change, status, test, pilot, st
         Les annonces sont lues sur ce PC et se taisent pendant la prise micro. Aucun envoi au jeu.
       </p>
       <PersonaSetup pilot={pilot} />
+      <div className="flex items-center flex-wrap gap-3 border-y border-lira-border py-3">
+        <b>{custom ? 'Annonces de ' + model : 'Réglages communs'}</b>
+        {model ? (
+          <button
+            className="persona-btn"
+            onClick={() => {
+              if (!custom || window.confirm('Supprimer les réglages propres à ' + model + ' ?')) toggleShip()
+            }}
+          >
+            {custom ? 'Revenir aux réglages communs' : 'Personnaliser pour ' + model}
+          </button>
+        ) : (
+          <span>Connecte ton vaisseau pour lui associer des annonces.</span>
+        )}
+        <p className="text-xs text-slate-400">
+          Le modèle peut mémoriser les alertes activées, les seuils et les textes Windows. La voix et les
+          répliques du persona restent communes.
+        </p>
+      </div>
       <div className="flex flex-wrap gap-3 items-center">
         <label>
           <input
@@ -344,10 +412,11 @@ export function FlightAlerts({ alerts: { values, change, status, test, pilot, st
         <span role="status">{status}</span>
       </div>
       <fieldset className="flight-replies space-y-2">
-        <legend>Approche · lecture Windows locale</legend>
+        <legend>Approche et vie à bord · lecture Windows locale</legend>
         {Object.entries({
           terrain: 'Terrain à 30 m ou moins en descente',
-          sink: 'Descente rapide · train sorti'
+          sink: 'Descente rapide · train sorti',
+          ...Object.fromEntries(Object.entries(contextAlerts).map(([key, [label]]) => [key, label]))
         }).map(([key, title]) => {
           const row = values[key]
           const edit = (patch) => change({ ...values, [key]: { ...row, ...patch } })
@@ -357,6 +426,20 @@ export function FlightAlerts({ alerts: { values, change, status, test, pilot, st
                 <input type="checkbox" checked={row.on} onChange={(e) => edit({ on: e.target.checked })} />{' '}
                 {title}
               </label>
+              {key === 'hull' && (
+                <label>
+                  Seuil{' '}
+                  <input
+                    type="range"
+                    min="1"
+                    max="95"
+                    aria-label="Seuil de coque"
+                    value={row.limit}
+                    onChange={(e) => edit({ limit: Number(e.target.value) })}
+                  />{' '}
+                  {row.limit} %
+                </label>
+              )}
               <input
                 className="input flex-1 min-w-48"
                 maxLength={120}

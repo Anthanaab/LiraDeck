@@ -428,3 +428,13 @@ path.marks {
   background: #091622bc;
   border: 2px solid currentColor;
 }
+
+@media (pointer: coarse) {
+  .viewer nav button, .viewer #options button, .viewer #options select, .viewer #reveal {
+    min-height: 44px;
+    min-width: 44px;
+    touch-action: manipulation;
+  }
+  .viewer #targets button:active { outline: 3px solid #fff; outline-offset: -3px; }
+  .viewer #options { max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; }
+}

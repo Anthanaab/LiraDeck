@@ -8,6 +8,8 @@ export function initialBoxes() {
   ]
 }
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
+// La grille la plus dense compte 12 colonnes et 8 lignes.
+const minWidth = 100 / 12
 export function transform(box, dx, dy, resize, snap = false) {
   const { x, y, w, h } = box
   if (snap && (Math.abs(dx) > 0.35 || Math.abs(dy) > 0.35)) {
@@ -16,7 +18,7 @@ export function transform(box, dx, dy, resize, snap = false) {
     dy = align(resize ? h : y, dy)
   }
   return resize
-    ? { x, y, w: clamp(w + dx, 9, 100 - x), h: clamp(h + dy, 12, 100 - y) }
+    ? { x, y, w: clamp(w + dx, minWidth, 100 - x), h: clamp(h + dy, 12, 100 - y) }
     : { x: clamp(x + dx, 0, 100 - w), y: clamp(y + dy, 0, 100 - h), w, h }
 }
 export function validBox(b) {
@@ -25,7 +27,7 @@ export function validBox(b) {
     [b.x, b.y, b.w, b.h].every(Number.isFinite) &&
     b.x >= 0 &&
     b.y >= 0 &&
-    b.w >= 9 &&
+    b.w >= minWidth &&
     b.h >= 12 &&
     b.x + b.w <= 100.001 &&
     b.y + b.h <= 100.001
@@ -131,7 +133,7 @@ export function localLayout(value) {
   return value
 }
 
-// Les trois MFD suivent toujours les boutons dans boxes. Les formats ne changent
+// Les trois MFD de base suivent les boutons dans boxes. Les formats ne changent
 // ni les affectations ni l'ordre des éléments dans le profil.
 export function arrange(n, format) {
   if (format !== 'portrait' && format !== 'wide') return pack(n)

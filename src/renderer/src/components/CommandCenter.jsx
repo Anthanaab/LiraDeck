@@ -322,7 +322,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
           </select>
         </label>
         <label>
-          Profil
+          Mon profil · Jeu local
           <select
             aria-label="Profil du Deck"
             value={index}
@@ -335,7 +335,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
             {book.entries.map((entry, i) => (
               <option value={i} key={i}>
                 {entry.name}
-                {entry.model ? ' · ' + entry.model : ''}
+                {entry.model || entry.autoShip ? ' · ' + (entry.model || entry.autoShip) : ''}
               </option>
             ))}
           </select>

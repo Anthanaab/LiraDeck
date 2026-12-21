@@ -458,7 +458,7 @@ export default function Fuel({ onCommands, alerts }) {
           </div>
         </div>
         <div className="space-y-4" hidden={!screensTab}>
-          <FlightScenes />
+          <FlightScenes data={data} />
           <div className="module flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-60 flex-1">
               <h2 className="font-semibold">Instruments de vol · Lecture seule</h2>
@@ -617,7 +617,7 @@ export default function Fuel({ onCommands, alerts }) {
                           {c.latency != null
                             ? c.latency +
                               ' ms · ' +
-                              (c.latency < 80 ? 'Fluide' : c.latency < 200 ? 'Variable' : 'Lent')
+                              (c.latency < 80 ? 'Fluide' : c.latency < 200 ? 'Variable' : 'Lent')+(c.rate!=null?' · '+c.rate+' i/s':'')+(c.limited?' · Éco auto':'')
                             : 'Mesure en attente'}
                         </span>
                         {!!lan.slot && (
@@ -659,6 +659,7 @@ export default function Fuel({ onCommands, alerts }) {
                           value={c.quality}
                           onChange={(e) => configure(c.id, { quality: e.target.value })}
                         >
+                          <option className="bg-slate-900" value="auto">Automatique · selon le réseau</option>
                           <option className="bg-slate-900" value="standard">
                             Standard
                           </option>

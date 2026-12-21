@@ -14,6 +14,15 @@ export function screenView(value) {
     page: value.page,
     role: value.role,
     live: value.live === true,
+    ...(Number.isInteger(value.brightness) && value.brightness >= 20 && value.brightness <= 100
+      ? { brightness: value.brightness }
+      : {}),
+    ...(typeof value.accent === 'string' && /^(#[0-9a-f]{6})?$/i.test(value.accent)
+      ? { accent: value.accent }
+      : {}),
+    ...(Number.isInteger(value.intensity) && value.intensity >= 0 && value.intensity <= 100
+      ? { intensity: value.intensity }
+      : {}),
     immersed: value.immersed === true
   }
 }
@@ -31,7 +40,7 @@ function remoteScreens(network, skipped) {
     return [{ name, slot, pin, format, quality, fps }]
   })
 }
-export function scenes(path, { screen, lan, decks, gauges, open, overlay }) {
+export function scenes(path, { screen, lan, decks, gauges, open, overlay, snapshot = () => null }) {
   let list = []
   let unreadable = false
   try {
@@ -77,7 +86,7 @@ export function scenes(path, { screen, lan, decks, gauges, open, overlay }) {
     for (const [slot, entry] of decks) take(slot, entry.panel, entry)
     return { name, windows, clients: remoteScreens(lan.current(), skipped) }
   }
-  function recall(scene, skipped) {
+  function recall(scene, skipped, automatic = false) {
     let restored = 0
     const network = lan.current()
     // Les zones de commande peuvent changer avec le profil ou la position.
@@ -99,7 +108,7 @@ export function scenes(path, { screen, lan, decks, gauges, open, overlay }) {
       }
       const w = Math.min(area.width, Math.max(300, width)),
         h = Math.min(area.height, Math.max(220, height))
-      const panel = open(slot, id)
+      const panel = open(slot, id, automatic)
       panel.setBounds({
         x: area.x + Math.max(0, Math.min(x, area.width - w)),
         y: area.y + Math.max(0, Math.min(y, area.height - h)),
@@ -134,7 +143,17 @@ export function scenes(path, { screen, lan, decks, gauges, open, overlay }) {
     }
     return restored
   }
-  return (change = {}) => {
+  function vessel(data = snapshot()) {
+    return data?.status === 'Flux actif' &&
+      !data.simulation &&
+      typeof data.model === 'string' &&
+      data.model.length <= 128
+      ? data.model
+      : ''
+  }
+  let current = '',
+    candidate = ''
+  function manage(change = {}) {
     const skipped = []
     let message = ''
     const name = typeof change.name === 'string' ? change.name.trim().slice(0, 48) : ''
@@ -151,6 +170,23 @@ export function scenes(path, { screen, lan, decks, gauges, open, overlay }) {
           persist([...list, item])
           message = 'Disposition enregistrée.'
         }
+      } else if (change.op === 'link' && found) {
+        const model = vessel()
+        if (!model || model !== change.model) message = 'Vaisseau indisponible ou différent.'
+        else if (found.windows.some((w) => w.slot && !w.view?.live))
+          message = 'Enregistre une disposition avec les cockpits en mode Jeu local.'
+        else {
+          persist(
+            list.map((item) =>
+              item === found ? { ...item, model } : item.model === model ? { ...item, model: null } : item
+            )
+          )
+          current = model
+          message = 'Rappel à la prochaine entrée dans ce modèle.'
+        }
+      } else if (change.op === 'unlink' && found) {
+        persist(list.map((item) => (item === found ? { ...item, model: null } : item)))
+        message = 'Rappel automatique désactivé.'
       } else if (change.op === 'restore' && found)
         message = recall(found, skipped) + ' écran(s) rappelé(s). Commandes réseau verrouillées.'
       else if (change.op === 'remove' && found) {
@@ -162,7 +198,40 @@ export function scenes(path, { screen, lan, decks, gauges, open, overlay }) {
     }
     return {
       message: [message, ...skipped].join(' · '),
-      items: list.map((s) => ({ name: s.name, local: s.windows.length, remote: s.clients.length }))
+      items: list.map((s) => ({
+        name: s.name,
+        model: s.model || null,
+        local: s.windows.length,
+        remote: s.clients.length
+      }))
     }
   }
+
+  // Seul le processus hôte observe le flux. Aucune opération IPC ne peut simuler une entrée.
+  manage.observe = () => {
+    if (!list.some((s) => s.model)) return
+    const data = snapshot()
+    const model = vessel(data)
+    if (!model) {
+      candidate = ''
+      if (!data?.active || data.status === 'Sans données' || data.status === 'Flux actif') current = ''
+      return
+    }
+    if (model !== candidate) {
+      candidate = model
+      return
+    }
+    if (current === model) return
+    if ([...decks.values()].some((e) => e.pendingEdit || e.view?.editing)) return
+    current = model
+    const scene = list.find((s) => s.model === model)
+    if (scene) {
+      try {
+        recall(scene, [], true)
+      } catch {
+        /* Moniteur débranché pendant le rappel. */
+      }
+    }
+  }
+  return manage
 }

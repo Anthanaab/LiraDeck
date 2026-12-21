@@ -88,12 +88,23 @@ export function portable(layout, symbols, colors) {
     })
   })
   const details = layout.details.map((d, i) => {
-    check(Array.isArray(d.boxes) && d.boxes.length === pages[i].length + 3 && d.boxes.every(validBox))
+    const extra = d.extra ?? []
+    check(Array.isArray(extra) && extra.length <= 45)
+    check(
+      Array.isArray(d.boxes) &&
+        d.boxes.length === pages[i].length + 3 + extra.length &&
+        d.boxes.every(validBox)
+    )
     check(Array.isArray(d.hud) && d.hud.length === 2)
     const cleanHud = (h) => {
-      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 14)
+      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 18)
       return {
         source: h.source,
+        ...(Number.isInteger(h.cluster) && h.cluster >= 1 && h.cluster <= 8 ? { cluster: h.cluster } : {}),
+        ...(h.night === true ? { night: true } : {}),
+        ...(typeof h.tint === 'string' && /^#[a-f0-9]{6}$/i.test(h.tint) ? { tint: h.tint } : {}),
+        ...(['mono', 'sans', 'narrow'].includes(h.font) ? { font: h.font } : {}),
+        ...(typeof h.caption === 'string' ? { caption: text(h.caption, 40) } : {}),
         color: color(h.color),
         ...(h.linkedBubble === true ? { linkedBubble: true } : {}),
         ...(Number.isInteger(h.brightness) && h.brightness >= 20 && h.brightness <= 100
@@ -108,10 +119,11 @@ export function portable(layout, symbols, colors) {
     check(Array.isArray(hidden) && hidden.every((n) => Number.isInteger(n) && n >= 0 && n < d.boxes.length))
     return {
       name: text(d.name, 24),
-      ...(['corners', 'double'].includes(d.bezel) ? { bezel: d.bezel } : {}),
+      ...(['corners', 'double', 'physical'].includes(d.bezel) ? { bezel: d.bezel } : {}),
       hud,
       center,
       hidden,
+      ...(extra.length ? { extra: extra.map(cleanHud) } : {}),
       boxes: d.boxes.map(({ x, y, w, h, locked }) => ({ x, y, w, h, ...(locked === true ? { locked } : {}) }))
     }
   })

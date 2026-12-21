@@ -116,20 +116,37 @@ export function flightLog(path, clock = Date.now) {
     flags = next
     const level = d.shield ?? (d.faceCount === 1 ? d.faces?.[0] : null)
     const shield = Number.isFinite(level) ? Math.round(level * 100) : null
+    const metrics = { shield, speed: d.speed, altitude: d.altitude }
+    for (const [key, field] of [
+      ['hydrogen', 'hydrogen'],
+      ['quantum', 'quantum'],
+      ['damage', 'health']
+    ]) {
+      metrics[key] = Number.isFinite(d[field]) ? (current[key] ?? 0) * 100 : null
+    }
+    const keys = Object.keys(metrics)
+    for (const key of keys) if (!Number.isFinite(metrics[key])) metrics[key] = null
     const last = current.samples.at(-1)
     if (
       !last ||
       !previous ||
       at - last.at >= 2000 ||
       Math.abs(shield - last.shield) >= 5 ||
-      (shield === null) !== (last.shield === null)
+      keys.some((k) => (metrics[k] === null) !== (last[k] === null))
     ) {
-      current.samples.push({ at, shield, gap: !previous })
+      current.samples.push({ at, ...metrics, gap: !previous })
       if (current.samples.length > 360) {
         // Conserver toute interruption de courbe lors de la réduction des anciens points.
         current.samples = current.samples.filter((v, i, samples) => {
           if (i % 2 === 0 || i > 238) return true
-          if (v.gap || v.shield === null) samples[i + 1].gap = true
+          const following = samples[i + 1]
+          if (v.gap) following.gap = true
+          const breaks = new Set([
+            ...(following.breaks ?? []),
+            ...(v.breaks ?? []),
+            ...keys.filter((k) => v[k] === null)
+          ])
+          if (breaks.size) following.breaks = [...breaks]
           return false
         })
       }

@@ -5,6 +5,19 @@ import { randomBytes, randomUUID, randomInt, X509Certificate } from 'node:crypto
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+// Les mesures de chaque navigateur ne modifient que le coût de son propre flux.
+export function streamQuality(client, sample) {
+  if (client.quality !== 'auto') return client.quality
+  if (!Number.isFinite(sample) || sample <= 0) return client.limited ? 'eco' : 'standard'
+  const change = client.limited ? sample < 85 : sample > 160
+  client.streak = change ? (client.streak ?? 0) + 1 : 0
+  if (client.streak >= (client.limited ? 12 : 4)) {
+    client.limited = !client.limited
+    client.streak = 0
+  }
+  return client.limited ? 'eco' : 'standard'
+}
+
 // Seuls les fichiers de la visionneuse sont servis.
 function panelFiles(directory) {
   return new Map(
@@ -115,7 +128,7 @@ export function createLan(
       !c?.approved ||
       (slot !== undefined && (!active.slot || !Number.isInteger(slot) || slot < 1 || slot > 8)) ||
       (format !== undefined && (!active.slot || !['landscape', 'portrait', 'wide'].includes(format))) ||
-      (quality !== undefined && !['eco', 'standard'].includes(quality)) ||
+      (quality !== undefined && !['eco', 'standard', 'auto'].includes(quality)) ||
       (fps !== undefined && ![8, 12, 16].includes(fps))
     )
       return false
@@ -128,7 +141,8 @@ export function createLan(
       c.tap = c.frame = null
       c.format = format
     }
-    if (quality !== undefined) c.quality = quality
+    if (quality !== undefined && quality !== c.quality)
+      Object.assign(c, { quality, limited: false, streak: 0 })
     if (fps !== undefined) c.fps = fps
     return true
   }
@@ -187,8 +201,12 @@ export function createLan(
         quality,
         fps,
         format,
-        latency
+        latency,
+        limited,
+        rate
       }) => ({
+        limited: quality === 'auto' && !!limited,
+        rate: now() - last < 2000 ? rate : null,
         slot,
         quality,
         fps,
@@ -334,8 +352,14 @@ export function createLan(
             } catch {} // Ignorer un nom mal encodé sans interrompre le flux.
           }
           res.setHeader('X-Lira-Slot', client.slot)
-          res.setHeader('X-Lira-Interval', Math.ceil(1000 / client.fps))
-          if (/^[0-9]{1,4}$/.test(h['x-lira-latency'])) client.latency = Number(h['x-lira-latency'])
+          const reading = Number(h['x-lira-latency'])
+          if (Number.isInteger(reading) && reading > 0 && reading < 10000) client.latency = reading
+          const rate = Number(h['x-lira-rate'])
+          if (Number.isInteger(rate) && rate >= 0 && rate <= 30) client.rate = rate
+          const quality = streamQuality(client, client.latency === reading ? reading : null)
+          const fps = client.limited ? Math.min(8, client.fps) : client.fps
+          res.setHeader('X-Lira-Quality', quality)
+          res.setHeader('X-Lira-Interval', Math.ceil(1000 / fps))
           client.last = now()
           client.until = now() + 900000
           if (client.pin) {
@@ -358,7 +382,7 @@ export function createLan(
             res.setHeader('X-Lira-Pages', view.count)
           }
           const image = page ? view?.jpeg : readImage()
-          const jpeg = image && client.quality === 'eco' ? economy(image) : image
+          const jpeg = image && quality === 'eco' ? economy(image) : image
           if (!Buffer.isBuffer(jpeg)) {
             client.tap = null
             client.frame = null

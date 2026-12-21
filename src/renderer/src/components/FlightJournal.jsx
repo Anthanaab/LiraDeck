@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { metrics, flightCurve, fleetStats } from '../../../shared/debrief.js'
 const api = window.api.starCitizen
 const value = (n, unit) =>
   Number.isFinite(n) ? Number(n.toFixed(1)).toLocaleString('fr-FR') + ' ' + unit : '—'
@@ -8,36 +9,43 @@ function elapsed(ms) {
     .map((n) => String(n).padStart(2, '0'))
     .join(':')
 }
-function ShieldPlot({ flight }) {
-  let path = '',
-    gap = true
-  for (const s of flight.samples) {
-    if (s.shield === null) {
-      gap = true
-      continue
-    }
-    const x = (s.at / Math.max(1, flight.duration)) * 600,
-      y = 100 - s.shield
-    path += (gap || s.gap ? 'M' : 'L') + x + ' ' + y + 'h.1'
-    gap = false
-  }
+function FlightPlot({ flight }) {
+  const [key, select] = useState('shield')
+  const curve = flightCurve(flight, key)
+  const [title, unit] = metrics[key]
   return (
     <div>
       <div className="flex items-center justify-between text-xs text-lira-muted">
-        <span>Bouclier global · 0 à 100 %</span>
+        <select
+          aria-label="Courbe de vol"
+          className="input !w-auto"
+          value={key}
+          onChange={(e) => select(e.target.value)}
+        >
+          {Object.entries(metrics).map(([k, [name]]) => (
+            <option key={k} value={k}>
+              {name}
+            </option>
+          ))}
+        </select>
+        {curve && (
+          <span>
+            {value(curve.low, unit)} à {value(curve.high, unit)}
+          </span>
+        )}
         <span>{elapsed(flight.duration)}</span>
       </div>
-      {path ? (
+      {curve ? (
         <svg
           viewBox="0 -3 600 106"
           preserveAspectRatio="none"
           role="img"
-          aria-label="Évolution du bouclier global"
+          aria-label={'Évolution · ' + title}
           className="mt-1 h-24 w-full rounded-lg bg-lira-bg"
         >
           <path stroke="currentColor" opacity=".17" d="M0 0H600 M0 50H600 M0 100H600" />
           <path
-            d={path}
+            d={curve.path}
             fill="none"
             stroke="currentColor"
             className="text-lira-accent"
@@ -47,9 +55,79 @@ function ShieldPlot({ flight }) {
           />
         </svg>
       ) : (
-        <p>Aucune mesure globale</p>
+        <p>Aucune mesure enregistrée pour cette courbe.</p>
       )}
     </div>
+  )
+}
+
+function SummaryTable({ rows }) {
+  return (
+    <div className="overflow-auto">
+      <table className="w-full text-right tabular-nums whitespace-nowrap text-xs">
+        <thead>
+          <tr>
+            {['Vaisseau', 'Durée', 'Vitesse max.', 'Hydrogène', 'Quantique', 'Dégâts'].map((h) => (
+              <th className="p-2 first:text-left" key={h}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-t border-lira-border">
+              <td className="p-2 text-left">
+                {r.model || 'Inconnu'} ·{' '}
+                {r.count
+                  ? r.count + ' vol' + (r.count > 1 ? 's' : '')
+                  : new Date(r.start).toLocaleString('fr-FR')}
+              </td>
+              <td>{elapsed(r.duration)}</td>
+              <td>{value(r.maxSpeed, 'm/s')}</td>
+              <td>{points(r.hydrogen)}</td>
+              <td>{points(r.quantum)}</td>
+              <td>{points(r.damage)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+function Debrief({ chosen, flights }) {
+  const [id, choose] = useState('')
+  const other = flights.find((f) => f.start === Number(id) && f !== chosen)
+  return (
+    <>
+      <FlightPlot flight={chosen} />
+      {flights.length > 1 && (
+        <label className="flex items-center gap-2 flex-wrap">
+          Comparer ce vol à
+          <select
+            className="input !w-auto max-w-full"
+            value={other?.start ?? ''}
+            onChange={(e) => choose(e.target.value)}
+          >
+            <option value="">Choisir un autre vol</option>
+            {flights
+              .filter((f) => f !== chosen)
+              .map((f) => (
+                <option value={f.start} key={f.start}>
+                  {new Date(f.start).toLocaleString('fr-FR')} · {f.model || 'Inconnu'}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
+      {other && <SummaryTable rows={[chosen, other]} />}
+      <details>
+        <summary className="cursor-pointer">Totaux par modèle · vols conservés</summary>
+        <SummaryTable rows={fleetStats(flights)} />
+        <p className="text-xs text-lira-muted">Seules les mesures disponibles contribuent aux totaux.</p>
+      </details>
+      <h3 className="font-semibold">Dégâts et événements · les plus récents en premier</h3>
+    </>
   )
 }
 export function FlightJournal({ data }) {
@@ -177,7 +255,7 @@ export function FlightJournal({ data }) {
                 </div>
               ))}
             </div>
-            <ShieldPlot flight={chosen} />
+            <Debrief chosen={chosen} flights={flights} />
             <div className="max-h-44 overflow-auto">
               {chosen.events.length === 0
                 ? 'Aucune alerte'
@@ -185,7 +263,7 @@ export function FlightJournal({ data }) {
                     .slice()
                     .reverse()
                     .map(({ at, label }, i) => (
-                      <div key={i}>
+                      <div key={i} className={label.startsWith('Coque ·') ? 'text-amber-300' : ''}>
                         <time className="text-lira-accent font-mono mr-3">{elapsed(at)}</time>
                         {label}
                       </div>

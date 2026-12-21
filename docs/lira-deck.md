@@ -131,11 +131,15 @@ Les formulations reconnues ont priorité sur une commande homonyme dans le chat.
 
 ### Revoir les vols
 
-Dans **Cockpit → Boîte noire**, coche **Conserver mes 20 derniers vols sur ce PC**. Choisis un vol pour afficher la durée, la vitesse maximale, la consommation de chaque réservoir, les dégâts cumulés, la courbe du bouclier global et les alertes horodatées. Les baisses sont comptées en points de pourcentage. Les pleins et réparations n’annulent pas les pertes précédentes. Les coupures interrompent la courbe et le calcul des écarts. La déconnexion, le changement de vaisseau ou l’arrêt de l’enregistrement clôt le bilan. Les simulations sont exclues. **Effacer les vols** demande une confirmation. Décoche également l’enregistrement pour éviter de créer un nouveau bilan.
+Dans **Cockpit → Boîte noire**, coche **Conserver mes 20 derniers vols sur ce PC**. Choisis un vol pour afficher la durée, la vitesse maximale, la consommation de chaque réservoir, les dégâts cumulés, les courbes et les alertes horodatées. Les baisses sont comptées en points de pourcentage. Les pleins et réparations n’annulent pas les pertes précédentes. Les coupures interrompent la courbe et le calcul des écarts. La déconnexion, le changement de vaisseau ou l’arrêt de l’enregistrement clôt le bilan. Les simulations sont exclues. **Effacer les vols** demande une confirmation. Décoche également l’enregistrement pour éviter de créer un nouveau bilan.
+
+Sélectionne le bouclier global, la vitesse, l’altitude mer, la consommation cumulée d’hydrogène ou de carburant quantique, ou les dégâts cumulés. La courbe va du début à la fin du vol. Chaque bilan garde au plus 360 points et les 160 derniers événements. Les bilans antérieurs gardent leurs mesures d’origine. Un tiret indique une valeur indisponible.
+
+**Comparer ce vol à** juxtapose les durées, vitesses maximales et pertes de deux vols. **Totaux par modèle** regroupe les vols conservés, y compris le vol en cours. Les totaux ne comprennent que les mesures disponibles.
 
 ## Équipage et mode ingénieur
 
-Dans **Profils → Équipage et profils du PC**, sélectionne Pilote, Copilote ou Ingénieur,
+Dans **Profils → Écran et rôle → Équipage et profils du PC**, sélectionne Pilote, Copilote ou Ingénieur,
 puis **Créer le poste de ce rôle**. Les rôles proposent des dispositions et ne donnent
 aucun droit de commande. Le poste Ingénieur regroupe le diagnostic, les neuf circuits,
 la gestion d’énergie et six voyants indépendants. Les données absentes sont marquées —.
@@ -145,7 +149,7 @@ Pour copier une disposition entre fenêtres du même PC, choisis le même rôle 
 dans la deuxième. Les images et commandes sont exclues. La copie temporaire disparaît à la fermeture.
 
 Dans le menu **MFD**, **Maintenance** affiche la coque, les boucliers, le boost et les
-circuits. Le poste Copilote propose deux checklists manuelles, les mesures de vol et
+circuits. Le poste Copilote propose des checklists interactives, les mesures de vol et
 l’historique d’hydrogène des deux dernières minutes. Après au moins 30 secondes de
 consommation mesurable, l’autonomie extrapole le rythme observé. Un plein, une rupture
 du flux ou un changement de modèle redémarre la mesure. Le **Débit H₂** indique la consommation récente en points de réservoir par minute. La mesure porte sur les cinq dernières secondes disponibles et demande au moins deux échantillons espacés d’une seconde. Un débit nul est distinct d’une valeur manquante.
@@ -155,14 +159,18 @@ du flux ou un changement de modèle redémarre la mesure. Le **Débit H₂** ind
 
 ## Atelier et immersion
 
+- Sélectionne une source puis **+ MFD / décor**. La page accepte jusqu’à 48 emplacements, dont trois de base, en plus de 48 boutons. Le Deck cherche un espace libre puis, si nécessaire, partage un emplacement non verrouillé. Vérifie la taille des cibles au format de ton écran. Masque les trois emplacements de base inutiles. Les ajouts se suppriment avec **Retirer**.
+- Choisis **Texte**, **Séparateur** ou **Zone** pour délimiter tes groupes. Règle la teinte, la police et la luminosité de chaque instrument ou décor.
+- Choisis **Disposition et cadres → Touches physiques** pour ajouter cinq touches en bas de chaque MFD. En pilotage sur le PC, les flèches changent d’instrument, les touches − et + règlent sa luminosité et **Nuit** l’atténue sans perdre le réglage de jour.
+- **Diagnostic** affiche le schéma du vaisseau, la coque, le bouclier global et six circuits. **Checklist** passe du démarrage au décollage puis à l’atterrissage en touchant le titre. Les étapes automatiques suivent les données disponibles et peuvent repasser en attente. Seul un signal de contact confirme le posé. Coche les étapes manuelles, comme l’autorisation reçue. **Réinitialiser** efface les coches manuelles de cette phase. Les coches sont temporaires et propres à la fenêtre locale. Le navigateur distant reçoit une image indépendante, sans les commandes des MFD.
 - **Verrouiller la position** protège la taille et la position d’un bouton ou d’un HUD. Un groupe qui en contient un reste fixe. Déverrouille toutes les positions pour réorganiser la page. Les repères montrent les bords et les centres alignés lorsque **Grille 2 %** est active.
-- **Copier**, **Coller** et **Dupliquer** fonctionnent aussi avec Ctrl+C, Ctrl+V et Ctrl+D hors des champs de saisie. Pour le HUD, choisis explicitement le MFD de destination. Les trois emplacements conservent leurs dimensions. Les copies entre pages restent dans le même mode de jeu.
+- **Copier**, **Coller** et **Dupliquer** fonctionnent aussi avec Ctrl+C, Ctrl+V et Ctrl+D hors des champs de saisie. Pour le HUD, choisis explicitement le MFD de destination. Tu peux aussi choisir **Ajouter sans remplacer** pour créer un emplacement. Les copies entre pages restent dans le même mode de jeu.
 - **Disposition et cadres → Aperçu par résolution** montre une copie statique du panneau sans commandes actives. Choisis l’un des cinq formats, du portrait à l’ultralarge.
-- Dans **Profils → Mode nuit, sons et immersion**, règle l’intensité des effets et des sons mécaniques. La veille facultative des MFD suit le signal de coupure des réacteurs. Les commandes et menus restent accessibles. Le mode d’édition lève la veille.
+- Dans **Profils → Écran et rôle → Mode nuit, sons et immersion**, règle l’intensité des effets et des sons mécaniques. La veille facultative des MFD suit le signal de coupure des réacteurs. Les commandes et menus restent accessibles. Le mode d’édition lève la veille.
 
-- Dans **Édition → Composants et images**, glisse un instrument sur un des trois MFD pour le remplacer. Un appui remplace le MFD sélectionné ou, si un bouton est sélectionné, le MFD central.
+- Dans **Édition → Composants et images**, glisse un instrument sur un MFD pour le remplacer. Un appui remplace le MFD sélectionné ou, si un bouton est sélectionné, le MFD central.
 - Dans **Disposition et cadres**, choisis **Portrait** ou **Ultralarge** pour réorganiser la page, puis ajoute des équerres ou un double filet. Le choix du format de projection réseau est indépendant.
-- Sélectionne un bouton, choisis **Déplacer avec le groupe** et répète sur les boutons à réunir. Quand tu en déplaces un, les autres gardent leur espacement. Chaque bouton conserve sa taille et son action. **Indépendant** retire un bouton du groupe. La grille peut aussi aligner les bords et les centres sur les éléments visibles.
+- Sélectionne un bouton, un instrument ou un décor, choisis **Déplacer avec le groupe** et répète sur les éléments à réunir. Quand tu en déplaces un, les autres gardent leur espacement. Chaque bouton conserve sa taille et son action. **Indépendant** retire un bouton du groupe. La grille peut aussi aligner les bords et les centres sur les éléments visibles.
 - Les silhouettes sont des schémas originaux par famille de vaisseaux. Le modèle ou le nom reçu détermine le dessin. Si le modèle est inconnu, Lira garde son vaisseau générique. Avec les effets activés, une baisse mesurée éclaire brièvement le secteur concerné. Le mode nuit change progressivement la luminosité. La préférence système de réduction des animations est respectée.
 
 Chaque instrument dispose de sa propre luminosité de 20 à 100 % dans l’éditeur. Pour un bouton, règle **Au repos** et **Actif** ou restaure les **Couleurs du thème**. Le rétroéclairage suit le voyant choisi quand le jeu en fournit l’état. Le contour bref d’une commande en cours ne confirme pas son exécution.
@@ -175,9 +183,9 @@ JPEG et WebP jusqu’à 5 Mo sont réduites et enregistrées sur l’appareil. L
 et voyants acceptent une icône personnelle. Les flèches Annuler et Rétablir conservent
 jusqu’à 24 modifications pendant l’édition.
 
-Dans **Profils → Mode nuit, sons et immersion**, règle **Accent de cet écran** et la luminosité pour chaque numéro de cockpit. **Suivre le thème** rétablit la couleur du constructeur. L’éditeur de boutons propose 30 icônes, dont le micro, la balise, le sas et l’intercom.
+Dans **Profils → Écran et rôle → Mode nuit, sons et immersion**, règle **Accent de cet écran** et la luminosité pour chaque numéro de cockpit. **Suivre le thème** rétablit la couleur du constructeur. L’éditeur de boutons propose 30 icônes, dont le micro, la balise, le sas et l’intercom.
 
-Dans **Profils → Mode nuit, sons et immersion**, active les sons mécaniques et les effets
+Dans **Profils → Écran et rôle → Mode nuit, sons et immersion**, active les sons mécaniques et les effets
 visuels. Les transitions d’allumage suivent le style du constructeur. Les dégâts provoquent
 un assombrissement bref à 75 % et 30 % d’intégrité. Le réglage système de réduction
 des animations est respecté. Depuis une fenêtre Deck de Lira, active le HUD transparent
@@ -186,7 +194,7 @@ sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
 
 ## Écrans multifonctions et commandes
 
-- En pilotage, touche **MFD ▾** sur l’un des trois écrans pour changer son contenu.
+- En pilotage, touche **MFD ▾** sur un instrument pour changer son contenu.
   Le choix est enregistré pour cette page du profil. En jeu, les boucliers sont en lecture seule.
 - En **Édition**, sélectionne un bouton puis son **Mécanisme**. Le levier déclenche
   une action à chaque appui. Sur la molette, touche la moitié gauche pour diminuer
@@ -194,10 +202,7 @@ sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
   protégée, soulève le capot puis confirme par un deuxième appui sous quatre secondes.
 - Les MFD **Énergie** et **Alimentation** sont en lecture seule en jeu.
   Les répartitions et les commutateurs de circuit sont disponibles en simulation.
-- Dans **Profils**, crée un profil Combat, Minage, Transport, Récupération ou
-  Exploration. Il est indépendant des profils existants. Configure les commandes
-  depuis le mode jeu. Les affectations ne sont pas incluses dans les exports.
-- Dans **Profils → Mode nuit et alertes sonores**, règle la luminosité de 20 à 100 %
+- Dans **Profils → Écran et rôle → Mode nuit, sons et immersion**, règle la luminosité de 20 à 100 %
   par emplacement de cockpit local. Le bouton Jour / nuit passe de 100 à 35 %.
   Les sons sont facultatifs par session. Après le son de test, une alerte retentit
   à l’apparition d’un risque en jeu (carburant ≤ 15 %, bouclier ou face ≤ 25 %,
@@ -205,7 +210,7 @@ sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
 
 ## Thèmes par constructeur
 
-Dans **Profils**, laisse le thème en automatique pour utiliser le constructeur du vaisseau,
+Dans **Profils → Mes profils**, laisse le thème en automatique pour utiliser le constructeur du vaisseau,
 puis son modèle ou son nom si nécessaire. Si aucun des 16 constructeurs ne correspond,
 le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
@@ -213,20 +218,14 @@ le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
 ## Profils, édition et partage
 
-Dans **Profils → Bibliothèque de profils partagés**, retrouve tes imports et trois exemples prêts à copier. **Mustang Gamma · Course** associe navigation, vaisseau et chronomètre. **Ingénierie · Portrait** réunit autonomie, maintenance et boucliers. **Copilote · Transit** ajoute les communications à la trajectoire. Les exemples n’attribuent aucune action.
+**Mes profils** contient tes configurations personnelles. La coche indique le profil actif. Sélectionne une carte pour changer de profil. Tu peux renommer, dupliquer ou supprimer la sélection. Une duplication locale conserve les boutons et leurs affectations. Chaque numéro de cockpit stocke séparément les profils de **Jeu local** et de **Simulation**. Le centre de commandes édite les profils de jeu local.
 
-Utilise **Choisir un fichier de profil** pour ouvrir un fichier JSON Lira Deck de 512 Ko maximum. L’aperçu montre les instruments, les positions et le nombre de boutons de chaque page. **Ajouter à mes profils** crée une copie indépendante. **Annuler** laisse la liste intacte. La bibliothèque est locale. Tu peux échanger les fichiers directement, sans compte ni publication.
+**Modèles** propose des bases à copier. Les métiers Combat, Minage, Transport, Récupération et Exploration, les onze modèles de vaisseaux et les exemples sont disponibles hors jeu. Choisis une miniature pour voir toutes les pages. Donne un nom à ta copie, puis clique sur **Ajouter à mes profils**. **Annuler** laisse la liste intacte. La copie démarre sans action. Les modifications ultérieures ne changent jamais le modèle de départ.
 
-Ouvre **Profils → Aperçu des profils et modèles de vaisseaux**. Les miniatures montrent la disposition de chaque poste. Les modèles Cutlass Black, Aurora MR, Gladius, Prospector, Vulture, Carrack, Origin 400i, Argo MOLE, Constellation Andromeda, Mercury Star Runner et C2 Hercules créent chacun un profil sans commandes préaffectées. Dans **Jeu local**, le profil créé est rappelé à la détection du modèle. Filtre la liste par nom ou métier. Décoche **Charger le profil associé au changement de vaisseau** pour garder ta sélection. Une association manuelle exacte reste prioritaire. Si le jeu utilise un autre identifiant, associe le profil manuellement.
+**Rappel du profil**. Pour une base de vaisseau dans **Jeu local**, coche la case de rappel dans l’aperçu. Pour toute configuration existante, **Associer au vaisseau actuel** enregistre le modèle exact détecté. Ce lien a priorité sur la reconnaissance d’un modèle générique. **Dissocier ce vaisseau** retire le lien. Décoche **Charger le profil associé au changement de vaisseau** pour désactiver le rappel individuel. Une disposition complète associée séparément reste prioritaire.
 
-- Dans **Profils**, duplique la disposition actuelle et renomme la copie. En jeu,
-  **Associer au vaisseau actuel** rappelle ce profil à la prochaine détection du
-  modèle. Chaque fenêtre conserve ses profils locaux. Changer de modèle invalide
-  le catalogue précédent. En mode automatique, Lira demande la nouvelle liste. Le changement de profil ne déclenche aucune action.
-- **Exporter** crée un fichier JSON du profil actif avec ses pages, positions,
-  couleurs et voyants. **Importer** crée un profil distinct. Les raccourcis,
-  commandes, associations de modèle, autorisations, codes et relevés de jeu
-  sont exclus du fichier. Vérifie les noms saisis avant tout partage.
+**Transférer** permet d’exporter ou d’importer une copie JSON de 4 Mo maximum, avec toutes les pages, positions, groupes, MFD, boutons et styles. Les images WebP du profil et son fond sont facultatifs à l’export. Vérifie tes textes et tes droits sur les images avant de transmettre le fichier. Les anciens fichiers restent lisibles. Les actions, commandes vocales, réglages d’écran, autorisations, codes, relevés et associations de vaisseaux sont exclus. L’import crée une copie après aperçu et confirmation.
+
 - En **Édition**, utilise **+ Bouton** et **Retirer**. La grille magnétique de 2 %
   se désactive avec **Grille 2 %**. **Replacer** répartit les éléments sur la page.
   En **Pilotage**, **Immersion** masque les menus. Touche **Menu** ou presse
@@ -252,6 +251,10 @@ Tu peux choisir une voix particulière dans **Personas**. Les sélections Window
 ## Annonces de vol
 
 Dans la fenêtre principale, ouvre **Cockpit → Poste de pilotage → Annonces de vol**. **Essayer la voix locale** fonctionne jeu fermé. Pour les annonces en vol, coche **Activer les annonces de vol**. Les événements et les seuils sont communs aux personas. Avec **Windows · annonces simples**, les marqueurs `{niveau}` et `{face}` insèrent la valeur en pourcentage et la face mesurée. Une alerte sur la bulle commune indique un niveau global.
+
+Quand le jeu identifie un vaisseau, **Personnaliser pour** crée une copie des réglages communs pour ce modèle. **Revenir aux réglages communs** supprime cette copie après confirmation. Le choix de la voix et les répliques du persona restent communs.
+
+Les annonces d’entrée à bord, d’allumage des réacteurs, de rentrée du train, d’intégrité faible et de contact au sol sont facultatives. Modifie leurs textes sous **Approche et vie à bord**. Pour la coque, règle le seuil et utilise `{niveau}` pour lire le pourcentage. Ces annonces utilisent une voix Windows locale, même si les autres extraits du persona ont été préparés avec Edge. Le micro est prioritaire. Aucun événement ne déclenche de commande de jeu.
 
 Les seuils vocaux sont indépendants des alertes visuelles. Par défaut, le carburant est signalé à 15 % et les boucliers à 25 %. Un seuil se réarme après une remontée de cinq points. Deux annonces identiques sont espacées d’au moins 30 secondes pour un même vaisseau. Le train est annoncé au passage de rentré à sorti. Le retour du signal peut également être annoncé.
 
@@ -292,7 +295,8 @@ configurations en sélectionnant le vaisseau dans **Édition**.
 1. Place tes fenêtres et sélectionne tes profils, pages et rôles. Pour les navigateurs associés au cockpit, choisis un nom unique par appareil et fixe la page si nécessaire.
 2. Dans **Cockpit → Écrans et réseau → Dispositions du simulateur**, nomme la disposition et clique sur **Enregistrer les écrans**. Jusqu’à 16 dispositions locales peuvent être conservées. Les postes en édition sont ignorés.
 3. **Rappeler** rouvre les fenêtres locales sur les moniteurs disponibles avec la dernière version de chaque profil enregistré. Les fenêtres supplémentaires restent ouvertes. Un moniteur absent ou un profil supprimé doit être reconfiguré.
-4. Le rappel ne lance aucun partage et verrouille les commandes réseau. Les navigateurs doivent déjà être connectés, approuvés et identifiables par un nom unique. Le format, la cadence, la qualité, le cockpit et la page imposée ou libre sont rappelés. Contrôle les écrans avant de réautoriser une commande.
+4. Pour automatiser le rappel, enregistre les cockpits en **Jeu local**, puis choisis **Associer à** quand le modèle est détecté. Une seule disposition est associée à un modèle à la fois. À la prochaine entrée, les profils et pages indiqués, la luminosité, la teinte et l’intensité des effets sont rappelés. Le rappel attend la fin de l’édition. **Dissocier** conserve la disposition et désactive son rappel automatique.
+5. Le rappel ne lance aucun partage et verrouille les commandes réseau. Les navigateurs doivent déjà être connectés, approuvés et identifiables par un nom unique. Le format, la cadence, la qualité, le cockpit et la page imposée ou libre sont rappelés. Contrôle les écrans avant de réautoriser une commande.
 
 Dans **Cockpit**, choisis **Cockpit 1** puis **Ouvrir Lira Deck**. Recommence avec
 **Cockpit 2** pour ouvrir une deuxième fenêtre. Chaque numéro ouvre ou rappelle
@@ -309,7 +313,7 @@ bouton plein écran. **Échap** quitte le plein écran.
   instruments latéraux et le vaisseau central. **Enregistrer** valide les changements de toutes
   les pages. **Annuler** restaure la dernière disposition enregistrée.
 - Le PC de jeu conserve les dispositions par numéro de cockpit. Dans **Cockpit → Écrans et réseau**, démarre un partage avec cockpit et confirme chaque écran. Choisis un numéro de cockpit pour chacun, puis **Fixer la page** si nécessaire. Changer de cockpit remet la navigation en mode libre et retire l’autorisation des commandes de cet appareil. Un partage limité aux jauges reste limité aux jauges. **Navigation libre** lui rend le choix de la page. **Immersion** masque la barre du navigateur Lira Deck. **☰** la rétablit.
-- La miniature présente la dernière image envoyée. Le délai réseau est indicatif. Choisis le format du cockpit projeté (paysage 16:9, portrait 9:16 ou ultralarge 21:9). Les jauges seules restent au format paysage. Le mode **Économique** réduit la résolution et la qualité JPEG. Essaie 8 ou 12 images/s si le réseau sature. Le réglage 16 images/s fixe une limite supérieure, sans garantir la cadence.
+- La miniature présente la dernière image envoyée. Le délai réseau est indicatif. Choisis le format du cockpit projeté (paysage 16:9, portrait 9:16 ou ultralarge 21:9). Les jauges seules restent au format paysage. Le mode **Économique** réduit la résolution et la qualité JPEG. Le mode **Automatique** passe en économique à 8 images/s maximum après quatre mesures lissées au-dessus de 160 ms. Il rétablit la qualité standard et la cadence choisie après douze mesures sous 85 ms. L’indicateur de chaque écran montre la latence et le nombre d’images effectivement dessinées par seconde. Une image inchangée peut faire baisser ce compteur. Essaie 8 ou 12 images/s si le réseau sature. Le réglage 16 images/s fixe une limite supérieure, sans garantir la cadence.
 - Sur l’appareil distant, **Écran** ouvre les préférences du navigateur. Donne un nom au poste, règle la teinte et la luminosité, et sélectionne les jauges, une page ou la dernière page utilisée. Une page imposée par le PC reste prioritaire. Seules les demandes d’image sont relancées après une interruption. La lecture reprend tant que le PC reconnaît la session. Vérifie l’autorisation des boutons après une coupure.
   Le jeu et la simulation conservent leurs propres réglages et leur dernière page.
 - Pour vérifier les [mesures de bouclier](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleshields/), regarde **Cockpit → Poste de pilotage → Boucliers**. Lira indique le vaisseau, le total et le nombre de valeurs reçues du jeu. Le nombre de générateurs ne détermine pas celui des faces.

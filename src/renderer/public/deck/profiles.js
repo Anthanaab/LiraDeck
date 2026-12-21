@@ -134,7 +134,11 @@ const readings = [
   ['Trajectoire', 'vtol'],
   ['Chronomètre', 'clock'],
   ['Communications', 'microphone'],
-  ['Atterrissage', 'gear']
+  ['Atterrissage', 'gear'],
+  ['Diagnostic', 'system'],
+  ['Texte', 'nav'],
+  ['Séparateur', 'ramp'],
+  ['Zone', 'cargo']
 ]
 const fresh = () => ({
   hud: [

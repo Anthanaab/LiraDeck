@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export function FlightScenes() {
+export function FlightScenes({ data }) {
+  const model = data.status === 'Flux actif' && !data.simulation ? data.model : null
   const [name, setName] = useState('')
   const [state, set] = useState({ items: [] })
   const [remove, ask] = useState('')
@@ -8,7 +9,7 @@ export function FlightScenes() {
   async function run(op, name) {
     wait(true)
     try {
-      const data = await window.api.starCitizen.scene({ op, name })
+      const data = await window.api.starCitizen.scene({ op, name, model })
       set(data)
       if (op === 'save' && data.items.some((item) => item.name === name.trim())) setName('')
       ask('')
@@ -27,7 +28,8 @@ export function FlightScenes() {
       <p className="text-sm text-slate-400">
         Place tes fenêtres et nomme chaque écran réseau connecté au cockpit. Enregistre les positions, le HUD,
         les rôles, les profils et les pages. Le rappel utilise la dernière version de chaque profil et laisse
-        les autres fenêtres ouvertes.
+        les autres fenêtres ouvertes. En jeu, associe une disposition au modèle détecté pour la rappeler à
+        chaque changement de vaisseau. Ce choix est prioritaire sur les profils individuels.
       </p>
       <div className="flex flex-wrap gap-2">
         <input
@@ -53,8 +55,31 @@ export function FlightScenes() {
             <b>{item.name}</b>{' '}
             <div className="text-sm text-slate-400">
               {'PC × ' + item.local + ' · Réseau × ' + item.remote}
+              {item.model && <b className="block text-lira-accent">Automatique · {item.model}</b>}
             </div>
           </div>
+          {item.model ? (
+            <button
+              className="persona-btn"
+              disabled={busy}
+              data-sc-scene="unlink"
+              onClick={() => run('unlink', item.name)}
+            >
+              Dissocier
+            </button>
+          ) : (
+            model && (
+              <button
+                className="persona-btn"
+                disabled={busy}
+                data-sc-scene="link"
+                onClick={() => run('link', item.name)}
+              >
+                {state.items.some((s) => s.model === model) ? 'Remplacer le rappel de ' : 'Associer à '}
+                {model}
+              </button>
+            )
+          )}
           <button
             className="persona-btn"
             data-sc-scene="restore"

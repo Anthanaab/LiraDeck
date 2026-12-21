@@ -9,6 +9,14 @@ export const alertTypes = {
   link: ['Reconnexion', 'Liaison avec le vaisseau rétablie.']
 }
 
+export const contextAlerts = {
+  welcome: ['Entrée à bord', 'Bienvenue à bord.'],
+  reactors: ['Réacteurs allumés', 'Réacteurs opérationnels.'],
+  gearUp: ['Train rentré', 'Train rentré, bonne route.'],
+  hull: ['Intégrité de la coque', 'Attention, intégrité de la coque à {niveau} %.'],
+  touchdown: ['Vaisseau posé', 'Atterrissage confirmé. Bienvenue à destination.']
+}
+
 export function alertSettings(saved) {
   const values = { enabled: saved?.enabled === true }
   for (const [key, [, message, limit]] of Object.entries(alertTypes)) {
@@ -21,11 +29,15 @@ export function alertSettings(saved) {
   }
   for (const [key, text] of [
     ['terrain', 'Attention, terrain proche.'],
-    ['sink', 'Descente rapide, vérifie la vitesse verticale.']
+    ['sink', 'Descente rapide, vérifie la vitesse verticale.'],
+    ...Object.entries(contextAlerts).map(([key, [, text]]) => [key, text])
   ]) {
     const row = saved?.[key]
     values[key] = {
       on: row?.on === true,
+      ...(key === 'hull'
+        ? { limit: Number.isInteger(row?.limit) ? Math.min(95, Math.max(1, row.limit)) : 50 }
+        : {}),
       text: typeof row?.text === 'string' && row.text.trim() ? row.text.slice(0, 120) : text
     }
   }
@@ -33,7 +45,8 @@ export function alertSettings(saved) {
 }
 
 export function flightAlerts() {
-  let ship,
+  let previous,
+    ship,
     online = false,
     reconnecting = false,
     gear = null,
@@ -44,6 +57,7 @@ export function flightAlerts() {
     if (!options.enabled || data.simulation || data.status === 'Déconnecté') {
       ship = undefined
       online = reconnecting = false
+      previous = null
       gear = null
       active.clear()
       last.clear()
@@ -54,6 +68,7 @@ export function flightAlerts() {
       active.delete('sink')
       if (online && data.status !== 'Sans données') reconnecting = true
       online = false
+      previous = null
       gear = null
       if (data.status === 'Sans données') {
         ship = undefined
@@ -78,14 +93,17 @@ export function flightAlerts() {
     if (ship !== data.model) {
       active.clear()
       last.clear()
+      previous = null
       gear = null
       ship = data.model
+      if (ship) emit('welcome')
     }
     if (reconnecting) emit('link')
     online = true
     reconnecting = false
     const limit = (key, value, id = key, face = '') => {
       if (!Number.isFinite(value) || value < 0 || value > 1) return
+      if (!options[key]) return
       const pct = Math.round(value * 100)
       if (pct >= options[key].limit + 5) active.delete(id)
       if (pct <= options[key].limit && !active.has(id)) {
@@ -95,6 +113,11 @@ export function flightAlerts() {
     }
     limit('hydrogen', data.hydrogen)
     limit('quantum', data.quantum)
+    limit('hull', data.health)
+    if (previous?.indicators?.reactors === false && data.indicators?.reactors === true) emit('reactors')
+    if (previous?.approach?.landed === false && data.approach?.landed === true) emit('touchdown')
+    if (gear === true && data.indicators?.gear === false) emit('gearUp')
+    previous = data
     if (count !== data.faceCount) {
       for (const id of active) if (id.startsWith('shield')) active.delete(id)
       count = data.faceCount

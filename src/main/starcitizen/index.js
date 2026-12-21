@@ -102,6 +102,7 @@ export function attachCockpit(owner) {
     lan.close()
   }
   const drawTimer = setInterval(() => {
+    if (!owner.isDestroyed()) actions.scene.observe()
     const network = lan.current()
     if (!network && !frame && !pending) {
       projection.clear()
@@ -160,7 +161,7 @@ export function attachCockpit(owner) {
   }
   ipcMain.on('sc:image', acceptImage)
   let livePanel
-  function openWindow(preview, slot = 1, displayId, configure = false) {
+  function openWindow(preview, slot = 1, displayId, configure = false, automatic = false) {
     const target = screen.getAllDisplays().find((d) => d.id === displayId)
     if (!Number.isInteger(slot) || slot < 1 || slot > 8) return
     let panel = preview ? decks.get(slot)?.panel : livePanel
@@ -175,13 +176,17 @@ export function attachCockpit(owner) {
         if (panel.webContents.isLoadingMainFrame()) panel.webContents.once('did-finish-load', edit)
         else edit()
       }
-      panel.show()
-      panel.focus()
+      if (automatic) panel.showInactive()
+      else {
+        panel.show()
+        panel.focus()
+      }
       return
     }
     const current = screen.getDisplayMatching(owner.getBounds())
     const other = target ?? screen.getAllDisplays().filter((d) => d.id !== current.id)[slot - 1]
     panel = new BrowserWindow({
+      show: !automatic,
       ...(other ? other.workArea : { width: 1050, height: 680 }),
       title: preview ? 'Lira Deck' : 'Lira · Instruments de vol',
       backgroundColor: '#060e16',
@@ -223,6 +228,10 @@ export function attachCockpit(owner) {
         decks.delete(slot)
       })
     } else livePanel = panel
+    if (automatic)
+      panel.once('ready-to-show', () => {
+        if (!panel.isDestroyed()) panel.showInactive()
+      })
     panel.loadFile(
       join(directory, preview ? '../deck/index.html' : 'index.html'),
       preview ? { query: { slot: String(slot), configure: configure ? '1' : '0' } } : {}
@@ -300,8 +309,9 @@ export function attachCockpit(owner) {
       lan,
       decks,
       gauges: () => livePanel,
-      open: (slot, id) => {
-        openWindow(!!slot, slot || 1, id)
+      snapshot: () => session.snapshot(),
+      open: (slot, id, automatic) => {
+        openWindow(!!slot, slot || 1, id, false, automatic)
         return slot ? decks.get(slot).panel : livePanel
       },
       overlay: deckActions.deckOverlay

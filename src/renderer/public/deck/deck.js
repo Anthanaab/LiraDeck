@@ -1,3 +1,15 @@
+import {
+  uniqueName,
+  archiveImages,
+  restoreImages,
+  fonts,
+  allScreens as screenList,
+  addScreen,
+  removeExtra,
+  gridLayout,
+  checklist,
+  procedures
+} from './cockpit.js'
 import { guides, displayGuides, preview } from './workbench.js'
 import { approach, landingDemo, landingPanel } from './approach.js'
 import { gallery } from './gallery.js'
@@ -70,12 +82,14 @@ function persist() {
   }
 }
 function switchProfile(index) {
+  $('fleetNotice').textContent = ''
   book(live).active = index
   config = profile(live).layout
   page = currentPage(live)
   selected = 0
-  persist()
+  const saved = persist()
   render()
+  return saved
 }
 function applyTheme() {
   const setting = themeChoice(config.theme)
@@ -170,14 +184,6 @@ $('sounds').onchange = async () => {
     $('fleetNotice').textContent = 'Audio indisponible sur cet écran.'
   }
 }
-for (const name of Object.keys(careers)) $('career').add(new Option(name, name))
-$('createCareer').onclick = () => {
-  const role = $('career').value
-  const layout = careerLayout(role, upgrade(fresh()))
-  layout.theme = config.theme
-  addProfile(role, layout)
-  $('fleetNotice').textContent = 'Profil créé · affecte tes commandes en édition.'
-}
 const roleKey = 'lira-role-' + slot
 for (const pref of ['effects', 'mechanics', 'followPower']) {
   try {
@@ -214,10 +220,11 @@ $('role').onchange = () => {
   } catch {}
 }
 $('applyRole').onclick = () => {
+  tab('personal')
   const role = $('role').value
   const layout = crewLayout(role, upgrade(fresh()))
   layout.theme = config.theme
-  addProfile(role, layout)
+  addProfile(role, layout, 'Poste · ' + role)
 }
 $('publish').hidden = !window.liraDeck?.publish
 $('publish').onclick = async () => {
@@ -240,8 +247,7 @@ $('pull').onclick = async () => {
       $('fleetNotice').textContent = 'Aucun profil publié pour ce rôle.'
       return
     }
-    addProfile(shared.name.slice(0, 24) + ' · PC', portable(shared.layout, symbols, colors))
-    $('fleetNotice').textContent = 'Copie reçue · commandes à associer'
+    previewImport(shared.name.slice(0, 24) + ' · PC', portable(shared.layout, symbols, colors), 'Équipage')
   } catch {
     $('fleetNotice').textContent = 'Connecte cet écran au PC avant de récupérer un profil.'
   }
@@ -253,11 +259,34 @@ $('overlay').onclick = async () => {
   $('overlay').textContent = on ? 'Masquer le HUD transparent' : 'Afficher le HUD transparent'
 }
 
+function tab(id) {
+  discardImport()
+  $('fleetNotice').textContent = ''
+  for (const el of document.querySelectorAll('#profileTabs button')) {
+    const active = el.dataset.tab === id
+    el.setAttribute('aria-pressed', active)
+    $(el.dataset.tab).hidden = !active
+  }
+  if (id === 'models') previews()
+  $('fleet').scrollTop = 0
+}
+for (const button of $('profileTabs').children) button.onclick = () => tab(button.dataset.tab)
+$('fromTemplate').onclick = () => {
+  $('modelType').value = 'career'
+  $('findShip').value = ''
+  tab('models')
+}
 function filterShips() {
   const q = $('findShip').value.toLocaleLowerCase().trim()
   for (const b of $('minis').children) b.hidden = !b.textContent.toLocaleLowerCase().includes(q)
+  $('noModel').hidden = !!$('minis').querySelector('button:not([hidden])')
 }
 $('findShip').oninput = filterShips
+$('modelType').onchange = () => {
+  $('findShip').value = ''
+  discardImport()
+  previews()
+}
 function miniature(layout, index) {
   const map = document.createElement('div')
   map.className = 'miniMap'
@@ -265,7 +294,7 @@ function miniature(layout, index) {
   const theme = themeChoice(layout.theme)
   map.style.setProperty('--mini', (themes[theme] || themes.lira)[1])
   const keys = layout.pages[index] || layout.pages[0]
-  const screens = [...detail.hud, detail.center || { source: 6 }]
+  const screens = screenList(detail)
   detail.boxes.forEach((box, i) => {
     if (detail.hidden?.includes(i)) return
     const tile = document.createElement('span')
@@ -282,52 +311,65 @@ function miniature(layout, index) {
   })
   return map
 }
+function profileCard(name, layout, hint, open, index = 0) {
+  const button = document.createElement('button')
+  const title = document.createElement('strong')
+  title.textContent = name
+  const caption = document.createElement('small')
+  caption.textContent = hint
+  button.append(title, miniature(layout, index), caption)
+  button.onclick = open
+  return button
+}
+function personalCards() {
+  const current = book(live)
+  $('savedProfiles').replaceChildren(
+    ...current.entries.map((entry, i) => {
+      const source = (entry.origin || (entry.imported ? 'Importé' : 'Personnel'))
+        .replace(/^Métier · /, 'Base ')
+        .replace(/^Vaisseau · /, 'Base ')
+      const ship = entry.model || entry.autoShip
+      const hint =
+        (current.active === i ? '✓ Actif' : 'Utiliser') +
+        ' · ' +
+        entry.layout.pages.length +
+        ' p. · ' +
+        source +
+        (ship ? ' · ' + ship : '')
+      const button = profileCard(entry.name, entry.layout, hint, () => switchProfile(i), entry.last)
+      button.setAttribute('aria-pressed', current.active === i)
+      return button
+    })
+  )
+}
 function previews() {
+  const type = $('modelType').value
   const grid = $('minis')
   grid.replaceChildren()
-  function mini(name, layout, action, open, index = 0) {
-    const button = document.createElement('button')
-    button.type = 'button'
-    const title = document.createElement('strong')
-    title.textContent = name
-    const map = miniature(layout, index)
-    const hint = document.createElement('small')
-    hint.setAttribute('role', 'status')
-    hint.textContent = action
-    button.append(title, map, hint)
-    button.onclick = open
-    grid.append(button)
-  }
-  book(live).entries.forEach((entry, i) =>
-    mini(
-      entry.name,
-      entry.layout,
-      'Ouvrir',
-      () => {
-        switchProfile(i)
-        $('fleet').close()
-      },
-      entry.last
+  function show(name, layout, source, ship, career) {
+    grid.append(
+      profileCard(name, layout, (career || layout.pages.length + ' pages') + ' · Aperçu →', () =>
+        previewImport(name, portable(layout, symbols, colors), source, ship)
+      )
     )
-  )
-  for (const [name, theme, career, , [left, right]] of presets) {
-    const layout = careerLayout(career, upgrade(fresh()))
-    layout.theme = theme
-    const first = layout.details[0]
-    first.hud[0].source = left
-    first.hud[1].source = right
-    mini(name, layout, 'Créer · ' + career, () => {
-      const entries = book(live).entries
-      if (live) for (const p of entries) if (p.autoShip === name) delete p.autoShip
-      entries.push({ name, layout, last: 0, ...(live ? { autoShip: name } : {}) })
-      switchProfile(entries.length - 1)
-      $('fleet').close()
-    })
   }
+  if (type === 'career') {
+    show('Standard', upgrade(fresh()), 'Base standard')
+    for (const career of Object.keys(careers)) {
+      const layout = careerLayout(career, upgrade(fresh()))
+      layout.theme = config.theme
+      show(career, layout, 'Métier · ' + career)
+    }
+  } else if (type === 'ship') {
+    for (const [name, theme, career, , [left, right]] of presets) {
+      const layout = careerLayout(career, upgrade(fresh()))
+      layout.theme = theme
+      layout.details[0].hud[0].source = left
+      layout.details[0].hud[1].source = right
+      show(name, layout, 'Vaisseau · ' + name, name, career)
+    }
+  } else for (const { name, layout } of gallery()) show(name, layout, 'Exemple')
   filterShips()
-}
-$('hangar').ontoggle = () => {
-  if ($('hangar').open) previews()
 }
 function fleet() {
   applyTheme()
@@ -340,6 +382,7 @@ function fleet() {
     ...book(live).entries.map((p, i) => new Option(p.name + (p.model ? ' · ' + p.model : ''), i))
   )
   $('choose').selectedIndex = book(live).active
+  $('choose').parentElement.hidden = book(live).entries.length < 7
   $('profileName').value = entry.name
   $('shipInfo').textContent = live
     ? telemetry?.name || 'En attente du vaisseau'
@@ -349,56 +392,54 @@ function fleet() {
   $('autoLabel').hidden = !live
   $('autoProfiles').checked = book(true).auto !== false
   $('linkModel').hidden = !live
-  if ($('hangar').open && $('fleet').open) previews()
-  if ($('community').open && $('fleet').open) collection()
+  if ($('fleet').open) personalCards()
+  $('outgoingName').textContent = 'Profil à exporter · ' + entry.name
+  $('profileTitle').textContent = 'COCKPIT ' + slot + '  /  ' + (live ? 'JEU LOCAL' : 'SIMULATION')
   $('linkModel').disabled = !telemetry?.model && !entry.model && !entry.autoShip
   $('linkModel').textContent =
     entry.model || entry.autoShip ? 'Dissocier ce vaisseau' : 'Associer au vaisseau actuel'
-  if (live && entry.autoShip) $('shipInfo').textContent += ' · Rappel automatique pour ' + entry.autoShip
+  if (live && (entry.model || entry.autoShip))
+    $('shipInfo').textContent +=
+      (book(live).auto === false ? ' · Rappel désactivé · ' : ' · Rappel pour ') +
+      (entry.model || entry.autoShip)
   $('profiles').textContent = 'Profils · ' + entry.name
 }
-function collection() {
-  const examples = gallery()
-  const imported = book(live).entries.filter((e) => e.imported)
-  $('collection').replaceChildren(
-    ...examples.concat(imported).map(({ name, layout }, i) => {
-      const button = document.createElement('button')
-      const label = document.createElement('strong')
-      const info = document.createElement('small')
-      label.textContent = name
-      info.textContent =
-        (i < examples.length ? 'Exemple' : 'Importé') + ' · ' + layout.pages.length + ' pages'
-      button.append(label, miniature(layout, 0), info)
-      button.onclick = () => previewImport(name, portable(layout, symbols, colors))
-      return button
-    })
-  )
-}
-$('community').ontoggle = () => {
-  if ($('community').open) collection()
-}
-$('browse').onclick = () => $('file').click()
-function previewImport(name, layout) {
+function previewImport(name, layout, origin = 'Importé', ship) {
   incoming = { name: name.trim().slice(0, 36) || 'Profil', layout }
   $('incomingName').textContent = incoming.name
+  incoming.origin = origin
+  incoming.ship = ship
+  $('copyName').value = uniqueName(incoming.name, book(live).entries)
+  $('linkNewLabel').hidden = !live || !ship
+  $('linkNew').checked = false
+  $('linkNewText').textContent =
+    ship && book(live).entries.some((p) => p.autoShip === ship)
+      ? 'Remplacer le profil associé à ' + ship
+      : 'Rappeler cette copie pour ce modèle de vaisseau'
+
   $('incomingPages').replaceChildren(
     ...layout.details.map((detail, i) => {
       const item = document.createElement('figure')
       const title = document.createElement('figcaption')
       title.textContent = detail.name + ' · ' + layout.pages[i].length + ' boutons'
       const instruments = document.createElement('small')
-      instruments.textContent = [detail.hud[0], detail.center, detail.hud[1]]
+      instruments.textContent = [detail.hud[0], detail.center, detail.hud[1], ...(detail.extra || [])]
         .map((h) => readings[h.source][0])
         .join(' · ')
       item.append(miniature(layout, i), title, instruments)
       return item
     })
   )
+  incoming.section = document.querySelector('#fleet .profileSection:not([hidden])')
+  if (incoming.section) incoming.section.hidden = true
+  $('fleetNotice').textContent = ''
   $('incoming').hidden = false
-  $('incoming').scrollIntoView({ block: 'nearest' })
+  $('fleet').scrollTop = 0
+  $('copyName').focus({ preventScroll: true })
 }
 let incoming = null
 function discardImport() {
+  if (incoming?.section) incoming.section.hidden = false
   incoming = null
   $('incoming').hidden = true
   $('incomingPages').replaceChildren()
@@ -406,21 +447,33 @@ function discardImport() {
 $('discard').onclick = discardImport
 $('install').onclick = () => {
   if (!incoming || editing || !$('fleet').open) return
-  const { name, layout } = incoming
-  discardImport()
-  addProfile(name.replace(/ · import$/, '').slice(0, 26) + ' · import', layout, true)
-  if ($('community').open) collection()
-  $('fleetNotice').textContent = 'Nouveau profil importé · commandes à associer'
+  const { layout, origin, ship } = incoming
+  const name = $('copyName').value.trim()
+  if (!name) return $('copyName').focus()
+  if (name !== uniqueName(name, book(live).entries)) {
+    $('fleetNotice').textContent = 'Choisis un nom différent pour cette copie.'
+    return $('copyName').select()
+  }
+  const link = live && ship && $('linkNew').checked
+  if (link) for (const p of book(true).entries) if (p.autoShip === ship) delete p.autoShip
+  tab('personal')
+  if (addProfile(name, layout, origin, link ? ship : undefined))
+    $('fleetNotice').textContent = name + ' · profil personnel actif'
+  $('savedProfiles').lastElementChild?.scrollIntoView({ block: 'nearest' })
 }
 $('profiles').onclick = () => {
   $('fleetNotice').textContent = ''
+  $('withImages').checked = false
+  tab('personal')
   fleet()
   if (live) window.liraDeck?.edit(true)
   $('fleet').showModal()
-  if ($('community').open) collection()
-  if ($('hangar').open) previews()
+  $('fleet').scrollTop = 0
+  rememberView()
+  personalCards()
 }
 $('fleet').onclose = () => {
+  rememberView()
   discardImport()
   if (!editing) wake()
   if (live && !editing) window.liraDeck?.edit(false)
@@ -429,16 +482,36 @@ $('done').onclick = () => $('fleet').close()
 $('choose').onchange = (e) => switchProfile(Number(e.target.value))
 $('rename').onclick = () => {
   const name = $('profileName').value.trim()
+  if (
+    name &&
+    name !==
+      uniqueName(
+        name,
+        book(live).entries.filter((e) => e !== profile(live))
+      )
+  ) {
+    $('fleetNotice').textContent = 'Un autre profil porte déjà ce nom.'
+    return
+  }
+
   if (name) {
     profile(live).name = name
+    $('fleetNotice').textContent = ''
     persist()
     render()
   }
 }
-function addProfile(name, layout, imported = false) {
+function addProfile(name, layout, origin = 'Personnel', autoShip) {
   const entries = book(live).entries
-  entries.push({ name: name.slice(0, 36), layout, last: 0, imported })
-  switchProfile(entries.length - 1)
+  entries.push({
+    name: uniqueName(name, entries),
+    layout,
+    last: 0,
+    origin,
+    autoShip,
+    imported: origin === 'Importé'
+  })
+  return switchProfile(entries.length - 1)
 }
 $('clone').onclick = () => addProfile(profile(live).name.slice(0, 28) + ' · copie', structuredClone(config))
 $('deleteProfile').onclick = () => {
@@ -453,6 +526,7 @@ $('autoProfiles').onchange = () => {
   book(true).auto = $('autoProfiles').checked
   pendingModel = book(true).auto ? telemetry?.model : null
   persist()
+  fleet()
 }
 $('linkModel').onclick = () => {
   const entry = profile(live)
@@ -467,9 +541,22 @@ $('linkModel').onclick = () => {
   fleet()
 }
 $('exportFile').onclick = () => {
-  const data = { format: 'lira-deck-1', name: profile(live).name, layout: portable(config, symbols, colors) }
+  const layout = portable(config, symbols, colors)
+  const extended = layout.details.some(
+    (detail) => detail.extra?.length || screenList(detail).some((item) => item.source >= 15)
+  )
+  const data = { format: extended ? 'lira-deck-2' : 'lira-deck-1', name: profile(live).name, layout }
+  if ($('withImages').checked) {
+    data.images = archiveImages(config)
+    data.format = 'lira-deck-2'
+  }
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
+  if (blob.size > 4 * 1024 * 1024) {
+    $('fleetNotice').textContent = 'Profil supérieur à 4 Mo. Exporte sans les images.'
+    return
+  }
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
+  a.href = URL.createObjectURL(blob)
   a.download = 'Lira-Deck-' + data.name.replace(/[^\w-]/g, '-') + '.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
@@ -482,14 +569,15 @@ $('file').onchange = async (e) => {
   e.target.value = ''
   const origin = epoch
   try {
-    if (file.size > 512 * 1024) throw Error()
+    if (file.size > 4 * 1024 * 1024) throw Error()
     const data = JSON.parse(await file.text())
-    if (data.format !== 'lira-deck-1' || typeof data.name !== 'string') throw Error()
+    if (!['lira-deck-1', 'lira-deck-2'].includes(data.format) || typeof data.name !== 'string') throw Error()
     const layout = portable(data.layout, symbols, colors)
     if (origin !== epoch || editing || !$('fleet').open) return
+    if (data.format === 'lira-deck-2') restoreImages(layout, data.images)
     previewImport(data.name, layout)
   } catch {
-    $('fleetNotice').textContent = 'Fichier invalide ou trop volumineux (512 Ko maximum).'
+    $('fleetNotice').textContent = 'Fichier invalide ou trop volumineux (4 Mo maximum).'
   }
 }
 function immersion(enabled) {
@@ -514,7 +602,13 @@ $('addPad').onclick = () => {
   render()
 }
 $('deletePad').onclick = () => {
-  if (selected >= count()) return
+  if (selected >= count()) {
+    if (removeExtra(config.details[page], selected)) {
+      selected = 0
+      render()
+    }
+    return
+  }
   changeButtons(config, page, selected)
   selected = Math.min(selected, Math.max(0, count() - 1))
   render()
@@ -1265,10 +1359,6 @@ function updateStatus() {
 const sampleFuel = fuelHistory()
 let samples = []
 const demoSamples = Array.from({ length: 61 }, (_, i) => ({ t: i * 1000, value: 0.76 - i / 1500 }))
-const lists = [
-  ['Portes fermées', 'Réacteurs actifs', 'Boucliers actifs', 'Autorisation reçue', 'Zone dégagée'],
-  ['Autorisation reçue', 'Vitesse réduite', 'Train sorti', 'Zone dégagée', 'Moteurs coupés']
-]
 const checks = new Map()
 function readout(tile, h) {
   const data = live
@@ -1289,6 +1379,42 @@ function readout(tile, h) {
   const pct = (v) => (Number.isFinite(v) ? Math.round(v * 100) + ' %' : '—')
   const unit = (v, u) => (Number.isFinite(v) ? Math.round(v) + u : '—')
   const panel = tile.querySelector('.readout')
+  if (h.source === 9) {
+    panel.update(
+      live
+        ? data?.status === 'Flux actif'
+          ? data
+          : null
+        : { ...data, approach: demoApproach() ? approach(data) : { gear: 'rentré', landed: false } }
+    )
+    return
+  }
+  if (h.source === 15) {
+    const percent = (n) => (Number.isFinite(n) ? Math.round(n * 100) + ' %' : '—')
+    if (!panel.children.length) {
+      panel.classList.add('diagnostic')
+      panel.innerHTML =
+        '<div><span>Coque <b></b></span><span>Boucliers <b></b></span></div><svg viewBox="-110 -101 220 202" aria-hidden="true">' +
+        airframe() +
+        '</svg><div class="diagCells"></div>'
+      for (const key of ['reactors', 'engines', 'coolers', 'support', 'generators', 'sensors']) {
+        const cell = document.createElement('span')
+        cell.dataset.part = key
+        panel.lastChild.append(cell)
+      }
+    }
+    const [health, shield] = panel.querySelectorAll('b')
+    health.textContent = percent(data?.health)
+    shield.textContent = percent(data?.shield)
+    for (const cell of panel.lastChild.children) {
+      const on = data?.indicators?.[cell.dataset.part]
+      cell.dataset.ok = on === true
+      cell.textContent =
+        powerNames[cell.dataset.part] + ' ' + (on === true ? 'ON' : on === false ? 'OFF' : '—')
+    }
+    return
+  }
+
   if (h.source === 14) {
     if (live) return landingPanel(panel, data?.status === 'Flux actif' ? data : null)
     return landingPanel(panel, { ...data, approach: approach(data) })
@@ -1416,36 +1542,17 @@ function extraPanel(tile, h) {
   tile.innerHTML = '<div class="panelName">' + readings[h.source][0] + '</div><div class="readout"></div>'
   if (h.source !== 9) return readout(tile, h)
   const body = tile.querySelector('.readout')
-  const key = [slot, live, book(live).active, telemetry?.model, page, tile.dataset.screen].join('/')
-  if (!checks.has(key)) checks.set(key, { phase: 0, done: [new Set(), new Set()] })
-  const check = checks.get(key)
-  function draw() {
-    body.replaceChildren()
-    const btn = (name, action, active) => {
-      const el = document.createElement(editing ? 'span' : 'button')
-      el.textContent = name
-      el.setAttribute('aria-pressed', active)
-      if (!editing)
-        el.onclick = () => {
-          action()
-          draw()
-        }
-      body.append(el)
-    }
-    const done = check.done[check.phase]
-    btn((check.phase ? 'Atterrissage' : 'Décollage') + ' ⇄', () => (check.phase = 1 - check.phase), false)
-    lists[check.phase].forEach((label, i) =>
-      btn(
-        (done.has(i) ? '✓ ' : '○ ') + label,
-        () => {
-          if (!done.delete(i)) done.add(i)
-        },
-        done.has(i)
-      )
-    )
-    btn('Réinitialiser · ' + done.size + '/5', () => done.clear(), false)
-  }
-  draw()
+  const key = [
+    slot,
+    live,
+    profile(live).localId,
+    telemetry?.model,
+    config.details[page].localId ?? page,
+    tile.dataset.screen
+  ].join('/')
+  if (!checks.has(key)) checks.set(key, { phase: 0, done: procedures.map(() => new Set()) })
+  checklist(body, checks.get(key), !editing && !window.liraProjection)
+  readout(tile, h)
 }
 function soundEffect(kind) {
   if (!$('mechanics').checked || !strength()) return
@@ -1605,14 +1712,11 @@ function overlayRead() {
     .catch(() => ($('glass').textContent = 'Flux indisponible'))
 }
 
-function screenList(detail) {
-  detail.center ??= { source: 6, color: 'blue', style: 'Arc' }
-  return [...detail.hud, detail.center]
-}
 function refreshInstruments() {
   const tiles = $('hud').children
   for (const tile of tiles) {
     const h = screenList(config.details[page])[Number(tile.dataset.screen)]
+    if (h.source >= 16) continue
     if (h.source === 4) updatePower(tile, h)
     else if (h.source === 5) updateEnergy(tile, h)
     else if (h.source === 6) updateRadar(tile)
@@ -1625,7 +1729,7 @@ function chooseScreen(index) {
   const detail = config.details[page]
   const h = screenList(detail)[index]
   $('sources').replaceChildren()
-  readings.forEach(([name, symbol], source) => {
+  readings.slice(0, 16).forEach(([name, symbol], source) => {
     const option = document.createElement('button')
     option.innerHTML = icon(symbol) + name
     option.setAttribute('aria-pressed', h.source === source)
@@ -1796,10 +1900,18 @@ function place(tile, box) {
   for (const [prop, value] of Object.entries({ left: box.x, top: box.y, width: box.w, height: box.h }))
     tile.style[prop] = value + '%'
 }
+function elements() {
+  return config.pages[page].concat(screenList(config.details[page]))
+}
+function elementTile(i) {
+  return i < count() ? $('pads').children[i] : $('hud').querySelector('[data-screen="' + (i - count()) + '"]')
+}
 function highlightCluster() {
-  const group = config.pages[page][selected]?.cluster
-  for (const [i, tile] of [...$('pads').children].entries())
-    tile.classList.toggle('linked', !!group && config.pages[page][i]?.cluster === group && i !== selected)
+  const items = elements()
+  const group = items[selected]?.cluster
+  items.forEach((item, i) =>
+    elementTile(i)?.classList.toggle('linked', !!group && item.cluster === group && i !== selected)
+  )
 }
 function positionTile(tile, i) {
   const detail = config.details[page]
@@ -1818,13 +1930,12 @@ function positionTile(tile, i) {
     const resize = grip.contains(event.target)
     const initial = boxes.slice()
     const start = initial[i]
-    const group = config.pages[page][i]?.cluster
-    const members =
-      !resize && group ? config.pages[page].flatMap((b, j) => (b.cluster === group ? [j] : [])) : [i]
+    const group = elements()[i]?.cluster
+    const members = !resize && group ? elements().flatMap((b, j) => (b.cluster === group ? [j] : [])) : [i]
     function apply(next) {
       members.forEach((j, k) => {
         boxes[j] = next[k]
-        place(j === i ? tile : $('pads').children[j], boxes[j])
+        place(elementTile(j), boxes[j])
       })
       showSize()
     }
@@ -1868,16 +1979,53 @@ function showSize() {
   $('type').textContent =
     (selected >= count() ? 'HUD' : 'Bouton') + ' · ' + Math.round(w) + ' × ' + Math.round(h) + ' %'
 }
+function softKeys(tile, item) {
+  const rail = document.createElement('div')
+  rail.className = 'softKeys'
+  function key(label, title, onClick) {
+    const el = document.createElement('button')
+    el.textContent = label
+    el.setAttribute('aria-label', title)
+    el.title = title
+    el.onclick = () => {
+      soundEffect('key')
+      onClick()
+      persist()
+      render()
+    }
+    rail.append(el)
+  }
+  key('◀', 'MFD précédent', () => (item.source = (item.source + 15) % 16))
+  key('−', 'Diminuer la luminosité', () => (item.brightness = Math.max(20, (item.brightness ?? 100) - 10)))
+  key(item.night ? 'JOUR' : 'NUIT', 'Jour ou nuit', () => (item.night = !item.night))
+  key('+', 'Augmenter la luminosité', () => (item.brightness = Math.min(100, (item.brightness ?? 100) + 10)))
+  key('▶', 'MFD suivant', () => (item.source = (item.source + 1) % 16))
+  tile.append(rail)
+}
 function paintHud() {
   $('hud').replaceChildren()
-  for (const i of [0, 2, 1]) {
+  const detail = config.details[page]
+  for (const i of [0, 2, 1, ...(detail.extra ?? []).map((_, j) => 3 + j)]) {
     const h = screenList(config.details[page])[i]
     const tile = document.createElement(editing ? 'button' : 'div')
     tile.dataset.screen = i
-    if (Number.isFinite(h.brightness))
-      tile.style.filter = 'brightness(' + Math.max(20, Math.min(100, h.brightness)) + '%)'
+    const brightness = Math.max(20, Math.min(100, h.brightness ?? 100)) * (h.night ? 0.4 : 1)
+    if (brightness !== 100) tile.style.filter = 'brightness(' + brightness + '%)'
     tile.className = 'instrument ' + h.color
-    if (h.source === 4) powerPanel(tile, h)
+    if (h.tint)
+      for (const property of ['--cyan', '--hud-lit', '--hud-digits', 'color'])
+        tile.style.setProperty(property, h.tint)
+    tile.dataset.font = h.font || 'theme'
+    if (h.source >= 16) {
+      tile.classList.add('ornament')
+      tile.dataset.kind = h.source
+      if (h.source !== 17) {
+        const caption = document.createElement('span')
+        caption.className = 'ornamentText'
+        caption.textContent = h.caption || readings[h.source][0]
+        tile.append(caption)
+      }
+    } else if (h.source === 4) powerPanel(tile, h)
     else if (h.source === 5) energyPanel(tile, h)
     else if (h.source === 6) {
       tile.classList.add('radar')
@@ -1889,13 +2037,14 @@ function paintHud() {
       tile.innerHTML = '<div class="gaugeBody">' + gauge(h) + '</div>'
       updateGauge(tile, h)
     }
-    if (!editing) {
+    if (!editing && h.source < 16 && !window.liraProjection) {
+      if (detail.bezel === 'physical') softKeys(tile, h)
       const menu = document.createElement('button')
       menu.className = 'mfdMenu'
       menu.textContent = 'MFD ▾'
       menu.setAttribute(
         'aria-label',
-        'Changer MFD ' + ['gauche', 'droit', 'central'][i] + ' · ' + readings[h.source][0]
+        'Changer MFD ' + (['gauche', 'droit', 'central'][i] || String(i + 1)) + ' · ' + readings[h.source][0]
       )
       menu.onclick = () => chooseScreen(i)
       tile.append(menu)
@@ -2084,7 +2233,7 @@ function input(title, item, prop, options) {
   const field = document.createElement(options ? 'select' : 'input')
   if (options) options.forEach((v, i) => field.add(new Option(v, i)))
   else field.maxLength = prop === 'label' ? 13 : 10
-  field.value = item[prop]
+  field.value = item[prop] ?? ''
   field.oninput = () => {
     if (prop === 'label') item.signal ??= signalOf(item)
     item[prop] = options ? Number(field.value) : field.value
@@ -2120,7 +2269,7 @@ function restore(from, to) {
   const next = from.pop()
   config = JSON.parse(next.layout)
   page = next.page
-  selected = Math.min(next.selected, count() + 2)
+  selected = Math.min(next.selected, config.details[page].boxes.length - 1)
   lastEdit = null
   render()
   trackEdit()
@@ -2173,6 +2322,21 @@ function insertPart(kind, point) {
   render()
   trackEdit()
 }
+function insertScreen(item) {
+  if (!editing) return
+  const detail = config.details[page]
+  if (!addScreen(detail, item)) {
+    $('heading').textContent = 'Libère de la place ou déverrouille une position'
+    return
+  }
+  selected = detail.boxes.length - 1
+  render()
+  trackEdit()
+}
+$('addScreen').onclick = () =>
+  insertScreen({ source: Number($('screenKind').value), style: 'Arc', color: 'blue' })
+readings.forEach(([name], i) => $('screenKind').add(new Option(name, i)))
+$('screenKind').value = '15'
 function putInstrument(source, point) {
   if (!editing) return
   const detail = config.details[page]
@@ -2280,12 +2444,14 @@ function copyInstrument(item, origin = -1) {
   choices.replaceChildren()
   screenList(detail).forEach((target, i) => {
     const button = document.createElement('button')
-    button.textContent = ['Gauche', 'Droite', 'Centre'][i] + ' · ' + readings[target.source][0]
+    button.textContent =
+      (['Gauche', 'Droite', 'Centre'][i] || 'MFD ' + (i + 1)) + ' · ' + readings[target.source][0]
     button.disabled = i === origin
     button.onclick = () => {
       $('instrumentTarget').close()
       if (!editing || detail !== config.details[page]) return
       if (i === 2) detail.center = structuredClone(item)
+      else if (i >= 3) detail.extra[i - 3] = structuredClone(item)
       else detail.hud[i] = structuredClone(item)
       selected = count() + i
       detail.hidden = detail.hidden?.filter((n) => n !== selected)
@@ -2294,6 +2460,13 @@ function copyInstrument(item, origin = -1) {
     }
     choices.append(button)
   })
+  const add = document.createElement('button')
+  add.textContent = 'Ajouter sans remplacer'
+  add.onclick = () => {
+    $('instrumentTarget').close()
+    insertScreen(item)
+  }
+  choices.append(add)
   $('instrumentTarget').showModal()
 }
 $('cancelTarget').onclick = () => $('instrumentTarget').close()
@@ -2410,7 +2583,7 @@ function configureSelector(item) {
 
 for (let n = 1; n <= 8; n++) $('cluster').add(new Option('Groupe ' + n, n))
 $('cluster').onchange = () => {
-  const item = config.pages[page][selected]
+  const item = elements()[selected]
   if (!editing || !item) return
   if (Number($('cluster').value)) item.cluster = Number($('cluster').value)
   else delete item.cluster
@@ -2423,14 +2596,16 @@ $('bezel').onchange = () => {
 }
 for (const format of ['wide', 'portrait'])
   $(format).onclick = () => {
-    config.details[page].boxes = arrange(count(), format)
+    const detail = config.details[page]
+    detail.boxes = detail.extra?.length
+      ? gridLayout(count(), detail.boxes.length, format)
+      : arrange(count(), format)
     render()
   }
 function inspector() {
   const isHud = selected >= count()
   const detail = config.details[page]
-  $('clusterLabel').hidden = isHud
-  $('cluster').value = config.pages[page][selected]?.cluster || 0
+  $('cluster').value = elements()[selected]?.cluster || 0
   $('bezel').value = detail.bezel || 'standard'
   highlightCluster()
   $('iconTools').hidden = isHud || !['key', 'lamp'].includes(config.pages[page][selected]?.mechanism || 'key')
@@ -2450,7 +2625,8 @@ function inspector() {
     $(id).disabled = detail.boxes.some((b) => b.locked)
     $(id).title = $(id).disabled ? 'Déverrouille toutes les positions pour réorganiser la page' : ''
   }
-  $('deletePad').disabled = isHud || locked
+  $('deletePad').disabled = (isHud && index < 3) || locked
+  $('addScreen').disabled = screenList(detail).length >= 48
   $('addPad').disabled = count() >= 48
   $('snap').setAttribute('aria-pressed', config.snap !== false)
   $('removePage').disabled = config.pages.length === 1
@@ -2484,6 +2660,32 @@ function inspector() {
     }
     light.append(level, slider)
     $('fields').append(light)
+    const tint = document.createElement('label')
+    tint.textContent = 'Teinte de l’instrument'
+    const picker = document.createElement('input')
+    picker.type = 'color'
+    picker.value = item.tint || $('accent').value
+    picker.oninput = () => {
+      item.tint = picker.value
+      paintHud()
+    }
+    tint.append(picker)
+    const reset = document.createElement('button')
+    reset.textContent = 'Reprendre la teinte du thème'
+    reset.onclick = () => {
+      delete item.tint
+      render()
+    }
+    $('fields').append(tint, reset)
+    selectField('Police', fonts, item.font || 'theme', (value) => {
+      item.font = value
+      paintHud()
+    })
+    if (item.source >= 16 && item.source !== 17) {
+      input('Texte', item, 'caption')
+      $('fields').lastChild.querySelector('input').maxLength = 40
+    }
+
     input(
       'Donnée affichée',
       item,
@@ -2627,7 +2829,10 @@ function rememberView() {
   identifyControls(book(live))
   window.liraDeck.view({
     live,
-    editing,
+    editing: editing || $('fleet').open,
+    accent: customAccent,
+    brightness: Number($('brightness').value),
+    intensity: Number($('intensity').value),
     role: $('role').value,
     profile: profile(live).localId,
     page: config.details[page].localId ?? profile(live).layout.details[0].localId,
@@ -2635,7 +2840,7 @@ function rememberView() {
   })
 }
 function restoreDeck(view) {
-  if (editing) return
+  if (editing || $('fleet').open) return
   const index = book(view.live).entries.findIndex((entry) => entry.localId === view.profile)
   const layout = book(view.live).entries[index]?.layout
   const dest = layout?.details.findIndex((detail) => detail.localId === view.page)
@@ -2647,6 +2852,12 @@ function restoreDeck(view) {
   profile(view.live).last = dest
   source(view.live)
   ignoreFirstModel = live
+  if (view.brightness != null) dim(view.brightness)
+  if (view.accent != null) changeAccent(view.accent)
+  if (view.intensity != null) {
+    $('intensity').value = view.intensity
+    $('intensity').oninput()
+  }
   $('role').value = view.role
   $('role').onchange()
   $('overlay').setAttribute('aria-pressed', view.overlay)
@@ -2748,7 +2959,8 @@ $('edit').onclick = () => {
 $('cancel').onclick = () => finish(false)
 $('pilot').onclick = $('save').onclick = () => finish(true)
 $('reset').onclick = () => {
-  config.details[page].boxes = pack(count())
+  const detail = config.details[page]
+  detail.boxes = detail.extra?.length ? gridLayout(count(), detail.boxes.length) : pack(count())
   render()
 }
 function configureActions() {
@@ -2840,7 +3052,7 @@ if (window.liraProjection) {
     if (demoApproach()) return refreshInstruments()
     for (const tile of $('hud').querySelectorAll('.instrument')) {
       const h = screenList(config.details[page])[Number(tile.dataset.screen)]
-      if (h?.source === 12 || h?.source === 14) readout(tile, h)
+      if (h?.source === 12 || h?.source === 14 || h?.source === 9) readout(tile, h)
     }
   }, 1000)
   window.liraDeck?.onRestore(restoreDeck)

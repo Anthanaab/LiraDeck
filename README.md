@@ -48,20 +48,26 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 ## Lira Deck
 
-### 0.1.54 · Essayer le copilote et l’approche
+### 0.1.55 · Préparer ton cockpit
+
+1. Dans **Profils → Modèles**, choisis une base par métier ou par vaisseau. Vérifie les pages, donne un nom à ta copie et clique sur **Ajouter à mes profils**. **Mes profils** regroupe tes configurations modifiables, y compris les anciennes. **Simulation** et **Jeu local** restent séparés.
+2. Dans **Édition**, ajoute un MFD **Diagnostic** ou **Checklist** avec **+ MFD / décor**. Dans **Disposition et cadres**, essaie les **Touches physiques** pour changer d’instrument ou passer en mode nuit. Les étapes manuelles restent à cocher sur le PC.
+3. En jeu, associe tes écrans au modèle détecté sous **Écrans et réseau** et personnalise ses **Annonces de vol**. Un changement de vaisseau peut rappeler les affichages. Il ne commande rien dans le jeu.
+4. Si tu as activé la **Boîte noire**, tu peux revoir tes courbes et comparer deux vols sur ce PC. [Guide du Deck](docs/lira-deck.md#profils-édition-et-partage).
+
+### Essayer le copilote et l’approche
 
 - Jeu fermé, ouvre **Cockpit → Approche**. Dans la simulation du Deck, choisis **MFD ▾ → Atterrissage**. Observe la hauteur radar, le train et la vitesse verticale. Quand le radar disparaît, l’alerte de proximité s’éteint. Seul le signal du jeu confirme que le vaisseau est posé.
 - Dans **Chat → Options du Deck vocal**, coche **Questions au copilote**. Dis au micro « Lira, fais-moi un rapport de situation ». Les mesures restent sur ton PC et Windows lit la réponse. Les commandes de jeu peuvent rester désactivées. Le moteur de transcription suit **Réglages → Micro**.
 - **Écrans et réseau** mémorise tes postes. Dans **Édition**, duplique un MFD, verrouille sa position ou vérifie le panneau au format tablette. **Profils** permet d’ajuster les effets et de suivre l’alimentation.
-- Active la **Boîte noire** si tu veux revoir tes vols. Elle conserve jusqu’à 20 bilans locaux. [Guide des nouveautés](docs/lira-deck.md#approche-et-copilote).
 
 ### Profils et voix
 
-Pour essayer le cockpit jeu fermé, ouvre **Profils → Bibliothèque de profils partagés** dans la simulation. Sélectionne **Mustang Gamma · Course**, examine les quatre pages et choisis **Ajouter à mes profils**. Deux autres exemples proposent un poste d’ingénierie vertical et une console copilote.
+Pour essayer le cockpit jeu fermé, ouvre **Profils → Modèles → Exemples** dans la simulation. Sélectionne **Mustang Gamma · Course**, examine les quatre pages et choisis **Ajouter à mes profils**. Deux autres exemples proposent un poste d’ingénierie vertical et une console copilote.
 
 Dans **Cockpit → Poste de pilotage → Annonces de vol**, choisis **Persona actif**, puis un ton. **Dicter / ajouter** permet de personnaliser chaque alerte avec une réplique principale et jusqu’à cinq variantes. Windows les lit directement sur le PC. Avec Edge TTS, clique sur **Préparer la voix** pour envoyer les textes fixes et la voix choisie à Microsoft. En vol, Lira joue les extraits sur le PC sans transmettre les mesures. [Configurer la voix du persona](docs/lira-deck.md#annonces-de-vol).
 
-Dans **Écrans et réseau**, tu peux attribuer un cockpit, un format et une qualité à chaque appareil confirmé. [Voir les réglages et les limites](docs/lira-deck.md#plusieurs-écrans-et-pages).
+Dans **Écrans et réseau**, tu peux attribuer un cockpit, un format et une qualité à chaque appareil confirmé. Le réglage **Automatique** adapte la qualité à la latence de chaque navigateur. [Voir les réglages et les limites](docs/lira-deck.md#plusieurs-écrans-et-pages).
 
 **Prépare tes boutons hors jeu** dans **Commandes → Boutons du cockpit**. Choisis un cockpit, un profil, une page et un bouton. Saisis un identifiant API connu ou choisis une action du catalogue du jeu après autorisation. **Enregistrer l’affectation** ne déclenche aucune action.
 
