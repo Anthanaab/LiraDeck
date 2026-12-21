@@ -80,7 +80,10 @@ server.addService(
     JSON.stringify({
       onboarded: true,
       sttPrefetched: true,
-      personas: [{ id: 'lira', name: 'Lira', voiceName: 'test-voice' }],
+      personas: [
+        { id: 'lira', name: 'Lira', voiceName: 'fr-FR-DeniseNeural', systemPrompt: 'persona-privé' },
+        { id: 'nova', name: 'Nova', voiceName: 'test-2' }
+      ],
       groups: [{ id: 'legacy', memberIds: ['lira'] }],
       activePersonaId: 'legacy',
       commands: [{ action: { type: 'key', value: 'N' } }],
@@ -393,6 +396,107 @@ server.addService(
       for (const win of [hostDeck, auxDeck]) assert.deepEqual(await win.evaluate(() => window.timeline), [])
       assert.equal(taps, 0)
     }
+    // Préparation explicite hors jeu, puis choix des extraits sur le PC hôte.
+    // Ne jamais laisser ce test appeler le service Edge ni utiliser le vrai micro.
+    await app.evaluate(({ ipcMain }) => {
+      globalThis.preflight = []
+      // Un WAV PCM silencieux de 100 ms pour exercer le décodeur audio Chromium.
+      const wav = Buffer.alloc(844, 128)
+      Buffer.from(
+        '524946464403000057415645666d74201000000001000100401f0000401f0000010008006461746120030000',
+        'hex'
+      ).copy(wav)
+      globalThis.alertWave = 'data:audio/wav;base64,' + wav.toString('base64')
+      globalThis.refuse = true
+      ipcMain.removeHandler('tts:speak')
+      ipcMain.handle('tts:speak', (_, clip) => {
+        globalThis.preflight.push(clip)
+        if (globalThis.refuse) return { ok: false, error: '403', fallbackText: clip.text }
+        return { ok: true, dataUrl: globalThis.alertWave }
+      })
+    })
+    const announcements = p.locator('.flight-announcements')
+    const openAlerts = () => announcements.locator('summary').click()
+    const narrator = announcements.getByLabel('Voix des annonces')
+    await openAlerts()
+    await narrator.selectOption('persona')
+    await announcements.getByLabel('Style de Lira').selectOption('officer')
+    const line = 'Une escale, Commandant ?'
+    await announcements.getByLabel('Réplique · Carburant quantique').fill(line)
+    assert.equal(await app.evaluate(() => globalThis.preflight.length), 0)
+    await click('Préparer la voix')
+    await announcements.getByText(/403/).waitFor()
+    assert.equal(await app.evaluate(() => globalThis.preflight.length), 1)
+    await app.evaluate(() => {
+      globalThis.preflight = []
+      globalThis.refuse = false
+    })
+    await click('Préparer la voix')
+    const readyVoice = announcements.getByText('Voix prête · Lira')
+    await readyVoice.waitFor()
+    const prepared = await app.evaluate(() => globalThis.preflight)
+    assert.equal(prepared.length, 9)
+    assert(prepared.every((c) => c.voice === 'fr-FR-DeniseNeural' && !/persona-privé|%|\d/.test(c.text)))
+    assert(prepared.some((c) => c.text === line))
+    if (process.env.LIRA_ALERTS_SCREENSHOT)
+      await announcements.screenshot({ path: process.env.LIRA_ALERTS_SCREENSHOT })
+    const fakeAudio = () =>
+      p.evaluate(() => {
+        window.oldAudio = window.Audio
+        window.Audio = class {
+          constructor(src) {
+            this.src = src
+          }
+          play() {
+            window.timeline.push(this.src)
+            return Promise.resolve()
+          }
+          pause() {
+            window.timeline.push('pause')
+          }
+          removeAttribute() {}
+        }
+      })
+    await fakeAudio()
+    await p.evaluate(() => {
+      window.timeline = []
+    })
+    await announcements.getByLabel('Écouter · Carburant quantique').click()
+    await click('Commandes')
+    await voice.click()
+    await click('Tester au micro')
+    await listen.waitFor()
+    await click('Annuler l’écoute')
+    await auxDeck.waitForFunction(async () => !(await window.liraDeck.read()).mic)
+    const clipUrl = await app.evaluate(() => globalThis.alertWave)
+    await p.waitForTimeout(600)
+    assert.deepEqual(await p.evaluate(() => window.timeline), [clipUrl, 'pause', 'micro'])
+    for (const win of [hostDeck, auxDeck]) assert.deepEqual(await win.evaluate(() => window.timeline), [])
+    await p.evaluate(() => {
+      window.Audio = window.oldAudio
+    })
+    const switchPersona = async (id) => {
+      await click('Chat')
+      await p.locator('select:has(option[value="nova"])').selectOption(id)
+      await p.waitForFunction(
+        async (expected) => (await window.api.settings.get()).activePersonaId === expected,
+        id
+      )
+      await click('Cockpit')
+      await openAlerts()
+    }
+    await switchPersona('nova')
+    assert.equal(await narrator.inputValue(), 'local')
+    await narrator.selectOption('persona')
+    assert.equal(await announcements.getByLabel('Style de Nova').inputValue(), 'friendly')
+    await switchPersona('lira')
+    await readyVoice.waitFor()
+    assert.equal(await announcements.getByLabel('Réplique · Carburant quantique').inputValue(), line)
+    await narrator.selectOption('local')
+    assert.equal(await app.evaluate(() => globalThis.preflight.length), 9)
+    console.log(
+      'Persona · styles séparés, refus 403, préparation unique, restauration du cache et coupure avant micro'
+    )
     await p.evaluate(() => {
       delete navigator.mediaDevices.getUserMedia
       delete window.speechSynthesis
@@ -635,7 +739,36 @@ server.addService(
     await p.waitForTimeout(1000)
     assert.deepEqual(await p.evaluate(() => window.lines), [['Système', 'Réserve 0']])
     await p.getByLabel('Activer les annonces de vol').uncheck()
+    await fakeAudio()
     await p.evaluate(() => {
+      window.timeline = []
+    })
+    await narrator.selectOption('persona')
+    await readyVoice.waitFor()
+    const previousRequests = await app.evaluate(() => globalThis.preflight.length)
+    await p.getByLabel('Activer les annonces de vol').check()
+    await p.waitForFunction(() => window.timeline.length === 1)
+    await p.waitForTimeout(900)
+    assert.deepEqual(await p.evaluate(() => window.timeline), [clipUrl])
+    assert.equal(await app.evaluate(() => globalThis.preflight.length), previousRequests)
+    await p.getByLabel('Activer les annonces de vol').uncheck()
+    assert.deepEqual(await p.evaluate(() => window.timeline), [clipUrl, 'pause'])
+    await p.evaluate(() => {
+      window.Audio = window.oldAudio
+      window.lines = []
+    })
+    await announcements.getByLabel('Ajouter le pourcentage exact', { exact: false }).check()
+    await p.getByLabel('Activer les annonces de vol').check()
+    await announcements.getByText('Voix de Lira · lecture sur ce PC').waitFor()
+    assert.deepEqual(await p.evaluate(() => window.lines), [['Système', '0 %.']])
+    await p.getByLabel('Activer les annonces de vol').uncheck()
+    assert.equal(await app.evaluate(() => globalThis.preflight.length), previousRequests)
+    console.log('Annonce en vol · WAV décodé par Chromium, zéro lu localement, aucune nouvelle requête TTS')
+    await click('Supprimer les extraits')
+    await announcements.getByText('Extraits supprimés de ce PC.').waitFor()
+    await narrator.selectOption('local')
+    await p.evaluate(() => {
+      window.Audio = window.oldAudio
       delete window.speechSynthesis
       delete window.SpeechSynthesisUtterance
     })
@@ -779,7 +912,7 @@ server.addService(
     await voiceBar.getByText('« Allume les phares, Nova »', { exact: true }).waitFor()
     const clips = await app.evaluate(() => globalThis.clips)
     assert.equal(clips.length, 6)
-    assert(clips.every((c) => c.voice === 'test-voice' && !c.text.includes(spoken)))
+    assert(clips.every((c) => c.voice === 'fr-FR-DeniseNeural' && !c.text.includes(spoken)))
     const order = 'Nova, ' + spoken
     await chat.fill(spoken + ' Nova')
     await chat.press('Enter')

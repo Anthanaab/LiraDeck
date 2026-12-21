@@ -1,3 +1,4 @@
+import { personaOptions, scriptFor, matchingPack, makePack, clipKey } from '../src/shared/flightPersona.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { alertSettings, flightAlerts } from '../src/shared/flightAlerts.js'
@@ -57,9 +58,16 @@ test('Le profil partagé garde la géométrie, les cadres et les instruments, sa
   assert.equal(safe.pages[0][0].cluster, 5)
   assert.doesNotMatch(JSON.stringify(safe), /sensible/)
 })
+function spokenAlerts() {
+  const alerts = flightAlerts()
+  return (...args) =>
+    alerts(...args)
+      .map((event) => event.text)
+      .join(' ')
+}
 test('Annonces · opt-in, zéro, seuils personnalisés, hystérésis, délai et changement de vaisseau', () => {
   const opts = alertSettings({ hydrogen: { limit: 12, text: 'H2 {niveau}' } })
-  const run = flightAlerts()
+  const run = spokenAlerts()
   const data = { status: 'Flux actif', model: 'A', hydrogen: 0 }
   assert.equal(run(data, opts, 0), '')
   opts.enabled = true
@@ -80,7 +88,7 @@ test('Annonces · opt-in, zéro, seuils personnalisés, hystérésis, délai et 
 })
 test('Annonces · face mesurée, bulle commune, train et liaison sans faux déploiement', () => {
   const opts = alertSettings({ enabled: true, shield: { text: '{face} {niveau}' }, quantum: { on: false } })
-  const alerts = flightAlerts()
+  const alerts = spokenAlerts()
   const frame = { status: 'Flux actif', faceCount: 4, shield: 0.2, faces: [1, null, 0.2, 1], quantum: 0 }
   const run = (extra, t = 0) => alerts({ ...frame, ...extra }, opts, t)
   assert.equal(run({ indicators: { gear: false } }), 'gauche 20')
@@ -146,4 +154,88 @@ test('Silhouettes originales adaptées au modèle, repli sur le dessin génériq
   assert.equal(silhouette(null, 'Drake Vulture').kind, 'fourche')
   assert.equal(silhouette('ORIG_400i').kind, 'delta')
   assert.equal(silhouette('inconnu'), null)
+})
+
+test('Voix du persona · ne prépare que les textes fixes et toutes les faces, jamais la mesure', async () => {
+  assert.equal(personaOptions().usePersona, false)
+  const opts = personaOptions({ style: 'officer', lines: { hydrogen: 'Ravitaillement, commandant ?' } })
+  const script = scriptFor(opts)
+  const sent = []
+  const voice = 'fr-FR-DeniseNeural'
+  const pack = await makePack(
+    { voice, script, clean: true },
+    async (text, name) => {
+      sent.push({ text, name })
+      return { ok: true, dataUrl: 'data:audio/mp3;base64,' + Buffer.from(text).toString('base64') }
+    },
+    new AbortController().signal,
+    () => {}
+  )
+  assert.equal(sent.length, 9)
+  assert(sent.every((c) => c.name === voice && !/\d|%/.test(c.text)))
+  assert(matchingPack(pack, voice, script, true))
+  assert(!matchingPack(pack, 'Autre', script, true))
+  assert(!matchingPack(pack, voice, script, false))
+  assert(!matchingPack(pack, voice, { ...script, hydrogen: 'Autre phrase' }, true))
+  const notices = flightAlerts()(
+    { status: 'Flux actif', faceCount: 4, faces: [1, 0.11, 1, 1], hydrogen: 0.07 },
+    alertSettings({ enabled: true }),
+    500
+  )
+  assert.deepEqual(
+    notices.map((e) => e.level),
+    [7, 11]
+  )
+  assert.deepEqual(
+    notices.map((e) => script[clipKey(e.key, e.face)]),
+    [opts.lines.hydrogen, 'Alerte, bouclier arrière sous le seuil de sécurité.']
+  )
+  assert.equal(sent.length, 9)
+  const updated = []
+  await makePack(
+    { voice, script: { ...script, gear: 'Train verrouillé.' }, clean: true, previous: pack },
+    async (text) => {
+      updated.push(text)
+      return { ok: true, dataUrl: 'data:audio/mp3;base64,YQ==' }
+    },
+    new AbortController().signal,
+    () => {}
+  )
+  assert.deepEqual(updated, ['Train verrouillé.'])
+  pack.clips.gear = 'https://invalid.invalid/clip'
+  assert(!matchingPack(pack, voice, script, true))
+  assert.equal(scriptFor(personaOptions({ lines: { hydrogen: '{niveau}' } })), null)
+})
+
+test('Voix du persona · une annulation ou un refus arrête la préparation, aucun renvoi', async () => {
+  const config = { voice: 'test', script: scriptFor(personaOptions()), clean: true }
+  const job = new AbortController()
+  let calls = 0
+  await assert.rejects(
+    makePack(
+      config,
+      async () => {
+        calls++
+        return { ok: false, error: '403', fallbackText: 'Autre voix' }
+      },
+      job.signal,
+      () => {}
+    ),
+    /403/
+  )
+  assert.equal(calls, 1)
+  await assert.rejects(
+    makePack(
+      config,
+      async () => {
+        calls++
+        job.abort()
+        return { ok: true, dataUrl: 'data:audio/mp3;base64,YQ==' }
+      },
+      job.signal,
+      () => {}
+    ),
+    { name: 'AbortError' }
+  )
+  assert.equal(calls, 2)
 })

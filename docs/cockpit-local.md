@@ -16,7 +16,11 @@ Pour les essais, utilise **Cockpit → En vol**, jeu fermé. La 0.1.47 et les ve
 
 ## Voix du cockpit
 
-Les **Annonces de vol** facultatives sont distinctes de la dictée et des confirmations de commandes. Elles sont désactivées par défaut. Les textes et les seuils restent dans le stockage local du PC. Les mesures sont lues par une voix française déclarée locale par le système, sans recours à un modèle ni à la synthèse en ligne. L’ouverture du micro interrompt une annonce en cours. Les alertes ne commandent jamais le jeu.
+Les **Annonces de vol** facultatives sont distinctes de la dictée et des confirmations de commandes. Elles sont désactivées par défaut. Le mode par défaut utilise une voix française déclarée locale par Windows. Les mesures et les seuils ne sont envoyés ni au service de synthèse ni à un modèle d’IA. L’ouverture du micro interrompt une annonce en cours. Les alertes ne commandent jamais le jeu.
+
+Si tu choisis **Persona actif**, **Préparer la voix** envoie à Microsoft Edge TTS les répliques fixes affichées, y compris toutes les variantes de bouclier, et l’identifiant de la voix. Ne saisis aucune information privée dans les textes. Le service peut voir ton adresse IP. La préparation est indépendante des événements du jeu et demande une action de ta part. Annuler arrête les demandes suivantes, une requête déjà transmise ne peut pas être retirée.
+
+Lira mémorise le ton et les phrases par persona sur le PC. Les extraits préparés et leur texte sont enregistrés localement dans IndexedDB, hors des exports. **Supprimer les extraits** efface cette copie pour le persona actif. Fais-le avant de supprimer ce persona si tu veux effacer ses extraits. Les lectures en vol ne déclenchent aucune requête de synthèse. Le pourcentage facultatif est lu par la voix Windows. Si le persona ne dispose pas d’une série complète d’extraits compatibles, les annonces utilisent la voix Windows, ou restent muettes si elle est indisponible.
 
 La rubrique **Commandes → Voix du jeu** rassemble les profils et les essais hors jeu. Dans **Réglages → Voix**, **Tester** envoie uniquement une phrase de démonstration au service Edge TTS. En cas de refus HTTP 403, Lira suspend les nouvelles demandes de synthèse pendant une minute. Un nouvel essai nécessite ensuite une nouvelle demande. Si le moteur du PC propose une voix explicitement locale de même langue, Lira peut l’utiliser pour lire le texte. Cette solution de secours ne rend pas la première demande à Edge TTS locale. Elle ne produit pas de fichier audio pour le test de transcription synthétique.
 

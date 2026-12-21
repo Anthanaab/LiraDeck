@@ -16,7 +16,6 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
 export default function App() {
-  const alerts = useFlightAlerts()
   const [view, setView] = useState('chat')
   const [entry,setEntry]=useState(null)
   const [settingsSection, setSettingsSection] = useState('model')
@@ -29,6 +28,7 @@ export default function App() {
     setView('commands')
   }
   const [settings, setSettings] = useState(null)
+  const alerts = useFlightAlerts(settings)
   const [update, setUpdate] = useState(null) // { progress } puis { ready, version, notes }
   const [showNotes, setShowNotes] = useState(false) // changelog déplié ?
   const [version, setVersion] = useState('')

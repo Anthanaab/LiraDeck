@@ -6,6 +6,7 @@
 //    texte au fur et à mesure ; dès qu'une phrase est complète, on lance sa
 //    synthèse et on la joue, sans attendre la fin du paragraphe.
 
+export const speechEvents = new EventTarget()
 let generation = 0
 let localReading = null
 let currentAudio = null // lecture ponctuelle en cours
@@ -120,6 +121,7 @@ export async function prepareSpeech(text, voice) {
 }
 
 function playLocal(clip) {
+  speechEvents.dispatchEvent(new Event('start'))
   return new Promise((resolve, reject) => {
     localReading?.cancel()
     const speech = window.speechSynthesis
@@ -165,6 +167,7 @@ export async function speak(text, voice) {
 
 export function playPrepared(dataUrl) {
   if (typeof dataUrl === 'object') return playLocal(dataUrl)
+  speechEvents.dispatchEvent(new Event('start'))
   const audio = new Audio(dataUrl)
   currentAudio = audio
   routeForLipSync(audio)
@@ -234,6 +237,7 @@ class SpeechStream {
   }
 
   _play(dataUrl) {
+    speechEvents.dispatchEvent(new Event('start'))
     return new Promise((resolve) => {
       const audio = new Audio(dataUrl)
       this.current = audio

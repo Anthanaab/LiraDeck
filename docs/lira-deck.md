@@ -202,13 +202,23 @@ Ouvre **Profils → Aperçu des profils et modèles de vaisseaux**. Les miniatur
 
 Choisis **MFD → Trajectoire**. En vol, Lira estime la pente à partir de la vitesse verticale et de la vitesse totale. La pente ne décrit pas l’orientation du nez du vaisseau. À l’arrêt ou si les données sont incohérentes, la pente disparaît. La variation de vitesse par seconde est estimée localement. Seule la simulation affiche un horizon artificiel fictif, car le flux utilisé ne fournit ni roulis ni tangage.
 
-## Alimentation, voyants et alertes
+## Annonces de vol
 
-Dans la fenêtre principale, ouvre **Cockpit → Poste de pilotage → Annonces de vol**. **Essayer la voix locale** fonctionne jeu fermé. Pour les annonces en vol, coche **Activer les annonces de vol**. Choisis les événements et les phrases. Les marqueurs `{niveau}` et `{face}` insèrent la valeur en pourcentage et la face mesurée. Une alerte sur la bulle commune indique un niveau global.
+Dans la fenêtre principale, ouvre **Cockpit → Poste de pilotage → Annonces de vol**. **Essayer la voix locale** fonctionne jeu fermé. Pour les annonces en vol, coche **Activer les annonces de vol**. Les événements et les seuils sont communs aux personas. Avec **Windows**, les marqueurs `{niveau}` et `{face}` insèrent la valeur en pourcentage et la face mesurée. Une alerte sur la bulle commune indique un niveau global.
 
 Les seuils vocaux sont indépendants des alertes visuelles. Par défaut, le carburant est signalé à 15 % et les boucliers à 25 %. Un seuil se réarme après une remontée de cinq points. Deux annonces identiques sont espacées d’au moins 30 secondes pour un même vaisseau. Le train est annoncé au passage de rentré à sorti. Le retour du signal peut également être annoncé.
 
-Une seule fenêtre parle sur le PC hôte, même avec plusieurs écrans. Lira utilise uniquement une voix française indiquée comme locale par le système. Sans voix compatible, l’annonce reste muette. Une prise micro coupe la lecture et les annonces manquées ne sont pas rejouées. Aucun de ces événements ne déclenche de commande ni de requête à un modèle ou à Edge TTS.
+### Donner la parole au persona
+
+1. Dans **Voix des annonces**, sélectionne **Persona actif**. La voix vient de la fiche du personnage ou, si elle est vide, de **Réglages → Voix**.
+2. Choisis **Complice**, **Officier de bord** ou **Concise**, puis écris tes répliques. Un changement de style remplace les cinq textes. Le ton est défini par les phrases, sans génération par IA. Tu peux conserver `{face}` pour les boucliers ou écrire une phrase commune à toutes les faces.
+3. Relis les répliques puis clique sur **Préparer la voix**. Lira envoie ces textes et l’identifiant de la voix à Microsoft Edge TTS. Les variantes avant, arrière, gauche, droite et globale sont préparées ensemble. N’inclus aucun secret. La préparation ne lit ni le chat ni les données du vaisseau.
+4. Quand **Voix prête** apparaît, clique sur **Écouter** pour essayer chaque réplique, même jeu fermé. Coche **Activer les annonces de vol** pour les entendre pendant le vol. Si tu coches **Ajouter le pourcentage exact**, une voix française locale lit le niveau après la réplique. Le test utilise le seuil choisi comme exemple.
+5. Le choix de voix des annonces et les répliques suivent le persona actif. Après une modification de la voix ou du texte, prépare à nouveau les extraits. Le bouton **Supprimer les extraits** efface les enregistrements du persona sur ce PC.
+
+Une seule fenêtre parle sur le PC hôte, même avec plusieurs écrans. En cas d’échec de la préparation, Lira garde les annonces Windows si une voix française locale est disponible. L’ouverture du micro ou une réponse vocale de la conversation interrompt la lecture. Les annonces manquées ne sont pas rejouées. Aucun événement ne déclenche de commande ni d’appel à Edge TTS ou à un modèle.
+
+## Alimentation, voyants et alertes
 
 Une nouvelle alerte anime brièvement le bandeau, sauf si la réduction des animations est activée dans le système.
 

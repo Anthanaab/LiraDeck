@@ -50,7 +50,9 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 **0.1.53 en préparation** · Pour essayer le nouveau cockpit jeu fermé, ouvre **Profils → Bibliothèque de profils partagés** dans la simulation. Sélectionne **Mustang Gamma · Course**, examine les quatre pages et choisis **Ajouter à mes profils**. Deux autres exemples proposent un poste d’ingénierie vertical et une console copilote.
 
-Dans **Cockpit → Poste de pilotage**, **Annonces de vol** permet de personnaliser les alertes et de tester une voix française locale. Dans **Écrans et réseau**, tu peux attribuer un cockpit, un format et une qualité à chaque appareil confirmé. [Voir les réglages et les limites](docs/lira-deck.md#plusieurs-écrans-et-pages).
+Dans **Cockpit → Poste de pilotage → Annonces de vol**, choisis la voix Windows ou **Persona actif**. Sélectionne un ton, ajuste les répliques puis clique sur **Préparer la voix** pour les synthétiser avec Edge TTS. La préparation envoie les textes fixes et la voix choisie à Microsoft. En vol, Lira joue les extraits sur le PC sans transmettre les mesures. [Configurer la voix du persona](docs/lira-deck.md#annonces-de-vol).
+
+Dans **Écrans et réseau**, tu peux attribuer un cockpit, un format et une qualité à chaque appareil confirmé. [Voir les réglages et les limites](docs/lira-deck.md#plusieurs-écrans-et-pages).
 
 **Prépare tes boutons hors jeu** dans **Commandes → Boutons du cockpit**. Choisis un cockpit, un profil, une page et un bouton. Saisis un identifiant API connu ou choisis une action du catalogue du jeu après autorisation. **Enregistrer l’affectation** ne déclenche aucune action.
 

@@ -1,4 +1,6 @@
-// Ce module ne produit que du texte. Il n'a aucun accès aux commandes du jeu.
+import { shieldFaces } from './flightPersona.js'
+
+// Les événements restent sur le PC. Aucun accès aux commandes du jeu.
 export const alertTypes = {
   hydrogen: ['Hydrogène', 'Hydrogène à {niveau} %.', 15],
   quantum: ['Carburant quantique', 'Carburant quantique à {niveau} %.', 15],
@@ -35,7 +37,7 @@ export function flightAlerts() {
       gear = null
       active.clear()
       last.clear()
-      return ''
+      return []
     }
     if (data.status !== 'Flux actif') {
       if (online && data.status !== 'Sans données') reconnecting = true
@@ -45,18 +47,21 @@ export function flightAlerts() {
         ship = undefined
         reconnecting = false
       }
-      return ''
+      return []
     }
     const lines = []
     const emit = (key, id = key, level = '', face = '') => {
       const row = options[key]
       if (!row?.on || now - (last.get(id) ?? -Infinity) < 30000) return
       last.set(id, now)
-      lines.push(
-        (row.text.trim() || alertTypes[key][1])
+      lines.push({
+        key,
+        level,
+        face,
+        text: (row.text.trim() || alertTypes[key][1])
           .replaceAll('{niveau}', String(level))
           .replaceAll('{face}', face)
-      )
+      })
     }
     if (ship !== data.model) {
       active.clear()
@@ -83,11 +88,10 @@ export function flightAlerts() {
       count = data.faceCount
     }
     if ([2, 4].includes(count) && data.faces?.slice(0, count).some(Number.isFinite)) {
-      for (let i = 0; i < count; i++)
-        limit('shield', data.faces[i], 'shield' + i, ['avant', 'arrière', 'gauche', 'droit'][i])
+      for (let i = 0; i < count; i++) limit('shield', data.faces[i], 'shield' + i, shieldFaces[i])
     } else limit('shield', count === 1 ? (data.faces?.[0] ?? data.shield) : data.shield, 'shield', 'global')
     if (gear === false && data.indicators?.gear === true) emit('gear')
     if (typeof data.indicators?.gear === 'boolean') gear = data.indicators.gear
-    return lines.join(' ')
+    return lines
   }
 }
