@@ -49,6 +49,7 @@ async function check() {
           faceCount: 0,
           name: 'MISC',
           model: 'MISC',
+          ...window.current,
           controls: { ticket: 'test', actions: [{ name: 'v_test_landing_lights', group: 'Exemple' }] }
         }),
         edit: () => {},
@@ -81,7 +82,7 @@ async function check() {
       if (!process.env.LIRA_PANEL_SCREENSHOTS) return
       await p.mouse.move(8, 8)
       await p.screenshot({
-        path: path.join(process.env.LIRA_PANEL_SCREENSHOTS, 'LiraOS-057-' + label + '.png'),
+        path: path.join(process.env.LIRA_PANEL_SCREENSHOTS, 'LiraOS-058-' + label + '.png'),
         animations: 'disabled'
       })
     }
@@ -239,6 +240,71 @@ async function check() {
     await assertClosed()
     assert.deepEqual(errors, [])
     console.log('Page vide et reconstruction, options tactiles 800×480. Aucun incident JavaScript.')
+    // Un autre numéro de cockpit pour tester la nouvelle vue sans modifier le premier.
+    await p.setViewportSize({ width: 1366, height: 850 })
+    await p.goto(host + 'index.html?slot=7')
+    const mfd = async (el, title) => {
+      await el.locator('.mfdMenu').click()
+      await q('#sources').getByText(title, { exact: true }).click()
+    }
+    await mfd(center, 'Hologramme 3D')
+    await mfd(first, 'Trajectoire')
+    await p.reload()
+    const model = q('.holoModel'),
+      view = q('.shipView')
+    await view.waitFor()
+    const original = await model.innerHTML()
+    assert.match(original, /polygon/)
+    await q('.trajectory .slope').filter({ hasText: '+1,4°' }).waitFor()
+    await p.waitForTimeout(300)
+    await shot('hologramme')
+    await touch(view, 45)
+    await assertClosed()
+    assert.notEqual(await model.innerHTML(), original)
+    await q('.holoControls').getByText('Dessus', { exact: true }).tap()
+    await q('.holoControls').getByText('3D', { exact: true }).tap()
+    await p.waitForTimeout(100)
+    assert.equal(await model.innerHTML(), original)
+    await touch(view)
+    await menu.waitFor()
+    await p.keyboard.press('Escape')
+    await assertClosed()
+    const simulate = q('.holoControls').getByText('Impact', { exact: true })
+    await simulate.tap()
+    await q('.holoFaces [data-face="2"] .impactRing.lit').waitFor()
+    await p.waitForTimeout(220)
+    await shot('impact')
+    await q('.impactRing.lit').waitFor({ state: 'detached' })
+    await right(center)
+    await cmd('Modifier')
+    await p.getByRole('button', { name: 'Bulle', exact: true }).click()
+    await click('save')
+    await simulate.tap()
+    await q('.shipView > .impactRing.lit').waitFor()
+    assert.equal(await q('.holoFaces .impactRing.lit').count(), 0)
+    await p.setViewportSize({ width: 800, height: 480 })
+    await shot('bulle')
+    await click('source')
+    await q('#commandStatus').filter({ hasText: 'Jeu · actif' }).waitFor()
+    assert.equal(await simulate.count(), 0)
+    assert.equal(await tapCount(), 0)
+    await p.evaluate(() => {
+      window.current = { speed: 100, verticalSpeed: -50, health: 0, shield: 0, faces: [0, 0], faceCount: 2 }
+    })
+    await q('.trajectory .slope').filter({ hasText: '-30°' }).waitFor()
+    assert.deepEqual(await q('.holoStats b').allTextContents(), ['0%', '0%'])
+    await p.evaluate(() => {
+      window.current = { status: 'Données périmées' }
+    })
+    await q('.holoControls').getByText('Sans signal').waitFor()
+    assert.deepEqual(await q('.holoStats b').allTextContents(), ['—', '—'])
+    assert.equal(await q('.holoFaces [data-face]').count(), 0)
+    assert.equal(await q('.trajectory .vector').isVisible(), false)
+    assert.equal(await tapCount(), 0)
+    assert.deepEqual(errors, [])
+    console.log(
+      'Hologramme · rotation au doigt, dessus, menu tactile, impact de démo sur face et bulle, reprise du profil, trajectoire et perte du signal'
+    )
   } finally {
     await browser.close()
   }

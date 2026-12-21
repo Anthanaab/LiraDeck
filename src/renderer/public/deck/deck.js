@@ -14,6 +14,8 @@ import { bindPanelMenu } from './panel-menu.js'
 import { guides, displayGuides, preview } from './workbench.js'
 import { approach, landingDemo, landingPanel } from './approach.js'
 import { gallery } from './gallery.js'
+import { hologram, markImpact } from './hologram.js'
+import { trajectory } from './trajectory.js'
 import { silhouette } from './ships.js'
 import { flightSlope, conflicts, targets, explain, presets, matchProfile } from './workshop.js'
 import { instruments, flightFrame, fuelScale } from './flight.js'
@@ -54,6 +56,12 @@ import {
   sceneProfileIndex,
   identifyControls
 } from './profiles.js'
+// Les indices 16–18 restent réservés aux décors des profils existants.
+const ornament = (n) => n >= 16 && n <= 18
+const mfdSources = readings.map((_, i) => i).filter((i) => !ornament(i))
+function adjacentSource(source, delta) {
+  return mfdSources[(mfdSources.indexOf(source) + delta + mfdSources.length) % mfdSources.length]
+}
 const requestedSlot = Number(new URLSearchParams(location.search).get('slot'))
 const slot = Number.isInteger(requestedSlot) && requestedSlot >= 1 && requestedSlot <= 8 ? requestedSlot : 1
 document.title = 'Lira Deck · Cockpit ' + slot
@@ -1119,6 +1127,9 @@ function airframe() {
   )
 }
 let demoFaces = [0.94, 0.76, 0.38, 1]
+function chooseDemoFaces(n) {
+  demoFaces = n === 1 ? [0.77] : n === 2 ? [0.94, 0.6] : [0.94, 0.76, 0.38, 1]
+}
 const faceCount = () => (live ? telemetry?.faceCount || 0 : demoFaces.length)
 function configureShields(item) {
   row(
@@ -1142,9 +1153,7 @@ function configureShields(item) {
         [4, '4 faces']
       ],
       faceCount(),
-      (n) => {
-        demoFaces = n === 1 ? [0.77] : n === 2 ? [0.94, 0.6] : [0.94, 0.76, 0.38, 1]
-      }
+      chooseDemoFaces
     )
     $('fields').append(
       faceCount() === 1
@@ -1377,6 +1386,9 @@ function readout(tile, h) {
     ? telemetry
     : {
         health: 0.98,
+        faces: demoFaces,
+        faceCount: demoFaces.length,
+        acceleration: 1.2,
         shield: 0.77,
         hydrogen: 0.72,
         quantum: 0.38,
@@ -1431,26 +1443,16 @@ function readout(tile, h) {
     if (live) return landingPanel(panel, data?.status === 'Flux actif' ? data : null)
     return landingPanel(panel, { ...data, approach: approach(data) })
   }
-  if (h.source === 11) {
-    const demo = !live || data?.simulation
-    const angle = demo && !demoApproach() ? 8 : flightSlope(data?.speed, data?.verticalSpeed)
-    if (!panel.children.length)
-      panel.innerHTML = `
-    <svg class="horizon" viewBox="-110 -61 220 122" aria-hidden="true">
-      <g><path fill="#18374d" d="M-150 -150H150V0H-150Z"/><path fill="#513628" d="M-150 0H150V150H-150Z"/>
-      <path stroke="currentColor" fill="none" d="M-140 0H140 M-30 -20H30 M-15 -10H15 M-15 10H15 M-30 20H30"/></g>
-      <path stroke="white" fill="none" stroke-width="3" d="M-56 0H-18L-10 6 0 -4 10 6 18 0H56"/>
-    </svg><b></b><span></span><span></span>`
-    const [svg, title, vv, acc] = panel.children
-    svg.firstElementChild.setAttribute(
-      'transform',
-      'rotate(' + (demo ? -12 : 0) + ') translate(0 ' + (angle ?? 0) * 0.62 + ')'
-    )
-    svg.firstElementChild.style.visibility = angle === null ? 'hidden' : 'visible'
-    title.textContent = (demo ? 'Horizon simulé · ' : 'Pente estimée · ') + unit(angle, '°')
-    vv.textContent = 'V. verticale · ' + unit(data?.verticalSpeed, ' m/s')
-    const a = demo ? 1.2 : data?.acceleration
-    acc.textContent = 'Accél. estimée · ' + (Number.isFinite(a) ? a.toFixed(1) + ' m/s²' : '—')
+  if (h.source === 11 || h.source === 19) {
+    panel.update ??=
+      h.source === 11
+        ? trajectory(panel)
+        : hologram(panel, {
+            interactive: !editing && !window.liraProjection,
+            demo: !live,
+            animate: impactEffects
+          })
+    panel.update(live && data?.status !== 'Flux actif' ? null : data)
     return
   }
   if (h.source === 7) {
@@ -1728,7 +1730,7 @@ function refreshInstruments() {
   const tiles = $('hud').children
   for (const tile of tiles) {
     const h = screenList(config.details[page])[Number(tile.dataset.screen)]
-    if (h.source >= 16) continue
+    if (ornament(h.source)) continue
     if (h.source === 4) updatePower(tile, h)
     else if (h.source === 5) updateEnergy(tile, h)
     else if (h.source === 6) updateRadar(tile)
@@ -1747,7 +1749,8 @@ function chooseScreen(index, adding = false) {
     : draft
       ? 'Changer de panneau'
       : 'Écran multifonction'
-  readings.slice(0, draft ? readings.length : 16).forEach(([name, symbol], source) => {
+  readings.forEach(([name, symbol], source) => {
+    if (!draft && ornament(source)) return
     const option = document.createElement('button')
     option.innerHTML = icon(symbol) + name
     option.setAttribute('aria-pressed', h?.source === source)
@@ -1784,7 +1787,8 @@ function shieldDisplay(style, linkedBubble = false) {
     const track =
       svg(path, 'stroke="var(--hud-track, #254051)"') +
       svg(path, 'class="level" pathLength="100"') +
-      (bars ? svg(path, 'stroke="var(--base, #08131e)" pathLength="100" stroke-dasharray=".8 3.2"') : '')
+      (bars ? svg(path, 'stroke="var(--base, #08131e)" pathLength="100" stroke-dasharray=".8 3.2"') : '') +
+      svg(path, 'class="impactRing"')
     const curve = (rotation) =>
       `<g transform="rotate(${rotation})" stroke-linecap="round" stroke-width="${hud ? 7 : 10}">${track}</g>`
     content +=
@@ -1801,6 +1805,9 @@ function shieldDisplay(style, linkedBubble = false) {
   const top = bars && count ? -105 : 0
   return (
     '<g text-anchor="middle" font-family="monospace" font-weight="bold">' +
+    (bars
+      ? '<rect class="impactRing" x="-142" y="-57" width="284" height="201" rx="8"/>'
+      : '<circle class="impactRing" r="135"/>') +
     content +
     (hud
       ? '<text class="total" y="153" fill="var(--hud-lit, #adeeff)" font-size="13"></text>'
@@ -1809,10 +1816,20 @@ function shieldDisplay(style, linkedBubble = false) {
     '</g>'
   )
 }
+function impactEffects() {
+  return (
+    !editing &&
+    $('effects').checked &&
+    strength() > 0 &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
 function updateShields(tile) {
   const count = faceCount()
   const faces = live ? telemetry?.faces || [] : demoFaces
   const caption = tile.querySelector('.layout')
+  const impact = live && telemetry?.status === 'Flux actif' ? telemetry.impact : null
+  markImpact(tile, impact, impactEffects())
   for (const { index: i, name, short } of sectors(count)) {
     const group = tile.querySelector('[data-face="' + i + '"]')
     const value = faces[i]
@@ -1828,21 +1845,6 @@ function updateShields(tile) {
             ? 'currentColor'
             : 'var(--shield-full, var(--hud-lit, #5eeaff))'
     const label = known ? level + '%' : '—'
-    if (
-      known &&
-      group.lastShield > level &&
-      $('effects').checked &&
-      strength() > 0 &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      group.hit?.cancel()
-      group.hit = group.animate(
-        [{ filter: 'brightness(1.7) drop-shadow(0 0 5px #ff8959)' }, { filter: 'none' }],
-        { duration: 420 }
-      )
-    }
-    if (!known) group.hit?.cancel()
-    group.lastShield = known ? level : null
     for (const path of group.querySelectorAll('.level')) {
       setLevel(path, known ? value * 100 : null)
       path.setAttribute('stroke', color)
@@ -1856,10 +1858,15 @@ function updateShields(tile) {
   }
   const level = live ? measured('shield', '%') : '77%'
   const layout = count === 1 ? 'BULLE COMMUNE' : count ? count + ' FACES' : level === '—' ? '' : 'TOTAL SEUL'
-  if (caption) caption.textContent = layout || 'INDISPONIBLE'
+  const notice = impact
+    ? impact.face == null
+      ? 'IMPACT'
+      : 'IMPACT · ' + directions[impact.face].toUpperCase() + ' ?'
+    : null
+  if (caption) caption.textContent = notice || layout || 'INDISPONIBLE'
   tile.querySelector('.total').textContent = caption
     ? level
-    : 'BOUCLIERS ' + level + (layout ? ' · ' + layout : '')
+    : notice || 'BOUCLIERS ' + level + (layout ? ' · ' + layout : '')
 }
 function updateRadar(tile) {
   updateShields(tile)
@@ -2015,11 +2022,11 @@ function softKeys(tile, item) {
     }
     rail.append(el)
   }
-  key('◀', 'MFD précédent', () => (item.source = (item.source + 15) % 16))
+  key('◀', 'MFD précédent', () => (item.source = adjacentSource(item.source, -1)))
   key('−', 'Diminuer la luminosité', () => (item.brightness = Math.max(20, (item.brightness ?? 100) - 10)))
   key(item.night ? 'JOUR' : 'NUIT', 'Jour ou nuit', () => (item.night = !item.night))
   key('+', 'Augmenter la luminosité', () => (item.brightness = Math.min(100, (item.brightness ?? 100) + 10)))
-  key('▶', 'MFD suivant', () => (item.source = (item.source + 1) % 16))
+  key('▶', 'MFD suivant', () => (item.source = adjacentSource(item.source, 1)))
   tile.append(rail)
 }
 function paintHud() {
@@ -2038,7 +2045,7 @@ function paintHud() {
       for (const property of ['--cyan', '--hud-lit', '--hud-digits', 'color'])
         tile.style.setProperty(property, h.tint)
     tile.dataset.font = h.font || 'theme'
-    if (h.source >= 16) {
+    if (ornament(h.source)) {
       tile.classList.add('ornament')
       tile.dataset.kind = h.source
       if (h.source !== 17) {
@@ -2059,7 +2066,7 @@ function paintHud() {
       tile.innerHTML = '<div class="gaugeBody">' + gauge(h) + '</div>'
       updateGauge(tile, h)
     }
-    if (!editing && h.source < 16 && !window.liraProjection) {
+    if (!editing && !ornament(h.source) && !window.liraProjection) {
       if (detail.bezel === 'physical') softKeys(tile, h)
       const menu = document.createElement('button')
       menu.className = 'mfdMenu'
@@ -2718,7 +2725,7 @@ function inspector() {
       item.font = value
       paintHud()
     })
-    if (item.source >= 16 && item.source !== 17) {
+    if (ornament(item.source) && item.source !== 17) {
       input('Texte', item, 'caption')
       $('fields').lastChild.querySelector('input').maxLength = 40
     }
@@ -2729,6 +2736,23 @@ function inspector() {
       'source',
       readings.map((r) => r[0])
     )
+    if (item.source === 19) {
+      $('fields').append(
+        'Vue 3D générique. Glisse pour tourner en Pilotage. Le ? indique une face probable, sans position de dégât.'
+      )
+      if (!live)
+        row(
+          'Simulation · boucliers',
+          [
+            [1, 'Bulle'],
+            [2, '2 faces'],
+            [4, '4 faces']
+          ],
+          faceCount(),
+          chooseDemoFaces
+        )
+      return
+    }
     if (item.source >= 7) return
     if (item.source === 6) return configureShields(item)
     if (item.source === 5) return configureEnergy(item)
@@ -3083,7 +3107,7 @@ function panelActions(index) {
     kind: !item
       ? 'Page'
       : screen
-        ? item.source >= 16
+        ? ornament(item.source)
           ? 'Décor'
           : 'Panneau MFD'
         : mechanisms[item.mechanism || 'key'],

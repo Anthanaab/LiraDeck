@@ -185,7 +185,7 @@ Dans le Deck sur le PC hôte, en **Pilotage** ou en **Édition**, fais un **clic
 - Dans **Édition → Composants et images**, glisse un instrument sur un MFD pour le remplacer. Un appui remplace le MFD sélectionné. Si un bouton est sélectionné, le Deck remplace le MFD central sur une page classique ou ajoute un panneau sur une page dont tu as retiré un MFD d’origine.
 - Dans **Disposition et cadres**, choisis **Portrait** ou **Ultralarge** pour réorganiser la page, puis ajoute des équerres ou un double filet. Le choix du format de projection réseau est indépendant.
 - Sélectionne un bouton, un instrument ou un décor, choisis **Déplacer avec le groupe** et répète sur les éléments à réunir. Quand tu en déplaces un, les autres gardent leur espacement. Chaque bouton conserve sa taille et son action. **Indépendant** retire un bouton du groupe. La grille peut aussi aligner les bords et les centres sur les éléments visibles.
-- Les silhouettes sont des schémas originaux par famille de vaisseaux. Le modèle ou le nom reçu détermine le dessin. Si le modèle est inconnu, Lira garde son vaisseau générique. Avec les effets activés, une baisse mesurée éclaire brièvement le secteur concerné. Le mode nuit change progressivement la luminosité. La préférence système de réduction des animations est respectée.
+- Les silhouettes sont des schémas originaux par famille de vaisseaux. Le modèle ou le nom reçu détermine le dessin. Si le modèle est inconnu, Lira garde son vaisseau générique. Les alertes d’impact suivent les mêmes règles que sur l’hologramme. Le mode nuit change progressivement la luminosité. La préférence système de réduction des animations est respectée.
 
 Chaque instrument dispose de sa propre luminosité de 20 à 100 % dans l’éditeur. Pour un bouton, règle **Au repos** et **Actif** ou restaure les **Couleurs du thème**. Le rétroéclairage suit le voyant choisi quand le jeu en fournit l’état. Le contour bref d’une commande en cours ne confirme pas son exécution.
 
@@ -205,6 +205,19 @@ un assombrissement bref à 75 % et 30 % d’intégrité. Le réglage système de
 des animations est respecté. Depuis une fenêtre Deck de Lira, active le HUD transparent
 en lecture seule sur le moniteur principal, de préférence avec le jeu en mode fenêtré
 sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
+
+## Hologramme 3D et impacts
+
+Sur le PC hôte, choisis **MFD ▾ → Hologramme 3D**. Tu peux conserver le panneau **Vaisseau** sur une autre tuile. En **Pilotage**, glisse le doigt ou la souris sur la vue pour tourner autour du modèle. **Dessus** place le nez en haut et **3D** rétablit la perspective. Au clavier, sélectionne la vue avec Tab puis utilise les flèches et la touche Début. Les écrans réseau affichent la vue initiale. La rotation manuelle reste locale et temporaire.
+
+La maquette 3D originale est commune à tous les vaisseaux. Elle reprend la teinte du poste et vire à l’orange puis au rouge quand l’intégrité globale diminue. La télémétrie ne fournit ni modèle 3D ni carte des dommages. Les arcs représentent les charges reçues pour une bulle, deux faces ou quatre faces. **Total seul** indique une charge globale sans détail. Un tiret signifie que la valeur manque.
+
+Pour essayer l’effet hors jeu, ouvre **Simulation**, choisis le nombre de faces dans **Édition** sur l’hologramme, enregistre puis touche **Impact**. Ce bouton est réservé à la simulation. Il modifie brièvement le dessin de ce panneau.
+
+- En jeu, Lira détecte le début d’une alerte du [voyant d’impact de projectile](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleannunciator/). Une baisse de charge seule ne produit aucune alerte d’impact.
+- Pour estimer une face, Lira compare les [charges de bouclier](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleshields/) autour de l’alerte, jusqu’à 250 ms avant et 100 ms après. Une seule face doit perdre au moins un demi-point, la charge totale doit baisser et aucune face ne doit remonter. Une perte simultanée sur plusieurs faces, une redistribution détectable, une bulle ou un bouclier épuisé laissent le côté inconnu.
+- Un arc rouge et un point d’interrogation indiquent une estimation. Une alerte globale entoure le vaisseau si le côté est inconnu. Même une estimation peut se tromper, notamment si plusieurs événements surviennent entre deux trames. La direction du tir et la pièce touchée restent inconnues.
+- La réduction des animations ou la désactivation des effets laisse un marquage fixe pendant l’alerte. Aucun de ces affichages n’envoie de commande.
 
 ## Écrans multifonctions et commandes
 
@@ -242,7 +255,7 @@ le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
 **Rappel du profil**. Pour une base de vaisseau, coche la case de rappel dans l’aperçu, même en simulation. Si tu viens de choisir ou de modifier un profil en simulation, Lira conserve ton choix au passage en jeu. Le rappel reprend au prochain changement de vaisseau. Pour toute configuration existante, **Associer au vaisseau actuel** enregistre le modèle exact détecté. Ce lien a priorité sur la reconnaissance d’un modèle générique. **Dissocier ce vaisseau** retire le lien. Décoche **Charger le profil associé au changement de vaisseau** pour désactiver le rappel individuel. Une disposition complète associée séparément reste prioritaire.
 
-**Transférer** permet d’exporter ou d’importer une copie JSON de 4 Mo maximum, avec toutes les pages, positions, groupes, MFD, boutons et styles. Les images WebP du profil et son fond sont facultatifs à l’export. Vérifie tes textes et tes droits sur les images avant de transmettre le fichier. Les anciens fichiers restent lisibles. Un profil dont tu as supprimé au moins un MFD d’origine utilise le format `lira-deck-3` et nécessite LiraOS 0.1.57 ou une version ultérieure. Les actions, commandes vocales, réglages d’écran, autorisations, codes, relevés et associations de vaisseaux sont exclus. L’import crée une copie après aperçu et confirmation.
+**Transférer** permet d’exporter ou d’importer une copie JSON de 4 Mo maximum, avec toutes les pages, positions, groupes, MFD, boutons et styles. Les images WebP du profil et son fond sont facultatifs à l’export. Vérifie tes textes et tes droits sur les images avant de transmettre le fichier. Les anciens fichiers restent lisibles. Pour importer un profil contenant le nouvel hologramme, utilise LiraOS 0.1.58 ou une version ultérieure. Un profil dont tu as supprimé au moins un MFD d’origine utilise le format `lira-deck-3` et nécessite LiraOS 0.1.57 ou une version ultérieure. Les actions, commandes vocales, réglages d’écran, autorisations, codes, relevés et associations de vaisseaux sont exclus. L’import crée une copie après aperçu et confirmation.
 
 - En **Édition**, utilise **+ Bouton** et **Retirer**. La grille magnétique de 2 %
   se désactive avec **Grille 2 %**. **Replacer** répartit les éléments sur la page.
@@ -255,7 +268,7 @@ le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
 **Communications** indique la capture micro sur le PC hôte, l’état du Deck vocal et le dernier résultat de commande vocale de la session active. Ce panneau n’affiche ni le son ni la transcription.
 
-Choisis **MFD → Trajectoire**. En vol, Lira estime la pente à partir de la vitesse verticale et de la vitesse totale. La pente ne décrit pas l’orientation du nez du vaisseau. À l’arrêt ou si les données sont incohérentes, la pente disparaît. La variation de vitesse par seconde est estimée localement. Seule la simulation affiche un horizon artificiel fictif, car le flux utilisé ne fournit ni roulis ni tangage.
+Choisis **MFD ▾ → Trajectoire**. Le variomètre affiche la vitesse verticale en mètres par seconde. La flèche représente la pente du déplacement dans le plan vertical, calculée à partir de la vitesse totale et de la vitesse verticale. Par exemple, à 100 m/s avec une montée de 50 m/s, la pente atteint +30°. À l’arrêt ou si les données sont incohérentes, la flèche et l’angle disparaissent. Le flux ne donne ni roulis ni tangage. La variation de vitesse par seconde est estimée localement et reste visible si le panneau est assez grand.
 
 ## Choisir la voix de Lira
 

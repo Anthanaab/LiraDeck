@@ -48,7 +48,13 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 ## Lira Deck
 
-### 0.1.57 · Modifier les panneaux du cockpit
+### 0.1.58 · Hologramme 3D et trajectoire
+
+Sur le PC hôte, ouvre **MFD ▾ → Hologramme 3D**. Fais pivoter le modèle générique de Lira avec la souris ou le doigt. En simulation, touche **Impact** pour essayer l’alerte. La teinte du vaisseau suit son intégrité globale. Un secteur marqué « ? » indique la face de bouclier probablement touchée. La position des dégâts reste inconnue.
+
+**MFD ▾ → Trajectoire** indique la montée ou la descente, la vitesse verticale et la pente estimée. [Comprendre les mesures et leurs limites](docs/lira-deck.md#hologramme-3d-et-impacts).
+
+### Modifier les panneaux du cockpit
 
 Sur le PC hôte, fais un **clic droit** ou un **appui long** sur un MFD, un bouton ou un décor pour ouvrir ses options. Tu peux modifier, dupliquer, copier, masquer ou supprimer l’élément, même s’il fait partie du cockpit d’origine. Un clic droit sur une zone vide permet d’ajouter un panneau. Utilise **↶ Annuler** pour corriger une erreur, puis **Enregistrer** pour conserver tes changements.
 

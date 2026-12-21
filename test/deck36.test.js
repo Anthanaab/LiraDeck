@@ -57,6 +57,6 @@ test('Portabilité MFD · conserve les mécanismes, exclut toutes les affectatio
   assert.equal(portable(layout, { bolt: 'Énergie' }, ['blue']).details[0].center.source, 6)
   h.source = 13
   assert.doesNotThrow(() => portable(layout, { bolt: 'Énergie' }, ['blue']))
-  h.source = 19
+  h.source = 20
   assert.throws(() => portable(layout, { bolt: 'Énergie' }, ['blue']))
 })

@@ -14,8 +14,9 @@ const { root } = protobuf.parse(`
   message Ship { Systems systems = 2; }
   message Systems {
     string name = 1; string model = 2; string manufacturer = 3; bool lights = 5; Doors doors = 6;
-    Flight flight = 8; Power power = 9;
+    Warnings warnings = 7; Flight flight = 8; Power power = 9;
     Protection shields = 10; optional float health = 11; }
+  message Warnings { int32 hit = 9; }
   message Protection { float level = 1; repeated float faces = 2; }
   message Flight { Mechanical state = 1; Panel panel = 3; }
   message Mechanical { bool landed = 1; optional int32 gear = 2; optional int32 vtol = 3; }
@@ -46,6 +47,7 @@ export function decode(bytes) {
   const mechanical = systems?.flight?.state
   const deployed = (n) => (n === 1 ? false : n === 3 ? true : null)
   const door = systems?.doors?.position
+  const hit = systems?.warnings?.hit
   const power = systems?.power ? root.lookupType('Power').toObject(systems.power, { defaults: true }) : {}
   return {
     header: { sequence: clock.index.toString() },
@@ -60,6 +62,8 @@ export function decode(bytes) {
         vtol: deployed(mechanical?.vtol),
         doors: door === 1 ? true : door === 2 ? false : null
       },
+      // RSI · nominal, ou alerte mineure/majeure, fixe ou clignotante.
+      hit: hit === 1 ? false : hit >= 3 && hit <= 6 ? true : null,
       shields: ship.systems?.shields,
       health: ship.systems?.health,
       flight: panel && {

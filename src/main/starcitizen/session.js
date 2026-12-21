@@ -2,6 +2,7 @@ import { fuelHistory, autonomy } from '../../renderer/public/deck/systems.js'
 import { approach, landingDemo } from '../../renderer/public/deck/approach.js'
 import { createControls } from './actions.js'
 import { receiveFuel, fuelView } from '../../shared/fuel.js'
+import { createImpactTracker } from './impact.js'
 import { subscribe } from './stream.js'
 
 const demo = {
@@ -26,6 +27,7 @@ export function createSession(
   log = null
 ) {
   const history = fuelHistory()
+  const impacts = createImpactTracker()
   let rangeMinutes = null
   let latest = null,
     baseline = null
@@ -82,6 +84,7 @@ export function createSession(
     stop?.()
     stop = undefined
     latest = null
+    impacts.reset()
     baseline = null
     simulation = false
     mode = ''
@@ -134,6 +137,7 @@ export function createSession(
       faceCount: [1, 2, 4].includes(reportedFaces) ? reportedFaces : 0,
       faces: Array.from({ length: 4 }, (_, i) => ratio(shield?.faces?.[i])),
       health: ratio(frame.vehicle?.health),
+      hit: frame.vehicle?.hit ?? null,
       speed,
       acceleration,
       altitude: Number.isFinite(panel?.altitude) ? panel.altitude : null,
@@ -146,6 +150,8 @@ export function createSession(
     }
     if (elapsed >= 2000) history(null, next.received)
     const active = fuelView(latest, next.received).status === 'Flux actif'
+    if (active && !simulation) impacts.push(latest)
+    else impacts.reset()
     rangeMinutes = autonomy(history(active ? latest : null, next.received))
     if (!simulation) {
       if (active) log?.sample(latest)
@@ -267,6 +273,8 @@ export function createSession(
           !simulation && data && arrivals.length > 1 && data.received > arrivals[0]
             ? Math.round((10000 * (arrivals.length - 1)) / (data.received - arrivals[0])) / 10
             : null,
+        impact: view.status === 'Flux actif' ? impacts.read(time) : null,
+        hit: data?.hit ?? null,
         shield: data?.shield ?? null,
         reportedFaces: data?.reportedFaces ?? null,
         faceCount: data?.faceCount ?? 0,

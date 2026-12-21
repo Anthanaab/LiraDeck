@@ -101,7 +101,7 @@ export function portable(layout, symbols, colors) {
         d.boxes.every(validBox)
     )
     const cleanHud = (h) => {
-      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 18)
+      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 19)
       return {
         source: h.source,
         ...(Number.isInteger(h.cluster) && h.cluster >= 1 && h.cluster <= 8 ? { cluster: h.cluster } : {}),

@@ -10,6 +10,7 @@ const server = new grpc.Server()
 const lights = 'v_test_landing_lights'
 const encoded = Buffer.from([10, lights.length, ...Buffer.from(lights)])
 let testModel = '',
+  hitState = null,
   shieldFaces = null,
   shieldTotal = 0.5,
   lists = 0,
@@ -43,6 +44,12 @@ server.addService(
           b[5] += protection.length
           b[7] += protection.length
           b = Buffer.concat([b, protection])
+        }
+        if (hitState !== null) {
+          const field = Buffer.from([58, 2, 72, hitState])
+          b[5] += field.length
+          b[7] += field.length
+          b = Buffer.concat([b, field])
         }
         if (testModel) {
           const field = Buffer.from([18, testModel.length, ...Buffer.from(testModel)])
@@ -815,6 +822,8 @@ server.addService(
     assert.match(await extra.getAttribute('style'), /brightness\(40%\)/)
     await extra.getByLabel('Jour ou nuit').click()
     await extra.getByLabel('MFD suivant').click()
+    await extra.getByLabel(/Changer MFD 4 · Hologramme 3D/).waitFor()
+    await extra.getByLabel('MFD suivant').click()
     await extra.getByLabel(/Changer MFD 4 · Hydrogène/).click()
     await offline.locator('#sources').getByText('Checklist', { exact: true }).click()
     await extra.getByText(/Démarrage/).click()
@@ -1458,7 +1467,8 @@ server.addService(
     )
     await d.locator('.mfdMenu').first().click()
     await d.locator('#sources').getByText('Trajectoire').click()
-    await d.getByText(/Horizon simulé/).waitFor()
+    await d.locator('.trajectory .phase').filter({ hasText: 'MONTÉE' }).waitFor()
+    await d.locator('.trajectory .slope').filter({ hasText: '+1,4°' }).waitFor()
     await d.locator('.mfdMenu').first().click()
     await d.locator('#sources').getByText('Hydrogène').click()
     await d.locator('#source').click()
@@ -1539,6 +1549,36 @@ server.addService(
       assert.deepEqual(await faceValues(gauge), labels)
       assert.equal(await d.locator('[data-zone]').count(), 0)
     }
+    testModel = 'TEST58'
+    hitState = 1
+    shieldFaces = [0.8, 0.8, 0.8, 0.8]
+    shieldTotal = 0.8
+    await d.locator('.mfdMenu').first().click()
+    await d.locator('#sources').getByText('Hologramme 3D').click()
+    const holo = d.locator('.hologram')
+    await holo.getByText('G 80%', { exact: true }).waitFor()
+    assert.equal(await holo.getByRole('button', { name: 'Impact' }).count(), 0)
+    await d.waitForTimeout(500)
+    hitState = 5
+    shieldFaces = [0.8, 0.8, 0.4, 0.8]
+    shieldTotal = 0.7
+    await holo.locator('[data-face="2"] .impactRing.lit').waitFor()
+    await radar.locator('[data-face="2"] .impactRing.lit').waitFor()
+    assert.equal(await holo.locator('.impactRing.lit').count(), 1)
+    await holo.locator('.impactRing.lit').waitFor({ state: 'detached' })
+    hitState = 1
+    shieldFaces = [0.8, 0.8, 0.65, 0.55]
+    await holo.getByText('G 65%', { exact: true }).waitFor()
+    assert.equal(await holo.locator('.impactRing.lit').count(), 0)
+    assert.equal(taps, 0)
+    console.log(
+      'Hologramme 3D et Vaisseau · HIT synthétique, gauche probable, extinction et redistribution sans alerte'
+    )
+    await d.locator('.mfdMenu').first().click()
+    await d.locator('#sources').getByText('Boucliers', { exact: true }).click()
+    testModel = ''
+    hitState = null
+    shieldTotal = 0.5
     shieldFaces = []
     await radar.getByText('BOUCLIERS 50% · TOTAL SEUL').waitFor()
     await diagnostic.getByText('Total seul · aucune face transmise').waitFor()
