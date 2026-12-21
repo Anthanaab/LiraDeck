@@ -121,6 +121,131 @@ server.addService(
     const click = (name) => p.getByRole('button', { name, exact: true }).click()
     assert.equal(await p.getByRole('button', { name: /Groupes/ }).count(), 0)
     await p.locator('textarea').first().waitFor()
+    if (process.env.LIRA_TEST_RIGS === '1') {
+      await click('Cockpit')
+      await p.getByLabel('Activer les actions API locales à la connexion').uncheck()
+      await p.getByLabel('Phrase de télémétrie').fill(phrase)
+      testModel = 'Mustang'
+      await click('Connecter au jeu')
+      await p.locator('.deck-banner').getByRole('button', { name: 'Activer les commandes' }).waitFor()
+      const screens = []
+      for (let i = 1; i <= 2; i++) {
+        await p.getByLabel('Fenêtre du Deck').selectOption(String(i))
+        const opened = app.waitForEvent('window', { timeout: 6000 })
+        await click('Ouvrir Lira Deck ' + i + ' ↗')
+        const deck = await opened
+        deck.setDefaultTimeout(6000)
+        screens.push(deck)
+        await deck.locator('#source').click()
+        await deck.locator('.shipname').filter({ hasText: 'Mustang' }).waitFor({ state: 'attached' })
+        await deck.locator('#pages button').nth(i).click()
+      }
+      const studio = p.locator('.studioShell'),
+        panel = studio.locator('.rigControls')
+      const title = panel.getByLabel('Nom de la configuration')
+      const settings = studio.getByLabel('Cadence maximale du cockpit')
+      const openRigs = async () => {
+        await click('Lira Deck Studio')
+        await studio.frameLocator('iframe').locator('body.studio.editing').waitFor()
+        await panel.locator('summary').click()
+      }
+      const pressRig = (op) => panel.locator('[data-sc-scene=' + op + ']').click()
+      const state = () => p.evaluate(() => window.api.starCitizen.scene({ op: 'list' }))
+      const selectedPage = (deck, n) =>
+        deck.locator('#pages button[aria-pressed=true]:nth-child(' + n + ')').waitFor()
+      await openRigs()
+      await settings.selectOption('4')
+      await title.fill('Poste Mustang')
+      await pressRig('store')
+      await panel.getByText('Associer à Mustang').click()
+      await panel.getByText('Dissocier le vaisseau').waitFor()
+      assert.equal((await state()).items[0].local, 2)
+      if (process.env.LIRA_VESSEL_PNG) await p.screenshot({ path: process.env.LIRA_VESSEL_PNG })
+      // Capture le fichier au clic sans lancer de téléchargement vers le dossier de l’utilisateur.
+      await p.evaluate(() => {
+        const save = HTMLAnchorElement.prototype.click
+        HTMLAnchorElement.prototype.click = function () {
+          if (this.download === 'Lira-Deck-Simulateur.json') {
+            window.rigFile = fetch(this.href).then((r) => r.text())
+            HTMLAnchorElement.prototype.click = save
+          } else save.call(this)
+        }
+      })
+      await panel.getByText('Exporter', { exact: true }).click()
+      const file = await p.evaluate(() => window.rigFile)
+      assert.equal(JSON.parse(file).posts.length, 8)
+      assert(!file.includes(phrase))
+      await panel
+        .locator('input[type=file]')
+        .setInputFiles({ name: 'Exemple.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+      await pressRig('import')
+      await panel
+        .getByLabel('Configurations enregistrées')
+        .locator('option:checked')
+        .filter({ hasText: 'Simulateur importé' })
+        .waitFor({ state: 'attached' })
+      assert.equal((await state()).items[1].model, null)
+      await panel.getByLabel('Configurations enregistrées').selectOption({ index: 0 })
+      await title.fill('Poste Vulture')
+      await pressRig('copy')
+      await panel
+        .getByLabel('Configurations enregistrées')
+        .locator('option:checked')
+        .filter({ hasText: 'Poste Vulture' })
+        .waitFor({ state: 'attached' })
+      const original = (await state()).items
+      assert(original[0].views.every((v, i) => v.profile !== original[2].views[i].profile))
+      await pressRig('restore')
+      await studio.getByText('Configuration rappelée sur les huit postes.').waitFor()
+      await studio.getByText('Fermer', { exact: true }).click()
+      testModel = 'Vulture'
+      for (const deck of screens)
+        await deck.locator('.shipname').filter({ hasText: 'Vulture' }).waitFor({ state: 'attached' })
+      await screens[0].locator('#pages button').nth(3).click()
+      await screens[1].locator('#pages button').first().click()
+      await openRigs()
+      await panel.getByLabel('Configurations enregistrées').selectOption({ label: 'Poste Vulture' })
+      await settings.selectOption('8')
+      await title.fill('Poste Vulture')
+      await p.evaluate(() => {
+        window.confirm = () => true
+      })
+      await pressRig('store')
+      await studio.getByText('Les huit postes sont mémorisés.').waitFor()
+      await panel.getByText('Associer à Vulture').click()
+      await panel.getByText('Dissocier le vaisseau').waitFor()
+      await studio.getByText('Fermer', { exact: true }).click()
+      await click('Chat')
+      for (const [model, first, second, hz] of [
+        ['Mustang', 2, 3, 4],
+        ['Vulture', 4, 1, 8]
+      ]) {
+        testModel = model
+        await selectedPage(screens[0], first)
+        await selectedPage(screens[1], second)
+        const rig = (await state()).items.find((s) => s.model === model)
+        const active = await p.evaluate(() =>
+          Array.from({ length: 8 }, (_, i) => {
+            const book = JSON.parse(
+              localStorage.getItem('lira-deck-shared-v1-layout2-' + (i + 1) + '-profiles')
+            )
+            return book.entries[book.active].localId
+          })
+        )
+        assert.deepEqual(
+          active,
+          rig.views.map((s) => s.profile)
+        )
+        assert.equal(await p.evaluate(() => Number(localStorage.getItem('lira-display-2-hz'))), hz)
+      }
+      assert.equal(taps, 0)
+      assert.equal(lists, 0)
+      console.log(
+        'Studio · export, import, copie de huit profils, Mustang et Vulture alternés depuis le chat · 2 fenêtres, 8 profils, 0 action'
+      )
+      return
+    }
+
     const migrated = await p.evaluate(() => window.api.settings.get())
     assert.equal(migrated.groups, undefined)
     assert.equal(migrated.activePersonaId, 'lira')
@@ -448,6 +573,21 @@ server.addService(
     await p.waitForTimeout(200)
     assert(await studio.locator('.studioApply').isDisabled())
     assert(await auxDeck.locator('#studioNotice').isHidden())
+    await studio.locator('.studioFleet img').first().waitFor()
+    await studio.locator('.viewSizes summary').click()
+    await studio.locator('.viewSizes section button:enabled').first().click()
+    await atelier.locator('#resolution[open]').waitFor()
+    assert.match(await atelier.locator('#resolution select').inputValue(), /^[0-9]+x[0-9]+$/)
+    await atelier.locator('#closeResolution').click()
+    await studio.getByText('Nuit · tous').click()
+    assert(
+      await p.evaluate(() =>
+        Array.from({ length: 8 }, (_, i) => Number(localStorage.getItem('lira-display-' + (i + 1)))).every(
+          (n) => n > 0 && n <= 35
+        )
+      )
+    )
+    await studio.getByText('Rétablir le jour').click()
     await studio.getByText('Identifier 2').click()
     await auxDeck.locator('#identifyDeck').waitFor()
     assert(await hostDeck.locator('#identifyDeck').isHidden())
@@ -468,9 +608,24 @@ server.addService(
     await auxDeck.locator('#studioNotice').waitFor({ state: 'hidden' })
     await studio.getByText('Disposition précédente rétablie').waitFor()
     assert.equal(await name.inputValue(), originalName)
+    await atelier.locator('#copyPad').click()
     await studio.locator('.studioFleet button').nth(7).click()
     await studio.getByText('Identifier 8').waitFor()
     await atelier.locator('body.studio.editing').waitFor()
+    await atelier.locator('#pastePad:enabled').waitFor({ state: 'attached' })
+    const marquee = atelier.locator('#pads .pad')
+    const a = await marquee.first().boundingBox(),
+      b = await marquee.nth(1).boundingBox()
+    await p.keyboard.down('Shift')
+    await p.mouse.move(a.x + a.width / 2, a.y + a.height / 3)
+    await p.mouse.down()
+    await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 })
+    await p.mouse.up()
+    await p.keyboard.up('Shift')
+    assert.equal(await atelier.locator('.multiSelected').count(), 2)
+    await atelier.locator('#join').click()
+    assert.equal(await atelier.locator('#cluster').inputValue(), '1')
+    await atelier.locator('#undo').click()
     await atelier
       .locator('#pads .pad')
       .nth(1)
@@ -479,22 +634,23 @@ server.addService(
     await atelier.locator('[data-arrange=front]').click()
     await atelier.locator('#multi').click()
     const pair = atelier.locator('#pads .pad')
-    const left = await pair.nth(0).boundingBox()
+    const leftPad = await pair.nth(0).boundingBox()
     const right = await pair.nth(1).boundingBox()
-    await p.mouse.move(left.x + left.width / 2, left.y + left.height / 2)
+    await p.mouse.move(leftPad.x + leftPad.width / 2, leftPad.y + leftPad.height / 2)
     await p.mouse.down()
-    await p.mouse.move(left.x + left.width / 2 + 38, left.y + left.height / 2, { steps: 4 })
+    await p.mouse.move(leftPad.x + leftPad.width / 2 + 38, leftPad.y + leftPad.height / 2, { steps: 4 })
     await p.mouse.up()
-    const shift = (await pair.nth(0).boundingBox()).x - left.x
+    const shift = (await pair.nth(0).boundingBox()).x - leftPad.x
     assert(shift > 0 && Math.abs((await pair.nth(1).boundingBox()).x - right.x - shift) < 1)
     await atelier.locator('#undo').click()
-    assert.equal((await pair.nth(0).boundingBox()).x, left.x)
+    assert.equal((await pair.nth(0).boundingBox()).x, leftPad.x)
     await atelier.locator('#zoomLevel').selectOption('1.5')
     assert(await atelier.locator('main').evaluate((el) => el.scrollWidth > el.clientWidth))
     await atelier.locator('#zoomLevel').selectOption('1')
     await atelier.locator('#pages button').nth(2).click()
     await name.fill('BOUTON 8')
     await atelier.locator('#skin summary').click()
+    await atelier.locator('#sound').selectOption('soft')
     await atelier.locator('#shape').selectOption('round')
     await atelier.locator('#styleName').fill('Poste test')
     await atelier.locator('#saveStyle').click()
@@ -512,10 +668,30 @@ server.addService(
     assert.equal(eight.layout.pages[2][0].shape, 'round')
     assert.equal(eight.layout.pages[2][0].label, 'BOUTON 8')
     assert(eight.layout.details[0].boxes[0].z > 2)
+    assert.equal(eight.layout.pages[2][0].sound, 'soft')
+    await atelier.locator('#historyStatus').click()
+    await atelier.locator('#historyList button').filter({ hasText: 'Restaurer' }).first().click()
+    assert.notEqual(await name.inputValue(), 'BOUTON 8')
+    await studio.locator('.studioApply:enabled').waitFor()
+    await studio.getByText('Annuler', { exact: true }).click()
+    await studio.getByText('Disposition précédente rétablie').waitFor()
+    assert.equal(await name.inputValue(), 'BOUTON 8')
+    await name.fill('BROUILLON')
+    await atelier.locator('#historyStatus').filter({ hasText: 'Brouillon enregistré' }).waitFor()
+    await atelier.locator('body').evaluate(() => location.reload())
+    await atelier.locator('#historyStatus').filter({ hasText: 'Brouillon local disponible' }).waitFor()
+    await atelier.locator('#historyStatus').click()
+    await atelier.locator('#historyList button').filter({ hasText: 'Reprendre' }).click()
+    assert.equal(await name.inputValue(), 'BROUILLON')
+    await studio.locator('.studioApply:enabled').waitFor()
+    await studio.getByText('Annuler', { exact: true }).click()
+    await studio.getByText('Disposition précédente rétablie').waitFor()
+    assert.equal(await name.inputValue(), 'BOUTON 8')
     await studio.getByText('Simulateur', { exact: true }).click()
     await studio.getByLabel('Nom de la configuration').fill('Cabine')
     await studio.getByText('Mémoriser', { exact: true }).click()
     await studio.getByText('Les huit postes sont mémorisés.').waitFor()
+    if (process.env.LIRA_RIG_PNG) await p.screenshot({ path: process.env.LIRA_RIG_PNG })
     await studio.getByLabel('Cadence maximale du cockpit').selectOption('4')
     await studio.getByText('Rappeler', { exact: true }).click()
     await studio.getByText('Configuration rappelée sur les huit postes.').waitFor()
@@ -537,6 +713,10 @@ server.addService(
     // Deux écrans en simulation et restitution du poste sans démarrer le partage.
     await auxDeck.locator('#pages button').nth(1).click()
     await click('Écrans et réseau')
+    await p.getByText('Cabine', { exact: true }).waitFor({ state: 'attached' })
+    await click('Retirer')
+    await click('Confirmer la suppression')
+    await p.getByText('Cabine', { exact: true }).waitFor({ state: 'detached' })
     await p.getByLabel('Nom de la disposition').fill('Postes test')
     await click('Enregistrer les écrans')
     await p.locator('[data-sc-scene=restore]').waitFor()
@@ -1093,10 +1273,12 @@ server.addService(
     await vesselDeck.locator('.shipname').filter({ hasText: 'Mustang' }).waitFor({ state: 'attached' })
     await vesselDeck.locator('#pages button').nth(1).click()
     await click('Écrans et réseau')
+    await p.evaluate(() => localStorage.setItem('lira-display-8-hz', '10'))
     await p.getByLabel('Nom de la disposition').fill('Poste Mustang')
     await click('Enregistrer les écrans')
     await p.locator('[data-sc-scene=link]').click()
     await p.locator('[data-sc-scene=unlink]').waitFor()
+    await p.evaluate(() => localStorage.setItem('lira-display-8-hz', '4'))
     testModel = 'Vulture'
     await vesselDeck.locator('.shipname').filter({ hasText: 'Vulture' }).waitFor({ state: 'attached' })
     await vesselDeck.locator('#pages button').first().click()
@@ -1116,6 +1298,7 @@ server.addService(
     await openAlerts()
     await vesselDeck.locator('#pages button[aria-pressed=true]:nth-child(2)').waitFor()
     await click('Écrans et réseau')
+    assert.equal(await p.evaluate(() => localStorage.getItem('lira-display-8-hz')), '10')
     await p.locator('[data-sc-scene=unlink]').click()
     await click('Retirer')
     await click('Confirmer la suppression')
@@ -1996,6 +2179,9 @@ server.addService(
         await studio.locator('.studioFleet button').first().click()
         await studio.getByText('Identifier 1').waitFor()
         await atelier.locator('body.studio.editing').waitFor()
+        await studio.locator('.viewSizes summary').click()
+        await studio.locator('.viewSizes section').filter({ hasText: 'ms' }).first().waitFor()
+        await studio.locator('.viewSizes summary').click()
         await atelier.getByLabel('Nom du bouton').fill('TEST RESEAU')
         await screen.getByText(/termine l’édition du cockpit/).waitFor()
         assert.equal(await screen.locator('#targets button').count(), 0)

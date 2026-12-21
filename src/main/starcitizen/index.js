@@ -134,7 +134,7 @@ export function attachCockpit(owner) {
       pending = frame = null
       return
     }
-    projection.draw(pages, { ...data, ...comms() })
+    projection.draw(pages, { ...data, ...comms(), rigActive: actions.scene.hasRig(data.model) })
     if (!pages.has(0)) {
       pending = frame = null
       return
@@ -299,7 +299,10 @@ export function attachCockpit(owner) {
       panel.setFullScreen(false)
       return true
     },
-    deckRead: () => ({ ...session.deck('desktop'), ...comms() }),
+    deckRead: () => {
+      const data = session.deck('desktop')
+      return { ...data, ...comms(), rigActive: actions.scene.hasRig(data.model) }
+    },
     deckAuthorizeApi: () => {
       if (session.deck('owner').controls) return 'Les actions API sont déjà actives pour cette session.'
       return session.enable({ api: true })
@@ -323,6 +326,9 @@ export function attachCockpit(owner) {
       decks,
       gauges: () => livePanel,
       snapshot: () => session.snapshot(),
+      busy: () => editingStudio(studioSlot),
+      disarm: () => voice.disable(),
+      applyViews: (payload) => owner.webContents.send('sc:applyRig', payload),
       open: (slot, id, automatic) => {
         openWindow(!!slot, slot || 1, id, false, automatic)
         return slot ? decks.get(slot).panel : livePanel
@@ -330,6 +336,7 @@ export function attachCockpit(owner) {
       overlay: deckActions.deckOverlay
     }),
     flightLog: log.manage,
+    rigDone: (value) => actions.scene.complete(value),
     studioEdit: (slot) => {
       if (!Number.isInteger(slot) || slot < 0 || slot > 8) return
       studioSlot = slot
@@ -375,6 +382,61 @@ export function attachCockpit(owner) {
     lanApprove: lan.approve,
     lanAssign: lan.assign,
     lanConfigure: lan.configure,
+    studioScreens: async () => {
+      const result = []
+      const network = lan.current()
+      const stream = session.snapshot()
+      for (const c of network?.clients || []) {
+        if (!c.approved || !c.slot) continue
+        const jpeg = c.page != null ? lan.previews().find(([id]) => id === c.id)?.[1] : null
+        result.push({
+          slot: c.slot,
+          remote: true,
+          name: c.name || 'Navigateur',
+          viewport: c.viewport,
+          status: c.page == null ? 'Déconnecté' : stream.simulation ? 'Simulation' : 'Connecté',
+          latency: c.latency,
+          rate: c.rate,
+          image: jpeg ? 'data:image/jpeg;base64,' + resize(jpeg, 288, 65).toString('base64') : null
+        })
+      }
+      await Promise.all(
+        [...decks.entries()].map(async ([slot, entry]) => {
+          const { panel, view } = entry
+          if (panel.isDestroyed() || !view) return
+          const [width, height] = panel.getContentSize()
+          const info = {
+            slot,
+            viewport: width + 'x' + height,
+            name: 'PC',
+            status:
+              !view.live || stream.simulation
+                ? 'Simulation'
+                : stream.status === 'Flux actif'
+                  ? 'Connecté'
+                  : 'Déconnecté'
+          }
+          result.push(info)
+          // Capture du contenu Deck seulement. Aucune capture du bureau, de la fenêtre
+          // principale, des dialogues ou d'un éditeur avec ses affectations.
+          if (
+            view.editing ||
+            entry.pendingEdit ||
+            panel.isMinimized() ||
+            panel.webContents.isLoadingMainFrame()
+          )
+            return
+          try {
+            const shot = await panel.webContents.capturePage()
+            if (!entry.view?.editing && !entry.pendingEdit && !shot.isEmpty())
+              info.image =
+                'data:image/jpeg;base64,' +
+                shot.resize({ width: 288, quality: 'good' }).toJPEG(65).toString('base64')
+          } catch {}
+        })
+      )
+      return result
+    },
     lanPreviews: () =>
       Object.fromEntries(
         lan

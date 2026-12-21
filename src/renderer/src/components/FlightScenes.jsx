@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { rigLibrary } from '../lib/rigs.js'
+import { useEffect, useState, useRef } from 'react'
 
 export function FlightScenes({ data }) {
   const model = data.status === 'Flux actif' && !data.simulation ? data.model : null
+  const deck = useRef(null)
   const [name, setName] = useState('')
   const [state, set] = useState({ items: [] })
   const [remove, ask] = useState('')
@@ -9,7 +11,8 @@ export function FlightScenes({ data }) {
   async function run(op, name) {
     wait(true)
     try {
-      const data = await window.api.starCitizen.scene({ op, name, model })
+      const views = op === 'save' ? deck.current?.captureViews() : undefined
+      const data = await window.api.starCitizen.scene({ op, name, model, views })
       set(data)
       if (op === 'save' && data.items.some((item) => item.name === name.trim())) setName('')
       ask('')
@@ -20,7 +23,18 @@ export function FlightScenes({ data }) {
     }
   }
   useEffect(() => {
+    rigLibrary.then((module) => (deck.current = module))
     run('list')
+    const refresh = ({ detail }) =>
+      window.api.starCitizen
+        .scene({ op: 'list' })
+        .then((data) => set({ ...data, message: detail.message || '' }))
+    window.addEventListener('lira-rig', refresh)
+    window.addEventListener('lira-rigs-changed', refresh)
+    return () => {
+      window.removeEventListener('lira-rig', refresh)
+      window.removeEventListener('lira-rigs-changed', refresh)
+    }
   }, [])
   return (
     <section className="module space-y-3">

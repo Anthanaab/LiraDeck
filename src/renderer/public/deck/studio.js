@@ -8,7 +8,8 @@ export function appearance(b) {
   for (const prop of ['activeColor', 'idleColor', 'blockedColor'])
     if (typeof b[prop] === 'string' && /^#[a-f0-9]{6}$/i.test(b[prop])) clean[prop] = b[prop]
   if (typeof b.shape === 'string' && Object.hasOwn(shapes, b.shape)) clean.shape = b.shape
-  for (const prop of ['opacity', 'glow'])
+  if (['soft', 'relay', 'digital', 'mute'].includes(b.sound)) clean.sound = b.sound
+  for (const prop of ['opacity', 'glow', 'volume'])
     if (Number.isInteger(b[prop]) && b[prop] >= 0 && b[prop] <= 100) clean[prop] = b[prop]
   return clean
 }

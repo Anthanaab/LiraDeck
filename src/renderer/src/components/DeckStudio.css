@@ -194,3 +194,105 @@
 .studioNetwork section select {
   min-width: 0;
 }
+
+.studioFleet img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  display: block;
+}
+.studioFleet .studioStatus {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: #95a9b9;
+}
+.studioStatus:before {
+  content: '';
+  border-radius: 50%;
+  background: #687d94;
+  height: 6px;
+  width: 6px;
+}
+.studioStatus[data-state='Connecté']:before {
+  background: #60efbe;
+  box-shadow: 0 0 6px #60efbe;
+}
+.studioStatus[data-state='Simulation']:before {
+  background: #ffbf69;
+}
+.studioControls details.rigControls > div,
+.studioControls details.viewSizes > div {
+  width: min(434px, 95vw);
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+.studioControls .rigControls :is(select, input) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+.studioControls .rigControls label,
+.studioControls .viewSizes section {
+  grid-column: span 2;
+}
+.studioControls .viewSizes section {
+  display: grid;
+  grid-template-columns: 112px auto;
+  gap: 4px 10px;
+  align-items: center;
+  border-bottom: 1px solid #264153;
+  padding-bottom: 8px;
+}
+.studioControls .viewSizes img {
+  width: 100%;
+  height: 78px;
+  object-fit: contain;
+  grid-row: span 2;
+}
+.studioControls [aria-pressed='true'] {
+  color: #8edcf7;
+  border-color: #5090ba;
+}
+.studioControls details[open] summary {
+  color: #61e0fa;
+  border-color: #5090ba;
+}
+.studioControls > small {
+  max-width: 180px;
+}
+.studioControls {
+  gap: 6px;
+}
+.studioControls :is(button, summary, select) {
+  padding-inline: 8px;
+}
+@media (min-height: 731px) {
+  .studioFleet button > i {
+    height: clamp(42px, 6.6vh, 80px);
+  }
+}
+
+.studioControls .rigControls > div {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.studioControls .rigControls :is(select, label) {
+  grid-column: 1/-1;
+}
+.studioControls .rigControls label {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.studioControls .rigControls input[type='file'] {
+  font-size: 11px;
+}
+.studioControls .rigControls button {
+  white-space: normal;
+}
+.studioControls .rigControls p {
+  line-height: 1.55;
+}
+.studioControls .rigControls b {
+  color: #c3e3ed;
+}

@@ -235,9 +235,16 @@
       <aside hidden>
         <div class="section"><span id="type">Bouton</span><i></i><button id="reset">Replacer</button></div>
         <div class="row"><button id="undo">↶ Annuler</button><button id="redo">↷ Rétablir</button></div>
+        <details id="revisions">
+          <summary id="historyStatus">Historique local</summary>
+          <p>Reprends un brouillon ou prévisualise une ancienne version, puis enregistre pour l’appliquer. Annuler efface le brouillon.</p>
+          <div id="historyList"></div>
+        </details>
         <details id="geometry" open>
           <summary>Disposition · <span id="selectionSize"></span></summary>
           <div class="tools">
+            <button id="boxSelect" aria-pressed="false" title="Maj + glisser sur le cockpit">Rectangle</button>
+            <button id="join">Grouper</button>
             <button id="multi" aria-pressed="false" title="Ou Ctrl + clic">Sélection multiple</button>
             <select id="zoomLevel" aria-label="Zoom de l’éditeur">
               <option value="1">100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option><option value="2">200 %</option>
@@ -301,7 +308,9 @@
           <button id="duplicatePad">Dupliquer le bouton</button>
         </div>
         <details id="skin">
-          <summary>Style du bouton</summary>
+          <summary>Style et son du bouton</summary>
+          <label>Son du bouton<span class="soundRow"><select id="sound"><option value="">Constructeur</option><option value="soft">Doux</option><option value="relay">Relais</option><option value="digital">Numérique</option><option value="mute">Muet</option></select><button id="audition" type="button">Écouter</button></span></label>
+          <label>Volume du bouton<input type="range" min="0" max="100" id="volume"></label>
           <label>Forme<select id="shape"><option value="">Thème</option></select></label>
           <label>Opacité du fond<input type="range" min="0" max="100" id="opacity"></label>
           <label>Halo du contour<input type="range" min="0" max="100" id="glow"></label>

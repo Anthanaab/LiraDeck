@@ -270,8 +270,13 @@ export function moveCluster(boxes, indices, hidden, dx, dy, snap) {
       let aligned
       for (const ratio of [0, 1, 0.5]) {
         const edge = min + (max - min) * ratio
+        const targets = ratio === 0.5 ? [50] : [ratio * 100]
         for (const other of others) {
-          const offset = other[axis] + other[size] * ratio - edge
+          targets.push(other[axis] + other[size] * ratio)
+          if (ratio !== 0.5) targets.push(other[axis] + other[size] * (1 - ratio))
+        }
+        for (const target of targets) {
+          const offset = target - edge
           const distance = Math.abs(offset - delta)
           if (distance < best) {
             best = distance

@@ -194,7 +194,20 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
   assert.equal((await press(stale)).status, 403)
   time += 65
   assert.equal((await call(page, headers)).headers['x-lira-pin'], '1')
-  assert(lan.assign({ id, page: 0 }))
+  assert(lan.assign({ id, page: 0, initialPage: 3 }))
+  time += 65
+  const reminder = await call(page, { ...headers, 'x-lira-size': '1280x720' })
+  assert.equal(reminder.status, 204)
+  assert.equal(reminder.headers['x-lira-page'], '3')
+  assert.equal(lan.current().clients[0].viewport, '1280x720')
+  time += 65
+  const arrived = await call('/display/cockpit/3', headers)
+  assert.equal(arrived.headers['x-lira-page'], '3')
+  time += 65
+  const free = await call(page, headers)
+  assert.equal(free.headers['x-lira-page'], undefined)
+  assert.equal(free.headers['x-lira-pin'], undefined)
+  assert.equal(free.data, 'page 2')
   const moved = await ticket()
   layout = 'new'
   assert.equal((await press(moved)).status, 403)

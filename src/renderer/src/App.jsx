@@ -1,3 +1,4 @@
+import { listenToRigs } from './lib/rigs.js'
 import { useFlightAlerts } from './components/FlightAlerts.jsx'
 import Fuel from './components/Fuel.jsx'
 import { useEffect, useState } from 'react'
@@ -16,6 +17,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
 export default function App() {
+  useEffect(listenToRigs, [])
   const [view, setView] = useState('chat')
   const [entry,setEntry]=useState(null)
   const [settingsSection, setSettingsSection] = useState('model')

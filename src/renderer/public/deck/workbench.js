@@ -10,7 +10,15 @@ export function guides(boxes, members, hidden) {
     const max = Math.max(...members.map((i) => boxes[i][axis] + boxes[i][size]))
     for (const ratio of [0, 0.5, 1]) {
       const pos = min + (max - min) * ratio
-      if (others.some((b) => Math.abs(pos - b[axis] - ratio * b[size]) < 0.001)) result.push({ axis, pos })
+      if (
+        Math.abs(pos - ratio * 100) < 0.001 ||
+        others.some(
+          (b) =>
+            Math.abs(pos - b[axis] - ratio * b[size]) < 0.001 ||
+            (ratio !== 0.5 && Math.abs(pos - b[axis] - (1 - ratio) * b[size]) < 0.001)
+        )
+      )
+        result.push({ axis, pos })
     }
   }
   return result
@@ -39,14 +47,16 @@ export function preview(board, dialog) {
   body.style.cssText =
     'display:block;width:100%;height:100%;min-width:0;min-height:0;margin:0;padding:0;overflow:hidden'
   const copy = board.cloneNode(true)
-  copy.querySelectorAll('.grip,.alignment').forEach((el) => el.remove())
+  copy.querySelectorAll('.grip,.alignment,.marquee').forEach((el) => el.remove())
   copy
-    .querySelectorAll('.selected,.linked,.fixedTile')
-    .forEach((el) => el.classList.remove('selected', 'linked', 'fixedTile'))
+    .querySelectorAll('.selected,.linked,.fixedTile,.multiSelected')
+    .forEach((el) => el.classList.remove('selected', 'linked', 'fixedTile', 'multiSelected'))
   copy.style.cssText = 'width:100%;height:100%;margin:0'
   body.append(copy)
   html.append(body)
-  root.replaceChildren(css, html)
+  const extra = css.cloneNode(false)
+  extra.href = 'studio.css'
+  root.replaceChildren(css, extra, html)
   const select = dialog.querySelector('select')
   function fit() {
     const [w, h] = select.value.split('x').map(Number)

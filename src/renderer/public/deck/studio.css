@@ -196,3 +196,45 @@ body:not(.editing) .instrument {
 #geometry .tools button {
   white-space: normal;
 }
+#revisions {
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+}
+#revisions summary {
+  cursor: pointer;
+  color: var(--cyan);
+}
+#revisions p {
+  font-size: 12px;
+  color: #a6bfd0;
+  line-height: 1.55;
+}
+#historyList {
+  display: grid;
+  gap: 6px;
+}
+#historyList button {
+  padding: 8px;
+  font-size: 12px;
+  text-align: left;
+}
+#board .marquee {
+  position: absolute;
+  z-index: 230;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--cyan) 13%, transparent);
+  border: 1px solid var(--cyan);
+}
+#board.boxSelect {
+  touch-action: none;
+}
+#board.boxSelect :is(.pad, .instrument) {
+  cursor: crosshair;
+}
+#skin .soundRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}

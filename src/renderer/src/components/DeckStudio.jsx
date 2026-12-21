@@ -2,26 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './DeckStudio.css'
 
+import { RigControls } from './RigControls.jsx'
+import { rigLibrary } from '../lib/rigs.js'
 const slots = Array.from({ length: 8 }, (_, i) => i + 1)
-const rigsKey = 'lira-studio-rigs-v1'
-function readRigs() {
-  try {
-    const value = JSON.parse(localStorage.getItem(rigsKey))
-    if (Array.isArray(value)) return value.filter((r) => typeof r?.name === 'string' && r.views?.length === 8)
-  } catch {}
-  return []
-}
-function snapshot(deck, slot) {
-  const { bookFor, bookKey } = deck.profileStore(slot)
-  const book = bookFor(),
-    entry = book.entries[book.active]
-  const page = deck.lastProfilePage(entry)
-  const light = 'lira-display-' + slot
-  const brightness = Math.max(20, Math.min(100, Number(localStorage.getItem(light)) || 100))
-  const rate = Number(localStorage.getItem(light + '-hz'))
-  return { bookKey, book, entry, page, slot, light, brightness, hz: [4, 8, 10, 16].includes(rate) ? rate : 0 }
-}
-function Mini({ screen, active, onClick, preview }) {
+
+function Mini({ screen, active, onClick, preview, monitor }) {
   const { slot, page } = screen
   const entry = screen.book.entries[preview?.active] || screen.entry
   const layout = preview?.layout || entry.layout
@@ -32,28 +17,37 @@ function Mini({ screen, active, onClick, preview }) {
       <span>0{slot}</span>
       <b>{entry.name}</b>
       <i aria-hidden="true">
-        {d.boxes.map(
-          (box, i) =>
-            !d.hidden?.includes(i) && (
-              <i
-                key={i}
-                style={{
-                  left: box.x + '%',
-                  top: box.y + '%',
-                  width: box.w + '%',
-                  height: box.h + '%',
-                  zIndex: box.z || 0
-                }}
-                className={i < layout.pages[index].length ? 'key' : ''}
-              />
-            )
+        {monitor?.image ? (
+          <img alt="" src={monitor.image} />
+        ) : (
+          <>
+            {d.boxes.map(
+              (box, i) =>
+                !d.hidden?.includes(i) && (
+                  <i
+                    key={i}
+                    style={{
+                      left: box.x + '%',
+                      top: box.y + '%',
+                      width: box.w + '%',
+                      height: box.h + '%',
+                      zIndex: box.z || 0
+                    }}
+                    className={i < layout.pages[index].length ? 'key' : ''}
+                  />
+                )
+            )}
+          </>
         )}
       </i>
       <small>{d.name || 'Page ' + (index + 1)}</small>
+      <small className="studioStatus" data-state={monitor?.status || 'Déconnecté'}>
+        {monitor?.status || 'Déconnecté'}
+      </small>
     </button>
   )
 }
-export function DeckStudio({ initial, close, clients }) {
+export function DeckStudio({ initial, close, clients, data }) {
   const dialog = useRef(null),
     frame = useRef(null),
     deck = useRef(null)
@@ -61,8 +55,10 @@ export function DeckStudio({ initial, close, clients }) {
   const [slot, setSlot] = useState(initial)
   const [draft, setDraft] = useState(null)
   const [notice, setNotice] = useState('')
-  const [rigs, setRigs] = useState(readRigs)
-  const [rig, setRig] = useState('')
+  const [monitors, setMonitors] = useState([])
+  const [night, setNight] = useState(() => !!localStorage.getItem('lira-studio-night'))
+  const liveModel = data.status === 'Flux actif' && !data.simulation ? data.model : ''
+  const clipboard = useRef(null)
   const [version, setVersion] = useState(0)
   const current = screens[slot - 1]
   const previewing = !!draft
@@ -77,19 +73,47 @@ export function DeckStudio({ initial, close, clients }) {
     }
   }, [previewing, slot])
   function reload() {
-    if (deck.current) setScreens(slots.map((i) => snapshot(deck.current, i)))
+    if (deck.current) setScreens(slots.map(deck.current.snapshot))
   }
   useEffect(() => {
     dialog.current.showModal()
     let alive = true
-    import(/* @vite-ignore */ new URL('deck/profiles.js', document.baseURI).href)
+    rigLibrary
       .then((module) => {
         if (!alive) return
         deck.current = module
         reload()
       })
       .catch(() => setNotice('Bibliothèques indisponibles. Ferme et rouvre le Studio.'))
+    let timer
+    async function update() {
+      try {
+        if (!document.hidden) {
+          const list = await window.api.starCitizen.studioScreens()
+          if (alive) setMonitors(list)
+        }
+      } catch {
+        if (alive) setMonitors([])
+      } finally {
+        if (alive) timer = setTimeout(update, 1000)
+      }
+    }
+    update()
+    function restored({ detail }) {
+      if (detail.ok) {
+        setNight(false)
+        reload()
+        setVersion((n) => n + 1)
+      }
+      setNotice(detail.message || '')
+    }
+    window.addEventListener('lira-rig', restored)
     function receive({ source, data }) {
+      if (source === frame.current?.contentWindow && data?.type === 'studio-copy') {
+        clipboard.current = data.value
+        setNotice('Copié. Choisis un autre cockpit, puis Coller.')
+        return
+      }
       if (!frame.current || source !== frame.current.contentWindow || data?.type !== 'studio-state') return
       setDraft(data.draft || null)
       setNotice(data.notice || '')
@@ -102,6 +126,8 @@ export function DeckStudio({ initial, close, clients }) {
     window.addEventListener('storage', changed)
     return () => {
       alive = false
+      clearTimeout(timer)
+      window.removeEventListener('lira-rig', restored)
       window.removeEventListener('message', receive)
       window.removeEventListener('storage', changed)
     }
@@ -110,7 +136,11 @@ export function DeckStudio({ initial, close, clients }) {
     frame.current?.contentWindow.postMessage({ type: 'studio', command, ...payload }, '*')
   }
   function leave(next) {
-    if (draft && !window.confirm('Abandonner les changements en direct du cockpit ' + slot + ' ?')) return
+    if (
+      draft &&
+      !window.confirm('Quitter l’aperçu et conserver le brouillon local du cockpit ' + slot + ' ?')
+    )
+      return
     send('discard')
     setDraft(null)
     setNotice('')
@@ -124,72 +154,23 @@ export function DeckStudio({ initial, close, clients }) {
       setNotice('Réglage non enregistré.')
     }
   }
-  function memorize() {
-    const name = rig.trim()
-    if (!name || draft) return
-    if (screens.some((s) => s.book.readOnly))
-      return setNotice('Une bibliothèque est illisible. Sauvegarde annulée.')
-    if (rigs.some((r) => r.name === name) && !confirm('Remplacer cette configuration ?')) return
-    const views = screens.map(({ entry, page, brightness, hz }) => ({
-      profile: entry.localId,
-      page: entry.layout.details[page].localId,
-      brightness,
-      hz
-    }))
+  function toggleNight() {
+    const key = 'lira-studio-night'
     try {
-      const next = [{ name, views }, ...rigs.filter((r) => r.name !== name)]
-      localStorage.setItem(rigsKey, JSON.stringify(next))
-      setRigs(next)
-      setNotice('Les huit postes sont mémorisés.')
-    } catch {
-      setNotice('Espace insuffisant pour enregistrer la configuration.')
-    }
-  }
-  function restore() {
-    const config = rigs.find((r) => r.name === rig)
-    if (!config || draft) return
-    const writes = []
-    const previous = new Map()
-    try {
-      slots.forEach((i) => {
-        const { book, bookKey, light } = snapshot(deck.current, i)
-        const v = config.views[i - 1]
-        const index = book.entries.findIndex((e) => e.localId === v.profile)
-        const entry = book.entries[index]
-        const page = entry?.layout.details.findIndex((d) => d.localId === v.page)
-        if (
-          book.readOnly ||
-          !entry ||
-          page < 0 ||
-          ![0, 4, 8, 10, 16].includes(v.hz) ||
-          !(v.brightness >= 20 && v.brightness <= 100)
-        )
-          throw Error()
-        book.active = index
-        entry.last = page
-        writes.push(
-          [bookKey, JSON.stringify(book)],
-          [light, String(v.brightness)],
-          [light + '-hz', String(v.hz)]
-        )
-      })
-      for (const [key, value] of writes) {
-        previous.set(key, localStorage.getItem(key))
-        localStorage.setItem(key, value)
-      }
-      const bus = new BroadcastChannel('lira-atelier-v1')
-      for (const id of slots) bus.postMessage({ slot: id, type: 'saved' })
-      bus.close()
+      const cached = night ? JSON.parse(localStorage.getItem(key)) : null
+      const defaults = screens.map((s) => s.brightness)
+      if (!night) localStorage.setItem(key, JSON.stringify(defaults))
+      screens.forEach((s, i) =>
+        localStorage.setItem(s.light, String(night ? cached?.[i] || 100 : Math.min(35, s.brightness)))
+      )
+      if (night) localStorage.removeItem(key)
+      setNight(!night)
       reload()
-      setVersion((n) => n + 1)
-      setNotice('Configuration rappelée sur les huit postes.')
     } catch {
-      for (const [key, value] of previous)
-        if (value == null) localStorage.removeItem(key)
-        else localStorage.setItem(key, value)
-      setNotice('Rappel impossible. Vérifie les profils, les pages et le stockage.')
+      setNotice('Réglage de nuit impossible. Vérifie le stockage.')
     }
   }
+  const station = monitors.filter((m) => m.slot === slot)
   const peers = clients.filter((c) => c.approved && c.slot === slot)
   const connected = clients.filter((c) => c.approved && c.slot)
   async function assign(client, prop, n) {
@@ -239,6 +220,9 @@ export function DeckStudio({ initial, close, clients }) {
             key={s.slot}
             screen={s}
             active={s.slot === slot}
+            monitor={
+              monitors.find((m) => m.slot === s.slot && m.image) || monitors.find((m) => m.slot === s.slot)
+            }
             preview={s.slot === slot ? draft : null}
             onClick={() => {
               if (slot !== s.slot) leave(() => setSlot(s.slot))
@@ -287,36 +271,42 @@ export function DeckStudio({ initial, close, clients }) {
                 </option>
               ))}
             </select>
-            <details name="deck-options">
-              <summary>Simulateur</summary>
+            <button aria-pressed={night} onClick={toggleNight} title="Synchroniser les huit cockpits">
+              {night ? 'Rétablir le jour' : 'Nuit · tous'}
+            </button>
+            <RigControls model={liveModel} draft={draft} notice={setNotice} reload={reload} />
+            <details className="viewSizes" name="deck-options">
+              <summary>Écrans · {station.length}</summary>
               <div>
-                <b>Configuration des 8 cockpits</b>
-                <p>
-                  Profils, pages, lumière et cadence. Les dispositions Windows et les autorisations réseau
-                  restent indépendantes.
-                </p>
-                <input
-                  aria-label="Nom de la configuration"
-                  placeholder="Nom de la configuration"
-                  maxLength={40}
-                  value={rig}
-                  onChange={(e) => setRig(e.target.value)}
-                />
-                <button disabled={!rig.trim() || !!draft} onClick={memorize}>
-                  Mémoriser
-                </button>
-                <select
-                  aria-label="Configurations enregistrées"
-                  value={rigs.some((r) => r.name === rig) ? rig : ''}
-                  onChange={(e) => setRig(e.target.value)}
+                <b>Cockpit {slot} · aperçu à l’échelle</b>
+                {station.length === 0 && (
+                  <p>Ouvre un Deck ou associe un navigateur pour obtenir sa résolution.</p>
+                )}
+                {station.map((m, i) => (
+                  <section key={i}>
+                    {m.image && <img src={m.image} alt={'Vue de ' + m.name} />}
+                    <span>
+                      {m.name} · {m.status}{' '}
+                      {m.remote ? ' · ' + (m.latency ?? '—') + ' ms · ' + (m.rate ?? '—') + ' i/s' : ''}
+                    </span>
+                    <button
+                      disabled={!m.viewport}
+                      onClick={(e) => {
+                        e.currentTarget.closest('details').open = false
+                        send('size', { viewport: m.viewport })
+                      }}
+                    >
+                      {m.viewport?.replace('x', ' × ') || 'En attente'}
+                    </button>
+                  </section>
+                ))}
+                <button
+                  onClick={(e) => {
+                    e.currentTarget.closest('details').open = false
+                    send('size')
+                  }}
                 >
-                  <option value="">Configurations</option>
-                  {rigs.map((r) => (
-                    <option key={r.name}>{r.name}</option>
-                  ))}
-                </select>
-                <button disabled={!!draft || !rigs.some((r) => r.name === rig)} onClick={restore}>
-                  Rappeler
+                  Formats courants
                 </button>
               </div>
             </details>
@@ -396,6 +386,9 @@ export function DeckStudio({ initial, close, clients }) {
           </div>
           <iframe
             ref={frame}
+            onLoad={() => {
+              if (clipboard.current) send('pasteReady', { value: clipboard.current })
+            }}
             key={slot + '-' + version}
             title="Éditeur du cockpit"
             src={'./deck/index.html?studio=1&slot=' + slot}

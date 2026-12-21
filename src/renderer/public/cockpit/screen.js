@@ -374,6 +374,7 @@ async function watch(token, screen) {
       headers: {
         Authorization: 'Bearer ' + token,
         'X-Lira-Frame': painted,
+        'X-Lira-Size': innerWidth + 'x' + innerHeight,
         'X-Lira-Latency': String(Math.round(latency)),
         'X-Lira-Rate': String(rate),
         'X-Lira-Name': encodeURIComponent(label)
@@ -419,6 +420,15 @@ async function watch(token, screen) {
       }
     }
     const slot = Number(response.headers.get('X-Lira-Slot'))
+    if (slot && response.headers.has('X-Lira-Page') && !pin) {
+      activeSlot = slot
+      restore = false
+      const dest = Number(response.headers.get('X-Lira-Page'))
+      if (Number.isInteger(dest) && dest >= 0 && dest <= 24 && page !== dest) {
+        select(dest)
+        return schedule(55)
+      }
+    }
     if (slot) {
       if (activeSlot && activeSlot !== slot) {
         restore = true
@@ -481,6 +491,12 @@ async function watch(token, screen) {
       painted = response.headers.get('X-Lira-Frame') || ''
       fresh()
       showTargets(response, token)
+      if (
+        image.dataset.page &&
+        Number(image.dataset.page) !== page &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      )
+        image.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 160 })
       image.dataset.page = page
       image.hidden = false
       frames++

@@ -54,6 +54,13 @@ const api = {
     },
     flightLog: (change) => ipcRenderer.invoke('sc:flightLog', change),
     instruments: () => ipcRenderer.invoke('sc:instruments'),
+    onRig: cb=>{
+      const fn=(_,payload)=>cb(payload)
+      ipcRenderer.on('sc:applyRig',fn)
+      return ()=>ipcRenderer.removeListener('sc:applyRig',fn)
+    },
+    rigDone:(id,ok)=>ipcRenderer.invoke('sc:rigDone',{id,ok}),
+    studioScreens:()=>ipcRenderer.invoke('sc:studioScreens'),
     studioEdit: slot => ipcRenderer.invoke('sc:studioEdit', slot),
     micStatus: active => ipcRenderer.invoke('sc:micStatus', active),
     voiceState: () => ipcRenderer.invoke('sc:voiceState'),

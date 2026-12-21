@@ -52,9 +52,11 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 Dans **Cockpit → Lira Deck Studio**, choisis l’une des huit miniatures. Travaille depuis la fenêtre principale et vérifie le résultat sur tes écrans locaux ou réseau. L’aperçu suspend les commandes du poste concerné. **Enregistrer** applique la disposition, **Annuler** retrouve la version précédente.
 
-- Glisse un instrument depuis **Composants et images**. Avec **Ctrl + clic** ou **Sélection multiple**, déplace, redimensionne et aligne plusieurs cartes ensemble. Mémorise le style de tes boutons.
+- **Un simulateur par vaisseau.** Place les fenêtres, nomme chaque écran réseau et ouvre **Simulateur**. Mémorise la configuration puis, en **Jeu local**, choisis **Associer à…**. Quand tu retrouves ce modèle, Lira rappelle les profils, les pages et l’affichage des huit cockpits, replace les fenêtres et réattribue les navigateurs déjà connectés. Ce rappel n’envoie aucune action au jeu.
+- Pour préparer un deuxième vaisseau, donne un autre nom et clique sur **Dupliquer les 8 profils**. Rappelle cette copie avant de la modifier. Chaque cockpit garde un brouillon local et jusqu’à huit versions précédentes par profil. L’export du simulateur exclut les actions et les autorisations.
+- Glisse un instrument depuis **Composants et images**. Avec **Rectangle**, **Maj + glisser** ou **Ctrl + clic**, sélectionne plusieurs cartes à grouper, déplacer, redimensionner ou aligner. Copie un panneau vers un autre poste et choisis le style et le son de ses boutons.
 - En pilotage, touche deux fois un instrument pour l’agrandir. Touche **Retour au cockpit** pour retrouver la page.
-- Pour chaque poste, règle la lumière et la cadence. **Simulateur** mémorise les choix des huit postes. **Réseau** permet d’attribuer un cockpit et une page aux navigateurs déjà approuvés.
+- **Écrans** montre les vues disponibles et permet de vérifier les dimensions. **Réseau** attribue un cockpit et une page aux navigateurs approuvés. **Nuit · tous** atténue les huit cockpits ensemble.
 - Dans le chat, active **Questions au copilote** et dis « Lira, affiche l’ingénierie sur l’écran deux ». Lira agrandit le panneau pendant 30 secondes sur le cockpit 2 ouvert.
 
 [Guide du Studio et du partage en direct](docs/lira-deck.md#lira-deck-studio)

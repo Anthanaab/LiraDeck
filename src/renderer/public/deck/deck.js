@@ -1,3 +1,4 @@
+import { checkpoint, saveDraft, showHistory } from './revisions.js'
 import { attachTools, applySkin } from './tools.js'
 import { resizeGroup, rates, studioChannel } from './studio.js'
 import {
@@ -1010,7 +1011,7 @@ async function poll(origin) {
     if (previous?.model !== data.model) {
       checks.clear()
       document.querySelector('.shipname').textContent = data.name || 'JEU LOCAL'
-      pendingModel = !ignoreFirstModel && library.auto !== false ? data.model : null
+      pendingModel = !data.rigActive && !ignoreFirstModel && library.auto !== false ? data.model : null
       ignoreFirstModel = false
     }
     if ($('commands').open && (data.status !== 'Flux actif' || previous?.model !== data.model))
@@ -1678,21 +1679,27 @@ function extraPanel(tile, h) {
   checklist(body, checks.get(key), !editing && !window.liraProjection)
   readout(tile, h)
 }
-function soundEffect(kind) {
-  if (!$('mechanics').checked || !strength()) return
+function soundEffect(kind, item = {}, preview = false) {
+  if (item.sound === 'mute' || (!preview && (!$('mechanics').checked || !strength()))) return
+  const volume = (item.volume ?? 100) / 100
+  if (!volume) return
   try {
     const ctx = (effectsAudio ??= new AudioContext())
     if (ctx.state === 'suspended') ctx.resume()
     const style = document.documentElement.dataset.finish
     const tone = { industrial: 0.7, technical: 1.15, luxury: 1.32, sport: 0.9 }[style] || 1
-    const f = tone * ({ key: 380, lever: 170, dial: 790, guard: 125, selector: 520, boot: 1320 }[kind] || 300)
+    const f =
+      { soft: 420, relay: 145, digital: 960 }[item.sound] ||
+      tone * ({ key: 380, lever: 170, dial: 790, guard: 125, selector: 520, boot: 1320 }[kind] || 300)
     const osc = ctx.createOscillator(),
       v = ctx.createGain(),
       now = ctx.currentTime
-    osc.type = kind === 'dial' ? 'sine' : 'triangle'
+    osc.type =
+      { soft: 'sine', relay: 'square', digital: 'triangle' }[item.sound] ||
+      (kind === 'dial' ? 'sine' : 'triangle')
     osc.frequency.setValueAtTime(f, now)
     osc.frequency.exponentialRampToValueAtTime(f * 0.36, now + 0.055)
-    v.gain.setValueAtTime(0.09 * strength(), now)
+    v.gain.setValueAtTime((item.sound === 'relay' ? 0.04 : 0.09) * volume * (preview ? 1 : strength()), now)
     v.gain.exponentialRampToValueAtTime(0.0001, now + 0.075)
     osc.connect(v).connect(ctx.destination)
     osc.start()
@@ -1739,6 +1746,34 @@ function wake() {
   )
   const finish = themes[theme][4]
   const effect = {
+    misc: [{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0)' }],
+    mirai: [
+      { opacity: 0.15, transform: 'translateX(-8%)' },
+      { opacity: 1, transform: 'translateX(0)' }
+    ],
+    crusader: [{ clipPath: 'inset(49% 0)' }, { clipPath: 'inset(0)' }],
+    argo: [
+      { filter: 'brightness(.3)' },
+      { filter: 'brightness(.8)' },
+      { filter: 'brightness(.65)' },
+      { filter: 'brightness(1)' }
+    ],
+    co: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }],
+    esperia: [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(72% at 50% 50%)' }],
+    banu: [
+      { opacity: 0.3, filter: 'blur(3px)' },
+      { opacity: 1, filter: 'blur(0px)' }
+    ],
+    gatac: [
+      { clipPath: 'polygon(50% 0,50% 50%,50% 100%,50% 50%)' },
+      { clipPath: 'polygon(0 0,100% 0,100% 100%,0 100%)' }
+    ],
+    tumbril: [{ clipPath: 'inset(0 0 100%)' }, { clipPath: 'inset(0)' }],
+    kruger: [{ clipPath: 'inset(0 48%)' }, { clipPath: 'inset(20% 5%)' }, { clipPath: 'inset(0)' }],
+    aopoa: [
+      { opacity: 0.2, transform: 'scale(1.05)' },
+      { opacity: 1, transform: 'scale(1)' }
+    ],
     drake: [
       { filter: 'brightness(.2)' },
       { filter: 'brightness(1.35)' },
@@ -1764,7 +1799,7 @@ function wake() {
     }[finish] || [{ opacity: 0.4 }, { opacity: 1 }]
   Array.from($('hud').children).forEach((el, i) =>
     el.animate(effect, {
-      delay: (brandIndex % 2 ? 2 - i : i) * (75 + brandIndex * 4),
+      delay: (brandIndex % 2 ? 2 - (i % 3) : i % 3) * (75 + brandIndex * 4),
       duration: strength() * (560 + brandIndex * 12),
       fill: 'backwards',
       easing: 'ease-out'
@@ -2073,6 +2108,11 @@ const tools = attachTools({
   detail: () => config.details[page],
   items: elements,
   selected: () => selected,
+  editing: () => editing,
+  choose: (i) => {
+    selected = i
+  },
+  soundEffect,
   render,
   paint
 })
@@ -2357,7 +2397,7 @@ function paint() {
       if (!event.isTrusted || event.detail !== 1) return
       if (item.mechanism === 'lamp') return
       if (button.classList.contains('canAssign')) return openCommands(i)
-      soundEffect(item.mechanism)
+      soundEffect(item.mechanism, item)
       if (item.mechanism === 'selector') {
         const n = item.steps || 3,
           rect = button.getBoundingClientRect()
@@ -2464,6 +2504,34 @@ let positionIndex = 0,
   undo = [],
   redo = [],
   lastEdit
+const revisionKey = () => slot + ':' + profile().localId
+function historyError() {
+  $('historyStatus').textContent = 'Historique indisponible · vérifie le stockage'
+}
+function refreshHistory() {
+  const key = revisionKey()
+  $('historyList').dataset.key = key
+  $('historyList').replaceChildren()
+  showHistory(key, (entry) => {
+    if (!editing || revisionKey() !== key) return
+    tools.clear()
+    config = entry.layout
+    page = entry.page
+    selected = 0
+    render()
+    trackEdit()
+    $('heading').textContent = 'Aperçu restauré · enregistre pour appliquer'
+  }).catch(historyError)
+}
+function keepDraft() {
+  const key = revisionKey()
+  saveDraft(key, config, page)
+    .then(() => {
+      if (editing && revisionKey() === key)
+        $('historyStatus').textContent = 'Brouillon enregistré · historique'
+    })
+    .catch(historyError)
+}
 function snapshotEdit() {
   return { layout: JSON.stringify(config), page, selected }
 }
@@ -2471,6 +2539,7 @@ function trackEdit() {
   if (!editing) return
   const next = snapshotEdit()
   if (studio && (!lastEdit || lastEdit.layout !== next.layout || lastEdit.page !== next.page)) queuePreview()
+  if (lastEdit && (lastEdit.layout !== next.layout || lastEdit.page !== next.page)) keepDraft()
   if (lastEdit && lastEdit.layout !== next.layout) {
     undo.push(lastEdit)
     if (undo.length > 24) undo.shift()
@@ -2490,6 +2559,7 @@ function restore(from, to) {
   lastEdit = null
   render()
   trackEdit()
+  keepDraft()
 }
 $('undo').onclick = () => restore(undo, redo)
 $('redo').onclick = () => restore(redo, undo)
@@ -2713,6 +2783,16 @@ function selectedCopy() {
 }
 $('copyPad').onclick = () => {
   clipboardPad = selectedCopy()
+  if (studio) {
+    const safe = portable(config, symbols, colors)
+    const item = clipboardPad.hud
+      ? screenList(safe.details[page])[selected - count()]
+      : safe.pages[page][selected]
+    window.parent.postMessage(
+      { type: 'studio-copy', value: { live: false, hud: clipboardPad.hud, item } },
+      '*'
+    )
+  }
   inspector()
   $('heading').textContent =
     (clipboardPad.hud ? 'MFD' : 'Bouton') + ' copié · colle-le sur la page de ton choix'
@@ -3069,12 +3149,19 @@ function tabs() {
     tab.setAttribute('aria-pressed', page === i)
     tab.onclick = () => {
       if (draft && !studio) return
+      const fade =
+        page !== i &&
+        !editing &&
+        $('effects').checked &&
+        strength() &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
       closeFocus()
       tools.clear()
       page = i
       selected = 0
       if (!editing) rememberPage()
       render()
+      if (fade) $('board').animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 160 })
     }
     $('pages').append(tab)
   })
@@ -3133,6 +3220,7 @@ function rememberView() {
 }
 function restoreDeck(view) {
   if (draft || editing || $('fleet').open) return
+  library = bookFor()
   const index = sceneProfileIndex(library, view)
   const layout = library.entries[index]?.layout
   const dest = layout?.details.findIndex((detail) => detail.localId === view.page)
@@ -3194,6 +3282,7 @@ function finish(save) {
   $('zoomLevel').onchange()
   $('bench').close()
   if (!save) {
+    saveDraft(revisionKey(), null).catch(historyError)
     if (localStorage.getItem(bookKey) !== editBase) {
       library = bookFor()
       config = profile().layout
@@ -3206,7 +3295,11 @@ function finish(save) {
   render()
   if (save) {
     profile().layout = config
-    if (rememberPage()) $('feedback').textContent = 'Disposition enregistrée'
+    const previousPage = backup.details[profile().last] ? profile().last : 0
+    if (rememberPage()) {
+      checkpoint(revisionKey(), backup, previousPage).catch(historyError)
+      $('feedback').textContent = 'Disposition enregistrée'
+    }
     rememberView()
   }
   window.scrollTo(0, 0)
@@ -3272,7 +3365,13 @@ function beginEditing(index = selected) {
       .forEach((animation) => animation.cancel())
     window.liraDeck?.edit(true)
     render()
-  } else if (index !== selected) selectItem(index)
+    refreshHistory()
+  } else if (index !== selected) {
+    if (tools.contains(index)) {
+      selected = index
+      render()
+    } else selectItem(index)
+  }
 }
 $('cancel').onclick = () => finish(false)
 $('pilot').onclick = $('save').onclick = () => finish(true)
@@ -3320,6 +3419,13 @@ function panelActions(index) {
       screen ? screenList(detail).length >= maxCards : count() >= maxCards
     )
     add('Copier', 'copy', () => $('copyPad').click())
+    if (editing && tools.contains(index) && tools.indices().length > 1)
+      add('Grouper la sélection', 'plus', tools.group)
+    if (item.cluster)
+      add('Dissocier du groupe', 'unlock', () => {
+        delete elements()[index].cluster
+        render()
+      })
   } else {
     add('Ajouter un panneau…', 'system', () => chooseScreen(-1, true), screenList(detail).length >= maxCards)
     add('Ajouter un bouton', 'plus', () => $('addPad').click(), count() >= maxCards)
@@ -3435,6 +3541,7 @@ function endPreview(type = 'cancel') {
   bus.postMessage({ type, slot })
 }
 function completeStudio(save) {
+  const previousPage = lastProfilePage(profile())
   $('bench').close()
   if (save) {
     if (library.readOnly || localStorage.getItem(bookKey) !== initialBook)
@@ -3443,6 +3550,8 @@ function completeStudio(save) {
     profile().last = page
     if (!persist()) return state('Impossible d’enregistrer. Vérifie le stockage.', lastPreview)
   }
+  if (save) checkpoint(revisionKey(), backup, previousPage).catch(historyError)
+  else saveDraft(revisionKey(), null).catch(historyError)
   endPreview(save ? 'saved' : 'cancel')
   openStudio()
   state(save ? 'Disposition enregistrée sur le poste ' + slot : 'Disposition précédente rétablie')
@@ -3612,6 +3721,21 @@ if (studio) {
   $('sounds').checked = $('effects').checked = false
   window.addEventListener('message', ({ source, data }) => {
     if (source !== window.parent || data?.type !== 'studio') return
+    if (data.command === 'size') {
+      const dropdown = $('resolution').querySelector('select')
+      dropdown.querySelector('[data-custom]')?.remove()
+      if (/^\d{2,5}x\d{2,5}$/.test(data.viewport)) {
+        const option = new Option('Écran · ' + data.viewport.replace('x', ' × '), data.viewport)
+        option.dataset.custom = '1'
+        dropdown.prepend(option)
+        dropdown.selectedIndex = 0
+      }
+      preview($('board'), $('resolution'))
+    }
+    if (data.command === 'pasteReady' && data.value?.item) {
+      clipboardPad = data.value
+      inspector()
+    }
     if (data.command === 'save') completeStudio(true)
     if (data.command === 'cancel') completeStudio(false)
     if (data.command === 'discard') endPreview()
@@ -3653,7 +3777,7 @@ if (studio) {
       const active = library.active
       library = bookFor()
       if (!dirty && library.entries[active]) library.active = active
-      if (previous?.model !== data.model && library.auto !== false && !data.simulation) {
+      if (!data.rigActive && previous?.model !== data.model && library.auto !== false && !data.simulation) {
         const index = matchProfile(library.entries, data.model)
         if (index >= 0) library.active = index
       }

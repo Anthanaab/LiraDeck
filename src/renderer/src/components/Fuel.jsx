@@ -112,7 +112,7 @@ export default function Fuel({ onCommands, alerts }) {
   const [lanError, setLanError] = useState(false)
   const lan = data.lan
   const [images, setImages] = useState({})
-  const previewing = screensTab && !!lan?.clients?.length && data.status === 'Flux actif'
+  const previewing = !studio && screensTab && !!lan?.clients?.length && data.status === 'Flux actif'
   useEffect(() => {
     if (!previewing) {
       setImages({})
@@ -219,7 +219,7 @@ export default function Fuel({ onCommands, alerts }) {
             {data.simulation ? 'Simulation' : ready ? 'Jeu connecté' : 'Hors jeu'}
           </span>
         </div>
-        {studio && <DeckStudio initial={slot} close={()=>setStudio(false)} clients={lan?.clients||[]} />}
+        {studio && <DeckStudio data={data} initial={slot} close={()=>setStudio(false)} clients={lan?.clients||[]} />}
         <nav className="work-tabs" aria-label="Cockpit">
           <button onClick={()=>setStudio(true)}>Lira Deck Studio</button>
           <button aria-pressed={!screensTab} onClick={() => setScreensTab(false)}>

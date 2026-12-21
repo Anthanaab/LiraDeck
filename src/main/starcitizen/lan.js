@@ -103,7 +103,7 @@ export function createLan(
     client.until = now() + 900000
     return true
   }
-  function assign({ id, page }) {
+  function assign({ id, page, initialPage }) {
     const client = current() && [...active.clients.values()].find((c) => c.id === id)
     if (
       !client?.approved ||
@@ -113,6 +113,8 @@ export function createLan(
       page > (client.count ?? 24)
     )
       return false
+    client.initialPage =
+      !page && Number.isInteger(initialPage) && initialPage >= 0 && initialPage <= 24 ? initialPage : null
     client.pin = page
     client.tap = null
     client.frame = null
@@ -134,7 +136,7 @@ export function createLan(
       return false
     if (slot !== undefined && c.slot !== slot) {
       disarm(c)
-      Object.assign(c, { slot, pin: 0, page: null, count: undefined, frame: null })
+      Object.assign(c, { slot, pin: 0, initialPage: null, page: null, count: undefined, frame: null })
     }
     if (format !== undefined && format !== c.format) {
       // Les zones tactiles et leur échelle changent avec le format.
@@ -190,6 +192,7 @@ export function createLan(
       ({
         id,
         peer,
+        viewport,
         name,
         approved,
         page,
@@ -205,6 +208,7 @@ export function createLan(
         limited,
         rate
       }) => ({
+        ...(viewport ? { viewport } : {}),
         limited: quality === 'auto' && !!limited,
         rate: now() - last < 2000 ? rate : null,
         slot,
@@ -352,6 +356,9 @@ export function createLan(
             } catch {} // Ignorer un nom mal encodé sans interrompre le flux.
           }
           res.setHeader('X-Lira-Slot', client.slot)
+          const viewport = /^(\d{2,5})x(\d{2,5})$/.exec(h['x-lira-size'])
+          if (viewport && viewport.slice(1).every((n) => +n >= 64 && +n <= 16384))
+            client.viewport = viewport[0]
           const reading = Number(h['x-lira-latency'])
           if (Number.isInteger(reading) && reading > 0 && reading < 10000) client.latency = reading
           const rate = Number(h['x-lira-rate'])
@@ -362,6 +369,11 @@ export function createLan(
           res.setHeader('X-Lira-Interval', Math.ceil(1000 / fps))
           client.last = now()
           client.until = now() + 900000
+          if (client.initialPage != null && client.viewport) {
+            res.setHeader('X-Lira-Page', client.initialPage)
+            if (page !== client.initialPage) return reject(204)
+            client.initialPage = null
+          }
           if (client.pin) {
             res.setHeader('X-Lira-Pin', client.pin)
             if (page !== client.pin) {
