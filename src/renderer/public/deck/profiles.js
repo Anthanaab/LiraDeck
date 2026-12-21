@@ -1,3 +1,4 @@
+import { uniqueName } from './cockpit.js'
 import { validBox, prepareLayout, localLayout } from './layout.js'
 export { targets } from './workshop.js'
 
@@ -170,6 +171,10 @@ export function identifyControls(book) {
   return book
 }
 
+export function lastProfilePage(entry) {
+  return Number.isInteger(entry?.last) && entry.layout.pages[entry.last] ? entry.last : 0
+}
+
 // Une copie de page ou de profil peut conserver les mêmes identifiants enfants.
 // Ne rechercher un élément que dans son parent d’origine.
 export function selectionAfterSave(previous, next, { index, page, selected }) {
@@ -198,6 +203,68 @@ export function selectionAfterSave(previous, next, { index, page, selected }) {
   }
 }
 
+// Avant la bibliothèque commune, les deux modes pouvaient attribuer le même
+// identifiant à deux profils différents dans une disposition multi-écrans.
+export function sceneProfileIndex(book, view) {
+  return book.entries.findIndex((entry) => {
+    // Sans aucun ancien stockage, les deux fenêtres utilisaient le même Standard implicite.
+    if (view.shared || !book.migrated) return entry.localId === view.profile
+    if (view.live) return entry.legacyDemoId == null && entry.localId === view.profile
+    return entry.legacyDemoId === view.profile
+  })
+}
+
+function checkedBook(saved) {
+  if (
+    !Array.isArray(saved?.entries) ||
+    !Number.isInteger(saved.active) ||
+    !saved.entries[saved.active] ||
+    !saved.entries.every(
+      ({ name, layout }) =>
+        typeof name === 'string' &&
+        Array.isArray(layout?.pages) &&
+        layout.pages.length &&
+        layout.pages.length === layout.details?.length &&
+        layout.pages.every(
+          (page, i) =>
+            Array.isArray(page) &&
+            typeof layout.details[i]?.name === 'string' &&
+            page.every((b) => b && typeof b === 'object')
+        )
+    )
+  )
+    throw Error('Profil illisible')
+  return identifyControls(saved)
+}
+
+function standard(layout = upgrade(fresh()), last = 0) {
+  return identifyControls({ localActions: 1, active: 0, entries: [{ name: 'Standard', layout, last }] })
+}
+
+// Fusion déterministe, y compris si le centre de commandes ou la projection
+// ouvre le stockage en premier. La première sauvegarde fige la migration.
+function mergeBooks(game, demo) {
+  if (!game && !demo) return standard()
+  if (game) game.migrated = true
+  else demo.migrated = true
+  if (!demo) return game
+  for (const entry of demo.entries) entry.legacyDemoId = entry.localId
+  if (!game) return demo
+  game.nextLocalId = Math.max(game.nextLocalId, demo.nextLocalId)
+  for (const entry of [...game.entries, ...demo.entries]) {
+    game.nextLocalId = Math.max(game.nextLocalId, entry.localId + 1)
+  }
+  for (const entry of demo.entries) {
+    // Les identifiants de pages et de boutons sont privés à chaque profil.
+    if (game.entries.some((other) => other.localId === entry.localId)) entry.localId = game.nextLocalId++
+    const name = entry.name.trim()
+    if (uniqueName(name, game.entries) !== name)
+      entry.name = uniqueName(name.slice(0, 23).trimEnd() + ' · Simulation', game.entries)
+    game.entries.push(entry)
+  }
+  return game
+}
+
 // Les deux éditeurs utilisent les mêmes profils, y compris les migrations hors jeu.
 export function profileStore(slot) {
   const legacyName = (real) => (real ? 'lira-deck-game-v1' : 'lira-deck-demo-v1')
@@ -205,8 +272,9 @@ export function profileStore(slot) {
   // Nettoyer aussi les profils inactifs et les anciennes clés des huit fenêtres.
   function readLocal(key) {
     const raw = localStorage.getItem(key)
-    if (!raw) return null
+    if (raw === null) return null
     const value = localLayout(JSON.parse(raw))
+    if (!value || typeof value !== 'object') throw Error('Profil illisible')
     const migrated = JSON.stringify(value)
     if (!window.liraProjection && migrated !== raw) {
       try {
@@ -215,68 +283,50 @@ export function profileStore(slot) {
     }
     return value
   }
-  function loadLayout(real) {
-    try {
-      const saved = upgrade(readLocal(storageName(real)) ?? (slot === 1 && readLocal(legacyName(real))))
-      if (
-        saved.pages.length > 0 &&
-        saved.pages.length <= 24 &&
-        saved.pages.every(
-          (row) =>
-            row.length === 6 &&
-            row.every(
-              (b) =>
-                Object.hasOwn(symbols, b.symbol) && colors.includes(b.color) && typeof b.label === 'string'
-            )
-        ) &&
-        saved.details.length === saved.pages.length &&
-        saved.details.every(
-          (d) =>
-            typeof d.name === 'string' &&
-            (!d.hidden || Array.isArray(d.hidden)) &&
-            d.boxes.length === 9 &&
-            d.boxes.every(validBox) &&
-            d.hud.length === 2 &&
-            d.hud.every((h) => Number.isInteger(h.source) && readings[h.source] && colors.includes(h.color))
-        )
-      )
-        return saved
-    } catch {}
-    return upgrade(fresh())
-  }
-  const bookKey = (real) => storageName(real) + '-profiles'
-  function bookFor(real, { strict = false } = {}) {
-    try {
-      const saved = readLocal(bookKey(real))
-      // L’éditeur de Lira ne doit jamais écraser un stockage illisible par le profil par défaut.
-      if (strict && saved !== null) {
-        const valid =
-          Array.isArray(saved.entries) &&
-          saved.entries[saved.active] &&
-          saved.entries.every(
-            ({ layout }) =>
-              Array.isArray(layout?.pages) &&
-              layout.pages.length &&
-              layout.pages.length === layout.details?.length &&
-              layout.pages.every(
-                (page, i) =>
-                  Array.isArray(page) &&
-                  typeof layout.details[i]?.name === 'string' &&
-                  page.every((b) => b && typeof b === 'object')
-              )
+  const bookKey = 'lira-deck-shared-v1-layout2-' + slot + '-profiles'
+  function legacyBook(real) {
+    const key = storageName(real)
+    const previous = readLocal(key + '-profiles')
+    if (previous) return checkedBook(previous)
+    const layout = readLocal(key) ?? (slot === 1 ? readLocal(legacyName(real)) : null)
+    if (!layout) return null
+    const saved = upgrade(layout)
+    if (
+      saved.pages.length > 0 &&
+      saved.pages.length <= 24 &&
+      saved.pages.every(
+        (row) =>
+          row.length === 6 &&
+          row.every(
+            (b) => Object.hasOwn(symbols, b.symbol) && colors.includes(b.color) && typeof b.label === 'string'
           )
-        if (!valid) throw Error('Profil illisible')
-      }
-      if (saved?.entries?.[saved.active]) return identifyControls(saved)
-    } catch (error) {
-      if (strict) throw error
-    }
-    const layout = loadLayout(real)
-    let last = 0
+      ) &&
+      saved.details.length === saved.pages.length &&
+      saved.details.every(
+        (d) =>
+          typeof d.name === 'string' &&
+          (!d.hidden || Array.isArray(d.hidden)) &&
+          d.boxes.length === 9 &&
+          d.boxes.every(validBox) &&
+          d.hud.length === 2 &&
+          d.hud.every((h) => Number.isInteger(h.source) && readings[h.source] && colors.includes(h.color))
+      )
+    )
+      return standard(saved, Number(localStorage.getItem(key + '-page')) || 0)
+    throw Error('Ancienne disposition illisible')
+  }
+  function bookFor({ strict = false } = {}) {
+    let game
     try {
-      last = Number(localStorage.getItem(storageName(real) + '-page')) || 0
-    } catch {}
-    return identifyControls({ localActions: 1, active: 0, entries: [{ name: 'Standard', layout, last }] })
+      const shared = readLocal(bookKey)
+      if (shared) return checkedBook(shared)
+      game = legacyBook(true)
+      return mergeBooks(game, legacyBook(false))
+    } catch (error) {
+      // Ne jamais écraser une bibliothèque illisible par les valeurs par défaut.
+      if (strict) throw error
+      return { ...(game ?? standard()), readOnly: true }
+    }
   }
 
   return { bookKey, bookFor, readLocal }

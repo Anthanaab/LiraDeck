@@ -14,6 +14,7 @@ export function screenView(value) {
     page: value.page,
     role: value.role,
     live: value.live === true,
+    ...(value.shared === true ? { shared: true } : {}),
     ...(Number.isInteger(value.brightness) && value.brightness >= 20 && value.brightness <= 100
       ? { brightness: value.brightness }
       : {}),

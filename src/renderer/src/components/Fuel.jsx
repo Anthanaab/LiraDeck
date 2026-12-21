@@ -548,8 +548,9 @@ export default function Fuel({ onCommands, alerts }) {
             )}
             {!!(lan?.slot ?? shareSlot) && (
               <p>
-                Cockpit {lan?.slot ?? shareSlot} · Les pages et libellés du profil Jeu local enregistré sont
-                visibles sur chaque écran, sans images personnelles. Chaque écran choisit sa page.
+                Cockpit {lan?.slot ?? shareSlot} · Les écrans associés voient les pages et les libellés du profil
+                commun, y compris les modifications enregistrées en simulation. Chaque écran choisit sa page.
+                Les images personnelles restent sur ce PC.
               </p>
             )}
             <button
@@ -594,7 +595,7 @@ export default function Fuel({ onCommands, alerts }) {
                   <p>
                     {!ready
                       ? 'Simulation ou jeu indisponible · lecture seule.'
-                      : 'Changer le cockpit d’un écran retire son autorisation de commande. Vérifie les libellés de chaque profil Jeu local avant de le partager.'}
+                      : 'Changer le cockpit d’un écran retire son autorisation de commande. Vérifie les libellés de chaque profil avant de le partager.'}
                   </p>
                 )}
                 {lan.clients.map((c) => (

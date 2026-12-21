@@ -48,9 +48,11 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 ## Lira Deck
 
-### 0.1.55 · Préparer ton cockpit
+### 0.1.56 · Du simulateur au jeu
 
-1. Dans **Profils → Modèles**, choisis une base par métier ou par vaisseau. Vérifie les pages, donne un nom à ta copie et clique sur **Ajouter à mes profils**. **Mes profils** regroupe tes configurations modifiables, y compris les anciennes. **Simulation** et **Jeu local** restent séparés.
+Chaque numéro de cockpit possède une bibliothèque **Mes profils** commune à **Simulation** et **Jeu local**. Prépare une page en simulation, enregistre-la puis clique sur **Jeu local**. Tu retrouves la même page, les mêmes instruments et les mêmes boutons. En simulation, les appuis restent fictifs. Pour essayer une variante sans toucher au profil d’origine, duplique-le.
+
+1. Dans **Profils → Modèles**, choisis une base par métier ou par vaisseau. Vérifie les pages, donne un nom à ta copie et clique sur **Ajouter à mes profils**.
 2. Dans **Édition**, ajoute un MFD **Diagnostic** ou **Checklist** avec **+ MFD / décor**. Dans **Disposition et cadres**, essaie les **Touches physiques** pour changer d’instrument ou passer en mode nuit. Les étapes manuelles restent à cocher sur le PC.
 3. En jeu, associe tes écrans au modèle détecté sous **Écrans et réseau** et personnalise ses **Annonces de vol**. Un changement de vaisseau peut rappeler les affichages. Il ne commande rien dans le jeu.
 4. Si tu as activé la **Boîte noire**, tu peux revoir tes courbes et comparer deux vols sur ce PC. [Guide du Deck](docs/lira-deck.md#profils-édition-et-partage).

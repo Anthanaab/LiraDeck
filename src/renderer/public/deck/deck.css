@@ -2918,7 +2918,7 @@ body.projection #board .pad:disabled {
 
 /* Profils, modèles et instruments supplémentaires. */
 #fleet {
-  width: min(790px, 96vw);
+  width: min(900px, 96vw);
   max-height: 92vh;
   padding: clamp(12px, 3vw, 26px);
   overflow: auto;
@@ -3013,6 +3013,12 @@ body.projection #board .pad:disabled {
 #fleet #autoLabel:not([hidden]) {
   display: flex;
   align-items: center;
+}
+#fleet #autoProfiles {
+  flex: 0 0 22px;
+  height: 22px;
+  padding: 0;
+  accent-color: var(--cyan);
 }
 #fleet #preview {
   align-self: center;

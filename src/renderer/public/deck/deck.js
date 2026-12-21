@@ -49,6 +49,8 @@ import {
   upgrade,
   fresh,
   profileStore,
+  lastProfilePage,
+  sceneProfileIndex,
   identifyControls
 } from './profiles.js'
 const requestedSlot = Number(new URLSearchParams(location.search).get('slot'))
@@ -68,24 +70,32 @@ for (const key of Object.keys(localStorage)) {
     } catch {}
   }
 }
-const books = [bookFor(false), bookFor(true)]
-const book = (real) => books[Number(real)]
-const profile = (real) => book(real).entries[book(real).active]
+let library = bookFor()
+let pickedInDemo = false
+const readOnlyWarning = 'Profil illisible · sauvegarde désactivée pour protéger tes données'
+let storageWarning = library.readOnly ? readOnlyWarning : ''
+const profile = () => library.entries[library.active]
 function persist() {
+  if (!live) pickedInDemo = true
+  if (library.readOnly) {
+    $('fleetNotice').textContent = $('feedback').textContent = storageWarning
+    return false
+  }
   try {
-    localStorage.setItem(bookKey(live), JSON.stringify(identifyControls(book(live))))
+    localStorage.setItem(bookKey, JSON.stringify(identifyControls(library)))
+    storageWarning = ''
     return true
   } catch {
-    $('fleetNotice').textContent = $('feedback').textContent =
-      'Stockage plein · modifications pour cette session'
+    storageWarning = 'Stockage plein · modifications pour cette session'
+    $('fleetNotice').textContent = $('feedback').textContent = storageWarning
     return false
   }
 }
 function switchProfile(index) {
   $('fleetNotice').textContent = ''
-  book(live).active = index
-  config = profile(live).layout
-  page = currentPage(live)
+  library.active = index
+  config = profile().layout
+  page = lastProfilePage(profile())
   selected = 0
   const saved = persist()
   render()
@@ -230,7 +240,7 @@ $('publish').hidden = !window.liraDeck?.publish
 $('publish').onclick = async () => {
   const ok = await window.liraDeck.publish({
     role: $('role').value,
-    name: profile(live).name,
+    name: profile().name,
     layout: portable(config, symbols, colors)
   })
   $('fleetNotice').textContent = ok
@@ -261,7 +271,7 @@ $('overlay').onclick = async () => {
 
 function tab(id) {
   discardImport()
-  $('fleetNotice').textContent = ''
+  $('fleetNotice').textContent = storageWarning
   for (const el of document.querySelectorAll('#profileTabs button')) {
     const active = el.dataset.tab === id
     el.setAttribute('aria-pressed', active)
@@ -322,7 +332,7 @@ function profileCard(name, layout, hint, open, index = 0) {
   return button
 }
 function personalCards() {
-  const current = book(live)
+  const current = library
   $('savedProfiles').replaceChildren(
     ...current.entries.map((entry, i) => {
       const source = (entry.origin || (entry.imported ? 'Importé' : 'Personnel'))
@@ -373,34 +383,33 @@ function previews() {
 }
 function fleet() {
   applyTheme()
-  const entry = profile(live)
+  const entry = profile()
   if (!live)
     document.querySelector('.shipname').textContent = hullForProfile()
       ? entry.name.split(' · ')[0]
       : 'ARV–07  /  ALTAÏR'
   $('choose').replaceChildren(
-    ...book(live).entries.map((p, i) => new Option(p.name + (p.model ? ' · ' + p.model : ''), i))
+    ...library.entries.map((p, i) => new Option(p.name + (p.model ? ' · ' + p.model : ''), i))
   )
-  $('choose').selectedIndex = book(live).active
-  $('choose').parentElement.hidden = book(live).entries.length < 7
+  $('choose').selectedIndex = library.active
+  $('choose').parentElement.hidden = library.entries.length < 7
   $('profileName').value = entry.name
   $('shipInfo').textContent = live
     ? telemetry?.name || 'En attente du vaisseau'
-    : 'Simulation · profils indépendants'
+    : 'Simulation · aucun envoi au jeu'
   if (telemetry?.device) $('shipInfo').textContent += ' · Écran ' + telemetry.device
-  $('deleteProfile').disabled = book(live).entries.length === 1
-  $('autoLabel').hidden = !live
-  $('autoProfiles').checked = book(true).auto !== false
-  $('linkModel').hidden = !live
+  $('deleteProfile').disabled = library.entries.length === 1
+  $('autoProfiles').checked = library.auto !== false
+  $('linkModel').hidden = !live && !entry.model && !entry.autoShip
   if ($('fleet').open) personalCards()
   $('outgoingName').textContent = 'Profil à exporter · ' + entry.name
   $('profileTitle').textContent = 'COCKPIT ' + slot + '  /  ' + (live ? 'JEU LOCAL' : 'SIMULATION')
   $('linkModel').disabled = !telemetry?.model && !entry.model && !entry.autoShip
   $('linkModel').textContent =
     entry.model || entry.autoShip ? 'Dissocier ce vaisseau' : 'Associer au vaisseau actuel'
-  if (live && (entry.model || entry.autoShip))
+  if (entry.model || entry.autoShip)
     $('shipInfo').textContent +=
-      (book(live).auto === false ? ' · Rappel désactivé · ' : ' · Rappel pour ') +
+      (library.auto === false ? ' · Rappel désactivé · ' : ' · Rappel pour ') +
       (entry.model || entry.autoShip)
   $('profiles').textContent = 'Profils · ' + entry.name
 }
@@ -409,11 +418,11 @@ function previewImport(name, layout, origin = 'Importé', ship) {
   $('incomingName').textContent = incoming.name
   incoming.origin = origin
   incoming.ship = ship
-  $('copyName').value = uniqueName(incoming.name, book(live).entries)
-  $('linkNewLabel').hidden = !live || !ship
+  $('copyName').value = uniqueName(incoming.name, library.entries)
+  $('linkNewLabel').hidden = !ship
   $('linkNew').checked = false
   $('linkNewText').textContent =
-    ship && book(live).entries.some((p) => p.autoShip === ship)
+    ship && library.entries.some((p) => p.autoShip === ship)
       ? 'Remplacer le profil associé à ' + ship
       : 'Rappeler cette copie pour ce modèle de vaisseau'
 
@@ -450,23 +459,22 @@ $('install').onclick = () => {
   const { layout, origin, ship } = incoming
   const name = $('copyName').value.trim()
   if (!name) return $('copyName').focus()
-  if (name !== uniqueName(name, book(live).entries)) {
+  if (name !== uniqueName(name, library.entries)) {
     $('fleetNotice').textContent = 'Choisis un nom différent pour cette copie.'
     return $('copyName').select()
   }
-  const link = live && ship && $('linkNew').checked
-  if (link) for (const p of book(true).entries) if (p.autoShip === ship) delete p.autoShip
+  const link = ship && $('linkNew').checked
+  if (link) for (const p of library.entries) if (p.autoShip === ship) delete p.autoShip
   tab('personal')
   if (addProfile(name, layout, origin, link ? ship : undefined))
     $('fleetNotice').textContent = name + ' · profil personnel actif'
   $('savedProfiles').lastElementChild?.scrollIntoView({ block: 'nearest' })
 }
 $('profiles').onclick = () => {
-  $('fleetNotice').textContent = ''
   $('withImages').checked = false
   tab('personal')
   fleet()
-  if (live) window.liraDeck?.edit(true)
+  window.liraDeck?.edit(true)
   $('fleet').showModal()
   $('fleet').scrollTop = 0
   rememberView()
@@ -476,7 +484,7 @@ $('fleet').onclose = () => {
   rememberView()
   discardImport()
   if (!editing) wake()
-  if (live && !editing) window.liraDeck?.edit(false)
+  if (!editing) window.liraDeck?.edit(false)
 }
 $('done').onclick = () => $('fleet').close()
 $('choose').onchange = (e) => switchProfile(Number(e.target.value))
@@ -487,7 +495,7 @@ $('rename').onclick = () => {
     name !==
       uniqueName(
         name,
-        book(live).entries.filter((e) => e !== profile(live))
+        library.entries.filter((e) => e !== profile())
       )
   ) {
     $('fleetNotice').textContent = 'Un autre profil porte déjà ce nom.'
@@ -495,14 +503,14 @@ $('rename').onclick = () => {
   }
 
   if (name) {
-    profile(live).name = name
+    profile().name = name
     $('fleetNotice').textContent = ''
     persist()
     render()
   }
 }
 function addProfile(name, layout, origin = 'Personnel', autoShip) {
-  const entries = book(live).entries
+  const entries = library.entries
   entries.push({
     name: uniqueName(name, entries),
     layout,
@@ -513,28 +521,27 @@ function addProfile(name, layout, origin = 'Personnel', autoShip) {
   })
   return switchProfile(entries.length - 1)
 }
-$('clone').onclick = () => addProfile(profile(live).name.slice(0, 28) + ' · copie', structuredClone(config))
+$('clone').onclick = () => addProfile(profile().name.slice(0, 28) + ' · copie', structuredClone(config))
 $('deleteProfile').onclick = () => {
-  const b = book(live)
-  if (b.entries.length > 1 && confirm('Supprimer le profil « ' + profile(live).name + ' » et ses pages ?')) {
+  const b = library
+  if (b.entries.length > 1 && confirm('Supprimer le profil « ' + profile().name + ' » et ses pages ?')) {
     b.entries.splice(b.active, 1)
     switchProfile(0)
   }
 }
 $('autoProfiles').onchange = () => {
-  if (!live) return
-  book(true).auto = $('autoProfiles').checked
-  pendingModel = book(true).auto ? telemetry?.model : null
+  library.auto = $('autoProfiles').checked
+  pendingModel = library.auto ? telemetry?.model : null
   persist()
   fleet()
 }
 $('linkModel').onclick = () => {
-  const entry = profile(live)
+  const entry = profile()
   if (entry.model || entry.autoShip) {
     delete entry.model
     delete entry.autoShip
-  } else if (telemetry?.model) {
-    for (const p of book(live).entries) if (p.model === telemetry.model) delete p.model
+  } else if (live && telemetry?.model) {
+    for (const p of library.entries) if (p.model === telemetry.model) delete p.model
     entry.model = telemetry.model
   }
   persist()
@@ -545,7 +552,7 @@ $('exportFile').onclick = () => {
   const extended = layout.details.some(
     (detail) => detail.extra?.length || screenList(detail).some((item) => item.source >= 15)
   )
-  const data = { format: extended ? 'lira-deck-2' : 'lira-deck-1', name: profile(live).name, layout }
+  const data = { format: extended ? 'lira-deck-2' : 'lira-deck-1', name: profile().name, layout }
   if ($('withImages').checked) {
     data.images = archiveImages(config)
     data.format = 'lira-deck-2'
@@ -614,8 +621,8 @@ $('deletePad').onclick = () => {
   render()
 }
 const count = () => config.pages[page].length
-config = profile(false).layout
-page = currentPage(false)
+config = profile().layout
+page = lastProfilePage(profile())
 const states = new WeakSet([config.pages[0][1], config.pages[0][4]].filter(Boolean))
 const svg = (d, attrs = '') => '<path d="' + d + '" ' + attrs + '/>'
 // Le mode démo reste isolé des commandes du jeu, même après rechargement.
@@ -623,7 +630,8 @@ let live = false,
   telemetry = null,
   epoch = 0,
   pending = false
-const controls = () => telemetry?.controls
+const controls = () =>
+  live && !telemetry?.simulation && telemetry?.status === 'Flux actif' ? telemetry.controls : null
 const info = () =>
   !live
     ? 'Aucun envoi au jeu'
@@ -732,7 +740,7 @@ function drawCommands(index) {
 $('commandStatus').onclick = () => openCommands()
 $('closeCommands').onclick = () => $('commands').close()
 $('commands').onclose = () => {
-  if (live && !editing) window.liraDeck.edit(false)
+  if (!editing) window.liraDeck.edit(false)
 }
 $('authorizeApi').onclick = async () => {
   if (authorizing || controls()) return
@@ -825,7 +833,7 @@ function voiceFeedback() {
   const event = telemetry?.feedback
   if (!live || editing || !event || event.id === lastVoice) return
   lastVoice = event.id
-  const layout = window.liraProjection ? profile(true).layout : config
+  const layout = window.liraProjection ? profile().layout : config
   layout.pages[page].forEach((item, index) => {
     if (targets(item).some(([, target]) => target?.gameAction === event.action))
       flash($('pads').children[index], event.result, true)
@@ -833,6 +841,7 @@ function voiceFeedback() {
   $('feedback').textContent = 'Micro · ' + event.result
 }
 async function press(item, button) {
+  if (!live || editing || window.liraProjection) return
   const action = binding(item)
   if (!action || pending || !controls()?.ticket) return
   const ticket = controls().ticket
@@ -854,7 +863,9 @@ async function press(item, button) {
   }
 }
 function source(next, reason) {
-  ignoreFirstModel = false
+  // Le choix explicite fait en simulation prime sur le premier rappel du vaisseau.
+  ignoreFirstModel = next && pickedInDemo
+  pickedInDemo = false
   epoch++
   sampleFuel(null, performance.now())
   samples = []
@@ -865,14 +876,14 @@ function source(next, reason) {
   $('screens').close()
   immersion(false)
   live = next
-  config = profile(live).layout
+  config = profile().layout
   selected = 0
-  page = currentPage(live)
+  page = lastProfilePage(profile())
   telemetry = null
   $('source').textContent = live ? 'Simulation' : 'Jeu local'
   document.querySelector('.shipname').textContent = live ? 'JEU LOCAL' : 'ARV–07  /  ALTAÏR'
   document.querySelector('.sim').textContent = live ? 'Lecture seule' : 'Simulation'
-  window.liraDeck?.edit(!live)
+  window.liraDeck?.edit(false)
   render()
   if (reason) $('feedback').textContent = reason
   if (live) {
@@ -886,7 +897,7 @@ async function poll(origin) {
   try {
     const snapshot = await request()
     if (origin !== epoch) return
-    // Le profil de jeu reste éditable même si la fenêtre principale simule un vol.
+    // La simulation de la fenêtre principale ne fournit jamais de commandes au Deck.
     const data = snapshot.simulation
       ? { status: 'Hors jeu', faces: [], indicators: {}, controls: null }
       : snapshot
@@ -896,15 +907,15 @@ async function poll(origin) {
     if (previous?.model !== data.model) {
       checks.clear()
       document.querySelector('.shipname').textContent = data.name || 'JEU LOCAL'
-      pendingModel = !ignoreFirstModel && book(true).auto !== false ? data.model : null
+      pendingModel = !ignoreFirstModel && library.auto !== false ? data.model : null
       ignoreFirstModel = false
     }
     if ($('commands').open && (data.status !== 'Flux actif' || previous?.model !== data.model))
       $('commands').close()
     if (pendingModel && !editing && !$('fleet').open) {
-      const index = matchProfile(book(true).entries, pendingModel)
+      const index = matchProfile(library.entries, pendingModel)
       pendingModel = null
-      if (index >= 0 && index !== book(true).active) switchProfile(index)
+      if (index >= 0 && index !== library.active) switchProfile(index)
     }
     const changed =
       !previous ||
@@ -1047,10 +1058,7 @@ function gauge(h) {
 
 // Plan original en symétrie axiale. Le dessin est décoratif.
 function hullForProfile() {
-  return silhouette(
-    live ? telemetry?.model : profile(false).autoShip,
-    live ? telemetry?.name : profile(false).name
-  )
+  return silhouette(live ? telemetry?.model : profile().autoShip, live ? telemetry?.name : profile().name)
 }
 function airframe() {
   const shape = hullForProfile()
@@ -1545,7 +1553,7 @@ function extraPanel(tile, h) {
   const key = [
     slot,
     live,
-    profile(live).localId,
+    profile().localId,
     telemetry?.model,
     config.details[page].localId ?? page,
     tile.dataset.screen
@@ -2711,6 +2719,16 @@ function inspector() {
   } else {
     if (live && !['selector', 'lamp'].includes(item.mechanism))
       actionSelect(item, item.mechanism === 'dial' ? 'Rotation +' : 'Action du jeu')
+    if (!live && item.mechanism !== 'lamp') {
+      const note = document.createElement('small')
+      const actions = targets(item)
+        .map(([, target]) => target?.gameAction)
+        .filter(Boolean)
+      note.textContent = actions.length
+        ? 'Jeu local · ' + actions.join(', ') + ' · aucun envoi en simulation'
+        : 'Pour affecter une action, ouvre Commandes → Boutons du cockpit dans Lira.'
+      $('fields').append(note)
+    }
     input('Nom du bouton', item, 'label')
     selectField('Mécanisme', mechanisms, item.mechanism || 'key', (v) => {
       item.mechanism = v
@@ -2765,12 +2783,8 @@ function inspector() {
   )
 }
 function rememberPage() {
-  profile(live).last = page
+  profile().last = page
   return persist()
-}
-function currentPage(real) {
-  const n = profile(real).last
-  return Number.isInteger(n) && config.pages[n] ? n : 0
 }
 function tabs() {
   $('pages').replaceChildren()
@@ -2826,30 +2840,31 @@ $('removePage').onclick = () => {
 $('element').onchange = (e) => selectItem(Number(e.target.value))
 function rememberView() {
   if (!window.liraDeck?.view || !config) return
-  identifyControls(book(live))
+  identifyControls(library)
   window.liraDeck.view({
     live,
+    shared: true,
     editing: editing || $('fleet').open,
     accent: customAccent,
     brightness: Number($('brightness').value),
     intensity: Number($('intensity').value),
     role: $('role').value,
-    profile: profile(live).localId,
-    page: config.details[page].localId ?? profile(live).layout.details[0].localId,
+    profile: profile().localId,
+    page: config.details[page].localId ?? profile().layout.details[0].localId,
     immersed: document.body.classList.contains('immersed')
   })
 }
 function restoreDeck(view) {
   if (editing || $('fleet').open) return
-  const index = book(view.live).entries.findIndex((entry) => entry.localId === view.profile)
-  const layout = book(view.live).entries[index]?.layout
+  const index = sceneProfileIndex(library, view)
+  const layout = library.entries[index]?.layout
   const dest = layout?.details.findIndex((detail) => detail.localId === view.page)
   if (!layout || dest < 0) {
     $('feedback').textContent = 'Profil ou page supprimé · disposition ignorée'
     return
   }
-  book(view.live).active = index
-  profile(view.live).last = dest
+  library.active = index
+  profile().last = dest
   source(view.live)
   ignoreFirstModel = live
   if (view.brightness != null) dim(view.brightness)
@@ -2875,7 +2890,7 @@ function render() {
       ? 'Disposition et voyants · active les actions en pilotage'
       : 'Glisse un élément · tire le coin pour le redimensionner'
     : 'Cockpit ' + slot + ' / ' + (config.details[page].name || 'Page ' + (page + 1))
-  $('feedback').textContent = info()
+  $('feedback').textContent = storageWarning || info()
   commandStatus()
   $('source').disabled = editing
   $('profiles').disabled = $('immersive').disabled = editing
@@ -2893,13 +2908,13 @@ function finish(save) {
   $('bench').close()
   if (!save) {
     config = backup
-    page = currentPage(live)
+    page = lastProfilePage(profile())
   }
   editing = false
-  if (live) window.liraDeck?.edit(false)
+  window.liraDeck?.edit(false)
   render()
   if (save) {
-    profile(live).layout = config
+    profile().layout = config
     if (rememberPage()) $('feedback').textContent = 'Disposition enregistrée'
     rememberView()
   }
@@ -2952,7 +2967,7 @@ $('edit').onclick = () => {
     $('boot')
       .getAnimations()
       .forEach((animation) => animation.cancel())
-    if (live) window.liraDeck?.edit(true)
+    window.liraDeck?.edit(true)
     render()
   }
 }
@@ -2978,7 +2993,7 @@ if (window.liraProjection) {
   let dirty = true,
     targets = []
   window.addEventListener('storage', (event) => {
-    if (event.key === bookKey(true) || event.key === null) dirty = true
+    if (event.key === bookKey || event.key === null) dirty = true
   })
   window.liraProjection.onFrame((requested, data) => {
     const previous = telemetry
@@ -2988,26 +3003,33 @@ if (window.liraProjection) {
       dirty ||
       page !== (requested <= config.pages.length ? requested - 1 : 0) ||
       previous?.model !== data.model ||
+      previous?.simulation !== data.simulation ||
       previous?.faceCount !== data.faceCount ||
       previous?.manufacturer !== data.manufacturer
     ) {
-      const active = books[1].active
-      books[1] = bookFor(true)
-      if (!dirty && books[1].entries[active]) books[1].active = active
-      if (previous?.model !== data.model && books[1].auto !== false && !data.simulation) {
-        const index = matchProfile(books[1].entries, data.model)
-        if (index >= 0) books[1].active = index
+      const active = library.active
+      library = bookFor()
+      if (!dirty && library.entries[active]) library.active = active
+      if (previous?.model !== data.model && library.auto !== false && !data.simulation) {
+        const index = matchProfile(library.entries, data.model)
+        if (index >= 0) library.active = index
       }
-      config = portable(profile(true).layout, symbols, colors)
+      config = portable(profile().layout, symbols, colors)
       page = requested <= config.pages.length ? requested - 1 : 0
       render()
       // Keep bindings on the host. Exclude covered controls and multi-step mechanisms.
       const pads = [...$('pads').children]
       const tiles = [...pads, ...$('hud').children].filter((el) => !el.hidden)
       targets = []
-      profile(true).layout.pages[page].forEach((item, i) => {
+      profile().layout.pages[page].forEach((item, i) => {
         const el = pads[i]
-        if (!item.gameAction || el.hidden || !['key', 'lever'].includes(item.mechanism || 'key')) return
+        if (
+          data.simulation ||
+          !item.gameAction ||
+          el.hidden ||
+          !['key', 'lever'].includes(item.mechanism || 'key')
+        )
+          return
         const r = el.getBoundingClientRect()
         if (
           !r.width ||
@@ -3037,15 +3059,15 @@ if (window.liraProjection) {
 } else {
   // Un changement de liaison depuis Lira ne déclenche jamais une commande.
   window.addEventListener('storage', (event) => {
-    if (event.key !== bookKey(true) || !event.newValue) return
-    if (live && (editing || $('commands').open || $('fleet').open)) return
-    books[1] = bookFor(true)
-    if (!live) return
-    config = profile(true).layout
-    if (!config.pages[page]) page = currentPage(true)
+    if (event.key !== bookKey || !event.newValue) return
+    if (editing || $('commands').open || $('fleet').open) return
+    library = bookFor()
+    storageWarning = library.readOnly ? readOnlyWarning : ''
+    config = profile().layout
+    if (!config.pages[page]) page = lastProfilePage(profile())
     selected = 0
     render()
-    $('feedback').textContent = 'Affectations mises à jour'
+    $('feedback').textContent = storageWarning || 'Affectations mises à jour'
   })
   setInterval(() => {
     if (live || editing || document.hidden) return

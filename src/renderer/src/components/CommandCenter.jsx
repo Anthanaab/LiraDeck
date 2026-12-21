@@ -174,10 +174,10 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
 
 function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
   const store = useMemo(() => deck.profileStore(slot), [slot, deck])
-  const key = store.bookKey(true)
+  const key = store.bookKey
   function read() {
     try {
-      const book = store.bookFor(true, { strict: true })
+      const book = store.bookFor({ strict: true })
       return { book, raw: localStorage.getItem(key) }
     } catch {
       return { book: null }
@@ -186,7 +186,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
   const [source, setSource] = useState(read)
   const { book } = source
   const [index, setIndex] = useState(book?.active)
-  const [page, setPage] = useState(0)
+  const [page, setPage] = useState(() => deck.lastProfilePage(book?.entries[index]))
   const [selected, setSelected] = useState(0)
   const [draft, setDraft] = useState(null)
   const [message, setMessage] = useState('')
@@ -203,6 +203,19 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
     function refresh(e) {
       if (e.key !== key && e.key !== null) return
       const next = read()
+      // Suivre un changement de profil actif sans abandonner un brouillon
+      // ou déloger la sélection volontaire d’un autre profil.
+      if (
+        !draft &&
+        book && next.book &&
+        index === book.active &&
+        book.entries[index].localId !== next.book.entries[next.book.active].localId
+      ) {
+        setSource(next)
+        setIndex(next.book.active)
+        applyPage(deck.lastProfilePage(next.book.entries[next.book.active]))
+        return
+      }
       const position = deck.selectionAfterSave(book, next.book, { index, page, selected })
       const before = book?.entries[index].layout.pages[page][selected]
       const after = next.book?.entries[position.index].layout.pages[position.page][position.selected]
@@ -322,19 +335,19 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
           </select>
         </label>
         <label>
-          Mon profil · Jeu local
+          Profil commun aux deux modes
           <select
             aria-label="Profil du Deck"
             value={index}
             disabled={saving}
             onChange={(e) => {
               setIndex(+e.target.value)
-              applyPage(0)
+              applyPage(deck.lastProfilePage(book.entries[+e.target.value]))
             }}
           >
             {book.entries.map((entry, i) => (
               <option value={i} key={i}>
-                {entry.name}
+                {entry.name}{i === book.active ? ' · actif' : ''}
                 {entry.model || entry.autoShip ? ' · ' + (entry.model || entry.autoShip) : ''}
               </option>
             ))}
