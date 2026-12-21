@@ -22,6 +22,7 @@ let slotChange
 window.addEventListener('change', event => {
   slotChange = event.isTrusted && event.target.matches?.('select[data-sc-slot]:enabled') ? event : null
 }, true)
+let sceneClick
 let screenActions
 let approveScreen
 let networkConsent
@@ -33,6 +34,7 @@ for (const name of ['pointerdown', 'pointerup', 'keydown', 'keyup']) {
   }, true)
 }
 window.addEventListener('click', event => {
+  sceneClick = event.isTrusted && event.target.closest?.('button[data-sc-scene]:enabled') ? event : null
   voiceClick = event.isTrusted && event.target.closest?.('button[data-sc-voice]:enabled:not([data-hold])') ? event : null
   screenActions = event.isTrusted && event.target.closest?.('button[data-sc-remote]:enabled') ? event : null
   approveScreen = event.isTrusted && event.target.closest?.('button[data-sc-screen]:enabled') ? event : null
@@ -42,6 +44,15 @@ window.addEventListener('click', event => {
 }, true)
 const api = {
   starCitizen: {
+    scene: (change) => {
+      if (change?.op !== 'list') {
+        if (!sceneClick?.eventPhase || sceneClick.target.closest('[data-sc-scene]')?.dataset.scScene !== change?.op)
+          return Promise.reject(Error('Clic local requis'))
+        sceneClick = null
+      }
+      return ipcRenderer.invoke('sc:scene', change)
+    },
+    flightLog: (change) => ipcRenderer.invoke('sc:flightLog', change),
     instruments: () => ipcRenderer.invoke('sc:instruments'),
     micStatus: active => ipcRenderer.invoke('sc:micStatus', active),
     voiceState: () => ipcRenderer.invoke('sc:voiceState'),

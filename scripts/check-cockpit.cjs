@@ -412,6 +412,60 @@ server.addService(
     const hostDeck = await open('Ouvrir Lira Deck 1 ↗')
     await windowChoice.selectOption('2')
     const auxDeck = await open('Ouvrir Lira Deck 2 ↗')
+    // Deux écrans en simulation et restitution du poste sans démarrer le partage.
+    await auxDeck.locator('#pages button').nth(1).click()
+    await click('Écrans et réseau')
+    await p.getByLabel('Nom de la disposition').fill('Postes test')
+    await click('Enregistrer les écrans')
+    await p.locator('[data-sc-scene=restore]').waitFor()
+    await p.getByText('PC × 2 · Réseau × 0').waitFor()
+    assert.equal(
+      await p.evaluate(() =>
+        window.api.starCitizen.scene({ op: 'restore', name: 'Postes test' }).then(
+          () => true,
+          () => false
+        )
+      ),
+      false
+    )
+    if (process.env.LIRA_SCENE_SCREENSHOT) await p.screenshot({ path: process.env.LIRA_SCENE_SCREENSHOT })
+    await click('Rappeler')
+    await auxDeck.locator('#pages button[aria-pressed=true]:nth-child(2)').waitFor()
+    await click('Retirer')
+    await click('Confirmer la suppression')
+    await click('Poste de pilotage')
+    await auxDeck.locator('#pages button').first().click()
+    await auxDeck.locator('.mfdMenu').first().click()
+    await auxDeck.locator('#sources').getByText('Atterrissage', { exact: true }).click()
+    const landing = auxDeck.locator('.landing')
+    await landing.getByText('en sortie', { exact: true }).waitFor({ timeout: 16000 })
+    assert.match(await landing.innerText(), /1250 m/)
+    assert.match(await landing.innerText(), /12 m/)
+    if (process.env.LIRA_LANDING_SCREENSHOT)
+      await auxDeck.screenshot({ path: process.env.LIRA_LANDING_SCREENSHOT })
+    await landing.getByText('sorti', { exact: true }).waitFor()
+    await landing.locator('.proximity').waitFor({ state: 'hidden' })
+    assert.equal(await landing.locator('b').nth(1).textContent(), '—')
+    assert.notEqual(await landing.locator('.phase').textContent(), 'Posé')
+    await landing.getByText('Posé', { exact: true }).waitFor()
+    await auxDeck.locator('.mfdMenu').first().click()
+    await auxDeck.locator('#sources').getByText('Hydrogène', { exact: true }).click()
+    await auxDeck.locator('#profiles').click()
+    await auxDeck.locator('#displayOptions summary').click()
+    await auxDeck.locator('#intensity').fill('0')
+    await auxDeck.locator('#followPower').check()
+    await auxDeck.locator('#done').click()
+    await auxDeck.locator('.mfdMenu').first().click()
+    await auxDeck.locator('#sources').getByText('Alimentation', { exact: true }).click()
+    await auxDeck.locator('[data-circuit=reactors]').first().click()
+    await auxDeck.locator('#hud.standby').waitFor({ state: 'attached' })
+    await auxDeck.locator('#resumeDemo').click()
+    await auxDeck.locator('#hud.standby').waitFor({ state: 'detached' })
+    await auxDeck.locator('.mfdMenu').first().click()
+    await auxDeck.locator('#sources').getByText('Hydrogène', { exact: true }).click()
+    assert.equal(taps, 0)
+    console.log('Simulation · deux postes rappelés, affichage radar, perte du radar et contact distinct')
+
     for (const view of [p, hostDeck, auxDeck])
       await view.evaluate(() => {
         window.timeline = []
@@ -657,6 +711,16 @@ server.addService(
     assert.equal(await offline.locator('#board').getAttribute('data-bezel'), 'standard')
     await offline.locator('#redo').click()
     await offline.locator('#wide').click()
+    await offline.locator('#previewPage').click()
+    await offline.getByLabel('Résolution du panneau').selectOption('800x1280')
+    assert.equal(await offline.locator('.previewHost #board').evaluate((el) => el.offsetWidth), 800)
+    assert.equal(await offline.locator('.previewHost .instrument').count(), 3)
+    await offline.locator('#closeResolution').click()
+    await offline.locator('#positionLock').click()
+    assert.ok(await offline.locator('#wide').isDisabled())
+    assert.equal(await offline.locator('#board .fixedTile .grip').count(), 0)
+    await offline.locator('#positionLock').click()
+
     await offline.locator('#arrangement summary').click()
     await offline.locator('#library summary').click()
     const library = offline.locator('#instruments')
@@ -666,6 +730,18 @@ server.addService(
       await library.getByText(text, { exact: true }).click()
       await firstMfd.getByText(text, { exact: true }).waitFor()
     }
+    await library.getByText('Atterrissage', { exact: true }).click()
+    await offline.locator('#copyPad').click()
+    await offline.locator('#pages button').nth(1).click()
+    await offline.locator('#pastePad').click()
+    await offline.locator('#targetChoices button').nth(1).click()
+    await offline.locator('#hud [data-screen="1"] .landing').waitFor()
+    await offline.locator('#duplicatePad').click()
+    await offline.locator('#targetChoices button').last().click()
+    assert.equal(await offline.locator('#hud .landing').count(), 2)
+    await offline.locator('#pages button').first().click()
+    await offline.locator('#element').selectOption('6')
+    console.log('Atelier · aperçu portrait, verrouillage, copie du MFD entre pages et duplication')
     await library.getByText('Hydrogène', { exact: true }).click()
     await offline.locator('#library summary').click()
     await offline.locator('#cancel').click()
@@ -968,6 +1044,46 @@ server.addService(
           .locator('..')
           .screenshot({ path: process.env.LIRA_DECK_VOICE_SHOT + '-' + name + '.png' })
     }
+    const localQuestion = voiceBar.getByLabel(/Questions au copilote/)
+    await click('Options du Deck vocal')
+    await localQuestion.check()
+    await click('Options du Deck vocal')
+    await p.evaluate(() => {
+      Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true,
+        value: {
+          getVoices: () => [{ name: 'Locale', lang: 'fr-FR', localService: true }],
+          speak(line) {
+            window.localReport = line.text
+            line.onend?.()
+          },
+          cancel() {}
+        }
+      })
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+        configurable: true,
+        value: class {
+          constructor(text) {
+            this.text = text
+          }
+        }
+      })
+    })
+    const priorClips = await app.evaluate(() => globalThis.clips.length)
+    await say('Lira, combien de carburant il me reste ?')
+    await p.waitForFunction(() => window.localReport?.includes('Hydrogène'))
+    await voiceBar.getByText(/Hydrogène.*Carburant quantique/).waitFor()
+    assert.equal(await app.evaluate(() => globalThis.clips.length), priorClips)
+    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 2)
+    assert.equal(taps, 1)
+    await p.evaluate(() => {
+      delete window.speechSynthesis
+      delete window.SpeechSynthesisUtterance
+    })
+    await click('Options du Deck vocal')
+    await localQuestion.uncheck()
+    await click('Options du Deck vocal')
+    console.log('Copilote · question au micro, réponse locale, zéro action, aucun appel au chat ni à Edge')
     await captureVoice('off')
     await click('Activer')
     await checkVoice(true)
@@ -1163,6 +1279,17 @@ server.addService(
       )
     )
     const d = await open('Ouvrir Lira Deck 1 ↗')
+    const journal = p.locator('details').filter({ has: p.getByText(/Boîte noire ·/) })
+    await journal.locator('summary').click()
+    const saveFlights = journal.getByLabel(/Conserver mes 20 derniers vols/)
+    await saveFlights.check()
+    await journal.getByText('Pic de vitesse').waitFor()
+    await saveFlights.uncheck()
+    await journal.getByText('Effacer les vols').click()
+    await journal.getByText('Confirmer la suppression').click()
+    await journal.getByText('Aucun vol enregistré').waitFor()
+    await journal.locator('summary').click()
+    console.log('Boîte noire · activation explicite, bilan de la session synthétique puis effacement')
     await d.locator('#hud .level').first().waitFor({ state: 'attached' })
     assert.doesNotMatch(
       await d.evaluate(() => localStorage.getItem('lira-deck-game-v1-layout2-8-profiles')),

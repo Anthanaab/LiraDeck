@@ -91,7 +91,7 @@ export function portable(layout, symbols, colors) {
     check(Array.isArray(d.boxes) && d.boxes.length === pages[i].length + 3 && d.boxes.every(validBox))
     check(Array.isArray(d.hud) && d.hud.length === 2)
     const cleanHud = (h) => {
-      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 13)
+      check(Number.isInteger(h.source) && h.source >= 0 && h.source <= 14)
       return {
         source: h.source,
         color: color(h.color),
@@ -112,7 +112,7 @@ export function portable(layout, symbols, colors) {
       hud,
       center,
       hidden,
-      boxes: d.boxes.map(({ x, y, w, h }) => ({ x, y, w, h }))
+      boxes: d.boxes.map(({ x, y, w, h, locked }) => ({ x, y, w, h, ...(locked === true ? { locked } : {}) }))
     }
   })
   return { pages, details, theme: themeChoice(layout.theme), snap: layout.snap !== false }

@@ -1,3 +1,5 @@
+import { FlightScenes } from './FlightScenes.jsx'
+import { FlightJournal } from './FlightJournal.jsx'
 import { FlightAlerts } from './FlightAlerts.jsx'
 import { readDeckSlot, deckSlotKey } from '../lib/copilot.js'
 import { QRCodeSVG } from 'qrcode.react'
@@ -75,7 +77,7 @@ function ShieldReadings({ data }) {
 
 const api = window.api.starCitizen
 const btn = 'persona-btn disabled:opacity-40 aria-pressed:text-lira-accent'
-const modes = ['En vol', 'Réservoirs vides', 'Sans réservoir quantique', 'À pied', 'Figer le flux']
+const modes = ['En vol', 'Approche', 'Réservoirs vides', 'Sans réservoir quantique', 'À pied', 'Figer le flux']
 
 export default function Fuel({ onCommands, alerts }) {
   const [data, setData] = useState({ status: 'Déconnecté' })
@@ -406,6 +408,7 @@ export default function Fuel({ onCommands, alerts }) {
               </p>
             </details>
           </div>
+          <FlightJournal data={data}/>
           <FlightAlerts alerts={alerts} />
           <div role="status" className="flex items-center gap-3 text-sm">
             <span className={data.simulation ? 'text-amber-400' : 'text-lira-accent'}>
@@ -455,6 +458,7 @@ export default function Fuel({ onCommands, alerts }) {
           </div>
         </div>
         <div className="space-y-4" hidden={!screensTab}>
+          <FlightScenes />
           <div className="module flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-60 flex-1">
               <h2 className="font-semibold">Instruments de vol · Lecture seule</h2>

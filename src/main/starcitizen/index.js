@@ -1,9 +1,11 @@
+import { scenes, screenView } from './scenes.js'
 import { createVoice } from './voice.js'
 import { createProjection } from './projection.js'
 import { addresses, createLan } from './lan.js'
 import { phraseVault } from './phrase.js'
 import { nativeImage, app, safeStorage, BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
+import { flightLog } from './flightLog.js'
 import { createSession } from './session.js'
 const cockpitContents = new WeakSet()
 
@@ -12,7 +14,8 @@ export function isCockpitWindow(contents) {
 }
 
 export function attachCockpit(owner) {
-  const session = createSession()
+  const log = flightLog(join(app.getPath('userData'), 'lira-flight-log.json'))
+  const session = createSession(undefined, undefined, undefined, log)
   const vault = phraseVault(app.getPath('userData'), safeStorage)
   const decks = new Map()
   let mic = false
@@ -191,6 +194,25 @@ export function attachCockpit(owner) {
         backgroundThrottling: false
       }
     })
+    // Un plein écran restauré par Electron doit pouvoir se quitter sans l'API DOM.
+    let inHtmlFullscreen = false
+    function htmlMode(value) {
+      inHtmlFullscreen = value
+      if (preview && decks.has(slot)) decks.get(slot).htmlFull = value
+    }
+    panel.on('enter-html-full-screen', () => htmlMode(true))
+    panel.on('leave-html-full-screen', () => htmlMode(false))
+    panel.webContents.on('before-input-event', (event, input) => {
+      if (
+        input.type === 'keyDown' &&
+        ['Escape', 'F11'].includes(input.key) &&
+        panel.isFullScreen() &&
+        !inHtmlFullscreen
+      ) {
+        event.preventDefault()
+        panel.setFullScreen(false)
+      }
+    })
     cockpitContents.add(panel.webContents)
     panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     panel.webContents.on('will-navigate', (event) => event.preventDefault())
@@ -207,6 +229,11 @@ export function attachCockpit(owner) {
     )
   }
   const deckActions = {
+    deckView: (entry, value) => {
+      const view = screenView(value)
+      entry.pendingEdit = value?.editing === true
+      entry.view = view && { ...view, editing: entry.pendingEdit }
+    },
     deckShared: (_, role) => session.shared(role),
     deckPublish: (_, data) => {
       if (!['Pilote', 'Ingénieur', 'Copilote'].includes(data?.role) || JSON.stringify(data).length > 524288)
@@ -249,6 +276,11 @@ export function attachCockpit(owner) {
       overlay.loadFile(join(directory, '../deck/index.html'), { query: { overlay: '1' } })
       return true
     },
+    deckExitFull: ({ panel, htmlFull }) => {
+      if (htmlFull || !panel.isFullScreen()) return false
+      panel.setFullScreen(false)
+      return true
+    },
     deckRead: () => ({ ...session.deck('desktop'), ...comms() }),
     deckAuthorizeApi: () => {
       if (session.deck('owner').controls) return 'Les actions API sont déjà actives pour cette session.'
@@ -263,6 +295,18 @@ export function attachCockpit(owner) {
   }
   const actions = {
     ...deckActions,
+    scene: scenes(join(app.getPath('userData'), 'lira-screens.json'), {
+      screen,
+      lan,
+      decks,
+      gauges: () => livePanel,
+      open: (slot, id) => {
+        openWindow(!!slot, slot || 1, id)
+        return slot ? decks.get(slot).panel : livePanel
+      },
+      overlay: deckActions.deckOverlay
+    }),
+    flightLog: log.manage,
     instruments: () => session.snapshot(),
     micStatus: (value) => {
       mic = value === true

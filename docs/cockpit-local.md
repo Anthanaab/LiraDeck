@@ -1,6 +1,6 @@
 # LiraOS et Lira Deck · notice avant installation
 
-## Version 0.1.53 · Windows
+## Version 0.1.54 · Windows
 
 LiraOS et Lira Deck sont des projets indépendants et non officiels. Ils ne sont affiliés ni à Cloud Imperium Games (CIG), ni à Roberts Space Industries (RSI), ni à l’équipe de Star Citizen. CIG et RSI ne les approuvent pas et n’en assurent pas le support. Aucun achat, publicité, abonnement ou don ne conditionne les fonctions de Lira Deck. Le jeu nécessite ses propres droits d’accès. Les fournisseurs externes facultatifs de l’assistant général ont leurs propres tarifs. Le cockpit fonctionne sans leur concours.
 
@@ -15,6 +15,8 @@ Pour les essais, utilise **Cockpit → En vol**, jeu fermé. La 0.1.47 et les ve
 - Seuls les boutons qui ont perdu leur affectation doivent être reconfigurés. Les raccourcis vocaux d’envoi de touches sont retirés pour toutes les applications. La dictée et le raccourci du micro restent disponibles. Aucun modèle IA ni moteur de synthèse vocale ne reçoit les jauges. La voix et le chat généraux peuvent envoyer les propos que tu leur fournis aux services configurés. Ne leur dicte pas de secret ou de relevé.
 
 ## Voix du cockpit
+
+Les **Questions au copilote** facultatives sont traitées par correspondance de phrases au micro. Une question reconnue affiche un bilan local et Windows le lit si une voix locale est disponible. Les mesures ne sont transmises ni au modèle de conversation ni à Edge TTS. Le service de transcription choisi reçoit la prise de parole si tu utilises un micro en ligne. Les deux annonces d’approche utilisent Windows. Ces fonctions n’envoient aucune commande. La hauteur radar concerne le terrain et ne mesure pas la distance à une plateforme.
 
 Les **Annonces de vol** facultatives sont distinctes de la dictée et des confirmations de commandes. Elles sont désactivées par défaut. Le mode par défaut utilise une voix française déclarée locale par Windows. Les mesures et les seuils ne sont envoyés ni au service de synthèse ni à un modèle d’IA. L’ouverture du micro interrompt une annonce en cours. Les alertes ne commandent jamais le jeu.
 
@@ -53,6 +55,9 @@ Le choix le plus prudent est un écran local étendu, tactile ou non. Dans Cockp
 7. Révoque un écran ou arrête le partage dans Cockpit. Une coupure peut prendre un court délai à effacer l’image dans le navigateur. Ferme aussi les onglets. Après 15 minutes sans requête pour un écran autorisé, il doit être réassocié. Durée maximale du serveur de huit heures. Changer de source ou arrêter la connexion ferme le serveur.
 
 ## Données et suppression
+
+- La **Boîte noire** est désactivée par défaut. Si tu l’actives, `lira-flight-log.json` conserve localement jusqu’à 20 bilans de vol en clair, avec le modèle du vaisseau, les heures, la durée, la vitesse maximale, les baisses de carburant et d’intégrité, un historique réduit du bouclier et les alertes. Le fichier contient aussi le seuil de descente rapide et le choix d’enregistrement. Désactive l’enregistrement puis utilise **Effacer les vols** pour supprimer les bilans. Une fermeture brutale peut perdre les dernières secondes.
+- Les **Dispositions du simulateur** sont enregistrées en clair dans `lira-screens.json` avec les identifiants des moniteurs et profils locaux, la géométrie des fenêtres, les rôles, les noms choisis pour les écrans réseau et leurs préférences d’affichage. Choisis des noms sans information sensible. **Retirer** supprime la disposition choisie. Le rappel ne mémorise aucune permission, aucun code d’association et aucune adresse réseau.
 
 Lira garde en mémoire les mesures courantes et jusqu’à deux minutes d’historique de carburant pour les instruments. Le réseau facultatif conserve en mémoire une image récente par vue active, les adresses locales des écrans, les identifiants, codes, jetons et certificats nécessaires à la session. Fermer Lira termine les sessions. Le navigateur conserve les préférences **Écran** pour cette adresse, y compris le nom choisi, la teinte, la luminosité et les préférences de page par cockpit. Le nom et le délai réseau estimé sont transmis au PC hôte par HTTPS avec les demandes d’image. Le panneau de gestion des écrans présente les miniatures en mémoire. Ne l’utilise pas comme preuve d’identité. Compare toujours l’identifiant court. Une coupure relance uniquement la récupération des images. Le navigateur peut garder l’adresse dans son historique. Efface ses données de site pour la supprimer.
 

@@ -48,7 +48,16 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 ## Lira Deck
 
-**Nouveautés de la 0.1.53** · Pour essayer le nouveau cockpit jeu fermé, ouvre **Profils → Bibliothèque de profils partagés** dans la simulation. Sélectionne **Mustang Gamma · Course**, examine les quatre pages et choisis **Ajouter à mes profils**. Deux autres exemples proposent un poste d’ingénierie vertical et une console copilote.
+### 0.1.54 · Essayer le copilote et l’approche
+
+- Jeu fermé, ouvre **Cockpit → Approche**. Dans la simulation du Deck, choisis **MFD ▾ → Atterrissage**. Observe la hauteur radar, le train et la vitesse verticale. Quand le radar disparaît, l’alerte de proximité s’éteint. Seul le signal du jeu confirme que le vaisseau est posé.
+- Dans **Chat → Options du Deck vocal**, coche **Questions au copilote**. Dis au micro « Lira, fais-moi un rapport de situation ». Les mesures restent sur ton PC et Windows lit la réponse. Les commandes de jeu peuvent rester désactivées. Le moteur de transcription suit **Réglages → Micro**.
+- **Écrans et réseau** mémorise tes postes. Dans **Édition**, duplique un MFD, verrouille sa position ou vérifie le panneau au format tablette. **Profils** permet d’ajuster les effets et de suivre l’alimentation.
+- Active la **Boîte noire** si tu veux revoir tes vols. Elle conserve jusqu’à 20 bilans locaux. [Guide des nouveautés](docs/lira-deck.md#approche-et-copilote).
+
+### Profils et voix
+
+Pour essayer le cockpit jeu fermé, ouvre **Profils → Bibliothèque de profils partagés** dans la simulation. Sélectionne **Mustang Gamma · Course**, examine les quatre pages et choisis **Ajouter à mes profils**. Deux autres exemples proposent un poste d’ingénierie vertical et une console copilote.
 
 Dans **Cockpit → Poste de pilotage → Annonces de vol**, choisis **Persona actif**, puis un ton. **Dicter / ajouter** permet de personnaliser chaque alerte avec une réplique principale et jusqu’à cinq variantes. Windows les lit directement sur le PC. Avec Edge TTS, clique sur **Préparer la voix** pour envoyer les textes fixes et la voix choisie à Microsoft. En vol, Lira joue les extraits sur le PC sans transmettre les mesures. [Configurer la voix du persona](docs/lira-deck.md#annonces-de-vol).
 

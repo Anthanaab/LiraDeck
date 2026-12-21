@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { chatIntent, chatPhrase, dictionary, wakeKey } from '../../../shared/deckVoice.js'
 import { localMic, micLabel } from '../lib/dictation.js'
-import { stopSpeech } from '../lib/speech.js'
+import { reportIntent, flightReport, questions } from '../../../shared/flightReports.js'
+import { speak, stopSpeech } from '../lib/speech.js'
 import { effective } from '../../../shared/copilot.js'
 import {
   audioPreference,
@@ -44,6 +45,43 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
   const [opened, setOpened] = useState(false)
   const [armed, setArmed] = useState(false)
   const [notice, setNotice] = useState('')
+  const [reports, setReports] = useState(() => localStorage.getItem('lira-flight-questions') === 'true')
+  const reading = useRef(null)
+  useEffect(() => {
+    function stopReport() {
+      if (reading.current) stopSpeech()
+      reading.current = null
+    }
+    window.addEventListener('lira-mic-start', stopReport)
+    return () => {
+      window.removeEventListener('lira-mic-start', stopReport)
+      stopReport()
+    }
+  }, [persona, reports])
+  async function report(text, current) {
+    if (!reports) return false
+    const kind = reportIntent(wake, text)
+    if (!kind) return false
+    const data = await api.instruments().catch(() => null)
+    if (!current()) return true
+    const line = flightReport(kind, data)
+    setDiagnosis(null)
+    setNotice(line)
+    const token = {}
+    reading.current = token
+    // Sortie séparée de la conversation et des commandes, même avec Edge sélectionné.
+    const voice =
+      voiceName?.engine === 'windows' ? voiceName : { engine: 'windows', language: 'fr-FR', rate: 1 }
+    void speak(line, voice)
+      .catch(() => {
+        if (reading.current === token) setNotice(line + ' · Audio Windows indisponible')
+      })
+      .finally(() => {
+        if (reading.current === token) reading.current = null
+      })
+    return true
+  }
+
   const session = useRef(null)
   const eligible = useMemo(() => chatRows(rows, new Set(game?.actions), wake), [rows, game, wake])
   const hasProfiles = profiles.some((profile) => profile.rows.length > 0)
@@ -180,7 +218,11 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
   const audioOption = (
     <label
       className="deck-chat-audio"
-      title={windows ? 'Lecture locale sur ce PC.' : 'À l’activation, Edge TTS reçoit les textes de confirmation du personnage.'}
+      title={
+        windows
+          ? 'Lecture locale sur ce PC.'
+          : 'À l’activation, Edge TTS reçoit les textes de confirmation du personnage.'
+      }
     >
       <input
         type="checkbox"
@@ -231,6 +273,7 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
                 </>
               ))}
           </p>
+          {reports && <p>Copilote · « {wake}, rapport de situation » · lecture Windows</p>}
           {!localMic(stt) && <p className="text-xs">{micLabel(stt)} · Réglages → Micro</p>}
         </div>
         <div className="deck-chat-actions">
@@ -294,6 +337,28 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
               Gérer les phrases →
             </button>
           </div>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={reports}
+              disabled={busy}
+              onChange={(e) => {
+                setReports(e.target.checked)
+                localStorage.setItem('lira-flight-questions', String(e.target.checked))
+                setNotice('')
+              }}
+            />{' '}
+            Questions au copilote · même si les commandes sont désactivées
+          </label>
+          {reports && (
+            <p>
+              Au micro, avec « {wake} » au début ou à la fin.{' '}
+              {Object.values(questions)
+                .map((v) => v[0])
+                .join(' · ')}
+              . Réponses sur ce PC uniquement.
+            </p>
+          )}
           {diagnosis && (
             <p>
               {diagnosis.action || 'Sans correspondance'} · {diagnosis.ms} ms
@@ -348,12 +413,13 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
           )}
           <p className="text-lira-muted">
             {micLabel(stt)} · 10 s maximum par prise. Les conversations suivent les réglages du chat.{' '}
-            {windows ? 'Les confirmations sont lues par Windows sur ce PC.'
-             : 'Si les réponses vocales sont cochées, Edge TTS reçoit les textes de confirmation à l’activation, même si la lecture automatique est coupée.'}
+            {windows
+              ? 'Les confirmations sont lues par Windows sur ce PC.'
+              : 'Si les réponses vocales sont cochées, Edge TTS reçoit les textes de confirmation à l’activation, même si la lecture automatique est coupée.'}
           </p>
         </div>
       )}
     </section>
   )
-  return { panel, begin, consume }
+  return { panel, begin, consume, report }
 }

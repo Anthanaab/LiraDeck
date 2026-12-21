@@ -14,12 +14,15 @@ window.addEventListener(
   true
 )
 contextBridge.exposeInMainWorld('liraDeck', {
+  view: (value) => ipcRenderer.invoke('sc:deckView', value),
+  onRestore: (callback) => { ipcRenderer.on('sc:restoreDeck', (_, value) => callback(value)) },
   onConfigureActions: (callback) => {
     ipcRenderer.on('sc:configureActions', () => callback())
   },
   publish: (data) => ipcRenderer.invoke('sc:deckPublish', data),
   shared: (role) => ipcRenderer.invoke('sc:deckShared', role),
   overlay: (show) => ipcRenderer.invoke('sc:deckOverlay', show),
+  exitFull: () => ipcRenderer.invoke('sc:deckExitFull'),
   read: () => ipcRenderer.invoke('sc:deckRead'),
   authorizeApi: () => {
     if (!consent?.eventPhase) return Promise.resolve('Confirmation locale requise')

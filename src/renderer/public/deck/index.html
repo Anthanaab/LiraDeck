@@ -26,6 +26,22 @@
       <div class="switch"><button id="pilot">Pilotage</button><button id="edit">Édition</button></div>
       <button id="full" aria-label="Plein écran" title="Plein écran"></button>
     </header>
+    <dialog id="instrumentTarget">
+      <div class="section"><span>Copier le MFD</span><i></i><button id="cancelTarget">Annuler</button></div>
+      <p>Choisis l’instrument à remplacer sur cette page. Sa position et sa taille seront conservées.</p>
+      <div id="targetChoices"></div>
+    </dialog>
+    <dialog id="resolution">
+      <div class="section"><label>Aperçu statique du panneau
+        <select aria-label="Résolution du panneau">
+          <option value="1280x720">1280 × 720 · 16/9</option>
+          <option value="1920x1080">1920 × 1080 · Full HD</option>
+          <option value="2560x1080">2560 × 1080 · Ultralarge</option>
+          <option value="1024x768">1024 × 768 · Tablette</option>
+          <option value="800x1280">800 × 1280 · Portrait</option>
+        </select></label><i></i><button id="closeResolution">Fermer</button></div>
+      <div class="previewHost"></div>
+    </dialog>
     <dialog id="commands" aria-labelledby="commandsTitle">
       <div class="section"><span id="commandsTitle">Commandes du jeu</span><i></i><button id="closeCommands">Fermer</button></div>
       <p id="commandHelp"></p>
@@ -85,6 +101,11 @@
           ><input id="effects" type="checkbox" checked />Allumage et effets de dégâts</label
         >
         <div class="row">
+          <label>Intensité des effets<input id="intensity" type="range" min="0" max="100" step="5" value="65"/></label>
+          <output id="effectLevel"></output>
+        </div>
+        <label class="soundCheck"><input id="followPower" type="checkbox"/>Mettre les MFD en veille si les réacteurs sont coupés</label>
+        <div class="row">
           <label>Accent de cet écran<input id="accent" type="color" /></label
           ><button id="resetAccent">Suivre le thème</button>
         </div>
@@ -128,7 +149,7 @@
     <div id="workspace">
       <main>
         <div class="section">
-          <button id="leave">☰ Menu</button><span id="alerts" role="status"></span> <span id="heading"></span
+          <button id="leave">☰ Menu</button><button id="resumeDemo" hidden>Rallumer les MFD simulés</button><span id="alerts" role="status"></span> <span id="heading"></span
           ><i></i><small id="feedback" aria-live="polite"></small>
         </div>
         <div id="board">
@@ -163,6 +184,7 @@
         </details>
         <details id="arrangement">
           <summary>Disposition et cadres</summary>
+          <button id="previewPage">Aperçu par résolution</button>
           <p>Réorganiser la page actuelle</p>
           <div class="row"><button id="portrait">Portrait</button><button id="wide">Ultralarge</button></div>
           <label>Cadres des instruments<select id="bezel"><option value="standard">Du thème</option><option value="corners">Équerres</option><option value="double">Double filet</option></select></label>
@@ -177,6 +199,7 @@
           </div>
           <label>Élément<select id="element"></select></label>
           <div class="row"><button id="addPad">+ Bouton</button><button id="deletePad">Retirer</button></div>
+          <button id="positionLock" aria-pressed="false">Verrouiller la position</button>
           <div class="row"><button id="visibility"></button><button id="snap">Grille 2 %</button></div>
         </div>
         <div id="copies">

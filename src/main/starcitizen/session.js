@@ -1,3 +1,5 @@
+import { fuelHistory, autonomy } from '../../renderer/public/deck/systems.js'
+import { approach, landingDemo } from '../../renderer/public/deck/approach.js'
 import { createControls } from './actions.js'
 import { receiveFuel, fuelView } from '../../shared/fuel.js'
 import { subscribe } from './stream.js'
@@ -11,12 +13,20 @@ const demo = {
     heading: 63,
     boost: { reserves: 0.85 }
   },
+  Approche: { hydrogen_fuel: 0.61, quantum_fuel: 0.42 },
   'Réservoirs vides': { hydrogen_fuel: 0, quantum_fuel: 0 },
   'Sans réservoir quantique': { hydrogen_fuel: 0.54 },
   'À pied': null
 }
 
-export function createSession(connect = subscribe, now = () => performance.now(), timers = globalThis) {
+export function createSession(
+  connect = subscribe,
+  now = () => performance.now(),
+  timers = globalThis,
+  log = null
+) {
+  const history = fuelHistory()
+  let rangeMinutes = null
   let latest = null,
     baseline = null
   let stop
@@ -54,6 +64,11 @@ export function createSession(connect = subscribe, now = () => performance.now()
     return error
   }
   function reset(message = 'Déconnecté', reconnecting = false) {
+    history(null, now())
+    rangeMinutes = null
+    if (reconnecting) log?.gap()
+    else log?.end()
+
     if (!reconnecting) {
       started = null
       moving = 0
@@ -122,9 +137,19 @@ export function createSession(connect = subscribe, now = () => performance.now()
       speed,
       acceleration,
       altitude: Number.isFinite(panel?.altitude) ? panel.altitude : null,
+      radarAltitude: valid(panel?.radarAltitude, 0, Infinity),
+      landed: typeof panel?.landed === 'boolean' ? panel.landed : null,
+      gearState: panel?.gearState ?? null,
       verticalSpeed: Number.isFinite(panel?.verticalSpeed) ? panel.verticalSpeed : null,
       heading: valid(panel?.heading, 0, 360),
       boost: valid(panel?.boost?.reserves, 0, 1)
+    }
+    if (elapsed >= 2000) history(null, next.received)
+    const active = fuelView(latest, next.received).status === 'Flux actif'
+    rangeMinutes = autonomy(history(active ? latest : null, next.received))
+    if (!simulation) {
+      if (active) log?.sample(latest)
+      else log?.end()
     }
   }
   function open(phrase, accepted) {
@@ -133,8 +158,9 @@ export function createSession(connect = subscribe, now = () => performance.now()
     retryAt = retry = undefined
     function lost(reason, retryable = true) {
       if (id !== generation) return
-      reset(reason, retryable)
-      if (!retryable || !phrase || reason === 'Phrase refusée ou renouvelée' || attempts >= 5) return
+      const resume = retryable && !!phrase && reason !== 'Phrase refusée ou renouvelée' && attempts < 5
+      reset(reason, resume)
+      if (!resume) return
       const delay = [2000, 4000, 8000, 16000, 30000][attempts++]
       const token = generation
       retryAt = now() + delay
@@ -199,11 +225,18 @@ export function createSession(connect = subscribe, now = () => performance.now()
       reset()
       simulation = true
       mode = name
-      const tick = () =>
+      const origin = now()
+      const tick = () => {
+        const approachDemo = name === 'Approche'
+        const instruments = approachDemo ? { ...demo[name], ...landingDemo(now() - origin) } : demo[name]
         update({
           header: { sequence: (latest?.sequence ?? 0n) + 1n },
-          vehicle: { flight: { instruments: demo[name] } }
+          vehicle: {
+            flight: { instruments },
+            indicators: approachDemo ? { gear: instruments.gearState === 3 ? true : null } : {}
+          }
         })
+      }
       tick()
       const timer = setInterval(tick, 200)
       stop = () => clearInterval(timer)
@@ -215,6 +248,8 @@ export function createSession(connect = subscribe, now = () => performance.now()
       const data = view.status === 'Données périmées' ? null : latest
       return {
         ...view,
+        approach: view.status === 'Flux actif' ? approach(data, log?.limit) : null,
+        rangeMinutes: view.status === 'Flux actif' ? rangeMinutes : null,
         sessionMs: started === null ? null : Math.max(0, time - started),
         movingMs: started === null ? null : moving,
         actionsPending: !!catalog?.pending,

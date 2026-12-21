@@ -41,6 +41,7 @@ export function useFlightAlerts(settings) {
     const { signal } = job
     engine.current = job
     engine.manual = test
+    engine.approach = null
     async function local(text) {
       const selected = windows ? voice.name : ''
       const speaker = await localVoice(windows ? voice.language : 'fr-FR', selected)
@@ -56,6 +57,15 @@ export function useFlightAlerts(settings) {
     }
     const choose = (notice) => pickClip(options, engine.positions, notice, test ? notice.index : undefined)
     try {
+      const approach = notices.filter((n) => n.key === 'terrain' || n.key === 'sink')
+      if (approach.length) {
+        engine.approach = approach.map((n) => n.key)
+        notices = notices.filter((n) => !approach.includes(n))
+        const name = await local(approach.map((n) => n.text).join(' '))
+        if (engine.current === job) engine.approach = null
+        if (name) show('Approche · Windows · ' + name)
+        if (!notices.length || signal.aborted) return
+      }
       if (windows && options.usePersona && script) {
         const lines = notices.map((n) => {
           const level = options.includeLevel && Number.isFinite(n.level) ? ' ' + n.level + ' %.' : ''
@@ -123,6 +133,15 @@ export function useFlightAlerts(settings) {
         const data = await window.api.starCitizen.instruments()
         if (disposed || !data) return
         const notices = engine.process(data, values, performance.now())
+        if (
+          !engine.manual &&
+          engine.approach?.some((key) =>
+            key === 'terrain'
+              ? !data.approach?.near
+              : !data.approach?.rapid || data.approach?.gear !== 'sorti'
+          )
+        )
+          cancel()
         if (data.status !== 'Flux actif' || data.simulation) {
           if (!engine.manual) cancel()
         } else if (notices.length) void say(notices)
@@ -155,7 +174,7 @@ export function useFlightAlerts(settings) {
     stt: settings?.stt,
     test: (key = 'hydrogen', index = 0) => {
       const row = values[key]
-      const text = (row.text.trim() || alertTypes[key][1])
+      const text = (row.text.trim() || alertSettings()[key].text)
         .replaceAll('{niveau}', String(row.limit))
         .replaceAll('{face}', 'avant')
       return say([{ key, index, level: row.limit, face: 'avant', text }], true)
@@ -324,6 +343,34 @@ export function FlightAlerts({ alerts: { values, change, status, test, pilot, st
         )}
         <span role="status">{status}</span>
       </div>
+      <fieldset className="flight-replies space-y-2">
+        <legend>Approche · lecture Windows locale</legend>
+        {Object.entries({
+          terrain: 'Terrain à 30 m ou moins en descente',
+          sink: 'Descente rapide · train sorti'
+        }).map(([key, title]) => {
+          const row = values[key]
+          const edit = (patch) => change({ ...values, [key]: { ...row, ...patch } })
+          return (
+            <div key={key} className="flex gap-2 items-center flex-wrap">
+              <label>
+                <input type="checkbox" checked={row.on} onChange={(e) => edit({ on: e.target.checked })} />{' '}
+                {title}
+              </label>
+              <input
+                className="input flex-1 min-w-48"
+                maxLength={120}
+                aria-label={'Annonce · ' + title}
+                value={row.text}
+                onChange={(e) => edit({ text: e.target.value })}
+              />
+              <button className="persona-btn" disabled={!row.text.trim()} onClick={() => test(key)}>
+                Écouter
+              </button>
+            </div>
+          )
+        })}
+      </fieldset>
       {Object.entries(alertTypes).map(([key, [name, sample, limit]]) => {
         const row = values[key]
         const edit = (patch) => change({ ...values, [key]: { ...row, ...patch } })

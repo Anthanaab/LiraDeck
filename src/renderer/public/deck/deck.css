@@ -2823,3 +2823,124 @@ body.projection #board .pad:disabled {
 
 #community p, #incoming small { color:#b5c8da; font-size:13px; line-height:1.45 }
 #collection {max-height:42vh; overflow:auto; margin-bottom:8px}
+
+/* Approche. Le zéro du variomètre reste fixe. */
+.readout.landing {
+  font-size: clamp(10px, min(5cqw, 6cqh), 18px);
+  text-transform: none;
+  justify-content: space-evenly;
+}
+.landing > div:not(.variometer, .phase, .proximity) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+.landing span {
+  flex: 1;
+}
+.landing span + span {
+  border-left: 1px solid var(--line);
+}
+.landing b {
+  display: block;
+  font-size: 1.26em;
+  font-variant-numeric: tabular-nums;
+}
+.landing .variometer {
+  position: relative;
+  min-height: 12px;
+  background:
+    linear-gradient(90deg, transparent 49.5%, currentColor 50% 50.5%, transparent 51%),
+    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 5%);
+  border-block: 1px solid var(--line);
+}
+.variometer i {
+  position: absolute;
+  inset-block: -1px;
+  width: 2%;
+  margin-left: -1%;
+  background: white;
+}
+.landing .phase {
+  padding: 3px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.landing :is(.rapid, .proximity) {
+  color: #ffb364;
+  font-weight: bold;
+}
+
+#hud.standby .instrument > * {
+  visibility: hidden !important;
+}
+#hud.standby .instrument {
+  background: #080c10 !important;
+  box-shadow: none !important;
+  border-color: #343b42 !important;
+}
+#hud.standby .instrument::after {
+  content: 'VEILLE · RÉACTEURS COUPÉS';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: #97a7b3;
+  font: 600 clamp(10px, 4cqw, 18px) var(--mono);
+}
+#positionLock[aria-pressed='true'] {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.editing #board .fixedTile {
+  cursor: default;
+  outline: 2px dashed var(--secondary);
+  outline-offset: -6px;
+}
+.alignment {
+  position: absolute;
+  z-index: 90;
+  pointer-events: none;
+  background: #fff79a;
+  box-shadow: 0 0 4px #120e00;
+}
+.alignment.x {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.alignment.y {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+#resolution {
+  width: 92vw;
+  max-width: 92vw;
+  max-height: 92vh;
+}
+#resolution .section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#resolution label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.previewHost {
+  height: 69vh;
+  overflow: hidden;
+  position: relative;
+  background: #05080a;
+  pointer-events: none;
+}
+#targetChoices {
+  display: grid;
+  gap: 8px;
+}

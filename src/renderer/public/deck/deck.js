@@ -1,3 +1,5 @@
+import { guides, displayGuides, preview } from './workbench.js'
+import { approach, landingDemo, landingPanel } from './approach.js'
 import { gallery } from './gallery.js'
 import { silhouette } from './ships.js'
 import { flightSlope, conflicts, targets, explain, presets, matchProfile } from './workshop.js'
@@ -177,7 +179,7 @@ $('createCareer').onclick = () => {
   $('fleetNotice').textContent = 'Profil créé · affecte tes commandes en édition.'
 }
 const roleKey = 'lira-role-' + slot
-for (const pref of ['effects', 'mechanics']) {
+for (const pref of ['effects', 'mechanics', 'followPower']) {
   try {
     const saved = localStorage.getItem(roleKey + pref)
     if (saved !== null) $(pref).checked = saved === 'true'
@@ -186,13 +188,27 @@ for (const pref of ['effects', 'mechanics']) {
     try {
       localStorage.setItem(roleKey + pref, String($(pref).checked))
     } catch {}
-    if (pref === 'effects') damage()
+    if (pref !== 'mechanics') damage()
   }
+}
+try {
+  const value = localStorage.getItem(roleKey + 'intensity')
+  if (value !== null) $('intensity').value = value
+} catch {}
+const strength = () => Number($('intensity').value) / 100
+$('effectLevel').textContent = $('intensity').value + ' %'
+$('intensity').oninput = () => {
+  $('effectLevel').textContent = $('intensity').value + ' %'
+  try {
+    localStorage.setItem(roleKey + 'intensity', $('intensity').value)
+  } catch {}
+  damage()
 }
 try {
   $('role').value = localStorage.getItem(roleKey) || 'Pilote'
 } catch {}
 $('role').onchange = () => {
+  rememberView()
   try {
     localStorage.setItem(roleKey, $('role').value)
   } catch {}
@@ -478,6 +494,7 @@ $('file').onchange = async (e) => {
 }
 function immersion(enabled) {
   document.body.classList.toggle('immersed', enabled)
+  rememberView()
 }
 $('immersive').onclick = () => immersion(true)
 $('leave').onclick = () => immersion(false)
@@ -743,6 +760,7 @@ async function press(item, button) {
   }
 }
 function source(next, reason) {
+  ignoreFirstModel = false
   epoch++
   sampleFuel(null, performance.now())
   samples = []
@@ -768,6 +786,7 @@ function source(next, reason) {
     poll(epoch)
   }
 }
+let ignoreFirstModel = false
 let pendingModel = null
 async function poll(origin) {
   try {
@@ -783,7 +802,8 @@ async function poll(origin) {
     if (previous?.model !== data.model) {
       checks.clear()
       document.querySelector('.shipname').textContent = data.name || 'JEU LOCAL'
-      pendingModel = book(true).auto !== false ? data.model : null
+      pendingModel = !ignoreFirstModel && book(true).auto !== false ? data.model : null
+      ignoreFirstModel = false
     }
     if ($('commands').open && (data.status !== 'Flux actif' || previous?.model !== data.model))
       $('commands').close()
@@ -833,6 +853,16 @@ function setLevel(path, value) {
   if (path.getAttribute('stroke-dasharray') !== dash) path.setAttribute('stroke-dasharray', dash)
 }
 
+function demoApproach() {
+  if (
+    live ||
+    !screenList(config.details[page]).some(
+      (h, i) => h.source === 14 && !config.details[page].hidden?.includes(count() + i)
+    )
+  )
+    return null
+  return landingDemo(performance.now())
+}
 function updateGauge(tile, h) {
   if (h.source === 2) {
     updateShields(tile)
@@ -841,6 +871,7 @@ function updateGauge(tile, h) {
   }
   const metric = ['hydrogen', 'quantum', null, null][h.source]
   const ratio = telemetry?.[metric]
+  const demo = demoApproach()
   const value = live ? (Number.isFinite(ratio) ? ratio * 100 : null) : readings[h.source][2]
   setLevel(tile.querySelector('.level'), value)
   tile.querySelector('.number').firstChild.nodeValue = value == null ? '—' : Math.round(value)
@@ -851,7 +882,11 @@ function updateGauge(tile, h) {
         measured('health', '%'),
         measured('speed', ' m/s')
       ][h.source]
-    : readings[h.source][4]
+    : demo && h.source === 1
+      ? demo.altitude.toLocaleString('fr-FR') + ' m'
+      : demo && h.source === 3
+        ? demo.speed + ' m/s'
+        : readings[h.source][4]
   tile
     .querySelectorAll('.tick')
     .forEach((tick, i) =>
@@ -1163,6 +1198,7 @@ function powerPanel(tile, h) {
         if (!e.isTrusted || e.detail !== 1 || editing) return
         if (!live) {
           demoPower[key] = !demoPower[key]
+          damage()
           updatePower(tile, h)
         }
       }
@@ -1247,14 +1283,19 @@ function readout(tile, h) {
         altitude: 1840,
         verticalSpeed: 6,
         heading: 63,
-        indicators: demoPower
+        indicators: demoPower,
+        ...demoApproach()
       }
   const pct = (v) => (Number.isFinite(v) ? Math.round(v * 100) + ' %' : '—')
   const unit = (v, u) => (Number.isFinite(v) ? Math.round(v) + u : '—')
   const panel = tile.querySelector('.readout')
+  if (h.source === 14) {
+    if (live) return landingPanel(panel, data?.status === 'Flux actif' ? data : null)
+    return landingPanel(panel, { ...data, approach: approach(data) })
+  }
   if (h.source === 11) {
     const demo = !live || data?.simulation
-    const angle = demo ? 8 : flightSlope(data?.speed, data?.verticalSpeed)
+    const angle = demo && !demoApproach() ? 8 : flightSlope(data?.speed, data?.verticalSpeed)
     if (!panel.children.length)
       panel.innerHTML = `
     <svg class="horizon" viewBox="-110 -61 220 122" aria-hidden="true">
@@ -1407,18 +1448,20 @@ function extraPanel(tile, h) {
   draw()
 }
 function soundEffect(kind) {
-  if (!$('mechanics').checked) return
+  if (!$('mechanics').checked || !strength()) return
   try {
     const ctx = (effectsAudio ??= new AudioContext())
     if (ctx.state === 'suspended') ctx.resume()
-    const f = { key: 380, lever: 170, dial: 790, guard: 125, selector: 520 }[kind] || 300
+    const style = document.documentElement.dataset.finish
+    const tone = { industrial: 0.7, technical: 1.15, luxury: 1.32, sport: 0.9 }[style] || 1
+    const f = tone * ({ key: 380, lever: 170, dial: 790, guard: 125, selector: 520, boot: 1320 }[kind] || 300)
     const osc = ctx.createOscillator(),
       v = ctx.createGain(),
       now = ctx.currentTime
     osc.type = kind === 'dial' ? 'sine' : 'triangle'
     osc.frequency.setValueAtTime(f, now)
     osc.frequency.exponentialRampToValueAtTime(f * 0.36, now + 0.055)
-    v.gain.setValueAtTime(0.09, now)
+    v.gain.setValueAtTime(0.09 * strength(), now)
     v.gain.exponentialRampToValueAtTime(0.0001, now + 0.075)
     osc.connect(v).connect(ctx.destination)
     osc.start()
@@ -1433,14 +1476,21 @@ function wake() {
   const theme = document.documentElement.dataset.theme
   if (bootTheme === theme) return
   bootTheme = theme
-  if (!$('effects').checked || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!$('effects').checked || !strength() || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   $('boot')
     .getAnimations()
     .forEach((animation) => animation.cancel())
-  $('boot').textContent = themes[theme][0] + '  /  INITIALISATION'
+  const system = {
+    industrial: 'BUS DE PUISSANCE',
+    technical: 'AUTOTEST',
+    luxury: 'BIENVENUE',
+    sport: 'TÉLÉMÉTRIE'
+  }
+  $('boot').textContent = themes[theme][0] + '  /  ' + (system[themes[theme][4]] || 'INITIALISATION')
+  soundEffect('boot')
   $('boot').animate(
     [{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 1, offset: 0.62 }, { opacity: 0 }],
-    { duration: 1150 }
+    { duration: 400 + strength() * 750 }
   )
   const brandIndex = Object.keys(themes).indexOf(theme)
   $('board')
@@ -1484,20 +1534,50 @@ function wake() {
   Array.from($('hud').children).forEach((el, i) =>
     el.animate(effect, {
       delay: (brandIndex % 2 ? 2 - i : i) * (75 + brandIndex * 4),
-      duration: 560 + brandIndex * 12,
+      duration: strength() * (560 + brandIndex * 12),
       fill: 'backwards',
       easing: 'ease-out'
     })
   )
 }
+$('resumeDemo').onclick = () => {
+  if (!live) {
+    demoPower.reactors = true
+    refreshInstruments()
+  }
+}
 function damage() {
+  const powered = live
+    ? telemetry?.status === 'Flux actif'
+      ? telemetry.indicators?.reactors
+      : null
+    : demoPower.reactors
+  const standby = !editing && $('followPower').checked && powered === false
+  $('hud').classList.toggle('standby', standby)
+  $('hud').inert = standby
+  $('resumeDemo').hidden = live || !standby
   const hp = live ? telemetry?.health : null
-  const level = $('effects').checked && Number.isFinite(hp) ? (hp <= 0.3 ? 2 : hp <= 0.75 ? 1 : 0) : 0
+  const level =
+    $('effects').checked && strength() && Number.isFinite(hp) ? (hp <= 0.3 ? 2 : hp <= 0.75 ? 1 : 0) : 0
   document.body.dataset.damage = level
-  if (level > damageStage && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-    $('hud').animate([{ opacity: 1 }, { opacity: 0.66 }, { opacity: 1 }, { opacity: 0.81 }, { opacity: 1 }], {
-      duration: 1150
-    })
+  if (
+    level > damageStage &&
+    !standby &&
+    !editing &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    const offset = (level * strength() * 3).toFixed(1) + 'px'
+    $('hud').animate(
+      [
+        { opacity: 1 },
+        { opacity: 1 - strength() * 0.34, transform: 'translateX(' + offset + ')' },
+        { opacity: 1 },
+        { opacity: 1 - strength() * 0.2, transform: 'translateX(-' + offset + ')' },
+        { opacity: 1 }
+      ],
+      { duration: 250 + strength() * 600 }
+    )
+  }
   damageStage = level
 }
 function overlayRead() {
@@ -1629,6 +1709,7 @@ function updateShields(tile) {
       known &&
       group.lastShield > level &&
       $('effects').checked &&
+      strength() > 0 &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
       group.hit?.cancel()
@@ -1659,7 +1740,8 @@ function updateShields(tile) {
 }
 function updateRadar(tile) {
   updateShields(tile)
-  tile.querySelector('.speed').textContent = live ? measured('speed', '') : '247'
+  const demoSpeed = demoApproach()?.speed ?? 247
+  tile.querySelector('.speed').textContent = live ? measured('speed', '') : demoSpeed
   tile.querySelector('.heading').textContent = live ? measured('heading', '°') : '063°'
   tile
     .querySelector('.pointer')
@@ -1668,7 +1750,7 @@ function updateRadar(tile) {
   if (frame)
     frame.innerHTML = flightFrame(
       document.documentElement.dataset.theme,
-      live ? telemetry?.speed : 247,
+      live ? telemetry?.speed : demoSpeed,
       live ? telemetry?.heading : 63
     )
 }
@@ -1729,7 +1811,8 @@ function positionTile(tile, i) {
   const grip = document.createElement('span')
   grip.className = 'grip'
   grip.title = 'Redimensionner'
-  tile.append(grip)
+  if (boxes[i].locked) tile.classList.add('fixedTile')
+  else tile.append(grip)
   tile.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || !event.isPrimary) return
     const resize = grip.contains(event.target)
@@ -1751,6 +1834,11 @@ function positionTile(tile, i) {
     $('board').querySelector('.selected')?.classList.remove('selected')
     tile.classList.add('selected')
     inspector()
+    if (members.some((j) => initial[j].locked)) {
+      $('heading').textContent =
+        'Position verrouillée · déverrouille l’élément ou son groupe pour le déplacer'
+      return
+    }
     tile.setPointerCapture(id)
     tile.onpointermove = (e) => {
       if (e.pointerId !== id) return
@@ -1762,9 +1850,11 @@ function positionTile(tile, i) {
           ? [transform(start, dx, dy, true, snap)]
           : moveCluster(initial, members, detail.hidden, dx, dy, snap)
       )
+      if (snap) displayGuides($('board'), guides(boxes, members, detail.hidden))
     }
     tile.onlostpointercapture = (e) => {
       if (e.pointerId !== id) return
+      displayGuides($('board'))
       tile.onpointermove = null
       tile.onlostpointercapture = null
     }
@@ -2184,15 +2274,74 @@ function duplicate(item) {
   render()
   trackEdit()
 }
+function copyInstrument(item, origin = -1) {
+  const detail = config.details[page]
+  const choices = $('targetChoices')
+  choices.replaceChildren()
+  screenList(detail).forEach((target, i) => {
+    const button = document.createElement('button')
+    button.textContent = ['Gauche', 'Droite', 'Centre'][i] + ' · ' + readings[target.source][0]
+    button.disabled = i === origin
+    button.onclick = () => {
+      $('instrumentTarget').close()
+      if (!editing || detail !== config.details[page]) return
+      if (i === 2) detail.center = structuredClone(item)
+      else detail.hud[i] = structuredClone(item)
+      selected = count() + i
+      detail.hidden = detail.hidden?.filter((n) => n !== selected)
+      render()
+      trackEdit()
+    }
+    choices.append(button)
+  })
+  $('instrumentTarget').showModal()
+}
+$('cancelTarget').onclick = () => $('instrumentTarget').close()
+$('previewPage').onclick = () => preview($('board'), $('resolution'))
+$('closeResolution').onclick = () => $('resolution').close()
+$('positionLock').onclick = () => {
+  const box = config.details[page].boxes[selected]
+  if (box.locked) delete box.locked
+  else box.locked = true
+  render()
+}
+function selectedCopy() {
+  const hud = selected >= count()
+  const item = hud ? screenList(config.details[page])[selected - count()] : config.pages[page][selected]
+  return { live, hud, item: structuredClone(item) }
+}
 $('copyPad').onclick = () => {
-  clipboardPad = { live, item: structuredClone(config.pages[page][selected]) }
-  $('pastePad').disabled = count() >= 48
-  $('heading').textContent = 'Bouton copié · colle-le sur la page de ton choix'
+  clipboardPad = selectedCopy()
+  inspector()
+  $('heading').textContent =
+    (clipboardPad.hud ? 'MFD' : 'Bouton') + ' copié · colle-le sur la page de ton choix'
 }
 $('pastePad').onclick = () => {
-  if (clipboardPad?.live === live) duplicate(clipboardPad.item)
+  if (clipboardPad?.live !== live) return
+  if (clipboardPad.hud) copyInstrument(clipboardPad.item)
+  else duplicate(clipboardPad.item)
 }
-$('duplicatePad').onclick = () => duplicate(config.pages[page][selected])
+$('duplicatePad').onclick = () => {
+  const { hud, item } = selectedCopy()
+  if (hud) copyInstrument(item, selected - count())
+  else duplicate(item)
+}
+document.addEventListener('keydown', (e) => {
+  if (
+    !editing ||
+    e.repeat ||
+    !(e.ctrlKey || e.metaKey) ||
+    e.altKey ||
+    document.querySelector('dialog[open]') ||
+    e.target.matches('input,textarea,select,[contenteditable]')
+  )
+    return
+  const key = { c: 'copyPad', v: 'pastePad', d: 'duplicatePad' }[e.key.toLowerCase()]
+  if (key) {
+    e.preventDefault()
+    $(key).click()
+  }
+})
 
 // Le banc d’essai vit hors de #pads. Seuls des libellés et des états locaux y sont modifiés.
 $('tryPage').onclick = () => {
@@ -2294,7 +2443,14 @@ function inspector() {
     : 'Masquer cet élément'
   $('pageName').value = detail.name
   $('copyPage').disabled = config.pages.length >= 24
-  $('deletePad').disabled = isHud
+  const locked = !!detail.boxes[selected].locked
+  $('positionLock').textContent = locked ? 'Déverrouiller la position' : 'Verrouiller la position'
+  $('positionLock').setAttribute('aria-pressed', locked)
+  for (const id of ['reset', 'wide', 'portrait']) {
+    $(id).disabled = detail.boxes.some((b) => b.locked)
+    $(id).title = $(id).disabled ? 'Déverrouille toutes les positions pour réorganiser la page' : ''
+  }
+  $('deletePad').disabled = isHud || locked
   $('addPad').disabled = count() >= 48
   $('snap').setAttribute('aria-pressed', config.snap !== false)
   $('removePage').disabled = config.pages.length === 1
@@ -2306,9 +2462,10 @@ function inspector() {
   )
   $('element').value = selected
   $('fields').replaceChildren()
-  $('copyPad').disabled = isHud
-  $('duplicatePad').disabled = isHud || count() >= 48
-  $('pastePad').disabled = !clipboardPad || clipboardPad.live !== live || count() >= 48
+  $('duplicatePad').textContent = isHud ? 'Dupliquer le MFD…' : 'Dupliquer le bouton'
+  $('duplicatePad').disabled = !isHud && count() >= 48
+  $('pastePad').textContent = clipboardPad?.hud ? 'Coller le MFD…' : 'Coller'
+  $('pastePad').disabled = clipboardPad?.live !== live || (!clipboardPad?.hud && count() >= 48)
 
   if (isHud) {
     const light = document.createElement('label')
@@ -2465,6 +2622,38 @@ $('removePage').onclick = () => {
   render()
 }
 $('element').onchange = (e) => selectItem(Number(e.target.value))
+function rememberView() {
+  if (!window.liraDeck?.view || !config) return
+  identifyControls(book(live))
+  window.liraDeck.view({
+    live,
+    editing,
+    role: $('role').value,
+    profile: profile(live).localId,
+    page: config.details[page].localId ?? profile(live).layout.details[0].localId,
+    immersed: document.body.classList.contains('immersed')
+  })
+}
+function restoreDeck(view) {
+  if (editing) return
+  const index = book(view.live).entries.findIndex((entry) => entry.localId === view.profile)
+  const layout = book(view.live).entries[index]?.layout
+  const dest = layout?.details.findIndex((detail) => detail.localId === view.page)
+  if (!layout || dest < 0) {
+    $('feedback').textContent = 'Profil ou page supprimé · disposition ignorée'
+    return
+  }
+  book(view.live).active = index
+  profile(view.live).last = dest
+  source(view.live)
+  ignoreFirstModel = live
+  $('role').value = view.role
+  $('role').onchange()
+  $('overlay').setAttribute('aria-pressed', view.overlay)
+  $('overlay').textContent = view.overlay ? 'Masquer le HUD transparent' : 'Afficher le HUD transparent'
+  immersion(view.immersed)
+  persist()
+}
 function render() {
   document.body.classList.toggle('editing', editing)
   document.querySelector('aside').hidden = !editing
@@ -2486,6 +2675,7 @@ function render() {
     inspector()
     if (!lastEdit) trackEdit()
   } else wake()
+  rememberView()
 }
 function finish(save) {
   if (!editing) return
@@ -2500,6 +2690,7 @@ function finish(save) {
   if (save) {
     profile(live).layout = config
     if (rememberPage()) $('feedback').textContent = 'Disposition enregistrée'
+    rememberView()
   }
   window.scrollTo(0, 0)
 }
@@ -2530,7 +2721,7 @@ document.onfullscreenchange = () => {
 $('full').onclick = async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen()
-    else await document.documentElement.requestFullscreen()
+    else if (!(await window.liraDeck?.exitFull())) await document.documentElement.requestFullscreen()
   } catch {
     $('feedback').textContent = 'Plein écran indisponible'
   }
@@ -2646,11 +2837,13 @@ if (window.liraProjection) {
   })
   setInterval(() => {
     if (live || editing || document.hidden) return
+    if (demoApproach()) return refreshInstruments()
     for (const tile of $('hud').querySelectorAll('.instrument')) {
       const h = screenList(config.details[page])[Number(tile.dataset.screen)]
-      if (h?.source === 12) readout(tile, h)
+      if (h?.source === 12 || h?.source === 14) readout(tile, h)
     }
   }, 1000)
+  window.liraDeck?.onRestore(restoreDeck)
   window.liraDeck?.onConfigureActions(configureActions)
   if (new URLSearchParams(location.search).get('configure') === '1') configureActions()
   else render()

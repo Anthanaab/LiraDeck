@@ -19,6 +19,16 @@ export function alertSettings(saved) {
       limit: limit && Number.isInteger(row?.limit) ? Math.min(95, Math.max(1, row.limit)) : limit
     }
   }
+  for (const [key, text] of [
+    ['terrain', 'Attention, terrain proche.'],
+    ['sink', 'Descente rapide, vérifie la vitesse verticale.']
+  ]) {
+    const row = saved?.[key]
+    values[key] = {
+      on: row?.on === true,
+      text: typeof row?.text === 'string' && row.text.trim() ? row.text.slice(0, 120) : text
+    }
+  }
   return values
 }
 
@@ -40,6 +50,8 @@ export function flightAlerts() {
       return []
     }
     if (data.status !== 'Flux actif') {
+      active.delete('terrain')
+      active.delete('sink')
       if (online && data.status !== 'Sans données') reconnecting = true
       online = false
       gear = null
@@ -58,7 +70,7 @@ export function flightAlerts() {
         key,
         level,
         face,
-        text: (row.text.trim() || alertTypes[key][1])
+        text: (row.text.trim() || alertSettings()[key].text)
           .replaceAll('{niveau}', String(level))
           .replaceAll('{face}', face)
       })
@@ -92,6 +104,16 @@ export function flightAlerts() {
     } else limit('shield', count === 1 ? (data.faces?.[0] ?? data.shield) : data.shield, 'shield', 'global')
     if (gear === false && data.indicators?.gear === true) emit('gear')
     if (typeof data.indicators?.gear === 'boolean') gear = data.indicators.gear
+    for (const [key, event] of [
+      ['terrain', data.approach?.near],
+      ['sink', data.approach?.rapid && data.approach?.gear === 'sorti']
+    ]) {
+      if (!event) active.delete(key)
+      else if (!active.has(key) && options[key]?.on) {
+        active.add(key)
+        emit(key)
+      }
+    }
     return lines
   }
 }

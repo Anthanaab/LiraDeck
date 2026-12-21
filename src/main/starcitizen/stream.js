@@ -18,7 +18,7 @@ const { root } = protobuf.parse(`
     Protection shields = 10; optional float health = 11; }
   message Protection { float level = 1; repeated float faces = 2; }
   message Flight { Mechanical state = 1; Panel panel = 3; }
-  message Mechanical { optional int32 gear = 2; optional int32 vtol = 3; }
+  message Mechanical { bool landed = 1; optional int32 gear = 2; optional int32 vtol = 3; }
   message Doors { int32 position = 1; }
   message Power {
     bool reactors = 1; bool engines = 2; bool weapons = 3; bool coolers = 4;
@@ -30,6 +30,7 @@ const { root } = protobuf.parse(`
     optional float quantum = 3;
     Booster booster = 5;
     optional float altitude = 6;
+    optional float radarAltitude = 7;
     float verticalSpeed = 8;
     float heading = 10;
   }
@@ -67,6 +68,9 @@ export function decode(bytes) {
           quantum_fuel: panel.quantum,
           speed: panel.speed,
           altitude: panel.altitude,
+          radarAltitude: panel.radarAltitude,
+          landed: mechanical?.landed,
+          gearState: mechanical?.gear,
           verticalSpeed: panel.verticalSpeed,
           heading: panel.heading,
           boost: panel.booster && { reserves: panel.booster.reserve }

@@ -100,6 +100,39 @@ Une valeur absente ou périmée efface le remplissage immédiatement.
 Même sur une petite tuile, **Voyant** indique une simple lecture, **À définir** une commande
 sans affectation. **Jeu · API** indique une action du jeu. **Bloqué** indique une action indisponible.
 
+## Approche et copilote
+
+**Sans le jeu.** Dans la fenêtre principale, sélectionne **Cockpit → Poste de pilotage → Approche**. Le chat peut lire cette simulation. Un Deck en mode **Jeu local** ignore toujours les mesures simulées. Pour tester son affichage, passe le Deck en simulation puis choisis **MFD ▾ → Atterrissage**. Chaque simulation tourne indépendamment sur douze secondes.
+
+| Temps | Altitude mer | Radar terrain | Vitesse verticale | Train | Indication |
+| --- | --- | --- | --- | --- | --- |
+| 0 s | 1 250 m | 12 m | −6 m/s | En sortie | Terrain proche |
+| 3 s | 1 250 m | 12 m | −6 m/s | Sorti | Terrain proche |
+| 6 s | 1 250 m | — | −6 m/s | Sorti | Fin de l’alerte de proximité |
+| 9 s | 1 250 m | — | 0 m/s | Sorti | Posé, signal indépendant |
+
+La hauteur radar mesure le terrain sous le vaisseau. Une plateforme peut être plus haute. L’altitude mer ne remplace jamais le radar. L’alerte de proximité suppose une hauteur radar de 0 à 30 m et une descente supérieure à 0,5 m/s. La mention **Verticale stable** concerne uniquement la vitesse verticale, entre −0,5 et +0,5 m/s en vol. Lira n’évalue ni la sécurité du terrain ni la position d’une plateforme et ne pilote jamais l’approche.
+
+Dans **Cockpit → Approche**, règle le seuil de descente rapide de 1 à 20 m/s (5 par défaut). Sous **Annonces de vol**, active les annonces puis coche séparément **Terrain à 30 m ou moins en descente** et **Descente rapide · train sorti**. Modifie le texte ou utilise **Écouter** pour le tester. Ces deux annonces facultatives utilisent une voix Windows locale. Le scénario de simulation n’émet pas d’annonce automatique.
+
+### Interroger le copilote
+
+Dans **Chat → Options du Deck vocal**, coche **Questions au copilote**. Appuie sur ton bouton micro habituel et utilise le mot déclencheur du persona au début ou à la fin de la question. Les commandes vocales de jeu peuvent rester désactivées.
+
+| Question au micro | Réponse |
+| --- | --- |
+| « Lira, fais-moi un rapport de situation » | Intégrité, bouclier global et réservoirs |
+| « Combien de carburant il me reste, Lira ? » | Hydrogène et carburant quantique |
+| « Lira, état des boucliers » | Niveau global et faces reçues |
+| « Lira, quelle est notre autonomie ? » | Estimation sur l’hydrogène après au moins 30 secondes de consommation mesurable, réinitialisée au plein ou à la coupure |
+| « Lira, rapport d’approche » | Train, hauteur radar et mouvement vertical |
+
+Les formulations reconnues ont priorité sur une commande homonyme dans le chat. La réponse apparaît au-dessus du micro et Windows la lit si une voix locale compatible est disponible. La télémétrie ne rejoint ni l’historique de conversation, ni le modèle, ni Edge TTS. La dictée suit **Réglages → Micro**. Choisis Whisper local pour garder aussi ta prise de parole sur ce PC. Une phrase non reconnue suit le parcours habituel du chat.
+
+### Revoir les vols
+
+Dans **Cockpit → Boîte noire**, coche **Conserver mes 20 derniers vols sur ce PC**. Choisis un vol pour afficher la durée, la vitesse maximale, la consommation de chaque réservoir, les dégâts cumulés, la courbe du bouclier global et les alertes horodatées. Les baisses sont comptées en points de pourcentage. Les pleins et réparations n’annulent pas les pertes précédentes. Les coupures interrompent la courbe et le calcul des écarts. La déconnexion, le changement de vaisseau ou l’arrêt de l’enregistrement clôt le bilan. Les simulations sont exclues. **Effacer les vols** demande une confirmation. Décoche également l’enregistrement pour éviter de créer un nouveau bilan.
+
 ## Équipage et mode ingénieur
 
 Dans **Profils → Équipage et profils du PC**, sélectionne Pilote, Copilote ou Ingénieur,
@@ -121,6 +154,11 @@ du flux ou un changement de modèle redémarre la mesure. Le **Débit H₂** ind
 [les instruments de vol RSI](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleflightinstruments/).
 
 ## Atelier et immersion
+
+- **Verrouiller la position** protège la taille et la position d’un bouton ou d’un HUD. Un groupe qui en contient un reste fixe. Déverrouille toutes les positions pour réorganiser la page. Les repères montrent les bords et les centres alignés lorsque **Grille 2 %** est active.
+- **Copier**, **Coller** et **Dupliquer** fonctionnent aussi avec Ctrl+C, Ctrl+V et Ctrl+D hors des champs de saisie. Pour le HUD, choisis explicitement le MFD de destination. Les trois emplacements conservent leurs dimensions. Les copies entre pages restent dans le même mode de jeu.
+- **Disposition et cadres → Aperçu par résolution** montre une copie statique du panneau sans commandes actives. Choisis l’un des cinq formats, du portrait à l’ultralarge.
+- Dans **Profils → Mode nuit, sons et immersion**, règle l’intensité des effets et des sons mécaniques. La veille facultative des MFD suit le signal de coupure des réacteurs. Les commandes et menus restent accessibles. Le mode d’édition lève la veille.
 
 - Dans **Édition → Composants et images**, glisse un instrument sur un des trois MFD pour le remplacer. Un appui remplace le MFD sélectionné ou, si un bouton est sélectionné, le MFD central.
 - Dans **Disposition et cadres**, choisis **Portrait** ou **Ultralarge** pour réorganiser la page, puis ajoute des équerres ou un double filet. Le choix du format de projection réseau est indépendant.
@@ -250,6 +288,11 @@ Avec quatre faces, la gauche et la droite sont également disponibles. Une bulle
 configurations en sélectionnant le vaisseau dans **Édition**.
 
 ## Plusieurs écrans et pages
+
+1. Place tes fenêtres et sélectionne tes profils, pages et rôles. Pour les navigateurs associés au cockpit, choisis un nom unique par appareil et fixe la page si nécessaire.
+2. Dans **Cockpit → Écrans et réseau → Dispositions du simulateur**, nomme la disposition et clique sur **Enregistrer les écrans**. Jusqu’à 16 dispositions locales peuvent être conservées. Les postes en édition sont ignorés.
+3. **Rappeler** rouvre les fenêtres locales sur les moniteurs disponibles avec la dernière version de chaque profil enregistré. Les fenêtres supplémentaires restent ouvertes. Un moniteur absent ou un profil supprimé doit être reconfiguré.
+4. Le rappel ne lance aucun partage et verrouille les commandes réseau. Les navigateurs doivent déjà être connectés, approuvés et identifiables par un nom unique. Le format, la cadence, la qualité, le cockpit et la page imposée ou libre sont rappelés. Contrôle les écrans avant de réautoriser une commande.
 
 Dans **Cockpit**, choisis **Cockpit 1** puis **Ouvrir Lira Deck**. Recommence avec
 **Cockpit 2** pour ouvrir une deuxième fenêtre. Chaque numéro ouvre ou rappelle
