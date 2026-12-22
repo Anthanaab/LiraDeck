@@ -2305,19 +2305,27 @@ server.addService(
     const journal = p.locator('details').filter({ has: p.getByText(/Boîte noire ·/) })
     await journal.locator('summary').first().click()
     const saveFlights = journal.getByLabel(/Conserver mes 20 derniers vols/)
-    await saveFlights.check()
+    // La case ne change qu'après la réponse du processus principal. On attend l'état final
+    // au lieu de le lire juste après le clic, comme le font check() et uncheck().
+    const keepFlights = async (kept) => {
+      assert.equal(await saveFlights.isChecked(), !kept)
+      await saveFlights.click()
+      await journal.locator('summary').getByText(kept ? '· Activée' : '· Désactivée').waitFor()
+      assert.equal(await saveFlights.isChecked(), kept)
+    }
+    await keepFlights(true)
     await journal.getByText('Pic de vitesse').waitFor()
     await journal.getByLabel('Courbe de vol').selectOption('hydrogen')
     await journal.getByRole('img', { name: /Hydrogène consommé/ }).waitFor()
-    await saveFlights.uncheck()
-    await saveFlights.check()
+    await keepFlights(false)
+    await keepFlights(true)
     await journal.getByLabel('Vol archivé').locator('option').nth(1).waitFor({ state: 'attached' })
     await journal.getByLabel(/Comparer ce vol à/).selectOption({ index: 1 })
     await journal.locator('table:visible tbody tr').nth(1).waitFor()
     await journal.getByText(/Totaux par modèle/).click()
     await journal.getByText(/2 vols/).waitFor()
 
-    await saveFlights.uncheck()
+    await keepFlights(false)
     await journal.getByText('Effacer les vols').click()
     await journal.getByText('Confirmer la suppression').click()
     await journal.getByText('Aucun vol enregistré').waitFor()
