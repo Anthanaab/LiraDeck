@@ -7,6 +7,7 @@ import { nativeImage, app, safeStorage, BrowserWindow, ipcMain, screen } from 'e
 import { join } from 'node:path'
 import { flightLog } from './flightLog.js'
 import { createSession } from './session.js'
+import { getSettings } from '../store.js'
 const cockpitContents = new WeakSet()
 
 export function isCockpitWindow(contents) {
@@ -81,6 +82,7 @@ export function attachCockpit(owner) {
       return frame.jpeg
     },
     {
+      language: () => getSettings().language,
       signalActive: () => session.snapshot().status === 'Flux actif',
       remoteStatus: (slot) =>
         session.snapshot().simulation || decks.get(slot)?.view?.live === false

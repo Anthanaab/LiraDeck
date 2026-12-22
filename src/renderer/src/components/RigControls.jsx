@@ -208,8 +208,8 @@ export function RigControls({ model, draft, notice, reload, screens, onToggle })
             {posts.map((post) => (
               <div key={post.slot} data-missing={post.missing}>
                 <span>0{post.slot}</span>
-                <strong>{post.name || t('Profil absent')}</strong>
-                <small>{post.missing ? t('À vérifier') : post.page}</small>
+                <strong>{t.deckName(post.name) || t('Profil absent')}</strong>
+                <small>{post.missing ? t('À vérifier') : t.deckName(post.page)}</small>
               </div>
             ))}
           </div>

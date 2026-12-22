@@ -103,6 +103,16 @@ export default function App() {
     }
   }, [settings?.onboarded, settings?.sttPrefetched, settings?.stt?.provider, settings?.stt?.model, settings?.stt?.acceleration])
 
+  // Le Deck, l’éditeur du Studio et les projections suivent la langue de Lira.
+  useEffect(() => {
+    if (!settings) return
+    const language = settings.language === 'en' ? 'en' : 'fr'
+    document.documentElement.lang = language
+    try {
+      localStorage.setItem('lira-language', language)
+    } catch {}
+  }, [settings?.language, !settings])
+
   useEffect(() => {
     const offAvailable = window.api.update.onAvailable(({ version, notes }) =>
       setUpdate((u) => (u && u.ready ? u : { version, notes, progress: 0 }))

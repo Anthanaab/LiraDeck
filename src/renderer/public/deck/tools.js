@@ -144,7 +144,7 @@ export function attachTools({ detail, items, selected, choose, editing, soundEff
   }
   function list() {
     const saved = styles()
-    $('styles').replaceChildren(...saved.map((s) => new Option(s.name)))
+    $('styles').replaceChildren(...saved.map((s) => Object.assign(new Option(s.name, s.name), { translate: false })))
     $('applyStyle').disabled = $('dropStyle').disabled = !saved.length
   }
   function save(data) {

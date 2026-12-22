@@ -1718,13 +1718,101 @@ export function translateMessage(lang, text) {
     .join(' · ')
 }
 
+// Noms de pages, de boutons et de modèles livrés avec Lira et enregistrés en
+// français dans les profils. Copie de NAMES (public/cockpit/english.js), que
+// l’interface ne peut pas importer. Un test vérifie qu’elles restent identiques.
+export const DECK_NAMES = {
+  Vol: 'Flight',
+  Combat: 'Combat',
+  Navigation: 'Navigation',
+  Systèmes: 'Systems',
+  Approche: 'Approach',
+  Console: 'Console',
+  'Page libre': 'Blank page',
+  Minage: 'Mining',
+  Transport: 'Transport',
+  Exploration: 'Exploration',
+  Récupération: 'Salvage',
+  Course: 'Racing',
+  Pilote: 'Pilot',
+  Ingénieur: 'Engineer',
+  Copilote: 'Co-pilot',
+  Standard: 'Standard',
+  'Mon cockpit': 'My cockpit',
+  Profil: 'Profile',
+  'Poste pilote': 'Pilot station',
+  'Mustang Gamma · Course': 'Mustang Gamma · Racing',
+  'Ingénierie · Portrait': 'Engineering · Portrait',
+  'Copilote · Transit': 'Co-pilot · Transit',
+  'Ingénierie · Suivi de vol': 'Engineering · Flight tracking',
+  'RSI · Orbite': 'RSI · Orbit',
+  'Drake · Atelier': 'Drake · Workshop',
+  'Origin · Opale': 'Origin · Opal',
+  'Anvil · Tactique': 'Anvil · Tactical',
+  'Aegis · Sentinelle': 'Aegis · Sentinel',
+  'Mirai · Impulsion': 'Mirai · Impulse',
+  'Argo · Fonderie': 'Argo · Foundry',
+  'Consolidated Outland · Frontière': 'Consolidated Outland · Frontier',
+  'Banu · Ambre': 'Banu · Amber',
+  'Gatac · Prisme': 'Gatac · Prism',
+  'Kruger · Acier': 'Kruger · Steel',
+  'Aopoa · Spectre': 'Aopoa · Spectrum',
+  Train: 'Landing gear',
+  Phares: 'Lights',
+  Portes: 'Doors',
+  Moteurs: 'Engines',
+  Verrous: 'Locks',
+  Cible: 'Target',
+  Boucliers: 'Shields',
+  Évasion: 'Evasion',
+  Armement: 'Weapons',
+  Énergie: 'Energy',
+  Balise: 'Beacon',
+  Décollage: 'Takeoff',
+  Saut: 'Jump',
+  Puissance: 'Power',
+  Éclairage: 'Lighting',
+  Soute: 'Cargo bay',
+  Leurres: 'Decoys',
+  Éjection: 'Eject',
+  Extraction: 'Extraction',
+  'Arrêt laser': 'Laser off',
+  Verrouillage: 'Lock',
+  Faisceau: 'Beam',
+  Intensité: 'Intensity',
+  Tracteur: 'Tractor',
+  Fracture: 'Fracture',
+  Carte: 'Map',
+  Portée: 'Range',
+  Réacteurs: 'Power plants',
+  'Refroid.': 'Cooling',
+  Refroidissement: 'Cooling',
+  Capteurs: 'Sensors',
+  Armes: 'Weapons',
+  'Gén. boucliers': 'Shield gen.',
+  Émetteurs: 'Emitters',
+  Séparateur: 'Separator',
+  Zone: 'Zone'
+}
+
+// Un nom choisi par le joueur est toujours rendu tel quel.
+export function translateName(lang, text) {
+  if (lang !== 'en' || typeof text !== 'string') return text
+  if (Object.hasOwn(DECK_NAMES, text)) return DECK_NAMES[text]
+  const [, base, suffix] = text.match(/^(.+?)( \(?\d+\)?| · copie(?: \(\d+\))?)$/) ?? []
+  if (base === 'Bouton') return 'Button' + suffix
+  if (base && Object.hasOwn(DECK_NAMES, base)) return DECK_NAMES[base] + suffix.replace('copie', 'copy')
+  return text
+}
+
 // Fonction t(key, params?) pour une langue donnée, avec ses variantes :
-// t.message(texte reçu), t.plural(n, singulier, pluriel) et t.locale pour les formats.
+// t.message(texte reçu), t.deckName(nom du Deck), t.plural(n, singulier, pluriel) et t.locale pour les formats.
 export function makeT(lang) {
   const t = (key, params) => translate(lang, key, params)
   t.lang = lang === 'en' ? 'en' : 'fr'
   t.locale = lang === 'en' ? 'en-US' : 'fr-FR'
   t.message = (text) => translateMessage(lang, text)
+  t.deckName = (text) => translateName(lang, text)
   // Zéro est singulier en français et pluriel en anglais.
   t.plural = (count, one, other) =>
     t((lang === 'en' ? count === 1 : count <= 1) ? one : other, { count })

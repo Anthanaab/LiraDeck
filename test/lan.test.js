@@ -35,6 +35,7 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
     }
   }
   let layout = 'initial'
+  let language = 'fr'
   const lan = createLan(
     'src/renderer/public/cockpit',
     () => {
@@ -42,6 +43,7 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
       return Buffer.from('image')
     },
     {
+      language: () => language,
       remote: () => access,
       signalActive: () => true,
       economy: (jpeg) => Buffer.from('eco ' + jpeg),
@@ -84,6 +86,11 @@ test('HTTPS local, code unique, expiration, révocation et refus des origines é
     call('/pair', { origin, 'content-type': 'application/json', 'x-lira-code': code, ...extra }, 'POST')
   const state = (token) => call('/display', { authorization: 'Bearer ' + token })
   assert.equal((await call('/deck/')).status, 200)
+  // La page servie porte la langue de Lira, inconnue du navigateur distant.
+  assert.match(String((await call('/deck/')).data), /<html lang="fr">/)
+  language = 'en'
+  assert.match(String((await call('/deck/')).data), /<html lang="en">/)
+  assert.equal((await call('/deck/english.js')).status, 200)
   assert.equal((await call('/deck/', { host: 'example.org' })).status, 403)
   assert.equal((await state('invalid')).status, 401)
   const first = lan.current().code

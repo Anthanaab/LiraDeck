@@ -7,6 +7,16 @@ const instruments = [
   ['heading', 'Cap', '°', '#ffc273'],
   ['altitude', 'Altitude', 'm', '#70efbb']
 ]
+// La page de Lira indique la langue choisie. Les jauges sont dessinées sans DOM.
+const english = {
+  Hydrogène: 'Hydrogen',
+  Quantique: 'Quantum',
+  Vitesse: 'Speed',
+  Cap: 'Heading',
+  'LIRA   /   INSTRUMENTS DE VOL': 'LIRA   /   FLIGHT INSTRUMENTS',
+  'LECTURE SEULE': 'READ-ONLY'
+}
+const say = (text) => (document.documentElement.lang === 'en' && english[text]) || text
 // Seule la longueur des arcs est interpolée. Les chiffres restent instantanés.
 export function arcFilter() {
   const values = new Map()
@@ -44,10 +54,10 @@ export function drawGauges(data) {
   c.textAlign = 'left'
   c.fillStyle = '#e5faff'
   c.font = 'bold 26px sans-serif'
-  c.fillText('LIRA   /   INSTRUMENTS DE VOL', 36, 50)
+  c.fillText(say('LIRA   /   INSTRUMENTS DE VOL'), 36, 50)
   c.textAlign = 'right'
   c.fillStyle = data.simulation ? '#ffc273' : '#70efbb'
-  c.fillText(data.simulation ? 'SIMULATION' : 'LECTURE SEULE', 1244, 50)
+  c.fillText(data.simulation ? 'SIMULATION' : say('LECTURE SEULE'), 1244, 50)
   c.textAlign = 'center'
   instruments.forEach(([id, label, unit, color], i) => {
     const x = 228 + 412 * (i % 3),
@@ -66,7 +76,7 @@ export function drawGauges(data) {
     c.fill()
     c.fillStyle = color
     c.font = '600 24px sans-serif'
-    c.fillText(label.toUpperCase(), x, y - 118)
+    c.fillText(say(label).toUpperCase(), x, y - 118)
     const arc = (n, stroke) => {
       c.beginPath()
       c.arc(x, y + 21, 104, Math.PI * 0.82, Math.PI * (0.82 + n * 1.36))
