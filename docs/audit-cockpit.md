@@ -27,6 +27,6 @@ Ce relevé ne prouve ni l’origine historique de chaque forme ou fragment de co
 
 ## Reproduction des contrôles
 
-Jeu fermé, port 2942 libre, exécuter `node --test`, puis `npm run build`. Avec playwright-core disponible, lancer `node scripts/check-cockpit.cjs` dans une session graphique. Donner à LIRA_TEST_BROWSER le chemin d’un Chromium pour inclure le test HTTPS sur loopback. Ce test crée un profil temporaire, exige un serveur gRPC synthétique et utilise un contexte de navigateur isolé pour le certificat de test. Les essais Linux ne valident ni Windows natif, ni une partie réelle.
+Jeu fermé, port 2942 libre, exécuter `node --test`, puis `npm run build`. Après `npm ci`, lancer `node scripts/check-cockpit.cjs` dans une session graphique. Donner à LIRA_TEST_BROWSER le chemin d’un Chromium pour inclure le test HTTPS sur loopback. Ce test crée un profil temporaire, exige un serveur gRPC synthétique et utilise un contexte de navigateur isolé pour le certificat de test. Les essais Linux ne valident ni Windows natif, ni une partie réelle.
 
 Pour empaqueter le test sans publier, lancer après compilation `npx electron-builder --win --dir --x64 --publish never -c.win.signAndEditExecutable=false -c.extraMetadata.version=0.1.39-test.0 -c.productName=LiraOS-Test -c.appId=space.liraos.test`. Le paquet de test ne se met pas à jour automatiquement. Le numéro de version stable du dépôt reste inchangé.
