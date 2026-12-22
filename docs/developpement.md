@@ -35,4 +35,5 @@ Pour la 0.1.54, vérifie aussi le MFD **Atterrissage** sur les quatre phases du 
   choisir **Run workflow**, sélectionner **main** et saisir la version sans le préfixe v.
   Cette opération publie automatiquement une version stable après validation.
   Les simples push et pull requests exécutent les contrôles sans publication.
+  Un push sur `dev` garde aussi l’installateur pendant 7 jours, dans **Artifacts** en bas de la page du passage GitHub Actions.
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.

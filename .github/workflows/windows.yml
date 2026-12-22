@@ -77,6 +77,14 @@ jobs:
             dist/LiraOS-Setup-*.exe
             dist/LiraOS-Setup-*.exe.blockmap
             dist/latest.yml
+      # Installateur d’essai, sans publication ni mise à jour automatique.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        with:
+          name: LiraOS-essai-${{ steps.version.outputs.number }}
+          retention-days: 7
+          if-no-files-found: error
+          path: dist/LiraOS-Setup-*.exe
 
   release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
