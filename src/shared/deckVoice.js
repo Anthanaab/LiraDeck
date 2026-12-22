@@ -178,3 +178,12 @@ export function chatIntent(words, wake, text, optionalWake = false) {
   }
   return null
 }
+
+// Une prise du Deck ne contient que la commande. Le mot d’appel et une formule de
+// politesse sont acceptés autour, jamais une autre phrase.
+export function spokenAction(words, wake, text) {
+  const exact = words.get(phraseKey(text))
+  if (exact) return exact
+  const intent = chatIntent(words, wake, text, true)
+  return (!intent?.remainder && intent?.action) || null
+}

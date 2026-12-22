@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import Avatar from './Avatar.jsx'
 import { useT } from '../lib/i18n.js'
 import { settingsDiff } from '../../../shared/settingsPatch.js'
 
@@ -65,33 +64,13 @@ export function useDraft(settings, onSave) {
     const last = keys.pop()
     edit(keys, (node) => (node[last] = value))
   }
-  const pushArray = (path, item) => edit(path.split('.'), (list) => list.push(item))
-  const removeFromArray = (path, index) => edit(path.split('.'), (list) => list.splice(index, 1))
 
   const saving = {
     status,
     onRetry: save,
     onRevert: draft === opened.current ? null : () => setDraft(opened.current)
   }
-  return { draft, setDraft, set, pushArray, removeFromArray, save, saving }
-}
-
-// Écran complet, ou simple contenu quand il est placé dans les Réglages.
-export function ScreenShell({ title, tabs, action, embedded, children }) {
-  if (embedded) return <div className="space-y-5">{children}</div>
-  return (
-    <div className="library-page work-area">
-      <div className="mx-auto max-w-4xl space-y-5">
-        <div className="work-head">
-          <h1>{title}</h1>
-          {action}
-        </div>
-        {tabs}
-        {children}
-      </div>
-      <SharedStyles />
-    </div>
-  )
+  return { draft, set, save, saving }
 }
 
 // État de l'enregistrement automatique. Rien ne s'affiche avant la première modification.
@@ -121,94 +100,12 @@ export function SaveBar({ status, onRetry, onRevert }) {
   )
 }
 
-// Section repliable (accordéon). `headerRight` = contenu à droite de l'en-tête
-// (ex. bouton supprimer) — hors de la zone cliquable de pliage.
-export function Collapsible({ title, subtitle, defaultOpen = false, headerRight, children }) {
-  const [open, setOpen] = useState(defaultOpen)
-  return (
-    <section className="foldout overflow-hidden rounded-lg border border-lira-border">
-      <div className="flex items-center justify-between gap-3 bg-lira-panel/40 px-4 py-3">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          className="flex flex-1 items-center gap-2 text-left"
-        >
-          <span className={`text-xs text-lira-muted transition-transform ${open ? 'rotate-90' : ''}`}>
-            ▶
-          </span>
-          <span>
-            <span className="block text-sm font-semibold text-lira-text">{title}</span>
-            {subtitle && <span className="block text-xs text-lira-muted">{subtitle}</span>}
-          </span>
-        </button>
-        {headerRight}
-      </div>
-      {open && <div className="space-y-4 border-t border-lira-border px-4 py-4">{children}</div>}
-    </section>
-  )
-}
-
-export function Section({ title, subtitle, children }) {
-  return (
-    <section className="space-y-4">
-      <div>
-        <h2 className="text-sm font-semibold text-lira-text">{title}</h2>
-        {subtitle && <p className="text-xs text-lira-muted">{subtitle}</p>}
-      </div>
-      {children}
-    </section>
-  )
-}
-
 export function Field({ label, children }) {
   return (
     <label className="block space-y-1.5">
       <span className="text-xs font-medium text-lira-muted">{label}</span>
       {children}
     </label>
-  )
-}
-
-// Curseur réutilisable avec libellé + valeur affichée.
-export function Slider({ label, hint, min, max, step, value, onChange }) {
-  const v = value ?? min
-  return (
-    <div>
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-lira-text">{label}</span>
-        <span className="font-mono text-xs text-lira-accent">{Number(v).toFixed(2)}</span>
-      </div>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={v}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-lira-accent"
-      />
-      {hint && <p className="mt-0.5 text-xs text-lira-muted">{hint}</p>}
-    </div>
-  )
-}
-
-export function AvatarRow({ src, name, accent, onPick, onRemove }) {
-  const t = useT()
-  return (
-    <div className="flex items-center gap-4">
-      <Avatar src={src} name={name} size={64} accent={accent} />
-      <div className="flex gap-2">
-        <button type="button" onClick={onPick} className="persona-btn">
-          {t('Choisir une image')}
-        </button>
-        {src && (
-          <button type="button" onClick={onRemove} className="persona-btn">
-            {t('Retirer')}
-          </button>
-        )}
-      </div>
-    </div>
   )
 }
 

@@ -6,9 +6,6 @@ dist/
 .vite/
 .gh-token
 
-# Abandonné (mobile + serveur de synchro retirés) — restes locaux non suivis
-mobile/
-
 # Clé privée de signature des licences (SECRET — jamais dans git)
 *.license-key
 scripts/.license-private.pem
@@ -21,4 +18,3 @@ scripts/.license-private.pem
 *.p12
 .npmrc
 .claude/
-src/renderer/public/live2dcubismcore.min.js

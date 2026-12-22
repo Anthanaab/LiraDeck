@@ -878,7 +878,7 @@ export const TEXTS = {
   'Réglages de cet écran': 'Settings for this screen',
   Écran: 'Screen',
   'Afficher la navigation': 'Show navigation',
-  'Code à usage unique de LiraOS': 'Single-use code from LiraOS',
+  'Code à usage unique de Lira Deck': 'Single-use code from Lira Deck',
   Associer: 'Pair',
   'Vérifie l’empreinte du certificat indiquée sur le PC de jeu. Ne saisis jamais la phrase du jeu ici.':
     'Check the certificate fingerprint shown on the gaming PC. Never enter the game passphrase here.',

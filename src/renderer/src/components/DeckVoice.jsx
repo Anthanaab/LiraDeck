@@ -2,10 +2,11 @@ import VoiceEntry from './VoiceEntry.jsx'
 import { useT } from '../lib/i18n.js'
 import { micButton } from '../lib/micButton.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { dictionary, phraseKey, chatIntent, chatPhrase } from '../../../shared/deckVoice.js'
-import { startRecording, blobToFloat32Mono16k, beep } from '../lib/mic.js'
+import { dictionary, phraseKey, spokenAction, chatPhrase, wakeKey } from '../../../shared/deckVoice.js'
+import { displayIntent, reportIntent, flightReport, questions } from '../../../shared/flightReports.js'
+import { startRecording, micBusy, blobToFloat32Mono16k, beep } from '../lib/mic.js'
 import { dictate, micLabel, micReady, noService } from '../lib/dictation.js'
-
+import { speak, stopSpeech } from '../lib/speech.js'
 import { localRows, effective, replaceProfile, imported, exported } from '../../../shared/copilot.js'
 import {
   audioPreference,
@@ -17,9 +18,11 @@ import {
   readSlot,
   personaVoice,
   phrasesOnly,
-  readWake
+  readWake,
+  wakeStorage
 } from '../lib/copilot.js'
 const api = window.api.starCitizen
+const questionsKey = 'lira-flight-questions'
 const btn = 'persona-btn disabled:opacity-40'
 const blank = { action: '', phrase: '', aliases: '', accepted: '', refused: '' }
 const split = (value) =>
@@ -71,7 +74,9 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
     [scope, own, profiles, slot, targetModel]
   )
   const { action, phrase } = draft
-  const wake = readWake(settings.activePersonaId)
+  const [wake, setWake] = useState(() => readWake(settings.activePersonaId))
+  const [copilot, setCopilot] = useState(() => localStorage.getItem(questionsKey) === 'true')
+  const reading = useRef(null)
   const wrongShip = scope === 'ship' && (!targetModel || targetModel !== model)
   const voice = personaVoice(settings)
   const [showDiagnostics, setShowDiagnostics] = useState(true)
@@ -99,6 +104,50 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
     speaker.current?.dispose()
     speaker.current = null
   }
+  // Réponse lue par Windows sur ce PC. Une question n'envoie jamais d'action au jeu.
+  async function answer(text, job) {
+    const screen = displayIntent(wake, text)
+    const kind = reportIntent(wake, text)
+    if (!screen && !kind) return false
+    const data = screen ? null : await api.instruments().catch(() => null)
+    if (current.current !== job) return true
+    if (screen) {
+      const bus = new BroadcastChannel('lira-atelier-v1')
+      bus.postMessage({ type: 'engineering', slot: screen })
+      bus.close()
+    }
+    const line = screen
+      ? 'Affichage de l’ingénierie demandé au cockpit ' + screen + ' pour trente secondes.'
+      : flightReport(kind, data)
+    setMessage(line)
+    const token = (reading.current = {})
+    const local = voice?.engine === 'windows' ? voice : { engine: 'windows', rate: 1 }
+    void speak(line, { ...local, language: 'fr-FR' })
+      .catch(() => {
+        if (reading.current === token) setMessage(line + ' · ' + t('Audio Windows indisponible'))
+      })
+      .finally(() => {
+        if (reading.current === token) reading.current = null
+      })
+    return true
+  }
+  useEffect(() => {
+    function stop() {
+      if (reading.current) stopSpeech()
+      reading.current = null
+    }
+    window.addEventListener('lira-mic-start', stop)
+    return () => {
+      window.removeEventListener('lira-mic-start', stop)
+      stop()
+    }
+  }, [copilot])
+  // Un changement de voix dans les réglages vaut aussi pour une voix du jeu déjà active.
+  useEffect(() => {
+    if (!speaker.current) return
+    silence()
+    speaker.current = prepareReplies(training ? rows : eligible, voice)
+  }, [JSON.stringify(voice)])
   function disable() {
     ++approval.current
     setArmed(false)
@@ -131,7 +180,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
   async function arm() {
     const attempt = ++approval.current
     setPhase('Vérification de la session…')
-    const ok = await api.voiceArm(phrasesOnly(eligible)).catch(() => false)
+    const ok = await api.voiceArm(phrasesOnly(eligible), wake).catch(() => false)
     if (approval.current !== attempt) return
     if (ok) {
       silence()
@@ -201,7 +250,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
   }
   async function toggle(edge = 'toggle', source = 'global') {
     const job = current.current
-    if (!job && busy) return
+    if (!job && (busy || micBusy())) return
     if (edge === 'down' && job) return
     if (edge === 'up' || edge === 'cancel') {
       if (!job || source !== job.source) return
@@ -232,10 +281,10 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
         })
         if (text === null) return
         if (current.current !== job) return
-        const name =
-          job.words.get(phraseKey(text)) || (training ? chatIntent(job.words, wake, text, true)?.action : null)
+        const name = spokenAction(job.words, wake, text)
         setDiagnosis({ text, ms: Math.round(performance.now() - started), name })
         if (!name) {
+          if (copilot && (await answer(text, job))) return
           setMessage(t('Phrase non reconnue. Aucun envoi.'))
           return
         }
@@ -311,17 +360,17 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
   const callback = useRef()
   callback.current = toggle
   useEffect(() => {
-    if (!enabled && !training) return
+    if (!enabled && !training && !copilot) return
     return api.onVoiceMic((edge) => callback.current(edge))
-  }, [enabled, training])
+  }, [enabled, training, copilot])
 
-  const match = words.get(phraseKey(preview)) || (training ? chatIntent(words, wake, preview, true)?.action : null)
+  const match = spokenAction(words, wake, preview)
   return (
     <section className="voice-editor space-y-3">
       <div className="hub-section">
         <h2>{enabled ? t('Commandes vocales actives') : training ? t('Entraînement vocal') : t('Phrases vocales')}</h2>
         <span>
-          {t.plural(rows.length, '{count} action', '{count} actions')} · {settings.personas.find((p) => p.id === settings.activePersonaId)?.name}
+          {t.plural(rows.length, '{count} action', '{count} actions')}
         </span>
       </div>
       {!enabled && !training && (
@@ -491,7 +540,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                 }}
               />
               <p className="text-xs text-slate-300 flex-1 min-w-48">
-                {t('Enregistre la phrase sans « {wake} ». Dans le chat, glisse ces mots dans ta phrase. « {wake} » reste facultatif.', { wake })}
+                {t('Enregistre la phrase sans « {wake} ». Au micro, tu peux le dire au début ou à la fin, ou l’omettre.', { wake })}
               </p>
             </div>
             {editing && (
@@ -594,7 +643,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
             </label>
           )}
           <p className="work-hint">
-            <strong>{micLabel(stt, t)}</strong> · {t('Réglages → Micro. Reste sur cet écran pendant l’écoute.')} {stt.hold
+            <strong>{micLabel(stt, t)}</strong> · {t('Réglages → Micro. L’écoute continue quand tu changes de page.')} {stt.hold
               ? t('Maintiens le micro et relâche pour terminer.')
               : t('Appuie pour parler puis de nouveau pour terminer.')} {t('Limite de 10 s. Reconnaissance expérimentale, sans validation de CIG.')}
           </p>
@@ -609,11 +658,52 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                   setAudioEnabled(e.target.checked)
                 }}
               />{' '}
-              <strong>{t('Réponses vocales du personnage')}</strong> ·{' '}
+              <strong>{t('Réponses vocales de Lira')}</strong> ·{' '}
               {voice?.engine === 'windows'
                 ? t('Les réponses sont lues par Windows sur ce PC.')
                 : t('À l’activation ou en entraînement, Edge TTS reçoit les textes de réponse standard et personnalisés. N’inscris aucun secret.')}
             </label>
+          )}
+          {!enabled && !training && (
+            <div className="space-y-2 rounded-lg bg-lira-bg/60 p-3 text-xs text-slate-300">
+              <label className="block">
+                <input
+                  type="checkbox"
+                  checked={copilot}
+                  disabled={busy}
+                  onChange={(e) => {
+                    localStorage.setItem(questionsKey, String(e.target.checked))
+                    setCopilot(e.target.checked)
+                    setMessage('')
+                  }}
+                />{' '}
+                <strong>{t('Questions au copilote')}</strong> ·{' '}
+                {t('Même si les commandes du jeu sont verrouillées. Aucune action, réponse lue par Windows sur ce PC.')}
+              </label>
+              {copilot && (
+                <p>
+                  {Object.values(questions)
+                    .map((lines) => '« ' + lines[0] + ' »')
+                    .join(' · ')}
+                  . {t('« affiche l’ingénierie sur l’écran deux » agrandit ce panneau pendant trente secondes sur le cockpit ouvert.')}
+                </p>
+              )}
+              <label className="flex flex-wrap items-center gap-2">
+                {t('Mot d’appel facultatif')}
+                <input
+                  className="rounded border border-lira-border bg-lira-bg px-2 py-1"
+                  maxLength={32}
+                  value={wake}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setWake(e.target.value)
+                    if (wakeKey(e.target.value))
+                      localStorage.setItem(wakeStorage(settings.activePersonaId), e.target.value)
+                  }}
+                />
+                {!wakeKey(wake) && <span role="alert">{t('Choisis un seul mot, sans ponctuation.')}</span>}
+              </label>
+            </div>
           )}
           {!enabled && (
             <div className="flex flex-wrap gap-3 items-center">
@@ -632,7 +722,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                   setTraining(!training)
                 }}
               >
-                {training ? t('Quitter l’entraînement') : t('Entraînement avec le personnage')}
+                {training ? t('Quitter l’entraînement') : t('Entraînement avec Lira')}
               </button>
               {training && (
                 <>
@@ -688,7 +778,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
               data-sc-voice="record"
               className={btn}
               disabled={
-                !rows.length ||
+                (!rows.length && !copilot) ||
                 editing ||
                 !!pendingImport ||
                 (!stt.hold && busy && phase !== 'Écoute en cours')

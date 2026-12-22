@@ -22,7 +22,7 @@ async function check() {
   const config = yaml.load(fs.readFileSync(appUpdateConfigPath, 'utf8'))
   assert.equal(config.provider, 'github')
   assert.equal(config.owner, 'Anthanaab')
-  assert.equal(config.repo, 'LiraOS')
+  assert.equal(config.repo, 'LiraDeck')
   const read = (name) =>
     asar.extractFile(path.join(resources, 'app.asar'), name).toString().replaceAll('\r\n', '\n')
   const version = JSON.parse(read('package.json')).version
@@ -44,7 +44,7 @@ async function check() {
   try {
     const client = new NsisUpdater(null, {
       version,
-      name: 'LiraOS',
+      name: 'LiraDeck',
       isPackaged: true,
       baseCachePath: tmp,
       userDataPath: tmp,
@@ -69,7 +69,7 @@ async function check() {
         return await httpExecutor.downloadToBuffer(url, options)
       } catch (e) {
         if (
-          url.pathname.endsWith('/v' + version + '/LiraOS-Setup-' + version + '.exe.blockmap') &&
+          url.pathname.endsWith('/v' + version + '/LiraDeck-Setup-' + version + '.exe.blockmap') &&
           /404/.test(e.message)
         ) {
           missing = true
@@ -81,9 +81,9 @@ async function check() {
     client.httpExecutor.download = async (url, dest, options) => {
       assert.equal(
         url.href,
-        'https://github.com/Anthanaab/LiraOS/releases/download/v' +
+        'https://github.com/Anthanaab/LiraDeck/releases/download/v' +
           target +
-          '/LiraOS-Setup-' +
+          '/LiraDeck-Setup-' +
           target +
           '.exe'
       )

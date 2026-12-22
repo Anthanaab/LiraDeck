@@ -5,7 +5,7 @@ import yaml from 'js-yaml'
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 assert.match(version, /^\d+\.\d+\.\d+$/)
-const name = 'LiraOS-Setup-' + version + '.exe'
+const name = 'LiraDeck-Setup-' + version + '.exe'
 const installer = readFileSync('dist/' + name)
 const hash = createHash('sha512').update(installer).digest('base64')
 const info = yaml.load(readFileSync('dist/latest.yml', 'utf8'))

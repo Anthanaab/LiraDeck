@@ -385,19 +385,7 @@ export function attachCockpit(owner) {
           .map(([slot]) => slot)
       }
     },
-    submitChatAction: (request) => {
-      const current = session.deck('owner')
-      if (!current.controls || current.simulation || current.status !== 'Flux actif' ||
-          request?.model !== (current.model || '')) return 'Commande verrouillée'
-      return voice.submitChatAction(request)
-    },
-    voiceArm: voice.arm,
-    voiceChat: (request) => {
-      const current = session.deck('owner')
-      if (!current.controls || current.simulation || current.status !== 'Flux actif' ||
-          request?.model !== (current.model || '')) return null
-      return voice.armChat({ ...request, optionalWake: true }) ? voice.begin() : null
-    },
+    voiceArm: ({ rows, wake } = {}) => voice.arm(rows, wake),
     voiceBegin: voice.begin,
     voiceFinish: voice.finish,
     voiceSubmit: voice.submit,

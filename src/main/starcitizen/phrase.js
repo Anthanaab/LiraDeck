@@ -21,7 +21,7 @@ export function phraseVault(directory, crypto, platform = process.platform) {
       rmSync(file, { force: true })
       error = ''
     } catch {
-      error = 'Suppression impossible. Vérifie les droits du dossier LiraOS.'
+      error = 'Suppression impossible. Vérifie les droits du dossier Lira Deck.'
     }
   }
   return {

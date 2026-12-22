@@ -1,14 +1,10 @@
-import { micReady } from '../../shared/stt.js'
 import { listenToRigs } from './lib/rigs.js'
 import { useFlightAlerts } from './components/FlightAlerts.jsx'
 import Fuel from './components/Fuel.jsx'
 import { useEffect, useState } from 'react'
-import Chat from './components/Chat.jsx'
-import Characters from './components/Characters.jsx'
 import CommandCenter from './components/CommandCenter.jsx'
 import Settings from './components/Settings.jsx'
-import Onboarding from './components/Onboarding.jsx'
-import { IconFuel, LogoMark, IconComms, IconHelmet, IconBolt, IconSliders } from './components/Icons.jsx'
+import { IconFuel, LogoMark, IconBolt, IconSliders } from './components/Icons.jsx'
 import { applySettingsPatch } from '../../shared/settingsPatch.js'
 import { I18nProvider, translate, useT } from './lib/i18n.js'
 import ReactMarkdown from 'react-markdown'
@@ -16,15 +12,16 @@ import remarkGfm from 'remark-gfm'
 
 export default function App() {
   useEffect(listenToRigs, [])
-  const [view, setView] = useState('chat')
+  const [view, setView] = useState('fuel')
   const [studioRequest, requestStudio] = useState(null)
   useEffect(() => window.api.starCitizen.onOpenStudio(request => {
     requestStudio(request)
     setView('fuel')
   }), [])
   const [entry,setEntry]=useState(null)
-  const [settingsSection, setSettingsSection] = useState('model')
-  function openSettings(section='model') {
+  const [voiceOn, setVoiceOn] = useState(false)
+  const [settingsSection, setSettingsSection] = useState('general')
+  function openSettings(section='general') {
     setSettingsSection(section)
     setView('settings')
   }
@@ -37,27 +34,10 @@ export default function App() {
   const [update, setUpdate] = useState(null) // { progress } puis { ready, version, notes }
   const [showNotes, setShowNotes] = useState(false) // changelog déplié ?
   const [version, setVersion] = useState('')
-  const [pendingAsk, setPendingAsk] = useState(null) // phrase reçue du serveur local (VoiceAttack)
-
-  // Serveur local (VoiceAttack…) : une phrase arrive → on bascule sur le chat et
-  // on la fait traiter par la conversation active (réponse + voix de LIRA).
-  useEffect(() => {
-    if (!window.api?.external?.onAsk) return
-    return window.api.external.onAsk(({ text }) => {
-      if (!text) return
-      setView('chat')
-      setPendingAsk({ text, ts: Date.now() })
-    })
-  }, [])
 
   useEffect(() => {
     window.api.settings.get().then(setSettings)
     window.api.app.version().then(setVersion)
-  }, [])
-
-  // Libère l’espace de l’ancien Whisper local (jusqu’à 480 Mo). Sans effet ensuite.
-  useEffect(() => {
-    window.caches?.delete('transformers-cache').catch(() => {})
   }, [])
 
   // Le Deck, l’éditeur du Studio et les projections suivent la langue de Lira.
@@ -100,22 +80,13 @@ export default function App() {
   if (!settings) {
     return (
       <div className="flex h-full items-center justify-center text-lira-muted">
-        Démarrage de LiraOS…
+        Démarrage de Lira Deck…
       </div>
     )
   }
 
   const lang = settings.language || 'fr'
   const t = (k, p) => translate(lang, k, p)
-
-  // Premier lancement : wizard de configuration avant d'entrer dans l'app.
-  if (!settings.onboarded) {
-    return (
-      <I18nProvider value={lang}>
-        <Onboarding settings={settings} onComplete={saveSettings} />
-      </I18nProvider>
-    )
-  }
 
   return (
     <I18nProvider value={lang}>
@@ -169,7 +140,7 @@ export default function App() {
             )}
           </span>
           <a
-            href="https://github.com/Anthanaab/LiraOS/releases/latest"
+            href="https://github.com/Anthanaab/LiraDeck/releases/latest"
             target="_blank"
             rel="noreferrer"
             className="whitespace-nowrap rounded-md bg-red-500/25 px-3 py-1 font-medium hover:bg-red-500/40"
@@ -178,47 +149,31 @@ export default function App() {
           </a>
         </div>
       )}
-      {settings.sttNotice && !micReady(settings.stt) && view !== 'settings' && (
-        <div role="status" className="flex items-center justify-between gap-3 bg-lira-accent/15 px-4 py-2 text-xs text-lira-accent">
-          <span>
-            {t('Lira ne transcrit plus la voix sur ce PC. Pour parler au chat et au cockpit, choisis un service en ligne.')}
-          </span>
-          <span className="flex shrink-0 gap-2">
-            <button className="persona-btn" onClick={() => openSettings('mic')}>{t('Régler le micro')}</button>
-            <button className="persona-btn" onClick={() => saveSettings({ sttNotice: false })}>{t('Plus tard')}</button>
-          </span>
-        </div>
-      )}
       <div className="flex min-h-0 flex-1">
       {/* Barre latérale de navigation */}
-      <nav aria-label="LiraOS" className="lira-rail flex w-[72px] overflow-y-auto flex-col items-center gap-1 border-r border-lira-border bg-lira-panel py-4">
-        <div className="mb-4 text-lira-accent" title="LiraOS">
-          <LogoMark /><b className="rail-brand">LIRA<span>OS</span></b>
+      <nav aria-label="Lira Deck" className="lira-rail flex w-[72px] overflow-y-auto flex-col items-center gap-1 border-r border-lira-border bg-lira-panel py-4">
+        <div className="mb-4 text-lira-accent" title="Lira Deck">
+          <LogoMark /><b className="rail-brand">LIRA<span>DECK</span></b>
         </div>
-        <NavButton active={view === 'chat'} onClick={() => setView('chat')} label={t('Chat')} Icon={IconComms} />
         <NavButton active={view === 'fuel'} onClick={() => setView('fuel')} label="Cockpit" Icon={IconFuel} />
-        <NavButton active={view === 'commands'} onClick={() => showCommands()} label={t('Commandes')} Icon={IconBolt} />
-        <NavButton active={view === 'personas'} onClick={() => setView('personas')} label={t('Personnages')} Icon={IconHelmet} />
+        <NavButton active={view === 'commands'} onClick={() => showCommands()} label={t('Commandes')} Icon={IconBolt} badge={voiceOn && t('Voix')} />
         <NavButton active={view === 'settings'} onClick={() => openSettings()} label={t('Réglages')} Icon={IconSliders} />
         {version && <div className="mt-auto pt-2 text-[9px] text-lira-muted">v{version}</div>}
       </nav>
 
       <main className="flex-1 overflow-hidden">
-        {view === 'chat' && (
-          <Chat
-            onCommands={()=>showCommands('voice')}
-            onCockpit={()=>setView('fuel')}
-            settings={settings}
-            onSave={saveSettings}
-            onOpenSettings={() => openSettings()}
-            onMicSettings={() => openSettings('mic')}
-            pendingAsk={pendingAsk}
-            onAskConsumed={(ask) => setPendingAsk((current) => current === ask ? null : current)}
-          />
-        )}
-        {view === 'personas' && <Characters settings={settings} onSave={saveSettings} />}
         {view === 'fuel' && <Fuel studioRequest={studioRequest} consumed={requestStudio} alerts={alerts} onCommands={showCommands} />}
-        {view === 'commands' && <CommandCenter onVoiceSettings={()=>openSettings('voice')} entry={entry} onCockpit={()=>setView('fuel')} settings={settings} onSave={saveSettings} />}
+        {/* Toujours présent : la voix du jeu et le copilote restent à l'écoute sur les autres pages. */}
+        <div hidden={view !== 'commands'} className="h-full">
+          <CommandCenter
+            visible={view === 'commands'}
+            entry={entry}
+            settings={settings}
+            onVoice={setVoiceOn}
+            onVoiceSettings={() => openSettings('voice')}
+            onCockpit={() => setView('fuel')}
+          />
+        </div>
         {view === 'settings' && <Settings initial={settingsSection} settings={settings} onSave={saveSettings} />}
       </main>
       </div>
@@ -263,7 +218,7 @@ function NavButton({ active, onClick, label, Icon, badge }) {
     <button
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      title={badge ? t('{label} (bêta — en construction)', { label }) : label}
+      title={label}
       className={`group relative flex h-14 w-14 flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
         active
           ? 'bg-lira-accent/10 text-lira-accent'

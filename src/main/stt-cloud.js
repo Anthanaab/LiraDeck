@@ -47,8 +47,8 @@ async function viaOpenRouter(wavBuffer, { key, model, language, signal }) {
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${key}`,
-      'HTTP-Referer': 'https://liraos.local',
-      'X-Title': 'LiraOS'
+      'HTTP-Referer': 'https://github.com/Anthanaab/LiraDeck',
+      'X-Title': 'Lira Deck'
     },
     body: JSON.stringify({
       model,

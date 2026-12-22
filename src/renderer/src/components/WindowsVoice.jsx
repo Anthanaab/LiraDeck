@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { systemVoices } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
 
-export default function WindowsVoice({ value = '', onChange, language, persona = false }) {
+export default function WindowsVoice({ value = '', onChange, language }) {
   const t = useT()
   const [voices, setVoices] = useState(systemVoices)
   useEffect(() => {
@@ -14,19 +14,17 @@ export default function WindowsVoice({ value = '', onChange, language, persona =
   }, [])
   const absent = value && !voices.some((v) => (v.voiceURI || v.name) === value)
   const lang = language === 'en' ? 'en' : 'fr'
-  const noDefault = !persona && !value && !voices.some((v) => v.lang.toLowerCase().split('-')[0] === lang)
+  const noDefault = !value && !voices.some((v) => v.lang.toLowerCase().split('-')[0] === lang)
   return (
     <div className="flex-1 min-w-0">
       <select
         className="input w-full"
-        aria-label={persona ? t('Voix Windows du personnage') : t('Voix Windows')}
+        aria-label={t('Voix Windows')}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
         <option value="">
-          {persona
-            ? t('Voix Windows par défaut de Lira')
-            : t('Automatique') + ' · ' + (lang === 'fr' ? t('français') : t('anglais'))}
+          {t('Automatique') + ' · ' + (lang === 'fr' ? t('français') : t('anglais'))}
         </option>
         {absent && (
           <option value={value} disabled>

@@ -1,4 +1,4 @@
-name: LiraOS Windows
+name: Lira Deck Windows
 on:
   push:
     branches: [main, dev]
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version stable à publier depuis main (ex. 0.1.30)'
+        description: 'Version stable à publier depuis main (ex. 0.1.0)'
         required: true
         type: string
 
@@ -38,7 +38,6 @@ jobs:
           "number=$v" >> $env:GITHUB_OUTPUT
       - run: npm ci --no-audit --no-fund
       - run: node --test
-      - run: node scripts/restore-live2d.mjs
       - run: npm run package:win -- --publish never --x64
       - run: node scripts/check-release.mjs
       # Parcours complet sur la compilation empaquetée. Un échec empêche la publication.
@@ -74,17 +73,17 @@ jobs:
           retention-days: 1
           if-no-files-found: error
           path: |
-            dist/LiraOS-Setup-*.exe
-            dist/LiraOS-Setup-*.exe.blockmap
+            dist/LiraDeck-Setup-*.exe
+            dist/LiraDeck-Setup-*.exe.blockmap
             dist/latest.yml
       # Installateur d’essai, sans publication ni mise à jour automatique.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         with:
-          name: LiraOS-essai-${{ steps.version.outputs.number }}
+          name: LiraDeck-essai-${{ steps.version.outputs.number }}
           retention-days: 7
           if-no-files-found: error
-          path: dist/LiraOS-Setup-*.exe
+          path: dist/LiraDeck-Setup-*.exe
 
   release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -107,9 +106,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          previous=$(gh release view --json tagName --jq .tagName)
+          # La première version n'a pas de précédente.
+          previous=$(gh api "repos/$GH_REPO/releases?per_page=1" --jq '.[0].tag_name // "v0.0.0"')
           tag="v$VERSION"
           test "$tag" != "$previous"
           test "$(printf '%s\n' "$previous" "$tag" | sort -V | tail -1)" = "$tag"
-          exe="dist/LiraOS-Setup-$VERSION.exe"
-          gh release create "$tag" "$exe" "$exe.blockmap" dist/latest.yml --target "$GITHUB_SHA" --title "LiraOS $tag" --generate-notes --latest
+          exe="dist/LiraDeck-Setup-$VERSION.exe"
+          gh release create "$tag" "$exe" "$exe.blockmap" dist/latest.yml --target "$GITHUB_SHA" --title "Lira Deck $tag" --generate-notes --latest

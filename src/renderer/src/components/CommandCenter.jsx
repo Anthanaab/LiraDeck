@@ -2,16 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { SharedStyles } from './settingsUI.jsx'
 import { effective } from '../../../shared/copilot.js'
 import { readProfiles, readSlot, readDeckSlot, deckSlotKey } from '../lib/copilot.js'
-import Commands from './Commands.jsx'
 import DeckVoice from './DeckVoice.jsx'
-import { IconBolt, IconComms, IconFuel } from './Icons.jsx'
+import { IconBolt, IconFuel } from './Icons.jsx'
 import { useT } from '../lib/i18n.js'
 
 const api = window.api.starCitizen
 const tabs = [
   ['buttons', 'Boutons du cockpit', IconFuel],
-  ['voice', 'Voix du jeu', IconBolt],
-  ['chat', 'Commandes du chat', IconComms]
+  ['voice', 'Voix du jeu', IconBolt]
 ]
 const kinds = {
   key: 'Poussoir',
@@ -27,12 +25,12 @@ const normal = (value) => value.trim().toLocaleLowerCase('fr').normalize('NFD').
 // Le même module est servi par Vite et chargé depuis les fichiers locaux du Deck.
 const loadDeck = () => import(/* @vite-ignore */ new URL('deck/profiles.js', document.baseURI).href)
 
-export default function CommandCenter({ settings, onSave, entry, onCockpit, onVoiceSettings }) {
+export default function CommandCenter({ settings, visible, entry, onVoice, onCockpit, onVoiceSettings }) {
   const t = useT()
-  const [tab, setTab] = useState(entry?.tab || 'buttons')
-  const [slot, setSlot] = useState(() => entry?.slot || readDeckSlot())
-  const [voiceSlot, setVoiceSlot] = useState(() => entry?.slot || readSlot())
-  const [action, setAction] = useState('')
+  const [tab, setTab] = useState('buttons')
+  const [slot, setSlot] = useState(readDeckSlot)
+  // `opened` change pour rouvrir l'éditeur de phrases sur une action ou un poste.
+  const [phrase, setPhrase] = useState({ opened: 0 })
   const [state, setState] = useState({})
   const [notice, setNotice] = useState('')
   const [waiting, setWaiting] = useState(false)
@@ -42,23 +40,22 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
       .then(setDeck)
       .catch(() => setNotice(t('Profils du Deck indisponibles.')))
   }, [])
-  const poll = tab !== 'chat'
   useEffect(() => {
-    if (!poll) return
     let timer,
       active = true
     async function refresh() {
       const next = await api.voiceState().catch(() => ({}))
       if (!active) return
       setState(next)
-      timer = setTimeout(refresh, 350)
+      timer = setTimeout(refresh, visible ? 350 : 1000)
     }
     refresh()
     return () => {
       active = false
       clearTimeout(timer)
     }
-  }, [poll])
+  }, [visible])
+  useEffect(() => onVoice(!!state.voiceActive), [state.voiceActive])
   const connected = !state.simulation && state.status === 'Flux actif'
   const controls = state.controls
   async function authorize() {
@@ -73,10 +70,19 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
       setWaiting(false)
     }
   }
+  function openPhrase(slot, action) {
+    setPhrase(({ opened }) => ({ opened: opened + 1, slot, action }))
+  }
+  useEffect(() => {
+    if (!entry) return
+    setTab(entry.tab)
+    setSlot(entry.slot || readDeckSlot())
+    // Rouvrir l'éditeur couperait une voix du jeu déjà active.
+    if (entry.tab === 'voice' && entry.slot && !state.voiceActive) openPhrase(entry.slot)
+  }, [entry])
   function changeTab(next, id = '') {
     if (next === tab) return
-    setAction(id)
-    if (next === 'voice') setVoiceSlot(id ? slot : readSlot())
+    if (id) openPhrase(slot, id)
     setNotice('')
     setTab(next)
     document.querySelector('.command-center')?.scrollTo(0, 0)
@@ -89,42 +95,40 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
           <div>
             <h1>{t('Commandes')}</h1>
           </div>
-          {tab !== 'chat' && (
-            <div className="session-controls">
-              {tab === 'voice' && (
-                <button className="phrase-link" onClick={onVoiceSettings}>
-                  {t('Réglages de la voix')} →
-                </button>
-              )}
-              <span className={'signal ' + (controls ? 'online' : connected ? 'waiting' : '')}>
+          <div className="session-controls">
+            {tab === 'voice' && (
+              <button className="phrase-link" onClick={onVoiceSettings}>
+                {t('Réglages de la voix')} →
+              </button>
+            )}
+            <span className={'signal ' + (controls ? 'online' : connected ? 'waiting' : '')}>
+              {controls
+                ? t('Commandes actives')
+                : connected
+                  ? t('Jeu connecté')
+                  : state.simulation
+                    ? t('Démonstration')
+                    : t('Hors jeu')}
+            </span>
+            {connected ? (
+              <button
+                className="secondary"
+                data-sc-enable=""
+                disabled={waiting || state.actionsPending}
+                onClick={authorize}
+              >
                 {controls
-                  ? t('Commandes actives')
-                  : connected
-                    ? t('Jeu connecté')
-                    : state.simulation
-                      ? t('Démonstration')
-                      : t('Hors jeu')}
-              </span>
-              {connected ? (
-                <button
-                  className="secondary"
-                  data-sc-enable=""
-                  disabled={waiting || state.actionsPending}
-                  onClick={authorize}
-                >
-                  {controls
-                    ? t('Verrouiller les commandes')
-                    : state.actionsPending
-                      ? t('Activation…')
-                      : t('Activer les commandes')}
-                </button>
-              ) : (
-                <button className="secondary" onClick={onCockpit}>
-                  {t('Connexion au jeu')} ↗
-                </button>
-              )}
-            </div>
-          )}
+                  ? t('Verrouiller les commandes')
+                  : state.actionsPending
+                    ? t('Activation…')
+                    : t('Activer les commandes')}
+              </button>
+            ) : (
+              <button className="secondary" onClick={onCockpit}>
+                {t('Connexion au jeu')} ↗
+              </button>
+            )}
+          </div>
         </div>
         <nav className="work-tabs" aria-label={t('Type de commande')}>
           {tabs.map(([key, label, Icon]) => (
@@ -139,7 +143,7 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
             {t.message(notice)}
           </p>
         )}
-        {deck && (
+        {deck && visible && (
           <div hidden={tab !== 'buttons'}>
             <Assignments
               visible={tab === 'buttons'}
@@ -155,18 +159,16 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
             />
           </div>
         )}
-        {tab === 'voice' && (
+        <div hidden={tab !== 'voice'}>
           <DeckVoice
+            key={phrase.opened}
             settings={settings}
-            initialAction={action}
-            initialSlot={voiceSlot}
+            initialAction={phrase.action}
+            initialSlot={phrase.slot}
             model={state.model}
             controls={controls}
             active={state.voiceActive}
           />
-        )}
-        <div hidden={tab !== 'chat'}>
-          <Commands settings={settings} onSave={onSave} />
         </div>
       </div>
     </section>

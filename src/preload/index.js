@@ -7,20 +7,6 @@ import { contextBridge, ipcRenderer } from 'electron'
 ipcRenderer.on('sc:draw', (_,id,data) => {
   ipcRenderer.send('sc:image',id,drawGauges(data))
 })
-// Seule la validation physique du texte visible peut servir, une fois, pendant l’événement.
-let typedGesture
-for (const name of ['keydown', 'click']) {
-  window.addEventListener(name, event => {
-    typedGesture = null
-    if (!event.isTrusted) return
-    const input = document.querySelector('textarea[data-game-chat]:enabled')
-    if (!input) return
-    if (name === 'keydown') {
-      if (event.target !== input || event.key !== 'Enter' || event.repeat || event.shiftKey || event.isComposing) return
-    } else if (!event.target.closest?.('button[data-game-send]:enabled')) return
-    typedGesture = { event, text: input.value.trim() }
-  }, true)
-}
 let voiceClick
 let micEdge = false
 function voiceGesture(name) {
@@ -77,16 +63,8 @@ const api = {
     studioScreens:()=>ipcRenderer.invoke('sc:studioScreens'),
     studioEdit: slot => ipcRenderer.invoke('sc:studioEdit', slot),
     micStatus: active => ipcRenderer.invoke('sc:micStatus', active),
-    submitChatAction: request => {
-      const gesture = typedGesture
-      typedGesture = null
-      if (!gesture?.event.eventPhase || !gesture.text || gesture.text !== request?.text)
-        return Promise.resolve('Commande non envoyée')
-      return ipcRenderer.invoke('sc:submitChatAction', request)
-    },
     voiceState: () => ipcRenderer.invoke('sc:voiceState'),
-    voiceChat: (rows, wake, model) => voiceGesture('record') ? ipcRenderer.invoke('sc:voiceChat', { rows, wake, model }) : Promise.resolve(null),
-    voiceArm: rows => voiceGesture('arm') ? ipcRenderer.invoke('sc:voiceArm', rows) : Promise.resolve(false),
+    voiceArm: (rows, wake) => voiceGesture('arm') ? ipcRenderer.invoke('sc:voiceArm', { rows, wake }) : Promise.resolve(false),
     voiceBegin: () => voiceGesture('record') ? ipcRenderer.invoke('sc:voiceBegin') : Promise.resolve(null),
     voiceFinish: id => voiceGesture('record') ? ipcRenderer.invoke('sc:voiceFinish', id) : Promise.resolve(false),
     voiceSubmit: (id, text) => ipcRenderer.invoke('sc:voiceSubmit', { id, text }),
@@ -160,100 +138,18 @@ const api = {
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     set: (next) => ipcRenderer.invoke('settings:set', next),
-    patch: (patch) => ipcRenderer.invoke('settings:patch', patch),
-    export: () => ipcRenderer.invoke('settings:export'),
-    import: () => ipcRenderer.invoke('settings:import')
-  },
-  localApi: {
-    status: () => ipcRenderer.invoke('localapi:status')
-  },
-  external: {
-    // Reçu quand le serveur local (VoiceAttack…) envoie une phrase à dire à l'IA.
-    onAsk: (cb) => {
-      const fn = (_e, payload) => cb(payload)
-      ipcRenderer.on('external:ask', fn)
-      return () => ipcRenderer.removeListener('external:ask', fn)
-    }
-  },
-  conv: {
-    list: (personaId) => ipcRenderer.invoke('conv:list', personaId),
-    messages: (personaId, cid) => ipcRenderer.invoke('conv:messages', personaId, cid),
-    saveMessages: (personaId, cid, messages) =>
-      ipcRenderer.invoke('conv:saveMessages', personaId, cid, messages),
-    create: (personaId) => ipcRenderer.invoke('conv:create', personaId),
-    rename: (personaId, cid, title) => ipcRenderer.invoke('conv:rename', personaId, cid, title),
-    delete: (personaId, cid) => ipcRenderer.invoke('conv:delete', personaId, cid),
-    setActive: (personaId, cid) => ipcRenderer.invoke('conv:setActive', personaId, cid),
-    export: (payload) => ipcRenderer.invoke('conv:export', payload)
-  },
-  models: {
-    list: (draftSettings) => ipcRenderer.invoke('models:list', draftSettings)
-  },
-  dialog: {
-    pickImage: () => ipcRenderer.invoke('dialog:pick-image'),
-    pickModel: () => ipcRenderer.invoke('dialog:pick-model')
-  },
-  persona: {
-    export: (persona) => ipcRenderer.invoke('persona:export', persona),
-    import: () => ipcRenderer.invoke('persona:import')
-  },
-  tools: {
-    run: (name, args) => ipcRenderer.invoke('tools:run', { name, args })
-  },
-  uex: {
-    verify: (apiKey) => ipcRenderer.invoke('uex:verify', apiKey)
-  },
-  spotify: {
-    authStart: (clientId) => ipcRenderer.invoke('spotify:authStart', clientId),
-    status: () => ipcRenderer.invoke('spotify:status'),
-    disconnect: () => ipcRenderer.invoke('spotify:disconnect')
-  },
-  hue: {
-    discover: () => ipcRenderer.invoke('hue:discover'),
-    pair: (bridgeIp) => ipcRenderer.invoke('hue:pair', bridgeIp),
-    status: () => ipcRenderer.invoke('hue:status'),
-    unpair: () => ipcRenderer.invoke('hue:unpair')
-  },
-  ha: {
-    status: () => ipcRenderer.invoke('ha:status')
-  },
-  command: {
-    run: (action) => ipcRenderer.invoke('command:run', action)
-  },
-  image: {
-    generate: (prompt) => ipcRenderer.invoke('image:generate', prompt),
-    models: () => ipcRenderer.invoke('image:models'),
-    sdOptions: (draftSettings) => ipcRenderer.invoke('image:sdOptions', draftSettings),
-    log: () => ipcRenderer.invoke('image:log'),
-    clearLog: () => ipcRenderer.invoke('image:clearLog')
+    patch: (patch) => ipcRenderer.invoke('settings:patch', patch)
   },
   app: {
     version: () => ipcRenderer.invoke('app:version')
   },
-  gallery: {
-    list: () => ipcRenderer.invoke('gallery:list'),
-    delete: (id) => ipcRenderer.invoke('gallery:delete', id),
-    clear: () => ipcRenderer.invoke('gallery:clear')
-  },
-  expression: {
-    classify: (text, emotions) => ipcRenderer.invoke('expression:classify', { text, emotions })
-  },
   stt: {
-    onToggle: (cb) => {
-      const fn = () => cb()
-      ipcRenderer.on('stt:toggle', fn)
-      return () => ipcRenderer.removeListener('stt:toggle', fn)
-    },
     onGlobalStatus: (cb) => {
       const fn = (_e, status) => cb(status)
       ipcRenderer.on('stt:globalStatus', fn)
       return () => ipcRenderer.removeListener('stt:globalStatus', fn)
     },
     transcribeCloud: (wavBuffer, options) => ipcRenderer.invoke('stt:transcribeCloud', wavBuffer, options)
-  },
-  usage: {
-    get: () => ipcRenderer.invoke('usage:get'),
-    reset: () => ipcRenderer.invoke('usage:reset')
   },
   update: {
     install: () => ipcRenderer.invoke('update:install'),
@@ -287,40 +183,6 @@ const api = {
   tts: {
     voices: () => ipcRenderer.invoke('tts:voices'),
     speak: (text, voice) => ipcRenderer.invoke('tts:speak', { text, voice })
-  },
-  chat: {
-    send: (messages, opts) => ipcRenderer.send('chat:send', messages, opts),
-    abort: () => ipcRenderer.send('chat:abort'),
-    onChunk: (cb) => {
-      const fn = (_e, chunk) => cb(chunk)
-      ipcRenderer.on('chat:chunk', fn)
-      return () => ipcRenderer.removeListener('chat:chunk', fn)
-    },
-    onDone: (cb) => {
-      const fn = (_e, full) => cb(full)
-      ipcRenderer.on('chat:done', fn)
-      return () => ipcRenderer.removeListener('chat:done', fn)
-    },
-    onError: (cb) => {
-      const fn = (_e, msg) => cb(msg)
-      ipcRenderer.on('chat:error', fn)
-      return () => ipcRenderer.removeListener('chat:error', fn)
-    },
-    onTool: (cb) => {
-      const fn = (_e, evt) => cb(evt)
-      ipcRenderer.on('chat:tool', fn)
-      return () => ipcRenderer.removeListener('chat:tool', fn)
-    },
-    onUsage: (cb) => {
-      const fn = (_e, u) => cb(u)
-      ipcRenderer.on('chat:usage', fn)
-      return () => ipcRenderer.removeListener('chat:usage', fn)
-    },
-    onImage: (cb) => {
-      const fn = (_e, payload) => cb(payload)
-      ipcRenderer.on('chat:image', fn)
-      return () => ipcRenderer.removeListener('chat:image', fn)
-    }
   }
 }
 

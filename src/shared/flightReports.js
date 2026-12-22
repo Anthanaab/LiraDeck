@@ -1,4 +1,4 @@
-import { chatIntent } from './deckVoice.js'
+import { spokenAction } from './deckVoice.js'
 import { shieldFaces } from './flightPersona.js'
 
 export const questions = {
@@ -38,10 +38,10 @@ for (const [i, name] of ['un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept',
     for (const device of ['l écran', 'le cockpit'])
       displayWords.set('affiche l ingénierie sur ' + device + ' ' + n, i + 1)
 export function displayIntent(wake, text) {
-  return chatIntent(displayWords, wake, text)?.action ?? null
+  return spokenAction(displayWords, wake, text)
 }
 export function reportIntent(wake, text) {
-  return chatIntent(words, wake, text)?.action ?? null
+  return spokenAction(words, wake, text)
 }
 const pct = (n) => (Number.isFinite(n) ? Math.round(n * 100) + ' %' : 'indisponible')
 export function flightReport(kind, d) {

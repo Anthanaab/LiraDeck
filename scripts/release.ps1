@@ -1,4 +1,4 @@
-# Publie une release LiraOS sur GitHub Releases.
+# Publie une release Lira Deck sur GitHub Releases.
 # Le token n'est JAMAIS ecrit dans un fichier suivi par git :
 #  - soit dans .gh-token (gitignore) a la racine du projet,
 #  - soit demande a l'execution (saisie masquee).
@@ -26,4 +26,4 @@ Write-Host "`nBuild + publication de la release (version $version)..." -Foregrou
 
 # Nettoyage : retire le token de l'environnement de cette session.
 $env:GH_TOKEN = $null
-Write-Host "`nTermine. Va sur https://github.com/Anthanaab/LiraOS/releases pour publier le brouillon." -ForegroundColor Green
+Write-Host "`nTermine. Va sur https://github.com/Anthanaab/LiraDeck/releases pour publier le brouillon." -ForegroundColor Green

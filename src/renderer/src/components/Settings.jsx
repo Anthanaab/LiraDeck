@@ -1,19 +1,10 @@
 import { Children, useState, useEffect, useRef } from 'react'
-import { useDraft, SharedStyles, SaveBar, Field, AvatarRow } from './settingsUI.jsx'
+import { useDraft, SharedStyles, SaveBar, Field } from './settingsUI.jsx'
 import WindowsVoice from './WindowsVoice.jsx'
-import Tools from './Tools.jsx'
-import Advanced from './Advanced.jsx'
 import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
 import { blobToFloat32Mono16k, dataUrlToBlob, startRecording, beep } from '../lib/mic.js'
 import { dictate, micReady, noService } from '../lib/dictation.js'
-
-const PROVIDERS = [
-  { id: 'openrouter', label: 'OpenRouter', needsKey: true },
-  { id: 'anthropic', label: 'Anthropic (direct)', needsKey: true },
-  { id: 'openai', label: 'OpenAI', needsKey: true },
-  { id: 'ollama', label: 'Ollama (local)', needsKey: false }
-]
 
 // Convertit un e.code (touche physique) en token d'accélérateur Electron valide.
 // Indépendant des modificateurs : Digit1 -> "1", KeyA -> "A", F2 -> "F2"…
@@ -33,22 +24,12 @@ function codeToAccel(code, key) {
   return key && key.length === 1 ? key.toUpperCase() : null // repli
 }
 
-const MODEL_SUGGESTIONS = {
-  openrouter: ['anthropic/claude-3.7-sonnet', 'openai/gpt-4o', 'google/gemini-2.0-flash-001'],
-  anthropic: ['claude-3-7-sonnet-latest', 'claude-3-5-haiku-latest'],
-  openai: ['gpt-4o', 'gpt-4o-mini'],
-  ollama: ['llama3.1', 'mistral', 'qwen2.5']
-}
-
 // Rubriques du menu de gauche. Une rubrique peut regrouper plusieurs blocs.
 const TABS = [
   ['general', 'Général'],
-  ['model', 'Modèle d’IA'],
   ['voice', 'Voix'],
   ['mic', 'Micro'],
-  ['connections', 'Connexions'],
-  ['advanced', 'Avancé'],
-  ['backup', 'Sauvegarde et version']
+  ['about', 'Version et aide']
 ]
 
 function SettingsLayout({ title, children, initial, busy, saving }) {
@@ -73,7 +54,7 @@ function SettingsLayout({ title, children, initial, busy, saving }) {
             {pages.map((page) => (
               <div className="settings-card" key={page.key}>{page}</div>
             ))}
-            {!pages[0]?.props.ownSave && <SaveBar {...saving} />}
+            <SaveBar {...saving} />
           </div>
         </div>
       </div>
@@ -90,7 +71,7 @@ function SettingsPage({ title, subtitle, children }) {
   )
 }
 
-export default function Settings({ settings, onSave, initial='model' }) {
+export default function Settings({ settings, onSave, initial='general' }) {
   const { draft, set, save, saving } = useDraft(settings, onSave)
   const t = useT()
 
@@ -100,32 +81,6 @@ export default function Settings({ settings, onSave, initial='model' }) {
     save()
   }
 
-  // Export / import de toute la config (transfert vers une autre machine).
-  const [ioMsg, setIoMsg] = useState(null)
-  async function exportConfig() {
-    setIoMsg(null)
-    await save()
-    const res = await window.api.settings.export()
-    if (res.ok) setIoMsg(t('✓ Configuration exportée.'))
-    else if (!res.canceled) setIoMsg(t('Échec : {error}', { error: res.error }))
-  }
-  async function importConfig() {
-    if (!window.confirm(t('Importer remplacera ta configuration actuelle (réglages + conversations). Continuer ?'))) return
-    await save() // rien ne doit s'enregistrer par-dessus la configuration importée
-    const res = await window.api.settings.import()
-    if (res.ok) {
-      setIoMsg(t('✓ Import réussi — rechargement…'))
-      setTimeout(() => window.location.reload(), 900)
-    } else if (!res.canceled) {
-      setIoMsg(t('Échec : {error}', { error: res.error }))
-    }
-  }
-
-  const [models, setModels] = useState([])
-  const [pricing, setPricing] = useState({})
-  const [loadingModels, setLoadingModels] = useState(false)
-  const [modelsError, setModelsError] = useState(null)
-  const [avatarError, setAvatarError] = useState(null)
   const [voices, setVoices] = useState([])
   const [loadingVoices, setLoadingVoices] = useState(false)
   const [voicesError, setVoicesError] = useState(null)
@@ -134,7 +89,6 @@ export default function Settings({ settings, onSave, initial='model' }) {
   const [sample, setSample] = useState('hello')
   const samples = {
     hello: t('Bonjour, voici ma voix.'),
-    chat: t('Tu sais quoi ? On a encore le temps de faire un détour.'),
     cockpit: t('Attention, le bouclier avant faiblit. On se met à l’abri ?')
   }
   const previewing = useRef(false)
@@ -175,31 +129,6 @@ export default function Settings({ settings, onSave, initial='model' }) {
     if (res && res.dev) setUpdateStatus(t('Indisponible en mode développement (uniquement en version installée).'))
   }
 
-  async function loadModels() {
-    setLoadingModels(true)
-    setModelsError(null)
-    const res = await window.api.models.list(draft)
-    setLoadingModels(false)
-    if (res.ok) {
-      setModels(res.models)
-      setPricing(res.pricing || {})
-      if (!res.models.length) setModelsError(t('Aucun modèle retourné.'))
-    } else {
-      setModels([])
-      setPricing({})
-      setModelsError(res.error)
-    }
-  }
-
-  // Prix par million de tokens (entrée/sortie), lisible. '' si inconnu.
-  function fmtPrice(id) {
-    const p = pricing[id]
-    if (!p) return ''
-    const inM = (p.prompt * 1e6).toFixed(2)
-    const outM = (p.completion * 1e6).toFixed(2)
-    return `$${inM}/M in · $${outM}/M out`
-  }
-
   async function loadVoices() {
     setLoadingVoices(true)
     setVoicesError(null)
@@ -223,14 +152,6 @@ export default function Settings({ settings, onSave, initial='model' }) {
       previewing.current = false
       setTestingVoice(false)
     }
-  }
-
-  async function pickAvatar(path) {
-    setAvatarError(null)
-    const res = await window.api.dialog.pickImage()
-    if (res.canceled) return
-    if (res.error) return setAvatarError(res.error)
-    set(path, res.dataUrl)
   }
 
   // Active la capture du raccourci micro et donne le focus au champ
@@ -335,7 +256,6 @@ export default function Settings({ settings, onSave, initial='model' }) {
 
   const windows = draft.voice.engine === 'windows'
   const saveBeforeEdge = !windows && settings.voice.engine === 'windows'
-  const provider = PROVIDERS.find((p) => p.id === draft.provider)
 
   return (
     <SettingsLayout title={t('Réglages')} initial={initial} busy={sttTest.recording} saving={saving}>
@@ -349,168 +269,8 @@ export default function Settings({ settings, onSave, initial='model' }) {
         </Field>
       </SettingsPage>
 
-      {/* Connexion LLM */}
-      <SettingsPage tab="model" title={t('Modèle d’IA')} subtitle={t('Choisis le fournisseur et le modèle utilisés dans le chat.')}>
-        <Field label={t('Fournisseur')}>
-          <select
-            value={draft.provider}
-            onChange={(e) => {
-              set('provider', e.target.value)
-              setModels([])
-              setModelsError(null)
-            }}
-            className="input"
-          >
-            {PROVIDERS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {t(p.label)}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        {provider?.needsKey && (
-          <Field label={t('Clé API {provider}', { provider: t(provider.label) })}>
-            <input
-              type="password"
-              value={draft.apiKeys[draft.provider] || ''}
-              onChange={(e) => set(`apiKeys.${draft.provider}`, e.target.value)}
-              placeholder="sk-…"
-              className="input"
-            />
-          </Field>
-        )}
-
-        {draft.provider === 'ollama' && (
-          <Field label={t('URL Ollama')}>
-            <input
-              value={draft.ollamaUrl}
-              onChange={(e) => set('ollamaUrl', e.target.value)}
-              placeholder="http://localhost:11434"
-              className="input"
-            />
-          </Field>
-        )}
-
-        <Field label={t('Modèle')}>
-          <div className="flex gap-2">
-            <input
-              value={draft.model}
-              onChange={(e) => set('model', e.target.value)}
-              list="model-suggestions"
-              placeholder={t('ex. anthropic/claude-3.7-sonnet')}
-              className="input flex-1"
-            />
-            <button
-              type="button"
-              onClick={loadModels}
-              disabled={loadingModels}
-              className="persona-btn disabled:opacity-40"
-            >
-              {loadingModels ? t('Chargement…') : t('Charger les modèles')}
-            </button>
-          </div>
-          <datalist id="model-suggestions">
-            {(models.length ? models : MODEL_SUGGESTIONS[draft.provider] || []).map((m) => (
-              <option key={m} value={m} />
-            ))}
-          </datalist>
-          {models.length > 0 && (
-            <select
-              value={models.includes(draft.model) ? draft.model : ''}
-              onChange={(e) => set('model', e.target.value)}
-              className="input mt-2"
-            >
-              <option value="" disabled>
-                {t('— {count} modèles disponibles, choisis… —', { count: models.length })}
-              </option>
-              {models.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                  {fmtPrice(m) ? `   —   ${fmtPrice(m)}` : ''}
-                </option>
-              ))}
-            </select>
-          )}
-          {draft.model && fmtPrice(draft.model) && (
-            <p className="mt-1 text-xs text-lira-accent2">{t('Tarif : {price}', { price: fmtPrice(draft.model) })}</p>
-          )}
-          {modelsError && <p className="mt-1 text-xs text-red-400">{modelsError}</p>}
-          <p className="mt-1 text-xs text-lira-muted">
-            {t('Tape directement le nom, ou clique « Charger les modèles » pour la liste à jour.')}
-          </p>
-        </Field>
-
-        <Field label={t('Messages gardés dans le contexte (0 = illimité)')}>
-          <input
-            type="number"
-            min="0"
-            value={draft.contextLimit}
-            onChange={(e) => set('contextLimit', Number(e.target.value))}
-            className="input"
-          />
-          <p className="mt-1 text-xs text-lira-muted">
-            {t("Seuls les N derniers messages sont envoyés à l'IA. Réduit le coût et évite de dépasser la limite sur les longues conversations (l'historique complet reste affiché).")}
-          </p>
-        </Field>
-
-        <Field label={t('Limite de tokens par réponse (0 = illimité)')}>
-          <input
-            type="number"
-            min="0"
-            value={draft.maxTokens}
-            onChange={(e) => set('maxTokens', Number(e.target.value))}
-            className="input"
-          />
-          <p className="mt-1 text-xs text-lira-muted">
-            {t("Plafonne la longueur de chaque réponse de l'IA (max_tokens). Utile pour limiter le coût et obtenir des réponses plus courtes. 0 = laisse le fournisseur décider.")}
-          </p>
-        </Field>
-
-      </SettingsPage>
-
       {/* Voix (TTS) */}
-      <SettingsPage tab="voice" title={t('Voix')} subtitle={t('Teste la voix par défaut et choisis comment lire les réponses.')}>
-        <label className="flex items-center gap-3">
-          <input
-            type="checkbox"
-            checked={draft.voice.enabled}
-            onChange={(e) => set('voice.enabled', e.target.checked)}
-            className="h-4 w-4 accent-lira-accent"
-          />
-          <span className="text-sm text-lira-text">{t('Lire les réponses à voix haute automatiquement')}</span>
-        </label>
-
-        <label className="flex items-start gap-3">
-          <input
-            type="checkbox"
-            checked={draft.voice.streaming}
-            onChange={(e) => set('voice.streaming', e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-lira-accent"
-          />
-          <span className="text-sm text-lira-text">
-            {t('Commencer à parler avant la fin')}
-            <span className="block text-xs text-lira-muted">
-              {t("Génère et lit l'audio phrase par phrase, sans attendre la fin de la réponse (latence réduite).")}
-            </span>
-          </span>
-        </label>
-
-        <label className="flex items-start gap-3">
-          <input
-            type="checkbox"
-            checked={draft.voice.cleanMarkdown}
-            onChange={(e) => set('voice.cleanMarkdown', e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-lira-accent"
-          />
-          <span className="text-sm text-lira-text">
-            {t("Ignorer la mise en forme à l'oral")}
-            <span className="block text-xs text-lira-muted">
-              {t('Ne lit pas les symboles markdown (« astérisque », « dièse »…) ; garde uniquement le texte.')}
-            </span>
-          </span>
-        </label>
-
+      <SettingsPage tab="voice" title={t('Voix')} subtitle={t('Voix des annonces de vol, du copilote et des confirmations de commandes.')}>
         <Field label={t('Moteur de synthèse')}>
           <select className="input" aria-label={t('Moteur de synthèse')} value={draft.voice.engine || 'edge'}
             onChange={(e) => {
@@ -523,7 +283,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
             <option value="edge">{t('Microsoft Edge TTS · en ligne')}</option>
           </select>
         </Field>
-        <Field label={t('Voix (par défaut)')}>
+        <Field label={t('Voix')}>
           <div className="flex gap-2">
             {windows ? (
               <WindowsVoice value={draft.voice.windowsVoice} language={draft.language}
@@ -575,17 +335,14 @@ export default function Settings({ settings, onSave, initial='model' }) {
           {!voicesError && previewNote && <p role="status" className="mt-1 text-sm text-lira-accent">{t.message(previewNote)}</p>}
           <p className="mt-1 text-xs text-lira-muted">
             {windows
-              ? t('Le chat, les confirmations du Deck et les répliques du personnage sont lus sur ce PC, sans Edge TTS. Le micro et le modèle de chat gardent leurs propres réglages.')
+              ? t('Tout est lu sur ce PC, sans service en ligne. Le micro garde ses propres réglages.')
               : t('Edge TTS reçoit le texte à lire. En cas d’échec, Lira cherche une voix locale de la même langue sur ce PC.')}
-          </p>
-          <p className="mt-1 text-xs text-lira-muted">
-            {t('Tu peux aussi choisir une voix par personnage dans Personnages.')}
           </p>
         </Field>
       </SettingsPage>
 
       {/* Micro / dictée (STT) */}
-      <SettingsPage tab="mic" title={t('Micro')} subtitle={t('Parle à ton IA. Un service en ligne transcrit ta voix.')}>
+      <SettingsPage tab="mic" title={t('Micro')} subtitle={t('Pour les commandes vocales et les questions au copilote. Un service en ligne transcrit ta voix.')}>
         <Field label={t('Mode du micro')}>
           <select className="input h-11" aria-label={t('Mode du micro')} value={draft.stt.hold ? 'hold' : 'toggle'} onChange={e => set('stt.hold', e.target.value === 'hold')}>
             <option value="toggle">{t('Bascule · appuyer pour démarrer puis pour terminer')}</option>
@@ -619,7 +376,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
             </p>
           )}
           <p className="mt-1 text-xs text-lira-muted">
-            {draft.stt.hold ? t('Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.') : t("1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Tu peux aussi cliquer le bouton 🎤 dans le chat.")}
+            {draft.stt.hold ? t('Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.') : t("1er appui = démarre l'écoute, 2e appui = termine. Fonctionne partout, même quand le jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant).")}
           </p>
         </Field>
 
@@ -637,7 +394,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
             <option value="custom">{t('Personnalisé (compatible API OpenAI)')}</option>
           </select>
           <p className="mt-1 text-xs text-lira-muted">
-            {t('Ce choix s’applique au chat, au Deck vocal et aux essais. Chaque prise audio est envoyée au service choisi.')}
+            {t('Ce choix s’applique aux commandes vocales, au copilote et aux essais. Chaque prise audio est envoyée au service choisi.')}
           </p>
         </Field>
 
@@ -671,31 +428,53 @@ export default function Settings({ settings, onSave, initial='model' }) {
         )}
 
         {draft.stt.provider === 'openai' && (
-          <Field label={t('Modèle (optionnel)')}>
-            <input
-              value={draft.stt.cloudModel || ''}
-              onChange={(e) => set('stt.cloudModel', e.target.value)}
-              placeholder="whisper-1"
-              className="input"
-            />
-            <p className="mt-1 text-xs text-lira-muted">
-              {t('Utilise ta clé OpenAI (Réglages → Modèle d’IA). Facturé à la minute (~0,006 $/min).')}
-            </p>
-          </Field>
+          <>
+            <Field label={t('Clé API {provider}', { provider: 'OpenAI' })}>
+              <input
+                type="password"
+                value={draft.apiKeys.openai}
+                onChange={(e) => set('apiKeys.openai', e.target.value)}
+                placeholder="sk-…"
+                className="input"
+              />
+            </Field>
+            <Field label={t('Modèle (optionnel)')}>
+              <input
+                value={draft.stt.cloudModel || ''}
+                onChange={(e) => set('stt.cloudModel', e.target.value)}
+                placeholder="whisper-1"
+                className="input"
+              />
+              <p className="mt-1 text-xs text-lira-muted">
+                {t('Facturé à la minute par OpenAI (~0,006 $/min).')}
+              </p>
+            </Field>
+          </>
         )}
 
         {draft.stt.provider === 'openrouter' && (
-          <Field label={t('Modèle audio')}>
-            <input
-              value={draft.stt.cloudModel || ''}
-              onChange={(e) => set('stt.cloudModel', e.target.value)}
-              placeholder="google/gemini-2.0-flash-001"
-              className="input"
-            />
-            <p className="mt-1 text-xs text-lira-muted">
-              {t("Utilise ta clé OpenRouter. Choisis un modèle qui accepte l'audio en entrée (ex. Gemini). Tous les modèles ne transcrivent pas.")}
-            </p>
-          </Field>
+          <>
+            <Field label={t('Clé API {provider}', { provider: 'OpenRouter' })}>
+              <input
+                type="password"
+                value={draft.apiKeys.openrouter}
+                onChange={(e) => set('apiKeys.openrouter', e.target.value)}
+                placeholder="sk-…"
+                className="input"
+              />
+            </Field>
+            <Field label={t('Modèle audio')}>
+              <input
+                value={draft.stt.cloudModel || ''}
+                onChange={(e) => set('stt.cloudModel', e.target.value)}
+                placeholder="google/gemini-2.0-flash-001"
+                className="input"
+              />
+              <p className="mt-1 text-xs text-lira-muted">
+                {t("Choisis un modèle qui accepte l'audio en entrée (ex. Gemini). Tous les modèles ne transcrivent pas.")}
+              </p>
+            </Field>
+          </>
         )}
 
         {draft.stt.provider === 'custom' && (
@@ -739,16 +518,6 @@ export default function Settings({ settings, onSave, initial='model' }) {
             <option value="portuguese">Português</option>
           </select>
         </Field>
-
-        <label className="flex items-center gap-3">
-          <input
-            type="checkbox"
-            checked={draft.stt.autoSend}
-            onChange={(e) => set('stt.autoSend', e.target.checked)}
-            className="h-4 w-4 accent-lira-accent"
-          />
-          <span className="text-sm text-lira-text">{t('Envoyer automatiquement après la dictée')}</span>
-        </label>
 
         <label className="flex items-center gap-3">
           <input
@@ -804,131 +573,11 @@ export default function Settings({ settings, onSave, initial='model' }) {
         </Field>
       </SettingsPage>
 
-      {/* Utilisateur */}
-      <SettingsPage tab="general" title={t('Toi')} subtitle={t('Ton avatar et ton personnage dans la conversation.')}>
-        <Field label={t('Ton avatar')}>
-          <AvatarRow
-            src={draft.userAvatar}
-            name={t('Toi')}
-            accent="accent2"
-            onPick={() => pickAvatar('userAvatar')}
-            onRemove={() => set('userAvatar', '')}
-          />
-          {avatarError && <p className="mt-1 text-xs text-red-400">{avatarError}</p>}
-        </Field>
-        <Field label={t('Ton nom (remplace {{user}})')}>
-          <input
-            value={draft.userName}
-            onChange={(e) => set('userName', e.target.value)}
-            placeholder={t('Ex. Antha')}
-            className="input"
-          />
-        </Field>
-        <Field label={t('Description de ton personnage (optionnel)')}>
-          <textarea
-            value={draft.userPersona}
-            onChange={(e) => set('userPersona', e.target.value)}
-            rows={4}
-            placeholder={t("Qui tu es pour l'IA : ton rôle, ton apparence, ton histoire… (injecté dans le contexte)")}
-            className="input resize-y"
-          />
-          <p className="mt-1 text-xs text-lira-muted">
-            {t("Injecté dans le contexte pour que l'IA sache à qui elle parle. Tu peux utiliser")}{' '}
-            <span className="font-mono">{'{{user}}'}</span> {t('et')}{' '}
-            <span className="font-mono">{'{{char}}'}</span> {t('dans les instructions des personnages (compat cartes SillyTavern).')}
-          </p>
-        </Field>
-      </SettingsPage>
-
-      {/* Apparence du chat */}
-      <SettingsPage tab="general" title={t('Apparence du chat')} subtitle={t('Image de fond derrière la conversation.')}>
-        <label className="flex items-start gap-3">
-          <input
-            type="checkbox"
-            checked={draft.autoOpenCharPanel !== false}
-            onChange={(e) => set('autoOpenCharPanel', e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-lira-accent"
-          />
-          <span className="text-sm text-lira-text">
-            {t('Ouvrir le panneau du personnage pendant les réponses')}
-            <span className="block text-xs text-lira-muted">
-              {t("Le portrait du perso apparaît à gauche quand l'IA répond. Tu peux aussi l'ouvrir/fermer en cliquant son avatar en haut du chat.")}
-            </span>
-          </span>
-        </label>
-
-        <div className="pt-1">
-          {draft.chatBackground ? (
-            <div className="space-y-2">
-              <div
-                className="h-28 w-full rounded-lg border border-lira-border bg-cover bg-center"
-                style={{ backgroundImage: `url(${draft.chatBackground})` }}
-              />
-              <div className="flex gap-2">
-                <button type="button" onClick={() => pickAvatar('chatBackground')} className="persona-btn">
-                  {t("Changer l'image")}
-                </button>
-                <button type="button" onClick={() => set('chatBackground', '')} className="persona-btn">
-                  {t('Retirer')}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button type="button" onClick={() => pickAvatar('chatBackground')} className="persona-btn">
-              {t('Choisir une image')}
-            </button>
-          )}
-          {avatarError && <p className="mt-1 text-xs text-red-400">{avatarError}</p>}
-        </div>
-        {draft.chatBackground && (
-          <Field label={t('Voile sombre : {dim}%', { dim: draft.chatBackgroundDim ?? 70 })}>
-            <input
-              type="range"
-              min="0"
-              max="95"
-              value={draft.chatBackgroundDim ?? 70}
-              onChange={(e) => set('chatBackgroundDim', Number(e.target.value))}
-              className="w-full accent-lira-accent"
-            />
-            <p className="mt-1 text-xs text-lira-muted">
-              {t('Plus le voile est élevé, plus le fond est assombri — pratique pour garder le texte lisible.')}
-            </p>
-          </Field>
-        )}
-      </SettingsPage>
-
-      <SettingsPage tab="connections" ownSave title={t('Connexions')} subtitle={t('Services et outils que ton IA peut utiliser.')}>
-        <Tools settings={settings} onSave={onSave} embedded />
-      </SettingsPage>
-
-      <SettingsPage tab="advanced" ownSave title={t('Avancé')} subtitle={t('Raccourcis de message et transformations de texte.')}>
-        <Advanced settings={settings} onSave={onSave} embedded />
-      </SettingsPage>
-
-      {/* Sauvegarde / transfert */}
-      <SettingsPage tab="backup"
-        title={t('Sauvegarde / transfert')}
-        subtitle={t('Exporte tous tes réglages et conversations pour les importer sur une autre machine.')}
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={exportConfig} className="persona-btn">
-            {t('Exporter la configuration')}
-          </button>
-          <button type="button" onClick={importConfig} className="persona-btn">
-            {t('Importer une configuration')}
-          </button>
-          {ioMsg && <span className="text-xs text-lira-muted">{ioMsg}</span>}
-        </div>
-        <p className="text-xs text-lira-muted">
-          {t('Inclut réglages, personnages, outils, commandes et conversations. ⚠️ Le fichier contient tes clés API en clair — garde-le en lieu sûr. L\'import remplace la configuration actuelle.')}
-        </p>
-      </SettingsPage>
-
       {/* À propos */}
-      <SettingsPage tab="backup" title={t('À propos')}>
+      <SettingsPage tab="about" title={t('À propos')}>
         <div className="flex items-center gap-3">
           <span className="rounded-md bg-lira-accent/15 px-3 py-1.5 text-sm font-semibold text-lira-accent">
-            LiraOS v{version || '…'}
+            Lira Deck v{version || '…'}
           </span>
           <button type="button" onClick={checkUpdates} className="persona-btn">
             {t('Vérifier les mises à jour')}
@@ -938,12 +587,35 @@ export default function Settings({ settings, onSave, initial='model' }) {
         <p className="text-xs text-lira-muted">
           {t("Les mises à jour s'installent automatiquement.")}{' '}
           <a
-            href="https://github.com/Anthanaab/LiraOS/releases"
+            href="https://github.com/Anthanaab/LiraDeck/releases"
             target="_blank"
             rel="noreferrer"
             className="text-lira-accent underline"
           >
             {t('Voir les versions')}
+          </a>
+        </p>
+        <p className="text-xs text-lira-muted">
+          {t('Lira Deck est gratuit, non officiel et indépendant, sans affiliation à Cloud Imperium Games, Roberts Space Industries ou Star Citizen. Ni CIG ni RSI ne l’approuvent ou n’en assurent le support.')}
+        </p>
+        <p className="text-xs text-lira-muted">
+          {t('La télémétrie du jeu est lue sur ce PC et n’est envoyée à aucun service.')}{' '}
+          <a
+            href="https://github.com/Anthanaab/LiraDeck/blob/main/docs/cockpit-local.md"
+            target="_blank"
+            rel="noreferrer"
+            className="text-lira-accent underline"
+          >
+            {t('Lire la notice')}
+          </a>{' '}
+          ·{' '}
+          <a
+            href="https://github.com/Anthanaab/LiraDeck/issues"
+            target="_blank"
+            rel="noreferrer"
+            className="text-lira-accent underline"
+          >
+            {t('Demander de l’aide')}
           </a>
         </p>
       </SettingsPage>
