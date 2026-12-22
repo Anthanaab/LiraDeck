@@ -5,7 +5,8 @@ PIXI.js + Cubism (Live2D) · Whisper / synthèse Windows ou Edge TTS (voix).
 
 ## Démarrage local
 
-Avec Node.js 22, lancer `npm ci`, `node scripts/restore-live2d.mjs`, puis `npm run dev`.
+Avec Node.js 22.12 ou plus récent, lancer `npm ci`, `node scripts/restore-live2d.mjs`, puis `npm run dev`.
+Depuis Electron 42, `npm ci` ne télécharge plus Electron : `npm run dev` et `npm start` s’en chargent au premier lancement.
 Le script récupère le moteur propriétaire Live2D depuis le dernier installateur stable,
 sans l’exécuter. Il compare le SHA-256 de l’installateur à celui de GitHub et celui du moteur à une valeur fixe du dépôt. Le moteur reste couvert par les [conditions Live2D](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html)
 et ne fait pas partie du code libre du dépôt.
