@@ -599,7 +599,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
         if (micJob.current !== job) return
         if (!job.take.id) throw Error('Commandes verrouillées')
       }
-      if (job.take || source != null) {
+      if (source != null) {
         job.timer = setTimeout(() => {
           if (micJob.current !== job) return
           abortMic()
@@ -644,19 +644,17 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
       if (job.take) job.take.accepted = await finish
       if (micJob.current !== job) return
       const audio = await blobToFloat32Mono16k(blob)
-      if (
-        job.take &&
-        (!job.take.accepted ||
-          audio.length < 4000 ||
-          audio.length > 160000 ||
-          !audio.some((v) => Math.abs(v) > 0.015))
-      )
-        return
+      // Une dictée longue reste une conversation. Elle ne peut pas piloter le jeu.
+      if (job.take && audio.length > 160000) {
+        job.take.accepted = false
+        window.api.starCitizen.voiceCancel(job.take.id)
+      } else if (job.take && (!job.take.accepted || audio.length < 4000 ||
+          !audio.some((v) => Math.abs(v) > 0.015))) return
       if (audio.length >= 1600) {
         // >= ~0,1 s : on transcrit (sinon rien à faire)
         setSttStatus(localMic(stt) ? t('Préparation du modèle vocal…') : t('Transcription…'))
         clean = await dictate(audio, stt, {
-          deck: !!job.take,
+          deck: !!job.take?.accepted,
           current: () => micJob.current === job,
           onProgress: (p) => {
             if (micJob.current === job && p.status === 'progress' && typeof p.progress === 'number') {

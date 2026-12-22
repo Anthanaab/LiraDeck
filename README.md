@@ -24,8 +24,8 @@ Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action
 **Deck vocal dans le chat**
 
 1. Enregistre **Allume les phares** une seule fois dans **Commandes → Voix du jeu**, sans le nom du personnage.
-2. Connecte le jeu dans **Cockpit** et vérifie que **Commandes actives** apparaît. Dans **Chat**, coche **Options du Deck vocal → Mot d’appel facultatif** si tu veux pouvoir dire simplement « Allume les phares » pour cette session. Clique sur **Activer** au-dessus du micro. Le bandeau indique **Activé** ou te montre l’étape manquante.
-3. Au micro, dis **« Lira, allume les phares »** ou **« Allume les phares, Lira »**. Les deux formulations fonctionnent aussi avec le mot choisi dans les options du Deck vocal.
+2. Connecte le jeu dans **Cockpit** et vérifie que **Commandes actives** apparaît. Le micro du chat reconnaît automatiquement les phrases autorisées.
+3. Pendant la conversation, dis **« Allume les phares »** dans une prise micro. Tu peux aussi ajouter « Lira » au début ou à la fin. **Pause** suspend les commandes vocales du chat jusqu’à **Reprendre**.
 
 Chaque prise volontaire permet au plus une demande API. Le modèle conversationnel ne pilote jamais le vaisseau. Les messages tapés restent dans le chat. Une question ordinaire reste une conversation.
 

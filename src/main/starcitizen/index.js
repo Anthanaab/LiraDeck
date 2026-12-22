@@ -384,7 +384,12 @@ export function attachCockpit(owner) {
       }
     },
     voiceArm: voice.arm,
-    voiceChat: voice.armChat,
+    voiceChat: (request) => {
+      const current = session.deck('owner')
+      if (!current.controls || current.simulation || current.status !== 'Flux actif' ||
+          request?.model !== (current.model || '')) return null
+      return voice.armChat({ ...request, optionalWake: true }) ? voice.begin() : null
+    },
     voiceBegin: voice.begin,
     voiceFinish: voice.finish,
     voiceSubmit: voice.submit,

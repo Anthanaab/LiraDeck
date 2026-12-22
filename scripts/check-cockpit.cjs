@@ -311,10 +311,11 @@ server.addService(
     const checkVoice = async (active) => {
       await voiceBar.getByText(active ? 'Activé' : 'Désactivé', { exact: true }).waitFor()
       assert.equal(await voiceBar.getAttribute('data-active'), String(active))
-      assert.equal(
-        await p.evaluate(async () => (await window.api.starCitizen.voiceState()).voiceActive),
-        active
-      )
+      if (!active)
+        assert.equal(
+          await p.evaluate(async () => (await window.api.starCitizen.voiceState()).voiceActive),
+          false
+        )
     }
     await checkVoice(false)
     await click('Gérer les phrases')
@@ -1580,9 +1581,9 @@ server.addService(
         document.querySelector('[data-sc-voice=record]').textContent.includes('🎤')
       )
     }
-    await checkVoice(false)
-    await voiceBar.getByText('« Lira, allume les phares »', { exact: true }).waitFor()
-    await voiceBar.getByText('« Allume les phares, Lira »', { exact: true }).waitFor()
+    await checkVoice(true)
+    await voiceBar.getByText('« Allume les phares »', { exact: true }).waitFor()
+    assert.equal(await p.evaluate(() => window.api.starCitizen.voiceChat([], 'Lira', '')), null)
     const captureVoice = async (name) => {
       if (process.env.LIRA_DECK_VOICE_SHOT)
         await voiceBar
@@ -1645,11 +1646,8 @@ server.addService(
     await localQuestion.uncheck()
     await click('Options du Deck vocal')
     console.log('Copilote · question au micro, réponse locale, zéro action, aucun appel au chat ni à Edge')
-    await captureVoice('off')
-    await click('Activer')
-    await checkVoice(true)
     await captureVoice('on')
-    await say('allume les phares lira')
+    await say(spoken)
     await voiceBar.getByText('Action acceptée', { exact: true }).waitFor()
     assert.equal(taps, 2)
     await captureVoice('ok')
@@ -1657,7 +1655,7 @@ server.addService(
     await voiceBar.getByText('Commande non envoyée', { exact: true }).waitFor()
     assert.equal(taps, 2)
     assert.equal(await app.evaluate(() => globalThis.syntheticChat), 2)
-    await click('Désactiver')
+    await voiceBar.getByRole('button', { name: 'Pause', exact: true }).click()
     await checkVoice(false)
     await app.evaluate(() => {
       globalThis.clips = []
@@ -1666,13 +1664,11 @@ server.addService(
       window.played = []
     })
     await click('Options du Deck vocal')
-    await p.getByLabel('Mot déclencheur').fill('Nova')
-    await click('Activer')
+    await p.getByLabel('Mot d’appel facultatif').fill('Nova')
+    const audio = voiceBar.getByLabel('Réponses vocales via Edge TTS')
+    await audio.check()
+    await click('Reprendre')
     await checkVoice(true)
-    await voiceBar.getByText('« Allume les phares, Nova »', { exact: true }).waitFor()
-    const clips = await app.evaluate(() => globalThis.clips)
-    assert.equal(clips.length, 6)
-    assert(clips.every((c) => c.voice === 'fr-FR-DeniseNeural' && !c.text.includes(spoken)))
     const order = 'Nova, ' + spoken
     await chat.fill(spoken + ' Nova')
     await chat.press('Enter')
@@ -1685,8 +1681,9 @@ server.addService(
     await expectChats(4)
     await say('Nova, comment tu vas ?')
     await expectChats(5)
-    await say(spoken)
-    await voiceBar.getByText(/Mot d’appel manquant/).waitFor()
+    const clips = await app.evaluate(() => globalThis.clips)
+    assert.equal(clips.length, 6)
+    assert(clips.every((c) => c.voice === 'fr-FR-DeniseNeural' && !c.text.includes(spoken)))
     await expectChats(5)
     await say(order + ' si tu veux')
     assert.equal(taps, 2)
@@ -1712,7 +1709,7 @@ server.addService(
     await p.waitForTimeout(1250)
     await micToggle()
     await p.waitForFunction(() => !!window.deliver)
-    await click('Désactiver')
+    await voiceBar.getByRole('button', { name: 'Pause', exact: true }).click()
     await checkVoice(false)
     await p.evaluate(() => window.deliver())
     await p.waitForTimeout(250)
@@ -1721,14 +1718,12 @@ server.addService(
     console.log(
       'Chat · activation directe, déclencheur au début ou à la fin, mot personnalisé, conversation, isolation, acceptation, refus et annulation pendant la transcription'
     )
-    const audio = voiceBar.getByLabel('Réponses vocales via Edge TTS')
-    await audio.uncheck()
     await click('Options du Deck vocal')
-    await voiceBar.getByLabel(/Mot d’appel facultatif/).check()
+    await audio.uncheck()
     await p.evaluate(() => {
       window.hold = false
     })
-    await click('Activer')
+    await click('Reprendre')
     await checkVoice(true)
     await captureVoice('facultatif')
     await say(spoken + ' si tu veux')
@@ -1740,9 +1735,9 @@ server.addService(
     await say('Comment se passe le vol ?')
     await expectChats(6)
     assert.equal(taps, 5)
-    await click('Désactiver')
+    await voiceBar.getByRole('button', { name: 'Pause', exact: true }).click()
     await checkVoice(false)
-    await click('Activer')
+    await click('Reprendre')
     await checkVoice(true)
     await p.evaluate(() => window.api.starCitizen.lock())
     await checkVoice(false)
@@ -1811,7 +1806,6 @@ server.addService(
       assert.equal(taps, 6)
       await click('Chat')
       await voiceBar.getByText(/Audio envoyé à ton serveur personnalisé/).waitFor()
-      await click('Activer')
       await checkVoice(true)
       reply = spoken + ' Nova'
       await say('aucune phrase locale')
@@ -1829,7 +1823,7 @@ server.addService(
       await chatMic.click()
       for (let i = 0; i < 35 && !delayed; i++) await p.waitForTimeout(80)
       assert(delayed)
-      await click('Désactiver')
+      await voiceBar.getByRole('button', { name: 'Pause', exact: true }).click()
       await checkVoice(false)
       reply = order
       delayed()

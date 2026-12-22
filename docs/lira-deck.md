@@ -114,8 +114,8 @@ Changer d’onglet ou de rubrique, passer en édition du Deck ou perdre l’auto
 ### Parler au personnage et au Deck dans le chat
 
 1. Dans **Commandes → Voix du jeu**, associe « Allume les phares » à l’action des phares, sans mettre « Lira » dans la phrase. Un seul enregistrement suffit. Tu peux essayer les deux ordres hors jeu avec **Entraînement avec le personnage**.
-2. Dans **Cockpit**, connecte le jeu et vérifie **Commandes actives**. Garde chaque Deck en pilotage. Dans **Chat**, le bandeau **Deck vocal** au-dessus du micro indique ce qu’il reste à faire. Clique sur **Activer** et vérifie que le bandeau affiche **Activé**.
-3. Démarre et termine chaque prise avec le bouton micro ou ton raccourci habituel. Dis une seule phrase en dix secondes maximum. Par défaut, place le mot d’appel une seule fois au début ou à la fin. Pour utiliser aussi la phrase seule, coche **Options du Deck vocal → Mot d’appel facultatif** avant de cliquer sur **Activer**. La désactivation rétablit le mot obligatoire. Choisis des phrases peu courantes pour éviter les déclenchements involontaires.
+2. Connecte le jeu dans **Cockpit** et vérifie **Commandes actives**. Garde chaque Deck en pilotage. Le micro du personnage reconnaît automatiquement les phrases disponibles pour ton poste et ton vaisseau.
+3. Utilise le bouton micro du chat ou ton raccourci habituel. Dis la phrase enregistrée seule en dix secondes maximum. Choisis des formulations que tu ne risques pas de dire par hasard. Le mot d’appel reste facultatif pour les actions.
 
 | Exemple de dictée | Résultat |
 | --- | --- |
@@ -124,13 +124,13 @@ Changer d’onglet ou de rubrique, passer en édition du Deck ou perdre l’auto
 | « Lira, allume les phares si tu veux » | Aucune demande |
 | « Lira, allume les phares, Lira » | Aucune demande |
 | « Comment tu vas, Lira ? » | Conversation normale |
-| « Allume les phares » sans le mot | Rappel du mot à prononcer, ou une demande si **Mot d’appel facultatif** est coché et que l’action est disponible |
+| « Allume les phares » | Une demande si l’action est disponible |
 
-Avant l’activation, décoche **Réponses vocales via Windows** ou **Réponses vocales via Edge TTS** pour garder les confirmations à l’écran uniquement. Le bouton à curseurs **Options du Deck vocal** permet de choisir le cockpit et le mot déclencheur. « Lira » est le mot par défaut. Si tu as déjà choisi « Nova » pour ce personnage, dis « Nova, allume les phares » ou « Allume les phares, Nova ». Le mot reste sur ce PC. Il faut renouveler l’autorisation à chaque session.
+Dans **Options du Deck vocal**, choisis ton poste, ton mot d’appel et les confirmations sonores. Windows les lit localement. Avec Edge TTS, coche **Réponses vocales via Edge TTS** pour autoriser la préparation des confirmations en ligne dès la première prise micro. Ton mot d’appel reste sur ce PC.
 
 Si le jeu accepte la demande, le personnage utilise l’une des confirmations prévues ou « Commande acceptée ». Un refus explicite utilise la réponse de refus. En cas de doute, le personnage indique « Commande non confirmée ». Un blocage local donne « Commande non envoyée ». Le résultat reste visible si le son est indisponible. Sur le bouton affecté, un micro accompagne le symbole ✓ pour une acceptation, × pour une demande refusée ou bloquée, ou ? pour une réponse incertaine. Vérifie toujours le voyant pour connaître l’état réel.
 
-**Désactiver** dans le bandeau rétablit la dictée habituelle. Changer de personnage, quitter le chat, passer en édition ou perdre l’autorisation interrompt aussi ce mode. Les phrases reconnues comme commandes du Deck ne sont pas ajoutées à la conversation. Les autres suivent les réglages ordinaires du chat, y compris les commandes générales et l’envoi automatique.
+**Pause** suspend les commandes vocales du chat sur ce PC jusqu’à **Reprendre**. Changer de personnage, quitter le chat, passer en édition ou perdre l’autorisation interrompt la prise de commande. Les phrases reconnues comme commandes du Deck ne sont pas ajoutées à la conversation. Les autres suivent les réglages ordinaires du chat, y compris les commandes générales et l’envoi automatique.
 
 ## Vérifier la connexion
 

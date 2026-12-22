@@ -183,7 +183,7 @@ test('Chat · nom personnalisé à la fin, sans accepter deux déclencheurs ou u
   assert.equal(match('Tu vas bien, Nova ?'), null)
 })
 
-test('Conversation · mot facultatif uniquement sur activation explicite et phrase entière', async () => {
+test('Conversation · mot facultatif et phrase entière, retour au mode strict', async () => {
   const { voice, advance, sent } = await setup()
   const submit = async (text) => {
     const id = voice.begin()
@@ -203,4 +203,24 @@ test('Conversation · mot facultatif uniquement sur activation explicite et phra
   assert(voice.armChat({ rows, wake: 'Lira' }))
   await submit(text)
   assert.equal(sent.length, 3)
+})
+
+test('Micro du personnage · seule la phrase choisie ou une variante enregistrée agit', async () => {
+  const { voice, advance, sent } = await setup()
+  const phrase = 'Tu peux allumer les phares'
+  for (const line of [
+    'Allume les phares',
+    'Tu peux allumer les phares si on décolle',
+    'Ne les allume pas',
+    'Tu peux allumer les phares ?'
+  ]) {
+    assert(voice.armChat({ rows: [{ action, phrase }], wake: 'Lira', optionalWake: true }))
+    const id = voice.begin()
+    advance(900)
+    assert(voice.finish(id))
+    await voice.submit({ id, text: line })
+    await voice.submit({ id, text: line })
+    assert.deepEqual(sent, line.endsWith('?') ? [action] : [])
+    advance(1000)
+  }
 })
