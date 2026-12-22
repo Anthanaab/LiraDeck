@@ -53,7 +53,7 @@
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.7",
-    "electron-updater": "^6.3.9",
+    "electron-updater": "^6.8.11",
     "koffi": "3.5.1",
     "msedge-tts": "2.1.1",
     "pixi-live2d-display": "^0.4.0",
@@ -66,22 +66,53 @@
   },
   "devDependencies": {
     "@electron/asar": "^3.4.1",
-    "@huggingface/transformers": "^4.2.0",
-    "@vitejs/plugin-react": "^4.3.4",
-    "@xenova/transformers": "^2.17.2",
+    "@huggingface/transformers": "^4.3.2",
+    "@vitejs/plugin-react": "^5.0.0",
     "7zip-bin": "^5.2.0",
     "autoprefixer": "^10.4.20",
     "electron": "^45.8.2",
-    "electron-builder": "^25.1.8",
-    "electron-vite": "^2.3.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
     "js-yaml": "^4.2.0",
     "playwright-core": "1.66.1",
     "png-to-ico": "^3.0.1",
     "postcss": "^8.4.49",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "tailwindcss": "^3.4.17",
-    "vite": "^5.4.11"
+    "vite": "^7.0.0"
+  },
+  "overrides": {
+    "pixi-live2d-display": {
+      "gh-pages": "^6.3.0"
+    },
+    "electron-updater": {
+      "semver": "^7.8.6"
+    },
+    "app-builder-lib": {
+      "semver": "^7.8.6",
+      "minimatch": "^11.0.22"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.22"
+    },
+    "tiny-async-pool": {
+      "semver": "^5.7.2"
+    },
+    "@electron/asar": {
+      "minimatch": "^3.1.5"
+    },
+    "dir-compare": {
+      "minimatch": "^3.1.5"
+    },
+    "filelist": {
+      "minimatch": "^5.1.9"
+    },
+    "glob": {
+      "minimatch": "^3.1.5"
+    },
+    "plist": "^5.2.2",
+    "tar": "^8.1.12"
   }
 }
