@@ -35,6 +35,9 @@ export function createProjection(directory, cockpitContents) {
         preload: join(directory, '../projection.cjs')
       }
     })
+    // Windows borne la taille initiale à celle de l’écran, même pour une fenêtre
+    // hors écran. Sans ce rappel, le format portrait échoue sur un moniteur 1080p.
+    window.setContentSize(width, height)
     cockpitContents.add(window.webContents)
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     window.webContents.on('will-navigate', (e) => e.preventDefault())

@@ -4,6 +4,7 @@ const grpc = require('@grpc/grpc-js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { isDeepStrictEqual } = require('node:util')
 const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lira-cockpit-'))
 const phrase = require('node:crypto').randomUUID()
 const server = new grpc.Server()
@@ -1236,6 +1237,7 @@ server.addService(
     await auxDeck.locator('.mfdMenu').first().click()
     await auxDeck.locator('#sources').getByText('Hydrogène', { exact: true }).click()
     await auxDeck.locator('#profiles').click()
+    await atelier.locator('body.studio.editing').waitFor()
     await studio.getByText('Écran et rôle', { exact: true }).click()
     await atelier.locator('#displayOptions summary').click()
     await atelier.locator('#intensity').fill('0')
@@ -1627,6 +1629,7 @@ server.addService(
     await pilotView.locator('.mfdMenu').first().click()
     await pilotView.locator('#sources').getByText('Hydrogène').click()
     await pilotView.locator('#profiles').click()
+    await atelier.locator('body.studio.editing').waitFor()
     await studio.getByText('Transférer', { exact: true }).click()
     const archive = path.join(temp, 'cockpit.json')
     await app.evaluate(
@@ -1716,6 +1719,7 @@ server.addService(
     await pageChoice.selectOption('1')
     assert.match(await selectedButton.innerText(), /Phares cargo/)
     await pilotView.locator('#profiles').click()
+    await atelier.locator('body.studio.editing').waitFor()
     await studio.getByText('Mes cockpits', { exact: true }).click()
     await offline.locator('#fleet[open]').waitFor()
     assert.equal(await offline.locator('#savedProfiles button').count(), 3)
@@ -2914,7 +2918,9 @@ server.addService(
         const originals = await storedPair()
         const projectedNames = () =>
           app.evaluate(async ({ BrowserWindow }) => {
-            const views = BrowserWindow.getAllWindows().filter((w) => w.webContents.isOffscreen())
+            const views = BrowserWindow.getAllWindows().filter(
+              (w) => w.webContents.isOffscreen() && w.webContents.getURL()
+            )
             return Object.fromEntries(
               await Promise.all(
                 views.map(async (w) => [
@@ -2926,6 +2932,17 @@ server.addService(
               )
             )
           })
+        // Lira recrée une projection figée. Elle n’a ni adresse ni bouton pendant son chargement.
+        const expectNames = async (expected) => {
+          const until = Date.now() + 6000
+          let names
+          do {
+            names = await projectedNames().catch(() => null)
+            if (isDeepStrictEqual(names, expected)) return
+            await p.waitForTimeout(100)
+          } while (Date.now() < until)
+          assert.deepEqual(names, expected)
+        }
         const namesBefore = await projectedNames()
         assert(namesBefore['1'] && namesBefore['2'])
         await click('Éditeur de cockpits · Studio')
@@ -2944,13 +2961,13 @@ server.addService(
         await second.reload()
         await second.locator('#image[data-page="1"]').waitFor()
         await second.getByText(/termine l’édition du cockpit/).waitFor()
-        assert.deepEqual(await projectedNames(), { ...namesBefore, 2: 'REPRISE 02' })
+        await expectNames({ ...namesBefore, 2: 'REPRISE 02' })
         assert(await screen.locator('#image[data-page="2"]').isVisible())
         await studio.getByText('Annuler', { exact: true }).click()
         await studio.getByText('Disposition précédente rétablie').waitFor()
         await second.getByText(/termine l’édition du cockpit/).waitFor({ state: 'hidden' })
         await studio.getByText('Fermer', { exact: true }).click()
-        assert.deepEqual(await projectedNames(), namesBefore)
+        await expectNames(namesBefore)
         assert.deepEqual(await storedPair(), originals)
         assert.equal(taps, 4)
         console.log(
