@@ -4,7 +4,7 @@
 
 ## Lira Deck Studio
 
-Ouvre **Cockpit → Éditeur de cockpits · Studio** dans LiraOS ou **Studio ↗** dans une fenêtre de pilotage. Les huit miniatures restent visibles même si la fenêtre est basse. Une image montre le poste ouvert et un schéma représente sa disposition en l’absence d’image. Le numéro identifie le cockpit Lira et peut différer du numéro de l’écran dans Windows.
+Ouvre **Cockpit → Éditeur de cockpits · Studio** dans la fenêtre principale ou **Studio ↗** dans une fenêtre de pilotage. Les huit miniatures restent visibles même si la fenêtre est basse. Une image montre le poste ouvert et un schéma représente sa disposition en l’absence d’image. Le numéro identifie le cockpit Lira et peut différer du numéro de l’écran dans Windows.
 
 ![Le Studio et ses huit postes en démonstration](lira-deck-studio.png)
 
@@ -24,7 +24,7 @@ Ouvre **Cockpit → Éditeur de cockpits · Studio** dans LiraOS ou **Studio ↗
 
 ### Bibliothèque de cockpits
 
-Dans **Cockpit → Éditeur de cockpits · Studio**, sélectionne le numéro du poste à équiper. Les modèles sont intégrés à LiraOS et disponibles hors connexion. Aucun téléchargement ni fichier JSON à préparer.
+Dans **Cockpit → Éditeur de cockpits · Studio**, sélectionne le numéro du poste à équiper. Les modèles sont intégrés à Lira Deck et disponibles hors connexion. Aucun téléchargement ni fichier JSON à préparer.
 
 ![Bibliothèque des constructeurs dans le Studio au format tablette](lira-deck-constructeurs.png)
 
@@ -70,7 +70,7 @@ Sur le PC hôte, trois touches sous chaque MFD permettent de choisir directement
 
 **Systèmes** réunit l’alimentation, l’hologramme et l’intégrité. Le nombre de faces suit les données du vaisseau. Les circuits sont manipulables en démonstration et en lecture seule en jeu. Les six boutons du bas utilisent uniquement les actions API autorisées et affectées par le joueur.
 
-Pour importer ces nouveaux instruments, utilise LiraOS 0.1.65 ou une version ultérieure. La police Chakra Petch est incluse localement sous licence SIL Open Font License 1.1.
+Un profil qui contient ces instruments ne s’importe pas dans LiraOS 0.1.64 ou une version antérieure. La police Chakra Petch est incluse localement sous licence SIL Open Font License 1.1.
 
 ### Retrouver ses écrans en changeant de vaisseau
 
@@ -96,7 +96,7 @@ Dans **Réseau**, visible quand un navigateur est approuvé pour les cockpits, c
 
 En pilotage, double-clique ou touche deux fois la surface d’un instrument, en dehors de ses commandes. Utilise **Retour au cockpit** ou répète le geste pour revenir. Le navigateur agrandit son image localement. Les zones d’action sont retirées pendant le zoom. Les autres écrans conservent leur vue.
 
-Active **Chat → Options du Deck vocal → Questions au copilote**, puis utilise le micro avec ton mot déclencheur au début ou à la fin de la phrase.
+Active **Commandes → Voix du jeu → Questions au copilote**, puis utilise ton raccourci micro depuis n’importe quelle page. « Lira » est facultatif, au début ou à la fin de la phrase.
 
 - « Lira, combien de temps je peux encore voler ? » utilise la consommation mesurée d’hydrogène.
 - « Lira, quel est l’état de mon vaisseau ? » donne un bilan des instruments disponibles.
@@ -110,12 +110,10 @@ Active **Chat → Options du Deck vocal → Questions au copilote**, puis utilis
 1. Dans **Commandes → Boutons du cockpit**, choisis le cockpit, le profil et la page.
 2. Recherche un bouton par nom ou identifiant. Saisis un identifiant API connu hors jeu. En jeu, après autorisation, choisis une action proposée par la session. Une molette a deux affectations et un sélecteur en a une par cran. Un voyant seul indique un état.
 3. Clique sur **Enregistrer l’affectation** pour actualiser le profil sur ce PC sans exécuter l’action. Le Deck en pilotage récupère les affectations du profil ouvert. Termine d’abord toute édition ouverte dans le Studio. Pour retirer une affectation, efface le champ puis enregistre.
-4. Clique sur **Ajouter une phrase vocale** ou sur la phrase existante pour ouvrir la fiche de la même action dans **Voix du jeu**. La sélection du cockpit de travail ne change pas la touche micro ni le poste vocal du chat.
+4. Clique sur **Ajouter une phrase vocale** ou sur la phrase existante pour ouvrir la fiche de la même action dans **Voix du jeu**. La sélection du cockpit de travail ne change ni la touche micro ni le poste vocal.
 5. Dans **Cockpit → Éditeur de cockpits · Studio**, sélectionne directement un bouton pour modifier son libellé, son voyant et son action. Clique sur **Enregistrer** pour appliquer le brouillon.
 
 Si **Boutons du cockpit** reste ouvert, enregistrer dans le Deck conserve le profil, la page et le bouton que tu consultes, même après un renommage. Si tu supprimes ce bouton, Lira sélectionne le suivant ou, en fin de liste, le précédent. Le brouillon reste sur son bouton tant que le mécanisme et les affectations ne changent pas.
-
-Les commandes de **Commandes du chat** continuent de gérer les outils, applications et textes du chat indépendamment du jeu.
 
 ### Éditeur et test local
 
@@ -145,56 +143,40 @@ Les voyants seuls restent en lecture seule. Configure les molettes et les sélec
 
 ## Commander le jeu à la voix
 
-Ouvre **Commandes → Voix du jeu**, **Cockpit → Phrases vocales** ou **Chat → Gérer les phrases**. Les associations existantes sont conservées dans le profil commun. Choisis le **Poste vocal** que tu pilotes. Le profil de ce cockpit remplace les actions que tu personnalises. Le profil du modèle exact sur ce poste est prioritaire. Les autres actions restent héritées. Si tu supprimes une personnalisation, la version héritée revient. Le poste sélectionné est aussi proposé dans le chat.
+Ouvre **Commandes → Voix du jeu** ou **Cockpit → Phrases vocales**. Les associations existantes sont conservées dans le profil commun. Choisis le **Poste vocal** que tu pilotes. Le profil de ce cockpit remplace les actions que tu personnalises. Le profil du modèle exact sur ce poste est prioritaire. Les autres actions restent héritées. Si tu supprimes une personnalisation, la version héritée revient.
 
 Pour préparer un vaisseau hors jeu, sélectionne **Ce cockpit et ce vaisseau** et saisis son identifiant de modèle exact. En jeu, le modèle détecté est proposé dans la liste. Une action de bascule inverse l’état actuel. Vérifie le sens de chaque action.
 
 1. Pour charger le catalogue, active **Game Telemetry Actions** dans le jeu, connecte le vaisseau et vérifie **Commandes actives** dans **Cockpit**. Hors jeu, tu peux saisir un identifiant connu, par exemple `v_deploy_landing_system`, ou modifier une phrase existante.
 2. Choisis **Action API** et saisis ta **Phrase vocale** ou clique sur **Dicter ma commande**. Clique sur **Démarrer la dictée**, parle sans le mot d’appel puis clique sur **Terminer la dictée** avant dix secondes. Relis le texte, corrige-le et choisis la phrase principale ou **Ajouter une variante**. Ce brouillon ne déclenche aucune action en jeu. Le micro suit **Réglages → Micro**, y compris si tu as choisi la transcription en ligne. Dans **Autres formulations**, écris jusqu’à onze variantes supplémentaires, une par ligne. Ajoute jusqu’à six réponses en cas d’acceptation et six en cas de refus. Les variantes alternent à chaque résultat du même type pendant la session. Les champs vides gardent les messages standard. Clique sur **Enregistrer la phrase**. Une même formulation ne peut désigner deux actions du profil actif.
-3. Vérifie la correspondance avec **Essai écrit sans envoi** ou **Tester au micro** puis **Terminer le test**. Attends **Écoute en cours** avant de parler. Le chat, le Deck et les essais utilisent le moteur, la langue et le modèle enregistrés dans **Réglages → Micro**. L’audio est transmis au service choisi, y compris pour les essais hors jeu. En cas d’erreur, vérifie ces réglages.
-4. Pour une session réelle, ferme les éditeurs du Deck et vérifie les lignes **Disponible**. Seules celles-ci participent à **Activer la voix du jeu**. Garde le panneau ouvert dans la fenêtre principale de Lira sur le PC hôte.
-5. Dans **Réglages → Micro**, choisis **Bascule** pour commencer et terminer par deux appuis ou **Maintien** pour parler en gardant le bouton enfoncé. Le réglage s’applique aussi au chat et au raccourci micro global sous Windows. En maintien, relâche la touche principale de la combinaison pour terminer. Si tu relâches avant que le micro soit prêt, recommence. **Annuler l’écoute** interrompt la prise. La limite de dix secondes annule la prise du Deck sans envoi. Un résultat reçu plus de six secondes après l’arrêt est refusé.
+3. Vérifie la correspondance avec **Essai écrit sans envoi** ou **Tester au micro** puis **Terminer le test**. Attends **Écoute en cours** avant de parler. La voix du jeu, le copilote et les essais utilisent le service, la langue et le modèle enregistrés dans **Réglages → Micro**. L’audio est transmis au service choisi, y compris pour les essais hors jeu. En cas d’erreur, vérifie ces réglages.
+4. Pour une session réelle, ferme les éditeurs du Deck et vérifie les lignes **Disponible**. Seules celles-ci participent à **Activer la voix du jeu**. La voix reste active quand tu changes de page. Le menu affiche alors **Voix** sur l’entrée **Commandes**. Garde la fenêtre principale de Lira Deck ouverte sur le PC hôte, elle peut rester derrière le jeu.
+5. Dans **Réglages → Micro**, choisis **Bascule** pour commencer et terminer par deux appuis ou **Maintien** pour parler en gardant le bouton enfoncé. Le réglage s’applique aussi au raccourci micro global sous Windows. En maintien, relâche la touche principale de la combinaison pour terminer. Si tu relâches avant que le micro soit prêt, recommence. **Annuler l’écoute** interrompt la prise. La limite de dix secondes annule la prise du Deck sans envoi. Un résultat reçu plus de six secondes après l’arrêt est refusé.
 
 ### Préparer et essayer son profil hors jeu
 
-- **Entraînement avec le personnage** utilise la même voix et les mêmes formulations. Prononce une phrase avec ou sans le mot déclencheur du personnage. Coche **Simuler un refus** pour entendre ce cas. Tu peux aussi saisir une formulation dans **Essai écrit sans envoi** puis écouter la réponse. Décoche **Réponses vocales du personnage** avant de démarrer si tu préfères garder seulement le retour visuel. L’entraînement ne demande aucune autorisation de commande et ne transmet rien au jeu.
+- **Entraînement avec Lira** utilise la même voix et les mêmes formulations. Prononce une phrase avec ou sans le mot d’appel. Coche **Simuler un refus** pour entendre ce cas. Tu peux aussi saisir une formulation dans **Essai écrit sans envoi** puis écouter la réponse. Décoche **Réponses vocales de Lira** avant de démarrer si tu préfères garder seulement le retour visuel. L’entraînement ne demande aucune autorisation de commande et ne transmet rien au jeu.
 - **Afficher le diagnostic local** montre la dernière transcription, l’action reconnue et le délai entre la fin de la prise et le résultat de la transcription. Le diagnostic est temporaire. Aucun historique de ces commandes n’est écrit.
 - **Exporter le profil** crée un JSON lisible contenant uniquement les associations propres au niveau choisi. Son contenu inclut les identifiants API, les phrases et les réponses. Les associations héritées, le mot déclencheur, les droits et la phrase de connexion en sont exclus. **Importer** montre un aperçu avant remplacement du niveau sélectionné. Vérifie les textes avant de confirmer. L’import ne donne aucune autorisation. Un profil actif peut utiliser jusqu’à 96 textes de réponse distincts.
 
-Dans le panneau de commande directe, Lira compare la transcription complète, en conservant les accents et en ignorant les majuscules, les espaces répétés et la ponctuation finale courante. « Sors le train si… » ne correspond pas à « sors le train ». Une transcription erronée peut néanmoins correspondre à une autre phrase. Évite les phrases proches et teste dans le bruit habituel du simulateur.
+Une prise ne contient qu’une commande. Lira compare la transcription complète, en conservant les accents et en ignorant les majuscules, les espaces répétés et la ponctuation finale courante. Le mot d’appel et une formule de politesse sont acceptés autour. « Sors le train si… » ne correspond pas à « sors le train ». Une transcription erronée peut néanmoins correspondre à une autre phrase. Évite les phrases proches et teste dans le bruit habituel du simulateur.
 
-Changer d’onglet ou de rubrique, passer en édition du Deck ou perdre l’autorisation des commandes désactive la voix du jeu. Les commandes générales de Lira, le pont VoiceAttack et le navigateur réseau ne peuvent pas lancer ces phrases. Aucune action n’est choisie par une IA de conversation, déclenchée par la télémétrie ou répétée automatiquement. L’utilisation en jeu reste à confirmer auprès de CIG.
+Passer en édition du Deck, ouvrir la fiche vocale d’un autre bouton ou perdre l’autorisation des commandes désactive la voix du jeu. Le navigateur réseau ne peut pas lancer ces phrases. Aucune action n’est choisie par une IA, déclenchée par la télémétrie ou répétée automatiquement. L’utilisation en jeu reste à confirmer auprès de CIG.
 
-### Écrire une commande dans le chat
+### Ce que Lira reconnaît
 
-Utilise les phrases et variantes enregistrées dans **Commandes → Voix du jeu**. Par exemple, tape « allume les phares ». Le bandeau indique quelle action tu t’apprêtes à demander. Appuie sur **Entrée** ou clique sur **Envoyer**. **Maj + Entrée** ajoute une ligne. Si le jeu autorise la demande, le bandeau affiche le résultat. Les confirmations vocales suivent les réglages du personnage.
-
-Dans « On approche, allume les phares, et on va où ? », le personnage reçoit « On approche et on va où ? ». Une commande seule reste dans le bandeau. Une demande ambiguë peut être bloquée. Pour parler de tes commandes, utilise **Pause** avant d’envoyer ton texte. Les réponses automatiques, les messages externes et la modification de l’historique ne déclenchent aucune action du jeu.
-
-### Parler au personnage et au Deck dans le chat
-
-1. Dans **Commandes → Voix du jeu**, associe « Allume les phares » à l’action des phares, sans mettre « Lira » dans la phrase. Un seul enregistrement suffit. Tu peux essayer les deux ordres hors jeu avec **Entraînement avec le personnage**.
-2. Connecte le jeu dans **Cockpit** et vérifie **Commandes actives**. Garde chaque Deck en pilotage. Le micro du personnage reconnaît automatiquement les phrases disponibles pour ton poste et ton vaisseau.
-3. Utilise le bouton micro du chat ou ton raccourci habituel. Dans une prise de dix secondes maximum, dis les mots exacts de ta commande, seuls ou au milieu de ta phrase. Choisis des formulations que tu ne risques pas de dire par hasard. Le mot d’appel reste facultatif pour les actions.
-
-Par exemple, « On arrive à la station, **allume les phares**, et tu en penses quoi ? » déclenche une demande pour les phares. Si les confirmations vocales sont cochées, ton personnage confirme le résultat avec sa voix. « On arrive à la station et tu en penses quoi ? » suit ensuite les réglages du chat. Sans envoi automatique, le texte reste dans le champ de saisie. La commande et le résultat du jeu ne sont pas ajoutés au message du modèle.
-
-Privilégie une commande de plusieurs mots. Pour un seul mot au milieu d’une phrase, il faut que la transcription indique une pause de chaque côté par la ponctuation. Les commandes multiples, certaines négations, conditions et citations sont bloquées. Ces filtres peuvent manquer une ambiguïté ou refuser une demande. Utilise **Pause** pour discuter de tes commandes et teste tes formulations avec **Entraînement avec le personnage**.
-
-| Exemple de dictée | Résultat |
+| Exemple de prise | Résultat |
 | --- | --- |
-| « Lira, allume les phares » | Une demande si l’action est disponible |
-| « Allume les phares, Lira » | La même demande |
-| « Lira, allume les phares si tu veux » | Aucune demande |
-| « Lira, allume les phares, Lira » | Aucune demande |
-| « Comment tu vas, Lira ? » | Conversation normale |
 | « Allume les phares » | Une demande si l’action est disponible |
+| « Lira, allume les phares » | La même demande |
+| « Allume les phares, s’il te plaît » | La même demande |
+| « Lira, allume les phares si tu veux » | Aucune demande |
+| « On arrive, allume les phares, et on va où ? » | Aucune demande |
+| « Combien de carburant il me reste ? » | Réponse du copilote si **Questions au copilote** est coché |
 
-Dans **Options du Deck vocal**, choisis ton poste, ton mot d’appel et les confirmations sonores. Windows les lit localement. Avec Edge TTS, coche **Réponses vocales via Edge TTS** pour autoriser la préparation des confirmations en ligne dès la première commande écrite ou prise micro. Ton mot d’appel reste sur ce PC.
+Sous **Questions au copilote**, tu peux remplacer « Lira » par ton propre mot d’appel. Il reste sur ce PC.
 
-Si le jeu accepte la demande, le personnage utilise l’une des confirmations prévues ou « Commande acceptée ». Un refus explicite utilise la réponse de refus. En cas de doute, le personnage indique « Commande non confirmée ». Un blocage local donne « Commande non envoyée ». Le résultat reste visible si le son est indisponible. Sur le bouton affecté, un micro accompagne le symbole ✓ pour une acceptation, × pour une demande refusée ou bloquée, ou ? pour une réponse incertaine. Vérifie toujours le voyant pour connaître l’état réel.
-
-**Pause** suspend les commandes écrites et vocales du chat sur ce PC jusqu’à **Reprendre**. Changer de personnage, quitter le chat, passer en édition ou perdre l’autorisation interrompt la prise de commande. Les phrases reconnues comme commandes du Deck ne sont pas ajoutées à la conversation. Les autres suivent les réglages ordinaires du chat, y compris les commandes générales et l’envoi automatique.
+Si le jeu accepte la demande, Lira utilise l’une des confirmations prévues ou « Commande acceptée ». Un refus explicite utilise la réponse de refus. En cas de doute, Lira indique « Commande non confirmée ». Un blocage local donne « Commande non envoyée ». Le résultat reste visible si le son est indisponible. Sur le bouton affecté, un micro accompagne le symbole ✓ pour une acceptation, × pour une demande refusée ou bloquée, ou ? pour une réponse incertaine. Vérifie toujours le voyant pour connaître l’état réel.
 
 ## Vérifier la connexion
 
@@ -215,7 +197,7 @@ sans affectation. **Jeu · API** indique une action du jeu. **Bloqué** indique 
 
 ## Approche et copilote
 
-**Sans le jeu.** Dans la fenêtre principale, sélectionne **Cockpit → Poste de pilotage → Approche**. Le chat peut lire cette démonstration. Dans une fenêtre du Deck hors connexion, choisis **MFD ▾ → Atterrissage**. Chaque démonstration tourne indépendamment sur douze secondes.
+**Sans le jeu.** Dans la fenêtre principale, sélectionne **Cockpit → Poste de pilotage → Approche**. Le copilote peut lire cette démonstration. Dans une fenêtre du Deck hors connexion, choisis **MFD ▾ → Atterrissage**. Chaque démonstration tourne indépendamment sur douze secondes.
 
 | Temps | Altitude mer | Radar terrain | Vitesse verticale | Train | Indication |
 | --- | --- | --- | --- | --- | --- |
@@ -230,7 +212,7 @@ Dans **Cockpit → Approche**, règle le seuil de descente rapide de 1 à 20 m/s
 
 ### Interroger le copilote
 
-Dans **Chat → Options du Deck vocal**, coche **Questions au copilote**. Appuie sur ton bouton micro habituel et utilise le mot déclencheur du persona au début ou à la fin de la question. Les commandes vocales de jeu peuvent rester désactivées.
+Dans **Commandes → Voix du jeu**, coche **Questions au copilote**. Appuie sur ton raccourci micro depuis n’importe quelle page, ou sur le bouton micro de cette rubrique. Les commandes vocales de jeu peuvent rester désactivées. Windows lit la réponse sur ce PC.
 
 | Question au micro | Réponse |
 | --- | --- |
@@ -240,7 +222,7 @@ Dans **Chat → Options du Deck vocal**, coche **Questions au copilote**. Appuie
 | « Lira, quelle est notre autonomie ? » | Estimation sur l’hydrogène après au moins 30 secondes de consommation mesurable, réinitialisée au plein ou à la coupure |
 | « Lira, rapport d’approche » | Train, hauteur radar et mouvement vertical |
 
-Les formulations reconnues ont priorité sur une commande homonyme dans le chat. La réponse apparaît au-dessus du micro et Windows la lit si une voix locale compatible est disponible. La télémétrie ne rejoint ni l’historique de conversation, ni le modèle, ni Edge TTS. La dictée suit **Réglages → Micro**. Choisis Whisper local pour garder aussi ta prise de parole sur ce PC. Une phrase non reconnue suit le parcours habituel du chat.
+Une phrase du jeu que tu as enregistrée est prioritaire sur une question identique. La réponse s’affiche dans **Commandes → Voix du jeu** et Windows la lit si une voix locale compatible est disponible. La télémétrie ne quitte pas le PC.
 
 ### Revoir les vols
 
@@ -333,7 +315,7 @@ sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
 
 Dans **Cockpit → Poste de pilotage**, ouvre un Deck local et choisis **À pied** ou **EVA** dans Démonstration. **En vol** rétablit la vue du vaisseau. Une fois connecté, le mode dépend de l’[état de déplacement](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/enums/actorlocomotionstate/) explicite du personnage. Un réservoir absent ou vide ne déclenche jamais cette vue. Une perte du flux efface les constantes. Les commandes de vol restent verrouillées à pied.
 
-En démonstration, **Cockpit** ou **Échap** ferme le HUD sur ce poste pour cet essai. **Personnage** le rouvre sur cette fenêtre. Un nouveau clic sur **À pied** ou **EVA** dans LiraOS relance la démonstration sur les postes locaux, même si tu sélectionnes le même mode. Le choix de bascule en jeu reste inchangé.
+En démonstration, **Cockpit** ou **Échap** ferme le HUD sur ce poste pour cet essai. **Personnage** le rouvre sur cette fenêtre. Un nouveau clic sur **À pied** ou **EVA** dans la fenêtre principale relance la démonstration sur les postes locaux, même si tu sélectionnes le même mode. Le choix de bascule en jeu reste inchangé.
 
 En jeu, **Cockpit** ou **Échap** suspend la vue automatique sur ce poste. Appuie sur **Personnage** lorsque tu es à pied ou en EVA pour la rétablir. Cette préférence est mémorisée séparément pour chaque fenêtre. Les postes peuvent ainsi avoir des vues différentes. Lira conserve la disposition du cockpit, mais efface les valeurs du vaisseau que le jeu cesse de transmettre.
 
@@ -401,7 +383,7 @@ La [bibliothèque de cockpits](#bibliothèque-de-cockpits) propose des modèles 
 
 **Rappel du profil**. Essaie **C.O. Mustang Gamma** pour la course, **Drake Cutlass Black** pour le transport polyvalent ou **Drake Caterpillar** pour le transport avec Ingénierie. Chaque copie reprend le thème du constructeur. Pour une base de vaisseau, coche la case de rappel dans l’aperçu, même hors connexion. Lors de la connexion, le rappel associé au modèle peut remplacer la sélection manuelle. Pour toute configuration existante, **Associer au vaisseau actuel** enregistre le modèle exact détecté. Ce lien a priorité sur la reconnaissance d’un modèle générique. **Dissocier ce vaisseau** retire le lien. Décoche **Charger le profil associé au changement de vaisseau** pour désactiver le rappel individuel. Une disposition complète associée séparément reste prioritaire.
 
-**Transférer** permet d’exporter ou d’importer une copie JSON de 4 Mo maximum, avec toutes les pages, positions, groupes, MFD, boutons et styles. Les images WebP du profil et son fond sont facultatifs à l’export. Vérifie tes textes et tes droits sur les images avant de transmettre le fichier. Les anciens fichiers restent lisibles. Pour importer un profil contenant les nouvelles grilles ou les MFD Ingénierie et Boîte noire, utilise LiraOS 0.1.59 ou une version ultérieure. Un profil dont tu as supprimé au moins un MFD d’origine utilise le format `lira-deck-3` et nécessite LiraOS 0.1.57 ou une version ultérieure. Les actions, commandes vocales, réglages d’écran, autorisations, codes, relevés et associations de vaisseaux sont exclus. L’import crée une copie après aperçu et confirmation.
+**Transférer** permet d’exporter ou d’importer une copie JSON de 4 Mo maximum, avec toutes les pages, positions, groupes, MFD, boutons et styles. Les images WebP du profil et son fond sont facultatifs à l’export. Vérifie tes textes et tes droits sur les images avant de transmettre le fichier. Les anciens fichiers restent lisibles. Pour importer un profil contenant les nouvelles grilles ou les MFD Ingénierie et Boîte noire, il faut Lira Deck, ou LiraOS à partir de la 0.1.59. Un profil dont tu as supprimé au moins un MFD d’origine utilise le format `lira-deck-3` et n’est pas lisible par LiraOS avant la 0.1.57. Les actions, commandes vocales, réglages d’écran, autorisations, codes, relevés et associations de vaisseaux sont exclus. L’import crée une copie après aperçu et confirmation.
 
 - Dans le **Studio**, utilise **+ Bouton** et **Retirer**. En placement libre, la grille magnétique
   se désactive avec **Grille 2 %**. **Replacer** répartit les éléments sur la page.
@@ -418,34 +400,34 @@ Choisis **MFD ▾ → Trajectoire**. Le variomètre affiche la vitesse verticale
 
 ## Choisir la voix de Lira
 
-Dans **Réglages → Voix**, choisis le moteur de synthèse. Le changement s’applique aux réponses du chat, aux confirmations du Deck et aux annonces du persona. Le choix du micro reste indépendant.
+Dans **Réglages → Voix**, choisis le moteur de synthèse. Le changement s’applique aux confirmations de commandes et aux annonces de vol. Le copilote reste toujours lu par Windows. Le choix du micro reste indépendant.
 
-- **Windows** utilise les voix installées que le système propose à Lira comme locales. La liste peut différer des voix disponibles dans le Narrateur Windows. Sélectionne une voix, ajuste son débit de 75 à 125 %, choisis une phrase d’essai (salutation, conversation ou alerte fictive) puis clique sur **Tester** et **Enregistrer**. Si la liste est vide, ajoute une voix dans les paramètres vocaux de Windows et relance Lira. Aucun texte n’est transmis à Edge quand une voix manque.
-- **Edge TTS** reste le moteur par défaut. Il reçoit le texte à lire et le nom de la voix. Si le service échoue, Lira essaie une voix locale de la même langue. Pour revenir de Windows à Edge, enregistre le changement avant le test.
+- **Windows** est le moteur par défaut. Il utilise les voix installées que le système propose à Lira comme locales. La liste peut différer des voix disponibles dans le Narrateur Windows. Sélectionne une voix, ajuste son débit de 75 à 125 %, choisis une phrase d’essai (salutation ou alerte fictive) puis clique sur **Tester**. Si la liste est vide, ajoute une voix dans les paramètres vocaux de Windows et relance Lira. Aucun texte n’est transmis à Edge quand une voix manque.
+- **Edge TTS** est un service en ligne facultatif. Il reçoit le texte à lire et le nom de la voix. Si le service échoue, Lira essaie une voix locale de la même langue.
 
-Tu peux choisir une voix particulière dans **Personnages**. Les sélections Windows et Edge sont mémorisées séparément. La lecture Windows passe par le système audio, sans fichier à fournir au **Test sans micro** ni à l’analyse des mouvements de bouche Live2D. Le test avec une vraie prise micro reste disponible.
+Les sélections Windows et Edge sont mémorisées séparément. La lecture Windows passe par le système audio, sans fichier à fournir au **Test sans micro**. Le test avec une vraie prise micro reste disponible.
 
 ## Annonces de vol
 
-Dans la fenêtre principale, ouvre **Cockpit → Poste de pilotage → Annonces de vol**. **Essayer la voix locale** fonctionne jeu fermé. Pour les annonces en vol, coche **Activer les annonces de vol**. Les événements et les seuils sont communs aux personas. Avec **Windows · annonces simples**, les marqueurs `{niveau}` et `{face}` insèrent la valeur en pourcentage et la face mesurée. Une alerte sur la bulle commune indique un niveau global.
+Dans la fenêtre principale, ouvre **Cockpit → Poste de pilotage → Annonces de vol**. **Essayer la voix locale** fonctionne jeu fermé. Pour les annonces en vol, coche **Activer les annonces de vol**. Les événements et les seuils sont communs aux deux voix d’annonce. Avec **Windows · annonces simples**, les marqueurs `{niveau}` et `{face}` insèrent la valeur en pourcentage et la face mesurée. Une alerte sur la bulle commune indique un niveau global.
 
-Quand le jeu identifie un vaisseau, **Personnaliser pour** crée une copie des réglages communs pour ce modèle. **Revenir aux réglages communs** supprime cette copie après confirmation. Le choix de la voix et les répliques du persona restent communs.
+Quand le jeu identifie un vaisseau, **Personnaliser pour** crée une copie des réglages communs pour ce modèle. **Revenir aux réglages communs** supprime cette copie après confirmation. Le choix de la voix et les répliques de Lira restent communs.
 
-Les annonces d’entrée à bord, d’allumage des réacteurs, de rentrée du train, d’intégrité faible et de contact au sol sont facultatives. Modifie leurs textes sous **Approche et vie à bord**. Pour la coque, règle le seuil et utilise `{niveau}` pour lire le pourcentage. Ces annonces utilisent une voix Windows locale, même si les autres extraits du persona ont été préparés avec Edge. Le micro est prioritaire. Aucun événement ne déclenche de commande de jeu.
+Les annonces d’entrée à bord, d’allumage des réacteurs, de rentrée du train, d’intégrité faible et de contact au sol sont facultatives. Modifie leurs textes sous **Approche et vie à bord**. Pour la coque, règle le seuil et utilise `{niveau}` pour lire le pourcentage. Ces annonces utilisent une voix Windows locale, même si les autres extraits ont été préparés avec Edge. Le micro est prioritaire. Aucun événement ne déclenche de commande de jeu.
 
 Les seuils vocaux sont indépendants des alertes visuelles. Par défaut, le carburant est signalé à 15 % et les boucliers à 25 %. Un seuil se réarme après une remontée de cinq points. Deux annonces identiques sont espacées d’au moins 30 secondes pour un même vaisseau. Le train est annoncé au passage de rentré à sorti. Le retour du signal peut également être annoncé.
 
-**Recharge des boucliers** est facultative. Lira surveille une hausse durable de la charge globale. Une redistribution entre faces à charge globale constante ne déclenche aucune annonce. Active cette option avant de préparer les extraits Edge. Les textes prédéfinis et les variantes du persona sont préparés sans mesures du jeu.
+**Recharge des boucliers** est facultative. Lira surveille une hausse durable de la charge globale. Une redistribution entre faces à charge globale constante ne déclenche aucune annonce. Active cette option avant de préparer les extraits Edge. Les textes prédéfinis et les variantes de Lira sont préparés sans mesures du jeu.
 
-### Donner la parole au persona
+### Personnaliser les répliques de Lira
 
-1. Dans **Voix des annonces**, sélectionne **Persona actif**. La voix vient de la fiche du personnage ou, si elle est vide, de **Réglages → Voix**.
+1. Dans **Voix des annonces**, sélectionne **Répliques de Lira**. La voix vient de **Réglages → Voix**.
 2. Choisis **Complice**, **Officier de bord**, **Calme**, **Technique** ou **Concise**. Changer de style remplace les répliques principales et conserve tes variantes. Tu peux écrire ou dicter les textes sans demander à une IA de les inventer. Utilise `{face}` pour les boucliers ou écris une phrase commune à toutes les faces.
 3. Clique sur **Dicter / ajouter**, saisis ton texte ou dicte-le, puis clique sur **Remplacer la réplique** ou **Ajouter une variante**. Lira alterne jusqu’à six répliques par alerte, indépendamment des autres alertes. Tu peux modifier ou retirer une variante à tout moment. Les essais ne décalent pas l’ordre de lecture en vol.
-4. Avec Windows, clique directement sur **Écouter**. Avec Edge TTS, relis d’abord les textes puis clique sur **Préparer la voix**. Lira envoie les nouvelles répliques et l’identifiant de la voix à Microsoft. Les versions avant, arrière, gauche, droite et globale sont préparées ensemble. N’inclus aucun secret. La préparation ne lit ni le chat ni les données du vaisseau. Une fois la voix prête, clique sur **Écouter** pour essayer chaque réplique.
-5. Coche **Activer les annonces de vol**. Si tu coches **Ajouter le pourcentage exact**, Windows lit le niveau après la réplique. Le test utilise le seuil choisi comme exemple. Les répliques et le style suivent le persona actif. Avec Edge, prépare à nouveau les extraits après modification. **Supprimer les extraits** efface les enregistrements du persona sur ce PC.
+4. Avec Windows, clique directement sur **Écouter**. Avec Edge TTS, relis d’abord les textes puis clique sur **Préparer la voix**. Lira envoie les nouvelles répliques et l’identifiant de la voix à Microsoft. Les versions avant, arrière, gauche, droite et globale sont préparées ensemble. N’inclus aucun secret. La préparation ne lit pas les données du vaisseau. Une fois la voix prête, clique sur **Écouter** pour essayer chaque réplique.
+5. Coche **Activer les annonces de vol**. Si tu coches **Ajouter le pourcentage exact**, Windows lit le niveau après la réplique. Le test utilise le seuil choisi comme exemple. Avec Edge, prépare à nouveau les extraits après modification. **Supprimer les extraits** efface les enregistrements sur ce PC.
 
-Une seule fenêtre parle sur le PC hôte, même avec plusieurs écrans. En cas d’échec de la préparation, Lira garde les annonces Windows si une voix française locale est disponible. L’ouverture du micro ou une réponse vocale de la conversation interrompt la lecture. Les annonces manquées ne sont pas rejouées. Aucun événement ne déclenche de commande ni d’appel à Edge TTS ou à un modèle.
+Une seule fenêtre parle sur le PC hôte, même avec plusieurs écrans. En cas d’échec de la préparation, Lira garde les annonces Windows si une voix française locale est disponible. L’ouverture du micro ou une autre réponse vocale interrompt la lecture. Les annonces manquées ne sont pas rejouées. Aucun événement ne déclenche de commande ni d’appel à Edge TTS ou à un modèle.
 
 ## Alimentation, voyants et alertes
 

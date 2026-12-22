@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
 import { createSynthesizer } from '../src/main/tts.js'
-import { voiceChoice, prepareSpeech, speak, startStream, stopSpeech } from '../src/renderer/src/lib/speech.js'
+import { voiceChoice, prepareSpeech, speak, stopSpeech } from '../src/renderer/src/lib/speech.js'
 import { prepareReplies } from '../src/renderer/src/lib/copilot.js'
 
 test('Une erreur Edge 403 suspend les requêtes une minute et libère la connexion', async () => {
@@ -77,24 +77,17 @@ function mockSpeech(t) {
   })
   return { lines, voices }
 }
-test('Voix de secours locale uniquement, même langue et lecture dans l’ordre', async (t) => {
+test('Voix de secours locale uniquement, même langue', async (t) => {
   const { lines, voices } = mockSpeech(t)
   const name = 'fr-FR-DeniseNeural'
   await assert.rejects(prepareSpeech('Test', name), /403.*Aucune voix locale/)
   voices.push({ localService: true, lang: 'fr-FR', name: 'Local FR' })
   assert.match(await speak('Bonjour.', name), /403.*Local FR/)
-  const stream = startStream(name)
-  stream.push('Un. Deux.')
-  await new Promise((resolve) => setImmediate(resolve))
-  assert.deepEqual(lines, [
-    ['Local FR', 'Bonjour.'],
-    ['Local FR', 'Un.'],
-    ['Local FR', 'Deux.']
-  ])
+  assert.deepEqual(lines, [['Local FR', 'Bonjour.']])
   const delayed = speak('Trop tard', name)
   stopSpeech()
   await delayed
-  assert.equal(lines.length, 3)
+  assert.equal(lines.length, 1)
 })
 test('Les confirmations peuvent utiliser une voix locale sans envoyer le résultat de jeu', async (t) => {
   const { lines, voices } = mockSpeech(t)
@@ -118,7 +111,7 @@ test('Les confirmations peuvent utiliser une voix locale sans envoyer le résult
   replies.dispose()
 })
 
-test('Windows reste local pour le chat et les confirmations, même si la voix choisie disparaît', async (t) => {
+test('Windows reste local pour les lectures et les confirmations, même si la voix choisie disparaît', async (t) => {
   const { lines, voices } = mockSpeech(t)
   const settings = { voice: { engine: 'windows', windowsVoice: 'Locale', windowsRate: 0.9 } }
   const persona = { voiceName: 'fr-FR-DeniseNeural', windowsVoice: 'uri-persona' }
@@ -135,16 +128,11 @@ test('Windows reste local pour le chat et les confirmations, même si la voix ch
   const voice = voiceChoice(settings, persona)
   assert.equal((await prepareSpeech('Texte', voice)).rate, 0.9)
   await speak('**Lecture** locale.', voiceChoice(settings))
-  const stream = startStream(voice)
-  stream.push('Salut. Bravo !')
-  await new Promise((resolve) => setImmediate(resolve))
   const replies = prepareReplies([{ action: 'v_lights', accepted: ['Reçu.'], refused: [] }], voice)
   await replies.say('v_lights', 'Action acceptée', () => assert.fail())
   replies.dispose()
   assert.deepEqual(lines, [
     ['Locale', 'Lecture locale.'],
-    ['Persona', 'Salut.'],
-    ['Persona', 'Bravo !'],
     ['Persona', 'Reçu.']
   ])
   voices.pop()

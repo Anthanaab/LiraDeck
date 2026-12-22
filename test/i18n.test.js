@@ -53,14 +53,11 @@ const french = (text) =>
 // Fragments assemblés puis reconnus par modèle, mots à prononcer en français,
 // rôles internes, noms de langues et exemples de saisie.
 const allowed = new Set([
-  'Démarrage de LiraOS…', // affiché avant la lecture des réglages, langue encore inconnue
+  'Démarrage de Lira Deck…', // affiché avant la lecture des réglages, langue encore inconnue
   'Affichage de l’ingénierie demandé au cockpit', 'pour trente secondes.',
   'Aucune voix locale compatible.', 'écran(s) rappelé(s). Commandes réseau verrouillées.',
   'en cours d’édition ou de chargement', 'Écran', 'indisponible ou ambigu', '». Choisis une autre phrase.',
-  'exécutée avec succès', 'ÉCHEC —', 'erreur inconnue', // consigne envoyée à l’IA
-  'Systèmes en ligne.', // premier message enregistré dans le personnage
-  'Ingénieur', 'Français', 'Português', 'gsk_…',
-  '{"action":"search_play","query":"musique épique"}', 'C:\\Program Files\\…\\jeu.exe'
+  'Ingénieur', 'Français', 'Português', 'gsk_…'
 ])
 const spoken = /^(?:pourquoi comment|ne n non|exemple phrase) /
 
@@ -68,7 +65,7 @@ test('Aucun texte français du cockpit n’échappe à la traduction', () => {
   const screens = [
     'App', 'components/Fuel', 'components/CommandCenter', 'components/DeckStudio', 'components/DeckVoice',
     'components/FlightAlerts', 'components/FlightJournal', 'components/RigControls', 'components/VoiceEntry',
-    'components/WindowsVoice', 'components/useChatDeck', 'components/Settings', 'components/Commands', 'components/Chat'
+    'components/WindowsVoice', 'components/Settings'
   ].map((name) => 'renderer/src/' + name + '.jsx')
   const services = ['actions', 'flightLog', 'index', 'phrase', 'scenes', 'session', 'stream', 'voice']
   const files = [

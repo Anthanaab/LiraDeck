@@ -78,8 +78,8 @@ test('Copilote · phrases précises, une destination locale, aucun enchaînement
   assert.equal(reportIntent('Lira', 'Lira, résume-moi les derniers impacts.'), 'impacts')
   assert.equal(displayIntent('Lira', 'Lira, affiche l’ingénierie sur l’écran deux.'), 2)
   assert.equal(displayIntent('Nova', "Affiche l'ingénierie sur le cockpit 8, Nova"), 8)
+  assert.equal(displayIntent('Lira', 'affiche l’ingénierie sur l’écran deux'), 2)
   for (const s of [
-    'affiche l’ingénierie sur l’écran deux',
     'Lira affiche l’ingénierie sur l’écran 9',
     'Lira affiche l’ingénierie sur l’écran 2 et allume les phares'
   ])

@@ -119,7 +119,7 @@ test('Une seule demande pour une variante, retour visuel lié à la session', as
         return new Promise((ok) => (resolve = ok))
       }
     }
-    assert(voice.armChat({ wake: 'Nova', rows: [row] }))
+    assert(voice.arm([row], 'Nova'))
     const id = voice.begin()
     time += 600
     assert(voice.finish(id))

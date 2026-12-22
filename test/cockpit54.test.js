@@ -110,7 +110,7 @@ test('Copilote · questions exactes avec mot en tête ou en fin, aucune déducti
     for (const phrase of lines) {
       assert.equal(reportIntent('Lira', 'Lira, ' + phrase + ' ?'), key, phrase)
       assert.equal(reportIntent('Nova', phrase + ', Nova.'), key)
-      assert.equal(reportIntent('Lira', phrase), null)
+      assert.equal(reportIntent('Lira', phrase), key)
       assert.equal(reportIntent('Lira', 'Lira ' + phrase + ' et sors le train'), null)
     }
   const d = { status: 'Flux actif', hydrogen: 0, quantum: null, faceCount: 2, faces: [0, 0.8] }

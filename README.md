@@ -1,29 +1,25 @@
-# LiraOS
+# Lira Deck
 
-**Un assistant personnel et un cockpit personnalisable pour Windows 10 et 11 x64.** Discute avec un personnage, dicte un message ou transforme un écran tactile en poste de pilotage pour Star Citizen. Lira Deck fonctionne sans modèle d’IA.
+**Un cockpit personnalisable et gratuit pour Star Citizen, sous Windows 10 et 11 x64.** Transforme un deuxième écran, un écran tactile ou une tablette en poste de pilotage : instruments, boutons, boucliers, alertes et commandes vocales.
 
-[**Télécharger la dernière version pour Windows**](https://github.com/Anthanaab/LiraOS/releases/latest) · [Guide Lira Deck](docs/lira-deck.md) · [Assistance](https://github.com/Anthanaab/LiraOS/issues)
+[**Télécharger la dernière version pour Windows**](https://github.com/Anthanaab/LiraDeck/releases/latest) · [Guide](docs/lira-deck.md) · [Assistance](https://github.com/Anthanaab/LiraDeck/issues)
 
-> **Avant l’installation**, lis la [notice sur les données, les limites et la confidentialité](docs/cockpit-local.md). LiraOS est gratuit. Certains services externes facultatifs peuvent être payants. LiraOS et Lira Deck sont des projets indépendants et non officiels, sans affiliation à Cloud Imperium Games (CIG), Roberts Space Industries (RSI) ou l’équipe de Star Citizen. Ces organisations ne les ont pas approuvés.
+> **Avant l’installation**, lis la [notice sur les données, les limites et la confidentialité](docs/cockpit-local.md). Lira Deck est gratuit, non officiel et indépendant, sans affiliation à Cloud Imperium Games (CIG), Roberts Space Industries (RSI) ou l’équipe de Star Citizen. Ces organisations ne l’ont pas approuvé.
 
-## Nouveautés de la 0.1.67
+Lira Deck était auparavant le cockpit de [LiraOS](https://github.com/Anthanaab/LiraOS). LiraOS reste l’assistant IA, avec ses personnages et ses outils. Les deux applications sont indépendantes.
 
-- **Cockpit en anglais** — Dans **Réglages → Langue**, choisis **English** pour afficher aussi le cockpit, le Studio, le Deck, les écrans réseau et les annonces de vol en anglais. Les noms que tu as choisis restent inchangés. Les questions au copilote et les confirmations vocales standard sont encore en français.
-- **Image rétablie sur tablette** — Un cockpit partagé plus grand que l’écran du PC, par exemple au format portrait sur un moniteur 1080p, s’affiche à nouveau.
-- **Electron 45** — LiraOS passe à une version maintenue du moteur de l’application.
-
-### Cockpits et hologrammes
+Pour récupérer tes cockpits de LiraOS : dans LiraOS, ouvre **Cockpit** et choisis **Envoyer mes cockpits**, puis ouvre Lira Deck et choisis **Importer**. Les dispositions, leurs versions précédentes, les phrases vocales, les annonces, les configurations multi-écrans et le journal de vol sont repris. Les clés API sont à saisir de nouveau. Les données remplacées dans Lira Deck sont gardées à côté dans son dossier de données.
 
 ![Poste Drake en démonstration avec cadran de vitesse, hologramme industriel, boucliers et réservoirs](docs/lira-deck-drake.png)
 
-- **Bibliothèque du Studio** — Installe en un clic une copie personnelle parmi 16 postes de constructeurs ou choisis un métier parmi Combat, Minage, Transport, Exploration, Récupération et Course. Tes anciens profils et les autres postes restent en place.
-- **Tableau de vol** — Voyants, vitesse, hologramme, saut quantique, armement, contrat suivi et journal sur un seul écran. Alerte missile plein écran et roue de commandes tactile.
-- **Poste pilote** — Retrouve les six boutons au même endroit sur les pages Vol, Approche et Systèmes. Personnalise les trois touches sous chaque écran multifonction (MFD). La page Console regroupe leviers, molettes et interrupteurs protégés.
-- **Hologrammes 3D** — Le personnage et les quatre silhouettes de vaisseaux partagent le même balayage lumineux. Les coques reprennent les couleurs du cockpit. Le mode à pied et les sorties dans l’espace (EVA) ont leur propre tableau de bord.
+- **Tableau de vol** — Vitesse, énergie, boucliers, cible, route et contrat sur un seul écran, avec une alerte missile et une roue de commandes.
+- **Bibliothèque du Studio** — Installe en un clic une copie personnelle parmi 16 postes de constructeurs ou choisis un métier parmi Combat, Minage, Transport, Exploration, Récupération et Course.
+- **Poste pilote** — Retrouve les six boutons au même endroit sur les pages Vol, Approche et Systèmes. Personnalise les trois touches sous chaque écran multifonction (MFD).
+- **Hologrammes 3D** — Le personnage et les quatre silhouettes de vaisseaux partagent le même balayage lumineux. Le mode à pied et les sorties dans l’espace (EVA) ont leur propre tableau de bord.
 
 ## Installer et essayer sans le jeu
 
-Télécharge `LiraOS-Setup-0.1.67.exe` dans les [fichiers de la version](https://github.com/Anthanaab/LiraOS/releases/tag/v0.1.67), ferme LiraOS et lance l’installateur. Si LiraOS est déjà installé, tu peux utiliser la mise à jour intégrée.
+Télécharge `LiraDeck-Setup-x.y.z.exe` dans les [fichiers de la dernière version](https://github.com/Anthanaab/LiraDeck/releases/latest) et lance l’installateur. Les versions suivantes s’installent avec la mise à jour intégrée.
 
 1. Dans la fenêtre principale, ouvre **Cockpit → Éditeur de cockpits · Studio**. Choisis l’une des huit miniatures.
 2. Ouvre **Constructeurs → Drake · Console**. **Aperçu** montre les pages sans modifier le poste. **Installer** active une copie sur ce poste. Retrouve ta disposition précédente dans **Mes cockpits**.
@@ -63,21 +59,16 @@ Les boutons de jeu passent exclusivement par l’API officielle. Les anciens rac
 
 [Visiter le Studio](docs/lira-deck.md#lira-deck-studio) · [Configurer le rappel par vaisseau](docs/lira-deck.md#retrouver-ses-écrans-en-changeant-de-vaisseau) · [Approche et copilote](docs/lira-deck.md#approche-et-copilote) · [Ingénierie et boîte noire](docs/lira-deck.md#ingénierie-et-relecture)
 
-## Chat, voix et outils
+## Voix
 
-- **Personnages** — Choisis Ollama sur ton PC ou configure un fournisseur en ligne. Personnalise l’avatar Live2D, les expressions et la voix dans **Personnages**. Le lore partagé se trouve dans le même écran.
-- **Micro et lecture** — Dans **Réglages → Micro**, choisis le service en ligne qui transcrit ta voix et reçoit tes prises audio. Sans service choisi, le micro reste inactif. **Réglages → Voix** propose les voix Windows sur le PC ou Edge TTS en ligne. [Configurer les annonces de vol](docs/lira-deck.md#annonces-de-vol)
-- **Connexions** — Dans **Réglages → Connexions**, configure Spotify, Philips Hue, Home Assistant ou une API HTTP. Tape `/help` dans le chat pour découvrir les commandes.
+- **Commander le jeu** — Dans **Commandes → Voix du jeu**, associe par exemple « allume les phares » à une action. Essaie-la avec **Entraînement avec Lira**, jeu fermé. Une fois connecté, clique sur **Activer la voix du jeu**, puis parle avec ton raccourci micro depuis n’importe quelle page. Chaque prise micro volontaire autorise au plus une demande API.
+- **Interroger le copilote** — Coche **Questions au copilote**, puis demande « combien de carburant il me reste ? ». Windows lit la réponse sur ton PC. Aucune action n’est envoyée au jeu.
+- **Annonces de vol** — Carburant, boucliers, train, approche : choisis les alertes, les seuils et les répliques. [Configurer les annonces](docs/lira-deck.md#annonces-de-vol)
+- **Services** — Dans **Réglages → Micro**, choisis le service en ligne qui transcrit ta voix. Sans service choisi, le micro reste inactif. **Réglages → Voix** propose les voix Windows sur le PC ou Edge TTS en ligne.
 
-### Commander le jeu dans une conversation
-
-Associe par exemple « allume les phares » à une action dans **Commandes → Voix du jeu**. Essaie-la avec **Entraînement avec le personnage**, jeu fermé. Une fois connecté, vérifie que le bandeau indique **Commandes actives**. Tu peux dire ou écrire « On arrive à la station, allume les phares, et on va où ? ».
-
-**Vérifie l’action affichée avant d’envoyer un message**, y compris après un collage. **Entrée** ou **Envoyer** valide le message. **Pause** permet de parler des commandes sans agir. Chaque envoi manuel ou prise micro volontaire autorise au plus une demande API. Le modèle conversationnel ne pilote jamais le vaisseau.
-
-Cette fonction expérimentale reste à confirmer auprès de CIG. [Phrases, variantes et réponses vocales](docs/lira-deck.md#commander-le-jeu-à-la-voix) · [Commandes écrites](docs/lira-deck.md#écrire-une-commande-dans-le-chat)
+La voix comme entrée de jeu est expérimentale et reste à confirmer auprès de CIG. [Phrases, variantes et réponses vocales](docs/lira-deck.md#commander-le-jeu-à-la-voix)
 
 ## Aide et développement
 
-- [Signaler un problème](https://github.com/Anthanaab/LiraOS/issues) en indiquant la version et les étapes pour le reproduire. Retire les clés, phrases de télémétrie, codes d’association et données personnelles. Garde l’export complet privé, il contient les clés en clair.
+- [Signaler un problème](https://github.com/Anthanaab/LiraDeck/issues) en indiquant la version et les étapes pour le reproduire. Retire les clés, phrases de télémétrie, codes d’association et données personnelles.
 - [Lire la notice et les conditions applicables](docs/cockpit-local.md) · [Installer les dépendances, tester et publier avec GitHub Actions](docs/developpement.md)

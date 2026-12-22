@@ -113,7 +113,9 @@ const VOICE = { personas: [{ id: 'lira', name: 'Lira' }], activePersonaId: 'lira
 // Ne garde que les réglages connus de Lira Deck.
 function known(settings) {
   const pick = (defaults, value) =>
-    Object.fromEntries(Object.keys(defaults).map((key) => [key, value?.[key] ?? defaults[key]]))
+    Object.fromEntries(
+      Object.entries(defaults).map(([key, usual]) => [key, typeof value?.[key] === typeof usual ? value[key] : usual])
+    )
   const { apiKeys, voice, stt } = DEFAULT_SETTINGS
   return onlineStt({
     language: settings.language === 'en' ? 'en' : 'fr',

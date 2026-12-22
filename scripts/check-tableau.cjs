@@ -163,8 +163,6 @@ server.addService(
   await new Promise((ok, fail) =>
     server.bindAsync('127.0.0.1:2942', grpc.ServerCredentials.createInsecure(), (e) => (e ? fail(e) : ok()))
   )
-  fs.mkdirSync(path.join(temp, 'data'))
-  fs.writeFileSync(path.join(temp, 'data', 'settings.json'), JSON.stringify({ onboarded: true }))
   const app = await _electron.launch({
     executablePath: require('electron'),
     args: ['--no-sandbox', '--disable-gpu', '--user-data-dir=' + temp, '.'],
@@ -175,8 +173,7 @@ server.addService(
     const p = await app.firstWindow()
     p.setDefaultTimeout(8000)
     const click = (name) => p.getByRole('button', { name, exact: true }).click()
-    await p.locator('textarea').first().waitFor()
-    await click('Cockpit')
+    await p.locator('.deck-banner').waitFor()
     const opened = app.waitForEvent('window')
     await click('Ouvrir Lira Deck 1 ↗')
     const deck = await opened
@@ -196,7 +193,7 @@ server.addService(
     await deck.locator('#missileCall').waitFor({ state: 'hidden' })
     await p.getByLabel('Phrase de télémétrie').fill(phrase)
     await click('Connecter au jeu')
-    await p.getByText('Commandes actives', { exact: true }).first().waitFor()
+    await p.locator('.deck-banner').getByText('Commandes actives', { exact: true }).waitFor()
     for (const text of ['Port Tressler', 'Livraison test', 'Canon test', 'À SURVEILLER', '01:30', '1 / 4'])
       await deck.locator('#hud').getByText(text, { exact: true }).waitFor()
     assert.equal(await deck.locator('#place').innerText(), 'Stanton › Hurston')
