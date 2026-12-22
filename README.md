@@ -6,7 +6,11 @@
 
 > **Avant l’installation**, lis la [notice sur les données, les limites et la confidentialité](docs/cockpit-local.md). LiraOS est gratuit. Certains services externes facultatifs peuvent être payants. LiraOS et Lira Deck sont des projets indépendants et non officiels, sans affiliation à Cloud Imperium Games (CIG), Roberts Space Industries (RSI) ou l’équipe de Star Citizen. Ces organisations ne les ont pas approuvés.
 
-## Lira Deck · Nouveautés de la 0.1.65
+## Lira Deck · Correctif 0.1.66
+
+**Tu peux relancer la démo du personnage après avoir fermé le HUD.** Dans **Cockpit → Poste de pilotage → Démonstration**, clique de nouveau sur **À pied** ou **EVA**, même si ce mode est déjà sélectionné. Les réglages de bascule en jeu de chaque écran restent inchangés.
+
+### Cockpits et hologrammes
 
 ![Poste Drake en démonstration avec cadran de vitesse, hologramme industriel, boucliers et réservoirs](docs/lira-deck-drake.png)
 
@@ -16,7 +20,7 @@
 
 ## Installer et essayer sans le jeu
 
-Télécharge `LiraOS-Setup-0.1.65.exe` dans les [fichiers de la version](https://github.com/Anthanaab/LiraOS/releases/tag/v0.1.65), ferme LiraOS et lance l’installateur. Si LiraOS est déjà installé, tu peux utiliser la mise à jour intégrée.
+Télécharge `LiraOS-Setup-0.1.66.exe` dans les [fichiers de la version](https://github.com/Anthanaab/LiraOS/releases/tag/v0.1.66), ferme LiraOS et lance l’installateur. Si LiraOS est déjà installé, tu peux utiliser la mise à jour intégrée.
 
 1. Dans la fenêtre principale, ouvre **Cockpit → Éditeur de cockpits · Studio**. Choisis l’une des huit miniatures.
 2. Ouvre **Constructeurs → Drake · Console**. **Aperçu** montre les pages sans modifier le poste. **Installer** active une copie sur ce poste. Retrouve ta disposition précédente dans **Mes cockpits**.
@@ -29,7 +33,7 @@ Pour changer de vaisseau, sélectionne le panneau **Hologramme 3D** dans le Stud
 
 ![HUD local du personnage à pied en simulation, avec pouls, santé, oxygène sanguin, hydratation, nutrition et environnement](docs/lira-deck-pieton.png)
 
-Laisse le Deck ouvert. Dans **Cockpit → Poste de pilotage → Démonstration**, choisis **À pied** ou **EVA**. **En vol** rétablit le vaisseau. Si tu as fermé le HUD avec **Cockpit** ou **Échap**, clique à nouveau sur **À pied** ou **EVA** pour relancer la démonstration.
+Laisse le Deck ouvert. Dans **Cockpit → Poste de pilotage → Démonstration**, choisis **À pied** ou **EVA**. **En vol** rétablit le vaisseau. Après **Cockpit** ou **Échap**, utilise **Personnage** dans la fenêtre du Deck pour rouvrir le HUD sur ce seul écran.
 
 En jeu, chaque poste local peut suivre automatiquement l’activité du personnage. **Cockpit** suspend la bascule sur ce poste, **Personnage** la réactive.
 
