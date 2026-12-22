@@ -160,6 +160,7 @@ const api = {
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     set: (next) => ipcRenderer.invoke('settings:set', next),
+    patch: (patch) => ipcRenderer.invoke('settings:patch', patch),
     export: () => ipcRenderer.invoke('settings:export'),
     import: () => ipcRenderer.invoke('settings:import')
   },

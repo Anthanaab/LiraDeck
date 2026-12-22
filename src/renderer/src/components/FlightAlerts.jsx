@@ -276,7 +276,7 @@ function PersonaSetup({ pilot }) {
           onChange={(e) => update({ usePersona: e.target.value === 'persona' })}
         >
           <option value="local">{t('Windows · annonces simples')}</option>
-          <option value="persona">{t('Persona actif · {name}', { name: persona?.name })}</option>
+          <option value="persona">{t('Personnage actif · {name}', { name: persona?.name })}</option>
         </select>
       </label>
       {options.usePersona && (
@@ -407,7 +407,7 @@ export function FlightAlerts({
           <span>{t('Connecte ton vaisseau pour lui associer des annonces.')}</span>
         )}
         <p className="text-xs text-slate-400">
-          {t('Le modèle peut mémoriser les alertes activées, les seuils et les textes Windows. La voix et les répliques du persona restent communes.')}
+          {t('Le modèle peut mémoriser les alertes activées, les seuils et les textes Windows. La voix et les répliques du personnage restent communes.')}
         </p>
       </div>
       <div className="flex flex-wrap gap-3 items-center">

@@ -37,7 +37,7 @@ const PLACEHOLDERS = {
 
 export default function Commands({ settings, onSave }) {
   const t = useT()
-  const { draft, set, pushArray, removeFromArray, save, saved } = useDraft(settings, onSave)
+  const { draft, set, pushArray, removeFromArray, saving } = useDraft(settings, onSave)
   const [testMsg, setTestMsg] = useState({})
   function addCommand() {
     pushArray('commands', {
@@ -191,7 +191,7 @@ export default function Commands({ settings, onSave }) {
         </p>
       </Section>
 
-      <SaveBar onSave={save} saved={saved} />
+      <SaveBar {...saving} />
     </div>
   )
 }

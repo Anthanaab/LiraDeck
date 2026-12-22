@@ -268,7 +268,7 @@ export default function Onboarding({ settings, onComplete }) {
             </div>
             <p className="text-xs text-lira-muted">
               {t('Tu pourras tout ajuster plus tard dans')} <span className="text-lira-text">{t('Réglages')}</span>
-              {t(' : voix, micro, personas, outils…')}
+              {t(' : voix, micro, personnages, connexions…')}
             </p>
 
             <div className="flex items-center justify-between pt-2">

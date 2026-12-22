@@ -1,61 +1,92 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Avatar from './Avatar.jsx'
 import { useT } from '../lib/i18n.js'
+import { settingsDiff } from '../../../shared/settingsPatch.js'
 
-// Logique de "brouillon" partagée par les écrans de réglages : on édite une
-// copie locale, puis on enregistre via onSave.
+const SAVE_DELAY = 500
+
+// Logique partagée par les écrans de réglages : on édite une copie locale, qui
+// s'enregistre seule après une courte pause ou en quittant l'écran. Seules les
+// valeurs changées partent, pour ne pas écraser ce qui a changé ailleurs.
 export function useDraft(settings, onSave) {
-  const [draft, setDraft] = useState(settings)
-  const [saved, setSaved] = useState(false)
-
-  function set(path, value) {
-    setSaved(false)
-    setDraft((prev) => {
-      const next = structuredClone(prev)
-      let node = next
-      const keys = path.split('.')
-      for (let i = 0; i < keys.length - 1; i++) node = node[keys[i]]
-      node[keys[keys.length - 1]] = value
-      return next
-    })
-  }
-
-  function pushArray(path, item) {
-    setSaved(false)
-    setDraft((prev) => {
-      const next = structuredClone(prev)
-      let node = next
-      for (const k of path.split('.')) node = node[k]
-      node.push(item)
-      return next
-    })
-  }
-
-  function removeFromArray(path, index) {
-    setSaved(false)
-    setDraft((prev) => {
-      const next = structuredClone(prev)
-      let node = next
-      for (const k of path.split('.')) node = node[k]
-      node.splice(index, 1)
-      return next
-    })
-  }
+  const [draft, show] = useState(settings)
+  const [status, setStatus] = useState('idle') // idle | pending | saved | error
+  const opened = useRef(settings) // état à l'ouverture de l'écran, pour tout annuler
+  const stored = useRef(settings) // dernier état envoyé
+  const latest = useRef(settings)
+  const timer = useRef(null)
+  const send = useRef(onSave)
+  send.current = onSave
 
   async function save() {
-    await onSave(draft)
-    setSaved(true)
+    clearTimeout(timer.current)
+    const before = stored.current
+    const after = latest.current
+    const patch = settingsDiff(before, after)
+    if (!patch) return setStatus((s) => (s === 'pending' ? 'saved' : s))
+    stored.current = after
+    try {
+      await send.current(patch, { merge: true })
+      if (latest.current === after) setStatus('saved')
+    } catch {
+      stored.current = before // le prochain essai renverra aussi ces valeurs
+      setStatus('error')
+    }
   }
 
-  return { draft, setDraft, set, pushArray, removeFromArray, save, saved, setSaved }
+  useEffect(() => {
+    const flush = () => void save()
+    window.addEventListener('pagehide', flush)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [])
+
+  function setDraft(update) {
+    latest.current = typeof update === 'function' ? update(latest.current) : update
+    show(latest.current)
+    setStatus('pending')
+    clearTimeout(timer.current)
+    timer.current = setTimeout(save, SAVE_DELAY)
+  }
+
+  // Copie le brouillon et applique `change` au nœud désigné par le chemin.
+  function edit(keys, change) {
+    setDraft((prev) => {
+      const next = structuredClone(prev)
+      change(keys.reduce((node, key) => node[key], next))
+      return next
+    })
+  }
+
+  function set(path, value) {
+    const keys = path.split('.')
+    const last = keys.pop()
+    edit(keys, (node) => (node[last] = value))
+  }
+  const pushArray = (path, item) => edit(path.split('.'), (list) => list.push(item))
+  const removeFromArray = (path, index) => edit(path.split('.'), (list) => list.splice(index, 1))
+
+  const saving = {
+    status,
+    onRetry: save,
+    onRevert: draft === opened.current ? null : () => setDraft(opened.current)
+  }
+  return { draft, setDraft, set, pushArray, removeFromArray, save, saving }
 }
 
-// En-tête d'écran avec bouton Enregistrer collant en bas géré par le parent.
-export function ScreenShell({ title, children }) {
+// Écran complet, ou simple contenu quand il est placé dans les Réglages.
+export function ScreenShell({ title, tabs, action, embedded, children }) {
+  if (embedded) return <div className="space-y-5">{children}</div>
   return (
     <div className="library-page work-area">
       <div className="mx-auto max-w-4xl space-y-5">
-        <div className="work-head"><h1>{title}</h1></div>
+        <div className="work-head">
+          <h1>{title}</h1>
+          {action}
+        </div>
+        {tabs}
         {children}
       </div>
       <SharedStyles />
@@ -63,17 +94,29 @@ export function ScreenShell({ title, children }) {
   )
 }
 
-export function SaveBar({ onSave, saved, label = 'Enregistrer' }) {
+// État de l'enregistrement automatique. Rien ne s'affiche avant la première modification.
+export function SaveBar({ status, onRetry, onRevert }) {
   const t = useT()
+  if (status === 'idle') return null
   return (
-    <div className="save-strip flex items-center gap-3">
-      <button
-        onClick={onSave}
-        className="rounded-lg bg-lira-accent/20 px-5 py-2.5 text-sm font-medium text-lira-accent hover:bg-lira-accent/30"
-      >
-        {t(label)}
-      </button>
-      {saved && <span className="text-sm text-lira-accent">{t('Enregistré ✓')}</span>}
+    <div className="save-state" data-state={status}>
+      <span role="status">
+        {status === 'error'
+          ? t('Enregistrement impossible.')
+          : status === 'pending'
+            ? t('Enregistrement…')
+            : t('Enregistré ✓')}
+      </span>
+      {status === 'error' && (
+        <button type="button" onClick={onRetry}>
+          {t('Réessayer')}
+        </button>
+      )}
+      {onRevert && (
+        <button type="button" onClick={onRevert} title={t('Revenir à l’état d’ouverture de cet écran')}>
+          {t('Annuler mes changements')}
+        </button>
+      )}
     </div>
   )
 }

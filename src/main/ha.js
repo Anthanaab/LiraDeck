@@ -10,7 +10,7 @@ import { getSettings } from './store.js'
 function cfg() {
   const ha = getSettings().homeAssistant || {}
   if (!ha.url || !ha.token) {
-    throw new Error('Home Assistant non configuré (URL + token dans Outils > Home Assistant).')
+    throw new Error('Home Assistant non configuré (URL + token dans Réglages > Connexions > Home Assistant).')
   }
   return { url: ha.url.replace(/\/$/, ''), token: ha.token }
 }

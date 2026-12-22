@@ -11,7 +11,12 @@ import { applyRegex } from '../lib/regex.js'
 import { emotionsFor } from '../lib/expressions.js'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { chatTurns } from '../lib/chatTurn.js'
+import Gallery from './Gallery.jsx'
 import { useT } from '../lib/i18n.js'
+
+// Texte en cours de saisie, gardé quand on change d'écran.
+let keptInput = ''
 
 // Sélection d'émojis courants (picker léger, sans dépendance).
 const EMOJIS =
@@ -33,7 +38,7 @@ const SLASH_COMMANDS = [
   { name: 'stats', desc: 'Infos sur la session' },
   { name: 'token', desc: 'Conso de tokens (reset pour remettre à zéro)', usage: '/token [reset]' },
   { name: 'clear', desc: 'Efface la conversation' },
-  { name: 'persona', desc: 'Change de persona', usage: '/persona [nom]' },
+  { name: 'persona', desc: 'Change de personnage', usage: '/persona [nom]' },
   { name: 'voice', desc: 'Active/coupe la voix', usage: '/voice [on|off]' },
   { name: 'say', desc: 'Lit un texte à voix haute', usage: '/say <texte>' },
   { name: 'image', desc: 'Génère une image', usage: '/image <description>' },
@@ -53,8 +58,13 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
   const voiceStreaming = settings.voice?.streaming
   const voiceName = useMemo(() => voiceChoice(settings, activePersona), [settings, activePersona])
   const [messages, setMessages] = useState([])
-  const [input, setInput] = useState('')
-  const [streaming, setStreaming] = useState(false)
+  const [input, setInput] = useState(keptInput)
+  useEffect(() => {
+    keptInput = input
+  }, [input])
+  const turns = chatTurns()
+  const [streaming, setStreaming] = useState(turns.busy)
+  const [showGallery, setShowGallery] = useState(false)
   const [error, setError] = useState(null)
   const [toolCalls, setToolCalls] = useState([]) // appels d'outils du tour en cours
   const [commandNotice, setCommandNotice] = useState(null) // confirmation d'une commande exécutée
@@ -92,19 +102,15 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
     activePersona.avatar
   const inputRef = useRef(null)
   const scrollRef = useRef(null)
-  const streamingRef = useRef('')
   const recorderRef = useRef(null)
   const recordingRef = useRef(false)
   const transcribingRef = useRef(false)
-  const isStreamingRef = useRef(streaming)
   const sttSettingsRef = useRef(settings.stt)
-  isStreamingRef.current = streaming
   transcribingRef.current = transcribing
   sttSettingsRef.current = settings.stt
   // Refs pour que les listeners de streaming voient les valeurs voix à jour.
   const voiceEnabledRef = useRef(voiceEnabled)
   const voiceNameRef = useRef(voiceName)
-  const ttsStreamRef = useRef(null) // SpeechStream actif pendant une réponse
   const personaIdRef = useRef(chatId) // pour écrire dans le bon historique
   personaIdRef.current = chatId
   // Conversations multiples
@@ -112,38 +118,87 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
   const [activeConvId, setActiveConvId] = useState(null)
   const convIdRef = useRef(null)
   convIdRef.current = activeConvId
+  const messagesRef = useRef(messages)
+  const mountedRef = useRef(false)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  function show(next) {
+    messagesRef.current = next
+    setMessages(next)
+  }
+
+  // Ouvre une conversation, avec sa réponse en cours s'il y en a une.
+  function openConv(id, stored) {
+    const turn = turns.of(chatId, id)
+    setActiveConvId(id)
+    setToolCalls(turn?.tools || [])
+    setError(turn?.error || null)
+    if (turn) show(turn.messages)
+    else loadMessages(stored)
+  }
+
+  // Modifie et enregistre une conversation. Une image ou un résultat peut arriver
+  // après un changement de conversation ou d'écran : il va dans celle d'origine.
+  function change(update, convId = activeConvId) {
+    const visible = mountedRef.current && personaIdRef.current === chatId && convIdRef.current === convId
+    if (!visible || turns.of(chatId, convId)) return turns.change(chatId, convId, update)
+    show(update(messagesRef.current))
+    window.api.conv.saveMessages(chatId, convId, messagesRef.current)
+  }
+
+  // Lance une réponse. Elle continue et s'enregistre même si on quitte le Chat.
+  function ask(shown, prompt, options) {
+    const speech = voiceEnabled && voiceStreaming ? startStream(voiceName) : null
+    setError(null)
+    turns.start({
+      personaId: chatId,
+      convId: activeConvId,
+      messages: shown,
+      prompt,
+      options,
+      speech,
+      // Sans lecture au fil de l'eau, on lit le texte complet d'un bloc.
+      onReply: (full) => {
+        if (!speech && voiceEnabledRef.current && !micJob.current?.take)
+          speak(full, voiceNameRef.current).catch(() => {})
+      }
+    })
+  }
 
   function loadMessages(stored) {
-    if (stored && stored.length) setMessages(stored)
+    if (stored && stored.length) show(stored)
     else if (activePersona.firstMessage)
-      setMessages([
+      show([
         { role: 'assistant', content: applyVars(activePersona.firstMessage, settings.userName, activePersona.name) }
       ])
-    else setMessages([])
+    else show([])
   }
 
-  function saveCurrent(next) {
-    if (personaIdRef.current && convIdRef.current) {
-      window.api.conv.saveMessages(personaIdRef.current, convIdRef.current, next)
-    }
-  }
   useEffect(() => {
     voiceEnabledRef.current = voiceEnabled
     voiceNameRef.current = voiceName
   }, [voiceEnabled, voiceName])
 
   // Quand le chat actif change : charge ses conversations.
+  const openedChat = useRef(null)
   useEffect(() => {
     if (!chatId) return
-    stopSpeech()
+    // Revenir au Chat ne coupe pas la lecture en cours, changer de personnage si.
+    if (openedChat.current && openedChat.current !== chatId) stopSpeech()
+    openedChat.current = chatId
+    setActiveConvId(null)
     let cancelled = false
     ;(async () => {
       const { activeId, list } = await window.api.conv.list(chatId)
+      const stored = await window.api.conv.messages(chatId, activeId)
       if (cancelled) return
       setConvs(list)
-      setActiveConvId(activeId)
-      const stored = await window.api.conv.messages(chatId, activeId)
-      if (!cancelled) loadMessages(stored)
+      openConv(activeId, stored)
     })()
     return () => {
       cancelled = true
@@ -154,28 +209,27 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
   // utilisateur (LIRA répond + parle). Ignorée si une réponse est déjà en cours.
   const lastAskTsRef = useRef(0)
   useEffect(() => {
+    if (!activeConvId) return // conversation pas encore chargée
     if (!pendingAsk || pendingAsk.ts === lastAskTsRef.current) return
     lastAskTsRef.current = pendingAsk.ts
     onAskConsumed(pendingAsk)
-    if (isStreamingRef.current) return // occupé : on ignore cette requête
+    if (turns.busy()) return // occupé : on ignore cette requête
     send(pendingAsk.text)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingAsk])
+  }, [pendingAsk, activeConvId])
 
   // Actions sur les conversations.
   async function switchConv(id) {
     if (id === activeConvId) return
     stopSpeech()
     await window.api.conv.setActive(chatId, id)
-    setActiveConvId(id)
-    loadMessages(await window.api.conv.messages(chatId, id))
+    openConv(id, await window.api.conv.messages(chatId, id))
   }
   async function newConversation() {
     stopSpeech()
     const { activeId, list } = await window.api.conv.create(chatId)
     setConvs(list)
-    setActiveConvId(activeId)
-    loadMessages([])
+    openConv(activeId, [])
   }
   async function renameConv(id, title) {
     await window.api.conv.rename(chatId, id, title)
@@ -185,79 +239,30 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
     const { activeId, list } = await window.api.conv.delete(chatId, id)
     setConvs(list)
     if (activeId !== activeConvId) {
-      setActiveConvId(activeId)
-      loadMessages(await window.api.conv.messages(chatId, activeId))
+      openConv(activeId, await window.api.conv.messages(chatId, activeId))
     }
   }
 
-  // Abonnements aux événements de streaming du main process.
-  useEffect(() => {
-    const offChunk = window.api.chat.onChunk((chunk) => {
-      streamingRef.current += chunk
-      setMessages((prev) => updateLastAssistant(prev, streamingRef.current))
-      // Alimente la lecture vocale au fil de l'eau (phrase par phrase).
-      if (ttsStreamRef.current) ttsStreamRef.current.push(chunk)
-    })
-    const offDone = window.api.chat.onDone((full) => {
-      setStreaming(false)
-      setMessages((prev) => {
-        const next = full == null ? prev : updateLastAssistant(prev, full)
-        saveCurrent(next)
-        return next
-      })
-      streamingRef.current = ''
-      // Expressions : classe l'émotion de la réponse si le perso a des images.
-      const emos = availableEmotionsRef.current
-      if (full && emos.length > 0) {
-        window.api.expression.classify(full, emos).then((res) => {
-          if (res?.ok && res.emotion) setCurrentExpression(res.emotion)
-        })
-      }
-      // Lecture vocale de la réponse, si la voix est activée.
-      if (ttsStreamRef.current) {
-        // Mode streaming : on vide le reste du tampon et on laisse la file finir.
-        ttsStreamRef.current.flush()
-        ttsStreamRef.current = null
-      } else if (full && voiceEnabledRef.current && !micJob.current?.take) {
-        // Mode classique : on lit le texte complet d'un bloc.
-        speak(full, voiceNameRef.current).catch(() => {})
-      }
-    })
-    const offImage = window.api.chat.onImage(({ dataUrl }) => {
-      if (dataUrl) addImageMessage(dataUrl)
-    })
-    const offTool = window.api.chat.onTool((evt) => {
-      setToolCalls((prev) => {
-        if (evt.phase === 'call') return [...prev, { name: evt.name, done: false }]
-        if (evt.phase === 'result') {
-          const i = prev.findIndex((t) => t.name === evt.name && !t.done)
-          if (i < 0) return prev
-          const next = [...prev]
-          next[i] = { ...next[i], done: true, error: evt.result && evt.result.error }
-          return next
+  // Suit la réponse en cours quand elle appartient à la conversation affichée.
+  useEffect(
+    () =>
+      turns.subscribe((type, detail) => {
+        setStreaming(turns.busy())
+        const turn = turns.of(personaIdRef.current, convIdRef.current)
+        if (!turn) return
+        show(turn.messages)
+        setToolCalls(turn.tools)
+        if (type === 'error') setError(detail)
+        // Expressions : classe l'émotion de la réponse si le perso a des images.
+        const emotions = availableEmotionsRef.current
+        if (type === 'done' && detail && emotions.length) {
+          window.api.expression.classify(detail, emotions).then((res) => {
+            if (res?.ok && res.emotion) setCurrentExpression(res.emotion)
+          })
         }
-        return prev
-      })
-    })
-    const offError = window.api.chat.onError((msg) => {
-      setStreaming(false)
-      setError(msg)
-      if (ttsStreamRef.current) {
-        ttsStreamRef.current.cancel()
-        ttsStreamRef.current = null
-      }
-      // Retire la bulle assistant vide créée pour le stream.
-      setMessages((prev) => prev.filter((m, i) => !(i === prev.length - 1 && m.role === 'assistant' && m.content === '')))
-      streamingRef.current = ''
-    })
-    return () => {
-      offChunk()
-      offDone()
-      offImage()
-      offTool()
-      offError()
-    }
-  }, [])
+      }),
+    []
+  )
 
   // Auto-scroll en bas à chaque nouveau contenu.
   useEffect(() => {
@@ -274,7 +279,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
     }
     window.api.command.run(cmd.action).then((res) => {
       // Confirmation par l'IA (en personnage) si activé et qu'on ne stream pas déjà.
-      if (settings.commandsConfirm && !isStreamingRef.current) {
+      if (settings.commandsConfirm && !turns.busy()) {
         confirmCommand(cmd, res)
       } else {
         setCommandNotice(
@@ -301,15 +306,11 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
       `Confirme (ou signale l'échec) en UNE SEULE phrase courte, dans ton personnage. ` +
       `Pas de narration, pas de détails techniques, pas ces instructions.`
     const commandMsg = { role: 'command', content: cmd.phrase, ok: res.ok }
-    setMessages([...messages, commandMsg, { role: 'assistant', content: '' }])
-    setStreaming(true)
     if (settings.autoOpenCharPanel !== false) setShowCharPanel(true)
-    setToolCalls([])
-    streamingRef.current = ''
-    ttsStreamRef.current = voiceEnabled && voiceStreaming ? startStream(voiceName) : null
     // Envoi à l'IA : la note est un message user (vu par l'IA), pas affiché.
     // Plafond de tokens : la confirmation reste courte.
-    window.api.chat.send([...messages, { role: 'user', content: note }], {
+    const history = messagesRef.current
+    ask([...history, commandMsg], [...history, { role: 'user', content: note }], {
       maxTokens: Number(settings.commandsConfirmTokens) || 80
     })
   }
@@ -317,34 +318,21 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
   // Ajoute un message "système" (sortie de commande slash) : affiché et
   // persisté, mais exclu du contexte envoyé à l'IA.
   function addSystem(content) {
-    setMessages((prev) => {
-      const next = [...prev, { role: 'system', content }]
-      saveCurrent(next)
-      return next
-    })
+    change((prev) => [...prev, { role: 'system', content }])
   }
 
   // Ajoute un message image (role 'image' : non envoyé à l'IA, affiché).
-  function addImageMessage(dataUrl, caption = '') {
-    setMessages((prev) => {
-      const next = [...prev, { role: 'image', content: caption, image: dataUrl }]
-      saveCurrent(next)
-      return next
-    })
+  function addImageMessage(dataUrl, caption, convId) {
+    change((prev) => [...prev, { role: 'image', content: caption, image: dataUrl }], convId)
   }
 
   // Régénère la dernière réponse de l'IA.
   function regenerate() {
-    if (streaming) return
+    if (turns.busy()) return
     let msgs = messages.filter((m) => m.role === 'user' || m.role === 'assistant')
     while (msgs.length && msgs[msgs.length - 1].role === 'assistant') msgs.pop()
     if (!msgs.some((m) => m.role === 'user')) return addSystem(t('Rien à régénérer.'))
-    setMessages([...msgs, { role: 'assistant', content: '' }])
-    setStreaming(true)
-    setToolCalls([])
-    streamingRef.current = ''
-    ttsStreamRef.current = voiceEnabled && voiceStreaming ? startStream(voiceName) : null
-    window.api.chat.send(msgs)
+    ask(msgs, msgs)
   }
 
   const SLASH_HELP =
@@ -362,7 +350,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
         return true
       case 'stats':
         addSystem(
-          t('Persona : {name}', { name: activePersona.name }) + '\n' +
+          t('Personnage : {name}', { name: activePersona.name }) + '\n' +
             t('Fournisseur : {provider}', { provider: settings.provider }) + '\n' +
             t('Modèle : {model}', { model: settings.model || t('(non défini)') }) + '\n' +
             t('Messages : {count}', { count: messages.filter((m) => m.role !== 'system').length }) + '\n' +
@@ -409,15 +397,15 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
         return true
       case 'persona': {
         if (!arg) {
-          addSystem(t('Personas :') + ' ' + personas.map((p) => p.name).join(', '))
+          addSystem(t('Personnages :') + ' ' + personas.map((p) => p.name).join(', '))
           return true
         }
         const found = personas.find((p) => p.name.toLowerCase() === arg.toLowerCase())
         if (found) {
           switchPersona(found.id)
-          addSystem(t('Persona active : {name}', { name: found.name }))
+          addSystem(t('Personnage actif : {name}', { name: found.name }))
         } else {
-          addSystem(t('Persona « {arg} » introuvable.', { arg }))
+          addSystem(t('Personnage « {arg} » introuvable.', { arg }))
         }
         return true
       }
@@ -440,7 +428,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
         }
         addSystem('🎨 ' + t('Génération de l’image…'))
         window.api.image.generate(arg).then((res) => {
-          if (res.ok) addImageMessage(res.dataUrl, arg)
+          if (res.ok) addImageMessage(res.dataUrl, arg, activeConvId)
           else addSystem(t('Échec de la génération : {error}', { error: res.error }))
         })
         return true
@@ -459,7 +447,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
 
   function send(textArg, opts = {}) {
     let text = (typeof textArg === 'string' ? textArg : input).trim()
-    if (!text || streaming) return
+    if (!text || turns.busy() || !activeConvId) return
     // Commandes slash (sauf "//" qui échappe en message normal commençant par /).
     if (!opts.skipCommand && text.startsWith('/')) {
       if (text.startsWith('//')) {
@@ -475,7 +463,6 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
       const cmd = matchCommand(settings.commands, text)
       if (cmd) return executeCommand(cmd)
     }
-    setError(null)
     // Titre auto de la conversation à partir du 1er message.
     setConvs((prev) =>
       prev.map((c) =>
@@ -487,33 +474,25 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
 
     const userMsg = { role: 'user', content: text }
     const history = [...messages, userMsg]
-    // Ajoute une bulle assistant vide qui se remplira au fil du stream.
-    setMessages([...history, { role: 'assistant', content: '' }])
     setInput('')
-    setStreaming(true)
     if (settings.autoOpenCharPanel !== false) setShowCharPanel(true)
-    setToolCalls([])
-    streamingRef.current = ''
-    // Démarre la lecture vocale au fil de l'eau si activée.
-    ttsStreamRef.current =
-      voiceEnabled && voiceStreaming ? startStream(voiceName) : null
-    window.api.chat.send(history)
+    ask(history, history)
   }
 
   function stop() {
+    turns.silence()
     window.api.chat.abort()
     stopSpeech()
-    ttsStreamRef.current = null
   }
 
   function clearChat() {
+    if (messages.length && !confirm(t('Effacer tous les messages de cette conversation ?'))) return
     stopSpeech()
     const fresh =
       activePersona.firstMessage
         ? [{ role: 'assistant', content: applyVars(activePersona.firstMessage, settings.userName, activePersona.name) }]
         : []
-    setMessages(fresh)
-    saveCurrent(fresh)
+    change(() => fresh)
     setError(null)
   }
 
@@ -541,11 +520,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
   }
 
   function deleteMessage(i) {
-    setMessages((prev) => {
-      const next = prev.filter((_, j) => j !== i)
-      saveCurrent(next)
-      return next
-    })
+    change((prev) => prev.filter((_, j) => j !== i))
     if (editingIdx === i) setEditingIdx(null)
   }
 
@@ -555,11 +530,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
   }
 
   function commitEdit() {
-    setMessages((prev) => {
-      const next = prev.map((m, j) => (j === editingIdx ? { ...m, content: editingText } : m))
-      saveCurrent(next)
-      return next
-    })
+    change((prev) => prev.map((m, j) => (j === editingIdx ? { ...m, content: editingText } : m)))
     setEditingIdx(null)
   }
 
@@ -610,7 +581,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
       if (pendingAction.current !== token) return
       setInput('')
       if (outcome?.remainder) {
-        if (isStreamingRef.current) setInput(outcome.remainder)
+        if (turns.busy()) setInput(outcome.remainder)
         else send(outcome.remainder, { skipCommand: true })
       }
     } finally {
@@ -720,7 +691,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
     const cmd = !mixed && matchCommand(settings.commands, clean)
     if (cmd) {
       executeCommand(cmd)
-    } else if (stt.autoSend && !isStreamingRef.current) {
+    } else if (stt.autoSend && !turns.busy()) {
       send(clean, { skipCommand: true })
     } else {
       setInput((prev) => (prev ? prev + ' ' : '') + clean)
@@ -860,7 +831,12 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
     messages[0].content === activePersona.firstMessage && messages[0].content === 'Systèmes en ligne.'
   ))
   return (
-    <div className="flex h-full chat-area">
+    <div className="relative flex h-full chat-area">
+      {showGallery && (
+        <div className="chat-gallery">
+          <Gallery onClose={() => setShowGallery(false)} />
+        </div>
+      )}
       {/* Panneau du personnage (coulissant à gauche) */}
       {showCharPanel && (
         <aside className="flex w-60 flex-col items-center gap-3 overflow-y-auto border-r border-lira-border bg-lira-panel/40 p-4">
@@ -938,6 +914,9 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
             onNew={newConversation}
             onRename={renameConv}
             onDelete={deleteConv}
+            onGallery={() => setShowGallery(true)}
+            onExport={exportConversation}
+            onClear={clearChat}
           />
           <button
             onClick={toggleVoice}
@@ -949,19 +928,6 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
             }`}
           >
             {voiceEnabled ? '🔊' : '🔇'}
-          </button>
-          <button
-            onClick={exportConversation}
-            title={t('Exporter la conversation (Markdown)')}
-            className="rounded-md px-3 py-1.5 text-xs text-lira-muted hover:bg-lira-border/40 hover:text-lira-text"
-          >
-            {t('Exporter')}
-          </button>
-          <button
-            onClick={clearChat}
-            className="rounded-md px-3 py-1.5 text-xs text-lira-muted hover:bg-lira-border/40 hover:text-lira-text"
-          >
-            {t('Effacer')}
           </button>
         </div>
       </header>
@@ -989,7 +955,6 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
             <p>{t('Écris un message ou utilise le micro pour commencer.')}</p>
             <div>
               {!settings.model && <button className="primary" onClick={onOpenSettings}>{t('Choisir un modèle')}</button>}
-              <button onClick={onCommands}>{t('Configurer les phrases')}</button>
               <button onClick={onCockpit}>{t('Accéder au cockpit')}</button>
             </div>
           </section>
@@ -1067,7 +1032,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
                 settings.userName,
                 activePersona.name
               )}
-              streaming={streaming && i === messages.length - 1}
+              streaming={!!m.live}
               persona={activePersona}
               userAvatar={settings.userAvatar}
               onAvatarClick={setLightbox}
@@ -1354,7 +1319,7 @@ function Bubble({ role, content, streaming, persona, userAvatar, onAvatarClick, 
   )
 }
 
-function ConversationMenu({ convs, activeId, onSwitch, onNew, onRename, onDelete }) {
+function ConversationMenu({ convs, activeId, onSwitch, onNew, onRename, onDelete, onGallery, onExport, onClear }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -1425,6 +1390,21 @@ function ConversationMenu({ convs, activeId, onSwitch, onNew, onRename, onDelete
                 </button>
               </div>
             ))}
+            <div className="border-t border-lira-border py-1">
+              {[
+                [t('Images générées'), onGallery],
+                [t('Exporter la conversation'), onExport],
+                [t('Effacer la conversation'), onClear]
+              ].map(([label, action]) => (
+                <button
+                  key={label}
+                  onClick={() => { setOpen(false); action() }}
+                  className="block w-full px-3 py-2 text-left text-xs text-lira-text hover:bg-lira-border/40"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -1445,15 +1425,4 @@ function MarkdownText({ text }) {
       </ReactMarkdown>
     </div>
   )
-}
-
-function updateLastAssistant(messages, content) {
-  const next = [...messages]
-  for (let i = next.length - 1; i >= 0; i--) {
-    if (next[i].role === 'assistant') {
-      next[i] = { ...next[i], content }
-      break
-    }
-  }
-  return next
 }

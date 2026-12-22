@@ -412,7 +412,7 @@ Dans **Réglages → Voix**, choisis le moteur de synthèse. Le changement s’a
 - **Windows** utilise les voix installées que le système propose à Lira comme locales. La liste peut différer des voix disponibles dans le Narrateur Windows. Sélectionne une voix, ajuste son débit de 75 à 125 %, choisis une phrase d’essai (salutation, conversation ou alerte fictive) puis clique sur **Tester** et **Enregistrer**. Si la liste est vide, ajoute une voix dans les paramètres vocaux de Windows et relance Lira. Aucun texte n’est transmis à Edge quand une voix manque.
 - **Edge TTS** reste le moteur par défaut. Il reçoit le texte à lire et le nom de la voix. Si le service échoue, Lira essaie une voix locale de la même langue. Pour revenir de Windows à Edge, enregistre le changement avant le test.
 
-Tu peux choisir une voix particulière dans **Personas**. Les sélections Windows et Edge sont mémorisées séparément. La lecture Windows passe par le système audio, sans fichier à fournir au **Test sans micro** ni à l’analyse des mouvements de bouche Live2D. Le test avec une vraie prise micro reste disponible.
+Tu peux choisir une voix particulière dans **Personnages**. Les sélections Windows et Edge sont mémorisées séparément. La lecture Windows passe par le système audio, sans fichier à fournir au **Test sans micro** ni à l’analyse des mouvements de bouche Live2D. Le test avec une vraie prise micro reste disponible.
 
 ## Annonces de vol
 

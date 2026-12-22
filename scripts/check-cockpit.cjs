@@ -774,7 +774,6 @@ server.addService(
       'Tu sais quoi ? On a encore le temps de faire un détour.',
       0.95
     ])
-    await click('Enregistrer')
     await p.waitForFunction(async () => (await window.api.settings.get()).voice.engine === 'windows')
     if (process.env.LIRA_WINDOWS_SCREENSHOT)
       await p.locator('.settings-layout').screenshot({ path: process.env.LIRA_WINDOWS_SCREENSHOT })
@@ -810,7 +809,6 @@ server.addService(
     assert.equal(await choice.inputValue(), 'Locale')
     await engine.selectOption('edge')
     assert(await p.getByRole('button', { name: '▶ Tester', exact: true }).isDisabled())
-    await click('Enregistrer')
     await p.waitForFunction(async () => (await window.api.settings.get()).voice.engine === 'edge')
     console.log('Windows · débit, voix locale, essai de variante du persona, zéro appel Edge en mode Windows')
     await p.evaluate(() => {
@@ -822,7 +820,6 @@ server.addService(
     await click('Modifier')
     const capture = p.locator('input:focus').first()
     await capture.press(mic)
-    await click('Enregistrer')
     await p.getByText(/Raccourci micro .* actif/).waitFor()
     assert.equal(await p.evaluate(async () => (await window.api.settings.get()).stt.globalKey), mic)
     assert(await app.evaluate(({ globalShortcut }, key) => globalShortcut.isRegistered(key), mic))
@@ -960,7 +957,6 @@ server.addService(
       await click('Réglages')
       await p.getByText('Micro', { exact: true }).click()
       await p.getByLabel('Mode du micro').selectOption(value)
-      await click('Enregistrer')
       await p.waitForFunction(
         async (v) => (await window.api.settings.get()).stt.hold === (v === 'hold'),
         value
@@ -1951,7 +1947,9 @@ server.addService(
       ipcMain.on('chat:send', (e, messages) => {
         globalThis.said.push(messages.at(-1)?.content)
         globalThis.syntheticChat++
-        e.sender.send('chat:done', 'Chat simulé')
+        globalThis.answer = (text) => e.sender.send('chat:done', text)
+        if (globalThis.holdAnswer) e.sender.send('chat:chunk', 'Début de réponse')
+        else globalThis.answer('Chat simulé')
       })
       BrowserWindow.getAllWindows()[0].webContents.send('external:ask', { text })
     }, spoken)
@@ -1968,6 +1966,24 @@ server.addService(
     await chat.press('Enter')
     await expectChats(2)
     assert.equal(await p.evaluate(async () => (await window.api.starCitizen.voiceState()).voiceActive), false)
+    // Quitter le Chat ne perd ni la question, ni la réponse, ni le texte en cours de saisie.
+    await app.evaluate(() => (globalThis.holdAnswer = true))
+    await chat.fill('Question avant de partir')
+    await chat.press('Enter')
+    await p.getByText('Début de réponse').waitFor()
+    await chat.fill('Suite à envoyer')
+    await click('Cockpit')
+    await app.evaluate(() => {
+      globalThis.holdAnswer = false
+      globalThis.answer('Réponse arrivée pendant le vol')
+    })
+    await click('Chat')
+    await p.getByText('Question avant de partir').waitFor()
+    await p.getByText('Réponse arrivée pendant le vol').waitFor()
+    assert.equal(await chat.inputValue(), 'Suite à envoyer')
+    await chat.fill('')
+    await app.evaluate(() => (globalThis.syntheticChat = 2))
+    console.log('Chat · question, réponse et saisie gardées en changeant d’écran')
     assert.equal(taps, 1)
     console.log(
       'Voix locale · essai, préfixe, verrouillage, chat et pont externe sans envoi, une prise valide = une action'
@@ -2237,7 +2253,6 @@ server.addService(
         await p.getByPlaceholder('clé du service').fill('synthetic')
         await p.getByPlaceholder('whisper-1').fill('model-test')
       }
-      await click('Enregistrer')
       await p.waitForFunction(async (v) => (await window.api.settings.get()).stt.provider === v, value)
     }
     try {

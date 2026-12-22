@@ -168,7 +168,7 @@ export async function pair(bridgeIp) {
 function cfg() {
   const hue = getSettings().hue || {}
   if (!hue.bridgeIp || !hue.username) {
-    throw new Error('Pont Hue non lié. Configure-le dans Outils > Lumières (Hue).')
+    throw new Error('Pont Hue non lié. Configure-le dans Réglages > Connexions > Lumières (Hue).')
   }
   return { ...hue, scheme: hue.scheme || 'http' }
 }

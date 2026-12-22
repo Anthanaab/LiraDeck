@@ -3,9 +3,9 @@ import { useDraft, ScreenShell, SaveBar, Collapsible, Field } from './settingsUI
 import { applyRegex } from '../lib/regex.js'
 import { useT } from '../lib/i18n.js'
 
-export default function Advanced({ settings, onSave }) {
+export default function Advanced({ settings, onSave, embedded }) {
   const t = useT()
-  const { draft, set, pushArray, removeFromArray, save, saved } = useDraft(settings, onSave)
+  const { draft, set, pushArray, removeFromArray, saving } = useDraft(settings, onSave)
   const [test, setTest] = useState({})
 
   function addQuickReply() {
@@ -39,7 +39,7 @@ export default function Advanced({ settings, onSave }) {
   }
 
   return (
-    <ScreenShell title={t('Avancé')}>
+    <ScreenShell title={t('Avancé')} embedded={embedded}>
       {/* Quick Replies */}
       <Collapsible
         title={t('Réponses rapides')}
@@ -202,7 +202,7 @@ export default function Advanced({ settings, onSave }) {
         </button>
       </Collapsible>
 
-      <SaveBar onSave={save} saved={saved} />
+      <SaveBar {...saving} />
     </ScreenShell>
   )
 }
