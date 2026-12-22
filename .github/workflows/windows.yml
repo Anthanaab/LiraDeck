@@ -67,6 +67,9 @@ jobs:
         env:
           LIRA_TEST_RIGS: '1'
         run: node scripts/check-cockpit.cjs
+      - name: Parcours complet · tableau de vol
+        timeout-minutes: 3
+        run: node scripts/check-tableau.cjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'workflow_dispatch'
         with:

@@ -1,5 +1,6 @@
 import grpc from '@grpc/grpc-js'
 import protobuf from 'protobufjs'
+import { systemsView } from './systems.js'
 
 // Projection locale des champs utiles, API 5.0.4 (jeu 5.0.0).
 // Pas de fichiers SDK embarqués.
@@ -9,9 +10,22 @@ const { root } = protobuf.parse(`
   message Catalog { repeated Choice entries = 1; }
   message Tap { string name = 1; }
   message Result { int32 status = 1; }
-  message Packet { Clock clock = 1; Ship ship = 3; Character actor = 6; }
+  message Packet { Clock clock = 1; Ship ship = 3; Arms arms = 4; Character actor = 6; }
+  message Arms { string preset = 3; repeated Weapon weapons = 4; repeated Pod pods = 5; }
+  message Weapon { string name = 1; bool powered = 2; bool ready = 3; bool grouped = 4; }
+  message Pod { int32 type = 1; uint32 amount = 2; }
   message Character { Body body = 1; Movement state = 2; Atmosphere air = 3; }
-  message Movement { int32 motion = 1; }
+  message Movement {
+    int32 motion = 1; optional Whereabouts place = 6; optional Tracked contract = 7; uint32 crime = 8;
+  }
+  message Named { string label = 2; }
+  message Whereabouts { repeated Named path = 1; optional Named law = 2; bool armistice = 3; }
+  message Tracked { uint32 revision = 1; optional Job details = 2; }
+  message Job {
+    string title = 2; optional Goal goal = 4; uint32 completed = 5; uint32 total = 6;
+    optional int64 ends = 7;
+  }
+  message Goal { string text = 1; }
   message Reading { float value = 1; float limit = 2; }
   message Body {
     Reading health = 1; Reading oxygen = 2; Reading food = 3; Reading water = 4;
@@ -24,8 +38,17 @@ const { root } = protobuf.parse(`
   message Systems {
     string name = 1; string model = 2; string manufacturer = 3; bool lights = 5; Doors doors = 6;
     Warnings warnings = 7; Flight flight = 8; Power power = 9;
-    Protection shields = 10; optional float health = 11; }
-  message Warnings { int32 hit = 9; }
+    Protection shields = 10; optional float health = 11;
+    optional Mode mode = 12; optional Drive drive = 13; }
+  message Mode { int32 mode = 1; bool ready = 2; }
+  message Drive {
+    int32 state = 1; float spool = 2; float calibration = 3; optional Named target = 4;
+    optional float eta = 5; optional double distance = 6;
+  }
+  message Warnings {
+    int32 power = 1; int32 weapons = 2; int32 thrusters = 3; int32 shields = 4; int32 cooling = 5;
+    int32 quantum = 6; int32 radar = 7; int32 proximity = 8; int32 hit = 9; int32 missile = 10;
+  }
   message Protection { float level = 1; repeated float faces = 2; }
   message Flight { Mechanical state = 1; Panel panel = 3; }
   message Mechanical { bool landed = 1; optional int32 gear = 2; optional int32 vtol = 3; }
@@ -38,6 +61,7 @@ const { root } = protobuf.parse(`
     float speed = 1;
     float hydrogen = 2;
     optional float quantum = 3;
+    optional Reading force = 4;
     Booster booster = 5;
     optional float altitude = 6;
     optional float radarAltitude = 7;
@@ -49,7 +73,7 @@ const { root } = protobuf.parse(`
 const packet = root.lookupType('Packet')
 
 export function decode(bytes) {
-  const { clock, ship, actor } = packet.decode(bytes)
+  const { clock, ship, arms, actor } = packet.decode(bytes)
   if (!clock) throw new Error('Trame sans en-tête')
   const systems = ship?.systems
   const panel = systems?.flight?.panel
@@ -62,6 +86,8 @@ export function decode(bytes) {
     actor,
     header: { sequence: clock.index.toString() },
     vehicle: ship && {
+      systems: systemsView(systems, arms),
+      destination: systems?.drive?.target?.label || null,
       manufacturer: systems?.manufacturer,
       model: systems?.model || systems?.name,
       name: systems?.name,

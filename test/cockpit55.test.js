@@ -78,7 +78,7 @@ test('MFD · ajouts, suppression, verrouillage, groupes et transfert sans accès
   assert.equal(data.wallpaper, img)
   assert.throws(() => restoreImages(data, { wallpaper: 'https://example.com/image' }))
   assert.throws(() => restoreImages(data, { icons: [['data:text/html;base64,QQ==']] }))
-  d.extra[0].source = 25
+  d.extra[0].source = 33
   assert.throws(() => portable(layout, symbols, colors))
 })
 test('Grille de 0 à 48 boutons et de 4 à 48 instruments sans débordement', () => {

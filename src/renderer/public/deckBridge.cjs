@@ -9,7 +9,11 @@ window.addEventListener(
         ? event
         : null
     gesture =
-      event.isTrusted && event.detail === 1 && event.target.closest?.('#pads .pad:enabled') ? event : null
+      event.isTrusted &&
+      event.detail === 1 &&
+      event.target.closest?.('#pads .pad:enabled, #wheel[open] .wedge.action:enabled')
+        ? event
+        : null
   },
   true
 )

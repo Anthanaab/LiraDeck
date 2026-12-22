@@ -1,4 +1,5 @@
 import { pilotReadings } from './pilot.js'
+import { tableauReadings } from './tableau.js'
 import { uniqueName } from './cockpit.js'
 import { validBox, prepareLayout, localLayout } from './layout.js'
 export { targets } from './workshop.js'
@@ -163,7 +164,8 @@ const readings = [
   ['Hologramme 3D', 'orbit'],
   ['Ingénierie', 'system'],
   ['Boîte noire', 'clock'],
-  ...pilotReadings
+  ...pilotReadings,
+  ...tableauReadings
 ]
 const fresh = () => ({
   hud: [

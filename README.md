@@ -17,6 +17,7 @@
 ![Poste Drake en démonstration avec cadran de vitesse, hologramme industriel, boucliers et réservoirs](docs/lira-deck-drake.png)
 
 - **Bibliothèque du Studio** — Installe en un clic une copie personnelle parmi 16 postes de constructeurs ou choisis un métier parmi Combat, Minage, Transport, Exploration, Récupération et Course. Tes anciens profils et les autres postes restent en place.
+- **Tableau de vol** — Voyants, vitesse, hologramme, saut quantique, armement, contrat suivi et journal sur un seul écran. Alerte missile plein écran et roue de commandes tactile.
 - **Poste pilote** — Retrouve les six boutons au même endroit sur les pages Vol, Approche et Systèmes. Personnalise les trois touches sous chaque écran multifonction (MFD). La page Console regroupe leviers, molettes et interrupteurs protégés.
 - **Hologrammes 3D** — Le personnage et les quatre silhouettes de vaisseaux partagent le même balayage lumineux. Les coques reprennent les couleurs du cockpit. Le mode à pied et les sorties dans l’espace (EVA) ont leur propre tableau de bord.
 

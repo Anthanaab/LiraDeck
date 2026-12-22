@@ -41,6 +41,17 @@ Dans **Cockpit → Éditeur de cockpits · Studio**, sélectionne le numéro du 
 
 Pour revenir à ton ancienne disposition, sélectionne sa carte dans **Mes cockpits**. L’installation ne change pas les associations de vaisseaux. Pour modifier un ensemble déjà mémorisé, choisis les postes souhaités, puis actualise sa configuration dans **Mes vaisseaux**.
 
+### Tableau de vol
+
+**Nouveau tableau**, en haut du cockpit, installe une copie sur ce poste. Tes profils restent dans **Mes cockpits**. Il se trouve aussi dans **Métiers → Tableau de vol**.
+
+- Dix voyants en haut : vert pour nominal, ambre pour à surveiller, rouge pour le danger. Un voyant vide signifie que le jeu n’envoie pas la donnée.
+- Au centre l’hologramme. À gauche la vitesse et les mesures. À droite le saut quantique et les réserves. En bas l’armement, le contrat suivi, le journal et les commandes.
+- **Alerte missile** : bandeau et bord rouges sur toutes les pages. Hors jeu, touche le voyant **MISSILE** pour l’essayer. L’alerte ne déclenche aucune action.
+- **Roue** : choisis une catégorie, puis une action. Un appui envoie une seule demande. Touche encore la catégorie pour la page suivante. Elle ne contient que les actions autorisées par le jeu et fonctionne aux commandes d’un vaisseau.
+- Le bouton **⋯** d’un écran change son contenu.
+- À pied, une barre affiche le lieu et le contrat suivi.
+
 ### Poste pilote
 
 1. Sélectionne le cockpit dans le Studio. Ouvre **Métiers → Poste pilote** pour prévisualiser les trois pages. **Installer la copie** active une copie sur ce poste uniquement. Tu peux reprendre ton ancien profil dans **Mes cockpits**.
