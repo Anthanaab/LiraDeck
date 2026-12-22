@@ -1,7 +1,7 @@
 # Développer et publier LiraOS
 
 Electron + electron-vite · React 18 + Tailwind · electron-updater (mises à jour auto) ·
-PIXI.js + Cubism (Live2D) · Whisper / synthèse Windows ou Edge TTS (voix).
+PIXI.js + Cubism (Live2D) · transcription en ligne / synthèse Windows ou Edge TTS (voix).
 
 ## Démarrage local
 

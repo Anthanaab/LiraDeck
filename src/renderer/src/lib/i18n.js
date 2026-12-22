@@ -58,8 +58,6 @@ export const EN = {
   "Échec de la mise à jour : {error}. Un antivirus (BitDefender…) bloque peut-être l'installeur — télécharge la dernière version manuellement.":
     'Update failed: {error}. An antivirus (BitDefender…) may be blocking the installer — download the latest version manually.',
   Télécharger: 'Download',
-  'Préparation de la reconnaissance vocale… {percent}%': 'Preparing speech recognition… {percent}%',
-  'Reconnaissance vocale prête ✓': 'Speech recognition ready ✓',
   'Voir les nouveautés': "View what's new",
   'Masquer les nouveautés': "Hide what's new",
   'Tu es à jour ✓': "You're up to date ✓",
@@ -116,8 +114,6 @@ export const EN = {
   Conversation: 'Conversation',
   'Micro inaccessible : {error}': 'Microphone unavailable: {error}',
   'Micro inaccessible : ': 'Microphone unavailable: ',
-  'Préparation du modèle vocal…': 'Preparing speech model…',
-  'Téléchargement du modèle vocal… {pct}%': 'Downloading speech model… {pct}%',
   'Transcription…': 'Transcribing…',
   'Transcription échouée : {error}': 'Transcription failed: {error}',
   'Voix activée — cliquer pour couper': 'Voice on — click to mute',
@@ -201,8 +197,8 @@ export const EN = {
   'Chaque persona peut surcharger cette voix (écran Personas).':
     'Each persona can override this voice (Personas screen).',
   Micro: 'Microphone',
-  'Parle à ton IA — reconnaissance vocale locale (Whisper).':
-    'Talk to your AI — local speech recognition (Whisper).',
+  'Parle à ton IA. Un service en ligne transcrit ta voix.':
+    'Talk to your AI. An online service transcribes your voice.',
   'Raccourci micro (bascule) — marche partout, même en jeu':
     'Mic shortcut (toggle) — works everywhere, even in games',
   'Appuie sur une combinaison…': 'Press a key combination…',
@@ -214,13 +210,11 @@ export const EN = {
   "1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Enregistre pour l'activer. Tu peux aussi cliquer le bouton 🎤 dans le chat.":
     "1st press = starts dictation, 2nd press = stops and sends. Works everywhere, even when a game is in the foreground. Prefer a combination or an F key (e.g. Alt+Q, F4) the game doesn't use — avoid a single letter (it would be captured even while typing). Save to enable it. You can also click the 🎤 button in the chat.",
   'Moteur de reconnaissance': 'Recognition engine',
-  'Local — Whisper (hors-ligne, privé, sans clé)': 'Local — Whisper (offline, private, no key)',
+  'Choisir un service…': 'Choose a service…',
   'Groq — Whisper turbo (rapide, niveau gratuit) ⭐': 'Groq — Whisper turbo (fast, free tier) ⭐',
   'OpenAI — Whisper (payant)': 'OpenAI — Whisper (paid)',
   'OpenRouter — via un modèle audio (ex. Gemini)': 'OpenRouter — via an audio model (e.g. Gemini)',
   'Personnalisé (compatible API OpenAI)': 'Custom (OpenAI API compatible)',
-  'Les moteurs cloud (Groq/OpenAI/OpenRouter) sont bien plus rapides et précis, mais envoient ta voix au service. Le Local reste 100% hors-ligne et privé.':
-    'Cloud engines (Groq/OpenAI/OpenRouter) are much faster and more accurate, but send your voice to the service. Local stays 100% offline and private.',
   'Clé API Groq': 'Groq API key',
   'Clé gratuite sur': 'Free key at',
   '. Défaut : whisper-large-v3-turbo (rapide et précis en français).':
@@ -231,26 +225,6 @@ export const EN = {
   'Modèle audio': 'Audio model',
   "Utilise ta clé OpenRouter. Choisis un modèle qui accepte l'audio en entrée (ex. Gemini). Tous les modèles ne transcrivent pas.":
     'Uses your OpenRouter key. Choose a model that accepts audio input (e.g. Gemini). Not all models transcribe.',
-  Accélération: 'Acceleration',
-  'Auto — GPU si disponible, sinon CPU': 'Auto — GPU if available, otherwise CPU',
-  'GPU (WebGPU) — plus rapide': 'GPU (WebGPU) — faster',
-  'CPU — compatible partout': 'CPU — compatible everywhere',
-  'GPU détecté :': 'GPU detected:',
-  'compatible WebGPU': 'WebGPU compatible',
-  "— l'accélération GPU est disponible. 🚀": '— GPU acceleration is available. 🚀',
-  "— mais WebGPU n'est pas disponible ici, la transcription tournera sur le CPU.":
-    "— but WebGPU isn't available here, transcription will run on the CPU.",
-  'Le GPU accélère fortement la transcription (modèle Small surtout). En cas de souci, on retombe automatiquement sur le CPU.':
-    'The GPU greatly speeds up transcription (especially the Small model). If anything goes wrong, it falls back to the CPU automatically.',
-  'Modèle de reconnaissance': 'Recognition model',
-  'Tiny — le plus rapide, peu précis (~75 Mo)': 'Tiny — fastest, low accuracy (~75 MB)',
-  'Base — rapide, précision moyenne (~145 Mo)': 'Base — fast, medium accuracy (~145 MB)',
-  'Small — précis, recommandé en français (~480 Mo)': 'Small — accurate, recommended for French (~480 MB)',
-  'Téléchargement du modèle vocal… {percent}%': 'Downloading voice model… {percent}%',
-  '✓ Modèle prêt (hors-ligne désormais)': '✓ Model ready (offline from now on)',
-  Réessayer: 'Retry',
-  'Le modèle se télécharge dès que tu le choisis (une seule fois, puis hors-ligne) — comme ça il est prêt avant ta 1re dictée. En français, Small comprend nettement mieux que Tiny/Base. Pense à régler la langue parlée ci-dessous.':
-    'The model downloads as soon as you choose it (once, then offline) — so it\'s ready before your first dictation. For French, Small understands much better than Tiny/Base. Remember to set the spoken language below.',
   'Langue parlée': 'Spoken language',
   'Détection automatique': 'Automatic detection',
   'Envoyer automatiquement après la dictée': 'Send automatically after dictation',
@@ -262,10 +236,8 @@ export const EN = {
     'Synthesized voice → recognition (doesn\'t test your real voice)',
   'Test sans micro': 'Test without mic',
   'Reconnu : ': 'Recognized: ',
-  "Clique « Parler », dis ta phrase, puis « Arrêter » : tu testes la précision réelle de ton micro avec le modèle choisi. La précision dépend beaucoup du modèle (Base < Small).":
-    'Click "Speak", say your sentence, then "Stop": you\'re testing your mic\'s real accuracy with the chosen model. Accuracy depends heavily on the model (Base < Small).',
-  'Le modèle se télécharge une seule fois (au premier usage), puis tout est local et hors-ligne.':
-    'The model downloads only once (on first use), then everything is local and offline.',
+  "Clique « Parler », dis ta phrase, puis « Arrêter » : tu testes la précision réelle de ton micro avec le service choisi.":
+    'Click "Speak", say your sentence, then "Stop": you\'re testing your mic\'s real accuracy with the chosen service.',
   'Ton avatar et ton personnage dans la conversation.': 'Your avatar and your character in the conversation.',
   'Ton avatar': 'Your avatar',
   'Ton nom (remplace {{user}})': 'Your name (replaces {{user}})',
@@ -1268,7 +1240,6 @@ export const EN = {
   'Importer un fichier': 'Import a file',
   'LIRA OS / SYSTÈME': 'LIRA OS / SYSTEM',
   'Catégories de réglages': 'Settings categories',
-  'Téléchargement du modèle… {percent}%': 'Downloading model… {percent}%',
   'Choisis le fournisseur et le modèle utilisés dans le chat.': 'Choose the provider and model used in the chat.',
   'Teste la voix par défaut et choisis comment lire les réponses.':
     'Test the default voice and choose how replies are read.',
@@ -1289,8 +1260,8 @@ export const EN = {
   'Raccourci micro — marche partout, même en jeu': 'Mic shortcut — works everywhere, even in game',
   'Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.':
     'Hold the mic button or key while speaking. Global hold is available on Windows only. Prefer an unused F key.',
-  'Ce choix s’applique au chat, au Deck vocal et aux essais. En ligne, chaque prise audio est envoyée au service choisi. Enregistre le réglage avant un essai.':
-    'This choice applies to the chat, the voice Deck and tests. Online, each audio recording is sent to the chosen service. Save the setting before a test.',
+  'Ce choix s’applique au chat, au Deck vocal et aux essais. Chaque prise audio est envoyée au service choisi. Enregistre le réglage avant un essai.':
+    'This choice applies to the chat, the voice Deck and tests. Each audio recording is sent to the chosen service. Save the setting before a test.',
   'Liaison…': 'Linking…',
   'Le micro est déjà utilisé par Lira.': 'The mic is already in use by Lira.',
   'Limite de 10 secondes atteinte. Prise annulée.': '10-second limit reached. Recording cancelled.',
@@ -1380,7 +1351,13 @@ export const EN = {
   'Préparation impossible.': 'Could not prepare.',
   'Extraits supprimés de ce PC.': 'Clips deleted from this PC.',
   'Impossible de supprimer les extraits.': 'Could not delete the clips.',
-  'Whisper local': 'Local Whisper',
+  'Aucun service de transcription choisi': 'No transcription service selected',
+  'Choisis un service de transcription dans Réglages → Micro.':
+    'Choose a transcription service in Settings → Mic.',
+  'Lira ne transcrit plus la voix sur ce PC. Pour parler au chat et au cockpit, choisis un service en ligne.':
+    'Lira no longer transcribes speech on this PC. To talk to the chat and the cockpit, choose an online service.',
+  'Régler le micro': 'Set up the mic',
+  'Plus tard': 'Later',
   'Audio envoyé à {service}': 'Audio sent to {service}',
 
   // — Libellés du cockpit et du Studio —
@@ -1418,7 +1395,6 @@ export const EN = {
   'Action refusée, capitaine.': 'Action refused, captain.',
   'Écrit « {text} »': 'Typed "{text}"',
   'ton serveur personnalisé': 'your custom server',
-  'ton service de transcription': 'your transcription service',
 
   'Maintenir pour parler, relâcher pour terminer': 'Hold to talk, release to finish',
   'Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne': 'Enter to send · Shift + Enter for a new line',
@@ -1555,7 +1531,6 @@ export const EN = {
   'Refus simulé': 'Simulated refusal',
   'Acceptation simulée': 'Simulated acceptance',
   'aucun envoi': 'nothing sent',
-  'Préparation de Whisper…': 'Preparing Whisper…',
   'Préparation du micro…': 'Preparing the mic…',
   'Écoute en cours': 'Listening',
   'Commande acceptée.': 'Command accepted.',

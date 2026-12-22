@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { dictate, micLabel, prepareMic } from '../lib/dictation.js'
+import { dictate, micLabel, micReady, noService } from '../lib/dictation.js'
 import { startRecording, micBusy, blobToFloat32Mono16k } from '../lib/mic.js'
 import { stopSpeech } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
@@ -35,13 +35,12 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
   async function begin() {
     if (job.current) return
     if (micBusy()) return show(t('Le micro est déjà utilisé par Lira.'))
+    if (!micReady(stt)) return show(t(noService))
     const current = {}
     job.current = current
     setPhase('Préparation du micro…')
     show('')
     try {
-      await prepareMic(stt)
-      if (current !== job.current) return
       stopSpeech()
       const rec = await startRecording()
       if (current !== job.current) return await rec.stop()
@@ -74,7 +73,7 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
       if (!valid()) return
       if (audio.length < 4000 || audio.length > 192000 || !audio.some((v) => Math.abs(v) > 0.015))
         return show(t('Prise trop courte, trop longue ou trop faible. Réessaie.'))
-      const line = await dictate(audio, stt, { prepared: true, deck: true, current: valid })
+      const line = await dictate(audio, stt, { deck: true, current: valid })
       if (!valid()) return
       const result = line.replace(/\s+/gu, ' ').trim()
       if (!result || result.length > 120)

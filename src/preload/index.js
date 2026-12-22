@@ -227,8 +227,7 @@ const api = {
     clearLog: () => ipcRenderer.invoke('image:clearLog')
   },
   app: {
-    version: () => ipcRenderer.invoke('app:version'),
-    gpuInfo: () => ipcRenderer.invoke('app:gpuInfo')
+    version: () => ipcRenderer.invoke('app:version')
   },
   gallery: {
     list: () => ipcRenderer.invoke('gallery:list'),

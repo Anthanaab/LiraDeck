@@ -65,7 +65,7 @@ Les boutons de jeu passent exclusivement par l’API officielle. Les anciens rac
 ## Chat, voix et outils
 
 - **Personnages** — Choisis Ollama sur ton PC ou configure un fournisseur en ligne. Personnalise l’avatar Live2D, les expressions et la voix dans **Personas**.
-- **Micro et lecture** — Dans **Réglages → Micro**, choisis Whisper local ou un service en ligne qui recevra tes prises audio. **Réglages → Voix** propose les voix Windows sur le PC ou Edge TTS en ligne. [Configurer les annonces de vol](docs/lira-deck.md#annonces-de-vol)
+- **Micro et lecture** — Dans **Réglages → Micro**, choisis le service en ligne qui transcrit ta voix et reçoit tes prises audio. Sans service choisi, le micro reste inactif. **Réglages → Voix** propose les voix Windows sur le PC ou Edge TTS en ligne. [Configurer les annonces de vol](docs/lira-deck.md#annonces-de-vol)
 - **Outils** — Configure Spotify, Philips Hue, Home Assistant ou une API HTTP. Tape `/help` dans le chat pour découvrir les commandes.
 
 ### Commander le jeu dans une conversation

@@ -4,7 +4,7 @@ import { micButton } from '../lib/micButton.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { dictionary, phraseKey, chatIntent, chatPhrase } from '../../../shared/deckVoice.js'
 import { startRecording, blobToFloat32Mono16k, beep } from '../lib/mic.js'
-import { dictate, localMic, micLabel, prepareMic } from '../lib/dictation.js'
+import { dictate, micLabel, micReady, noService } from '../lib/dictation.js'
 
 import { localRows, effective, replaceProfile, imported, exported } from '../../../shared/copilot.js'
 import {
@@ -226,7 +226,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
           setMessage(t('Voix trop faible ou durée incorrecte. Aucun envoi.'))
           return
         }
-        const text = await dictate(audio, stt, { prepared: true, deck: true }).catch((error) => {
+        const text = await dictate(audio, stt, { deck: true }).catch((error) => {
           if (current.current === job) setMessage(error.message || t('Transcription impossible.'))
           return null
         })
@@ -261,6 +261,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
       }
       return
     }
+    if (!micReady(stt)) return setMessage(t(noService))
     const next = {
       source: edge === 'down' ? source : null,
       live: enabled,
@@ -270,7 +271,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
     setDiagnosis(null)
     current.current = next
     setMessage('')
-    setPhase(localMic(stt) ? 'Préparation de Whisper…' : 'Préparation du micro…')
+    setPhase('Préparation du micro…')
     try {
       if (next.live) {
         next.id = await api.voiceBegin()
@@ -286,8 +287,6 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
           api.voiceOff()
         }, 2000)
       }
-      await prepareMic(stt)
-      if (current.current !== next) return
       const rec = await startRecording()
       clearTimeout(next.timer)
       if (current.current !== next) {
