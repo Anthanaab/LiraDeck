@@ -107,7 +107,7 @@ Pour préparer un vaisseau hors jeu, sélectionne **Ce cockpit et ce vaisseau** 
 - **Afficher le diagnostic local** montre la dernière transcription, l’action reconnue et le délai entre la fin de la prise et le résultat de la transcription. Le diagnostic est temporaire. Aucun historique de ces commandes n’est écrit.
 - **Exporter le profil** crée un JSON lisible contenant uniquement les associations propres au niveau choisi. Son contenu inclut les identifiants API, les phrases et les réponses. Les associations héritées, le mot déclencheur, les droits et la phrase de connexion en sont exclus. **Importer** montre un aperçu avant remplacement du niveau sélectionné. Vérifie les textes avant de confirmer. L’import ne donne aucune autorisation. Un profil actif peut utiliser jusqu’à 96 textes de réponse distincts.
 
-Lira compare la transcription complète, en conservant les accents et en ignorant les majuscules, les espaces répétés et la ponctuation finale courante. « Sors le train si… » ne correspond pas à « sors le train ». Une transcription erronée peut néanmoins correspondre à une autre phrase. Évite les phrases proches et teste dans le bruit habituel du simulateur.
+Dans le panneau de commande directe, Lira compare la transcription complète, en conservant les accents et en ignorant les majuscules, les espaces répétés et la ponctuation finale courante. « Sors le train si… » ne correspond pas à « sors le train ». Une transcription erronée peut néanmoins correspondre à une autre phrase. Évite les phrases proches et teste dans le bruit habituel du simulateur.
 
 Changer d’onglet ou de rubrique, passer en édition du Deck ou perdre l’autorisation des commandes désactive la voix du jeu. Les messages tapés, les commandes générales de Lira, le pont VoiceAttack et le navigateur réseau ne peuvent pas lancer ces phrases. Aucune action n’est choisie par une IA de conversation, déclenchée par la télémétrie ou répétée automatiquement. L’utilisation en jeu reste à confirmer auprès de CIG.
 
@@ -115,7 +115,11 @@ Changer d’onglet ou de rubrique, passer en édition du Deck ou perdre l’auto
 
 1. Dans **Commandes → Voix du jeu**, associe « Allume les phares » à l’action des phares, sans mettre « Lira » dans la phrase. Un seul enregistrement suffit. Tu peux essayer les deux ordres hors jeu avec **Entraînement avec le personnage**.
 2. Connecte le jeu dans **Cockpit** et vérifie **Commandes actives**. Garde chaque Deck en pilotage. Le micro du personnage reconnaît automatiquement les phrases disponibles pour ton poste et ton vaisseau.
-3. Utilise le bouton micro du chat ou ton raccourci habituel. Dis la phrase enregistrée seule en dix secondes maximum. Choisis des formulations que tu ne risques pas de dire par hasard. Le mot d’appel reste facultatif pour les actions.
+3. Utilise le bouton micro du chat ou ton raccourci habituel. Dans une prise de dix secondes maximum, dis les mots exacts de ta commande, seuls ou au milieu de ta phrase. Choisis des formulations que tu ne risques pas de dire par hasard. Le mot d’appel reste facultatif pour les actions.
+
+Par exemple, « On arrive à la station, **allume les phares**, et tu en penses quoi ? » déclenche une demande pour les phares. Si les confirmations vocales sont cochées, ton personnage confirme le résultat avec sa voix. « On arrive à la station et tu en penses quoi ? » suit ensuite les réglages du chat. Sans envoi automatique, le texte reste dans le champ de saisie. La commande et le résultat du jeu ne sont pas ajoutés au message du modèle.
+
+Privilégie une commande de plusieurs mots. Pour un seul mot au milieu d’une phrase, il faut que la transcription indique une pause de chaque côté par la ponctuation. Les commandes multiples, certaines négations, conditions et citations sont bloquées. Ces filtres peuvent manquer une ambiguïté ou refuser une demande. Utilise **Pause** pour discuter de tes commandes et teste tes formulations avec **Entraînement avec le personnage**.
 
 | Exemple de dictée | Résultat |
 | --- | --- |

@@ -231,7 +231,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
         if (text === null) return
         if (current.current !== job) return
         const name =
-          job.words.get(phraseKey(text)) || (training ? chatIntent(job.words, wake, text)?.action : null)
+          job.words.get(phraseKey(text)) || (training ? chatIntent(job.words, wake, text, true)?.action : null)
         setDiagnosis({ text, ms: Math.round(performance.now() - started), name })
         if (!name) {
           setMessage('Phrase non reconnue. Aucun envoi.')
@@ -314,7 +314,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
     return api.onVoiceMic((edge) => callback.current(edge))
   }, [enabled, training])
 
-  const match = words.get(phraseKey(preview)) || (training ? chatIntent(words, wake, preview)?.action : null)
+  const match = words.get(phraseKey(preview)) || (training ? chatIntent(words, wake, preview, true)?.action : null)
   return (
     <section className="voice-editor space-y-3">
       <div className="hub-section">
@@ -493,7 +493,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                 }}
               />
               <p className="text-xs text-slate-300 flex-1 min-w-48">
-                Enregistre la phrase sans « {wake} ». Dans le chat, dis « {wake} » au début ou à la fin.
+                Enregistre la phrase sans « {wake} ». Dans le chat, glisse ces mots dans ta phrase. « {wake} » reste facultatif.
               </p>
             </div>
             {editing && (

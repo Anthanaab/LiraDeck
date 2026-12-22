@@ -639,6 +639,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
     setTranscribing(true)
     const stt = sttSettingsRef.current
     let clean = ''
+    let mixed = false
     try {
       const blob = await rec.stop()
       if (job.take) job.take.accepted = await finish
@@ -666,7 +667,12 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
       if (micJob.current !== job) return
       if (await deck.report(clean, () => micJob.current === job)) return
       if (micJob.current !== job) return
-      if (await deck.consume(job.take, clean, performance.now() - started)) return
+      const outcome = await deck.consume(job.take, clean, performance.now() - started)
+      if (micJob.current !== job || outcome === true) return
+      if (outcome?.remainder) {
+        clean = outcome.remainder
+        mixed = true
+      }
     } catch (err) {
       if (micJob.current !== job) return
       setError(t('Transcription échouée : {error}', { error: err.message || err }))
@@ -676,7 +682,8 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
 
     if (!clean) return
     // Une commande vocale dictée se déclenche toujours (même sans envoi auto).
-    const cmd = matchCommand(settings.commands, clean)
+    // Le reste de la dictée ne doit jamais déclencher une deuxième commande.
+    const cmd = !mixed && matchCommand(settings.commands, clean)
     if (cmd) {
       executeCommand(cmd)
     } else if (stt.autoSend && !isStreamingRef.current) {

@@ -44,7 +44,10 @@ export function saveAudio(persona, enabled) {
   localStorage.setItem('lira-voice-audio-' + persona, enabled ? 'on' : 'off')
 }
 export function personaVoice(settings) {
-  return voiceChoice(settings, settings.personas.find((p) => p.id === settings.activePersonaId))
+  return voiceChoice(
+    settings,
+    settings.personas.find((p) => p.id === settings.activePersonaId)
+  )
 }
 export function phrasesOnly(rows) {
   return rows.map(({ phrase, aliases, action }) => ({ phrase, aliases, action }))
@@ -85,7 +88,7 @@ export function prepareReplies(rows, voice) {
       stop()
       clips.clear()
     },
-    async say(action, result, unavailable) {
+    async say(action, result, unavailable, waitForEnd = false) {
       if (disposed) return
       const line = chooseLine(
         rows.find((row) => row.action === action),
@@ -108,13 +111,30 @@ export function prepareReplies(rows, voice) {
       }
       playing = true
       stopSpeech()
-      playPrepared(clip)
+      const playback = playPrepared(clip)
         .catch(() => {
           if (id === stamp) unavailable()
         })
         .finally(() => {
           if (id === stamp) playing = false
         })
+      if (waitForEnd) {
+        // Ne pas laisser un périphérique audio bloqué immobiliser le micro.
+        let timeout
+        try {
+          await Promise.race([
+            playback,
+            new Promise((resolve) => {
+              timeout = setTimeout(() => {
+                if (id === stamp) stop()
+                resolve()
+              }, 12000)
+            })
+          ])
+        } finally {
+          clearTimeout(timeout)
+        }
+      }
     }
   }
 }

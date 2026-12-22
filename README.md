@@ -25,7 +25,7 @@ Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action
 
 1. Enregistre **Allume les phares** une seule fois dans **Commandes → Voix du jeu**, sans le nom du personnage.
 2. Connecte le jeu dans **Cockpit** et vérifie que **Commandes actives** apparaît. Le micro du chat reconnaît automatiquement les phrases autorisées.
-3. Pendant la conversation, dis **« Allume les phares »** dans une prise micro. Tu peux aussi ajouter « Lira » au début ou à la fin. **Pause** suspend les commandes vocales du chat jusqu’à **Reprendre**.
+3. Pendant la conversation, dis par exemple « On arrive à la station, **allume les phares**, et tu en penses quoi ? ». La demande part au jeu et le reste de la phrase suit les réglages du chat. Active **Réponses vocales** pour entendre la confirmation avec la voix du personnage. **Pause** suspend les commandes vocales du chat jusqu’à **Reprendre**.
 
 Chaque prise volontaire permet au plus une demande API. Le modèle conversationnel ne pilote jamais le vaisseau. Les messages tapés restent dans le chat. Une question ordinaire reste une conversation.
 

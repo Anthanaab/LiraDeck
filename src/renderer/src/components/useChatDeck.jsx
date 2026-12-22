@@ -215,8 +215,14 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
         : 'Commande non envoyée'
     if (session.current !== grant) return true
     setNotice(result)
-    await grant.speaker?.say(intent.action, result, () => setNotice(result + ' · audio indisponible'))
-    return true
+    await grant.speaker?.say(
+      intent.action,
+      result,
+      () => setNotice(result + ' · audio indisponible'),
+      !!intent.remainder
+    )
+    if (session.current !== grant) return true
+    return intent.remainder ? { remainder: intent.remainder } : true
   }
 
   function nextStep() {
@@ -300,10 +306,11 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
               ? 'Commandes en pause'
               : hint || (
                   <>
-                    Au micro, dis simplement <b>« {example} »</b>
+                    Glisse <b>« {example} »</b> dans ta phrase au micro.
                   </>
                 )}
           </p>
+          {armed && !opened && !audioEnabled && audioOption}
           {reports && <p>Copilote · « {wake}, rapport de situation » · lecture Windows</p>}
           {!localMic(stt) && <p className="text-xs">{micLabel(stt)} · Réglages → Micro</p>}
         </div>

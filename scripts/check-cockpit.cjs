@@ -1687,14 +1687,21 @@ server.addService(
     await expectChats(5)
     await say(order + ' si tu veux')
     assert.equal(taps, 2)
-    await say(variant + ', Nova !', true)
+    await say('On arrive à la station, ' + variant + ', et tu en penses quoi ?', true)
+    await expectChats(6)
+    assert.equal(
+      await app.evaluate(() => globalThis.said.at(-1)),
+      'On arrive à la station et tu en penses quoi ?'
+    )
+    await captureVoice('conversation')
+    console.log('Micro du personnage · une action au milieu de la phrase, confirmation et reste seul au chat')
     assert.equal(taps, 3)
     actionResult = 7
     await say(order)
     await p.getByText('Action bloquée par le jeu', { exact: true }).waitFor()
     actionResult = 1
     assert.equal(taps, 4)
-    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 5)
+    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 6)
     assert.equal(await app.evaluate(() => globalThis.clips.length), 6)
     assert.deepEqual(
       await p.evaluate(() => window.played.map((url) => url.split(',')[1])),
@@ -1714,7 +1721,7 @@ server.addService(
     await p.evaluate(() => window.deliver())
     await p.waitForTimeout(250)
     assert.equal(taps, 4)
-    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 5)
+    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 6)
     console.log(
       'Chat · activation directe, déclencheur au début ou à la fin, mot personnalisé, conversation, isolation, acceptation, refus et annulation pendant la transcription'
     )
@@ -1733,7 +1740,7 @@ server.addService(
     await voiceBar.getByText('Action acceptée', { exact: true }).waitFor()
     assert.equal(taps, 5)
     await say('Comment se passe le vol ?')
-    await expectChats(6)
+    await expectChats(7)
     assert.equal(taps, 5)
     await voiceBar.getByRole('button', { name: 'Pause', exact: true }).click()
     await checkVoice(false)
@@ -1831,7 +1838,7 @@ server.addService(
       assert.equal(taps, 7)
       assert.equal(audioCalls, 5)
       assert.equal(await p.evaluate(() => window.whisperCalls), localCalls)
-      assert.equal(await app.evaluate(() => globalThis.syntheticChat), 6)
+      assert.equal(await app.evaluate(() => globalThis.syntheticChat), 7)
       await chooseProvider('local')
       await click('Cockpit')
       await active.waitFor()

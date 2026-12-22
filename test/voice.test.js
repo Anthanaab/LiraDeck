@@ -224,3 +224,58 @@ test('Micro du personnage · seule la phrase choisie ou une variante enregistré
     advance(1000)
   }
 })
+
+test('Conversation · découpe la commande au milieu sans perdre la question', async () => {
+  const { chatIntent } = await import('../src/shared/deckVoice.js')
+  const words = dictionary([
+    { action, phrase: text, aliases: ['Active les feux'] },
+    { action: 'gear', phrase: 'Sors le train' }
+  ])
+  const match = (line) => chatIntent(words, 'Lira', line, true)
+  assert.deepEqual(match('On arrive à la station, sors le train, et tu en penses quoi ?'), {
+    action: 'gear',
+    remainder: 'On arrive à la station et tu en penses quoi ?'
+  })
+  assert.deepEqual(match('Il fait nuit active les feux et on va où ?'), {
+    action,
+    remainder: 'Il fait nuit et on va où ?'
+  })
+  assert.deepEqual(match('Lira, on approche, ALLUME LES PHARES, dis-moi ce que tu vois.'), {
+    action,
+    remainder: 'Lira, on approche, dis-moi ce que tu vois.'
+  })
+  assert.equal(match('Les phares sont en panne'), null)
+  assert.equal(match('Je sors le trainard du garage'), null)
+  for (const line of [
+    'Je sors le train',
+    'Ne sors le train que si on approche',
+    'Je ne dis pas allume les phares',
+    'Sors le train si on est assez bas',
+    'Quand je dis sors le train tu fais quoi ?',
+    'Tu connais la phrase « allume les phares » ?',
+    'Il dit allume les phares et il part',
+    'On arrive, sors le train puis active les feux',
+    'Sors le train, sors le train',
+    'Allume les phares et coupe le moteur',
+    'On arrive allume les phares non attends',
+    'On arrive, sors le train, annule',
+    'Allume les phares et active les feux'
+  ])
+    assert.equal(match(line)?.action, null, line)
+})
+
+test('Conversation · validation hôte de la dictée entière, verrouillage et prise unique', async () => {
+  const { voice, advance, sent, controls } = await setup()
+  const line = 'On approche, allume les phares, et on va où ?'
+  assert(voice.armChat({ rows, wake: 'Lira', optionalWake: true }))
+  for (const sample of ['Si on approche, allume les phares', line, line]) {
+    const id = voice.begin()
+    advance(1250)
+    assert(voice.finish(id))
+    if (sent.length) controls.lock()
+    await voice.submit({ id, text: sample })
+    await voice.submit({ id, text: sample })
+    assert.equal(sent.length, sample === line ? 1 : 0)
+  }
+  assert.deepEqual(sent, [action])
+})
