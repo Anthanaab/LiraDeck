@@ -44,17 +44,13 @@ export function saveAudio(persona, enabled) {
   localStorage.setItem('lira-voice-audio-' + persona, enabled ? 'on' : 'off')
 }
 export function personaVoice(settings) {
-  return voiceChoice(
-    settings,
-    settings.personas.find((p) => p.id === settings.activePersonaId)
-  )
+  return voiceChoice(settings)
 }
 export function phrasesOnly(rows) {
   return rows.map(({ phrase, aliases, action }) => ({ phrase, aliases, action }))
 }
 
 // Les sons sont préparés avant toute action, dans un ordre indépendant des demandes.
-// Les réponses du jeu et les mesures ne sont jamais envoyées au service de synthèse.
 export function prepareReplies(rows, voice) {
   const clips = new Map(),
     last = new Map()
@@ -62,7 +58,7 @@ export function prepareReplies(rows, voice) {
     stamp = 0,
     playing = false
   const queue = [...new Set([...standard, ...rows.flatMap((row) => [...row.accepted, ...row.refused])])]
-  // Limite la synthèse à trois requêtes parallèles. Un essai précoce peut
+  // Limite la préparation à trois lectures parallèles. Un essai précoce peut
   // attendre sa variante même si elle est encore en file d’attente.
   const workers = Array.from({ length: 3 }, () => Promise.resolve())
   queue.forEach((line, index) => {

@@ -884,6 +884,32 @@
   align-items: start;
   margin-top: 30px;
 }
+.voice-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.voice-choices button {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  text-align: left;
+  border: 1px solid #2b4d60;
+  border-radius: 10px;
+  background: #0f2431;
+  color: #d9edf6;
+}
+.voice-choices span {
+  font-size: 13px;
+  color: #9db7c6;
+}
+.voice-choices button:hover,
+.voice-choices button[aria-checked='true'] {
+  border-color: #56deed;
+}
+.voice-choices button[aria-checked='true'] {
+  background: #123d4c;
+}
 .settings-layout nav {
   display: grid;
   gap: 4px;

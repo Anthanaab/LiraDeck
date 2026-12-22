@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { contextAlerts, alertTypes, alertSettings, flightAlerts } from '../../../shared/flightAlerts.js'
-import { localVoice, speaking, speechEvents } from '../lib/speech.js'
+import { localVoice, shipSpeech, speaking, speechEvents } from '../lib/speech.js'
 import { styles, personaOptions, pickClip, shieldFaces } from '../../../shared/flightPersona.js'
 import VoiceEntry from './VoiceEntry.jsx'
 import { useFlightPersona } from './useFlightPersona.js'
 import { playAlert } from '../lib/flightAudio.js'
 import { micBusy } from '../lib/mic.js'
 import { makeT, useT } from '../lib/i18n.js'
+import { shipVoice, shipVoices } from '../../../shared/shipVoice.js'
 const store = 'lira-flight-alerts-v1'
 function read() {
   try {
@@ -49,9 +50,8 @@ export function useFlightAlerts(settings) {
   const t = makeT(settings?.language)
   const [defaults, set] = useState(read)
   const [ships, updateShips] = useState(readShips)
-  const withRecharge = defaults.recharge.on || [...ships.values()].some((row) => row.recharge.on)
-  const pilot = useFlightPersona(settings, withRecharge)
-  const { options, pack, persona, voice, windows, script } = pilot
+  const pilot = useFlightPersona(settings)
+  const { options, persona, voice, script } = pilot
   const [model, selectModel] = useState('')
   const custom = ships.has(model)
   const values = ships.get(model) ?? defaults
@@ -76,6 +76,9 @@ export function useFlightAlerts(settings) {
     return micBusy() || speaking() || window.speechSynthesis?.speaking
   }
   async function say(notices, test = false) {
+    // Un missile n'attend pas la fin d'une autre annonce.
+    const missile = notices.filter((n) => n.key === 'missile')
+    if (missile.length && !test) cancel()
     if (engine.current || occupied()) {
       if (test) show(t('Micro ou voix occupé. Réessaie après la prise.'))
       return
@@ -85,75 +88,54 @@ export function useFlightAlerts(settings) {
     engine.current = job
     engine.manual = test
     engine.approach = null
-    async function local(text) {
-      const selected = windows ? voice.name : ''
-      const speaker = await localVoice(windows ? voice.language : t.locale, selected)
+    // Voix du vaisseau pour les phrases livrées, Windows pour les textes du joueur.
+    async function read(lines) {
+      const clip = await shipSpeech(lines, voice)
+      signal.throwIfAborted()
+      if (clip) {
+        if (occupied()) return
+        try {
+          await playAlert(new Audio(clip), signal)
+          return t(shipVoices[shipVoice(voice.ship)][0])
+        } catch {
+          signal.throwIfAborted()
+        }
+      }
+      const speaker = await localVoice(voice.language, voice.name)
       signal.throwIfAborted()
       if (!speaker) throw Error(t('Voix Windows indisponible. Vérifie Réglages → Voix.'))
       if (occupied()) return
-      const line = new SpeechSynthesisUtterance(text)
+      const line = new SpeechSynthesisUtterance(lines.join(' '))
       line.voice = speaker
       line.lang = speaker.lang
-      line.rate = windows ? voice.rate : 1
+      line.rate = voice.rate
       await playAlert(line, signal)
-      return speaker.name
+      return 'Windows · ' + speaker.name
     }
+    const texts = (rows) => rows.map((n) => n.text)
     const choose = (notice) => pickClip(options, engine.positions, notice, test ? notice.index : undefined)
+    const ownLine = (n) => {
+      const level = options.includeLevel && Number.isFinite(n.level) ? [n.level + ' %.'] : []
+      return [script[choose(n)], ...level]
+    }
     try {
       const approach = notices.filter((n) => n.key === 'terrain' || n.key === 'sink')
-      if (approach.length) {
-        engine.approach = approach.map((n) => n.key)
-        notices = notices.filter((n) => !approach.includes(n))
-        const name = await local(approach.map((n) => n.text).join(' '))
+      const context = notices.filter((n) => n.key !== 'missile' && Object.hasOwn(contextAlerts, n.key))
+      const others = notices.filter((n) => ![...missile, ...approach, ...context].includes(n))
+      const ownLines = options.usePersona && script
+      for (const [label, rows] of [
+        ['Alerte', missile],
+        ['Approche', approach],
+        ['Vaisseau', context],
+        ['Annonce', others]
+      ]) {
+        if (!rows.length) continue
+        if (rows === approach) engine.approach = rows.map((n) => n.key)
+        const name = await read(rows === others && ownLines ? rows.flatMap(ownLine) : texts(rows))
         if (engine.current === job) engine.approach = null
-        if (name) show(t('Approche · Windows · {name}', { name }))
-        if (!notices.length || signal.aborted) return
+        if (signal.aborted) return
+        if (name) show(t(label) + ' · ' + name)
       }
-      const contextual = notices.filter((n) => Object.hasOwn(contextAlerts, n.key))
-      if (contextual.length) {
-        notices = notices.filter((n) => !contextual.includes(n))
-        const name = await local(contextual.map((n) => n.text).join(' '))
-        if (name && !signal.aborted) show(t('Vaisseau · Windows · {name}', { name }))
-        if (!notices.length || signal.aborted) return
-      }
-      if (windows && options.usePersona && script) {
-        const lines = notices.map((n) => {
-          const level = options.includeLevel && Number.isFinite(n.level) ? ' ' + n.level + ' %.' : ''
-          return script[choose(n)] + level
-        })
-        const name = await local(lines.join(' '))
-        if (!signal.aborted && name) show(persona.name + ' · Windows · ' + name)
-        return
-      }
-      if (!pack) {
-        const name = await local(notices.map((n) => n.text).join(' '))
-        if (!signal.aborted && name) show(t('Voix locale · {name}', { name }))
-        return
-      }
-      let warning = ''
-      for (const notice of notices) {
-        if (signal.aborted || occupied()) return
-        const url = pack.clips[choose(notice)]
-        try {
-          await playAlert(new Audio(url), signal)
-        } catch {
-          if (signal.aborted) return
-          try {
-            await local(notice.text)
-            warning = t('Extrait illisible. Voix locale utilisée.')
-          } catch {
-            warning = t('Extrait et voix locale indisponibles.')
-          }
-          continue
-        }
-        if (!signal.aborted && options.includeLevel && Number.isFinite(notice.level))
-          try {
-            await local(notice.level + ' %.')
-          } catch {
-            warning = t('Voix locale indisponible pour les pourcentages.')
-          }
-      }
-      if (!signal.aborted) show(warning || t('Voix de {name} · lecture sur ce PC', { name: persona.name }))
     } catch (error) {
       if (!signal.aborted) show(error.message || t('Lecture locale indisponible.'))
     } finally {
@@ -213,7 +195,7 @@ export function useFlightAlerts(settings) {
       clearTimeout(timer)
       cancel()
     }
-  }, [defaults, ships, persona?.id, voice, options, pack, t.lang])
+  }, [defaults, ships, persona?.id, voice, options, t.lang])
   return {
     values,
     status,
@@ -250,124 +232,64 @@ export function useFlightAlerts(settings) {
 
 function PersonaSetup({ pilot }) {
   const t = useT()
-  const {
-    persona,
-    voice,
-    windows,
-    options,
-    update,
-    script,
-    pack,
-    prepare,
-    notice,
-    busy,
-    forget,
-    loading,
-    canForget,
-    abort
-  } = pilot
+  const { persona, voice, options, update, script, notice } = pilot
   return (
     <div className="space-y-3">
+      <p className="text-slate-300">
+        {voice?.engine === 'windows'
+          ? 'Windows · ' + (voice.name || t('automatique'))
+          : t(shipVoices[shipVoice(voice?.ship)][0])}{' '}
+        · {t('La voix se choisit dans Réglages → Voix.')}
+      </p>
       <label className="flex flex-wrap gap-3 items-center">
-        {t('Voix des annonces')}
+        {t('Texte des annonces')}
         <select
           className="input flex-1"
           value={options.usePersona ? 'persona' : 'local'}
           onChange={(e) => update({ usePersona: e.target.value === 'persona' })}
         >
-          <option value="local">{t('Windows · annonces simples')}</option>
+          <option value="local">{t('Annonces simples')}</option>
           <option value="persona">{t('Répliques de {name}', { name: persona?.name })}</option>
         </select>
       </label>
       {options.usePersona && (
         <>
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 whitespace-nowrap">
-              {t('Style de {name}', { name: persona?.name })}
-              <select
-                className="input w-auto"
-                disabled={!!busy}
-                value={options.style}
-                onChange={(e) =>
-                  update(personaOptions({ ...options, style: e.target.value, lines: undefined }))
-                }
-              >
-                {Object.entries(styles).map(([id, item]) => (
-                  <option key={id} value={id}>
-                    {t(item.name)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span className="text-slate-300">
-              {windows ? 'Windows · ' + (voice.name || t('automatique')) : voice}
-              {!(windows ? persona?.windowsVoice : persona?.voiceName) ? ' · ' + t('voix globale') : ''}
-            </span>
-          </div>
+          <label className="flex items-center gap-2 whitespace-nowrap">
+            {t('Style de {name}', { name: persona?.name })}
+            <select
+              className="input w-auto"
+              value={options.style}
+              onChange={(e) => update(personaOptions({ ...options, style: e.target.value, lines: undefined }))}
+            >
+              {Object.entries(styles).map(([id, item]) => (
+                <option key={id} value={id}>
+                  {t(item.name)}
+                </option>
+              ))}
+            </select>
+          </label>
           <p className="text-xs text-slate-300">
             {t('Changer de style remplace les répliques principales et conserve tes variantes. Lira alterne les répliques de chaque alerte. Utilise {face} pour le côté du bouclier.')}
           </p>
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
-              disabled={!!busy}
               checked={options.includeLevel}
               onChange={(e) => update({ includeLevel: e.target.checked })}
             />
-            {t('Ajouter le pourcentage exact avec la voix locale Windows')}
+            {t('Ajouter le pourcentage exact')}
           </label>
           {!script && (
             <p role="alert" className="text-amber-300">
               {t('Vérifie les variantes vides ou identiques et les accolades. Seul {face} est accepté pour les boucliers. Les annonces simples prennent le relais.')}
             </p>
           )}
-          {windows ? (
-            <div className="space-y-2">
-              <p>
-                {t('Lecture immédiate sur ce PC, sans préparation. Choisis la voix et le débit dans Réglages → Voix.')}
-              </p>
-              {canForget && (
-                <button className="persona-btn" onClick={forget}>
-                  {t('Supprimer les extraits Edge enregistrés')}
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="rounded-lg border border-slate-700 p-3 space-y-2">
-              <p>
-                {t('La préparation envoie à Microsoft Edge TTS le nom de la voix et les répliques à enregistrer. Les extraits restent sur ce PC. Aucune mesure, conversation ou fiche de persona n’est transmise.')}
-              </p>
-              <div className="flex flex-wrap items-center gap-3">
-                {busy ? (
-                  <button className="persona-btn" onClick={abort}>
-                    {t('Annuler la préparation')}
-                  </button>
-                ) : (
-                  !pack && (
-                    <button className="persona-btn" disabled={loading || !script || !voice} onClick={prepare}>
-                      {t('Préparer la voix')}
-                    </button>
-                  )
-                )}
-                {canForget && !busy && (
-                  <button className="persona-btn" onClick={forget}>
-                    {t('Supprimer les extraits')}
-                  </button>
-                )}
-                <span role="status" className={pack ? 'text-lira-accent' : 'text-amber-300'}>
-                  {t.message(busy) ||
-                    (loading
-                      ? t('Chargement…')
-                      : pack
-                        ? t('Voix prête · {name}', { name: persona.name })
-                        : script
-                          ? t('Voix à préparer · annonces Windows en attendant')
-                          : '')}
-                </span>
-              </div>
-            </div>
-          )}
         </>
+      )}
+      {voice?.engine !== 'windows' && (
+        <p className="text-xs text-slate-300">
+          {t('Les phrases fournies utilisent la voix du vaisseau. Windows lit les textes que tu écris toi-même.')}
+        </p>
       )}
       {notice && (
         <p role="status" className="text-amber-300">
@@ -381,8 +303,7 @@ export function FlightAlerts({
   alerts: { values, change, status, test, pilot, stt, model, custom, toggleShip }
 }) {
   const t = useT()
-  const { options, update, busy, pack, script, windows } = pilot
-  const ready = windows ? !!script : !!pack
+  const { options, update } = pilot
   return (
     <details className="module space-y-3 text-sm flight-announcements">
       <summary className="cursor-pointer font-semibold">
@@ -407,7 +328,7 @@ export function FlightAlerts({
           <span>{t('Connecte ton vaisseau pour lui associer des annonces.')}</span>
         )}
         <p className="text-xs text-slate-400">
-          {t('Le modèle peut mémoriser les alertes activées, les seuils et les textes Windows. La voix et les répliques de Lira restent communes.')}
+          {t('Le modèle peut mémoriser les alertes activées, les seuils et les textes. La voix et les répliques de Lira restent communes.')}
         </p>
       </div>
       <div className="flex flex-wrap gap-3 items-center">
@@ -420,13 +341,13 @@ export function FlightAlerts({
         </label>
         {!options.usePersona && (
           <button className="persona-btn" onClick={() => test()}>
-            {t('Essayer la voix locale')}
+            {t('Essayer la voix')}
           </button>
         )}
         <span role="status">{t.message(status)}</span>
       </div>
       <fieldset className="flight-replies space-y-2">
-        <legend>{t('Approche et vie à bord · lecture Windows locale')}</legend>
+        <legend>{t('Alertes et vie à bord')}</legend>
         {Object.entries({
           terrain: 'Terrain à 30 m ou moins en descente',
           sink: 'Descente rapide · train sorti',
@@ -476,7 +397,7 @@ export function FlightAlerts({
         const line = options.usePersona ? options.lines[key] : row.text
         const shown = line === (options.usePersona ? styleLine : sample) ? t(line) : line
         const edit = (patch) => change({ ...values, [key]: { ...row, ...patch } })
-        const canPreview = ready && !!pilot.script?.[key === 'shield' ? 'shield-avant' : key]
+        const canPreview = !!pilot.script?.[key === 'shield' ? 'shield-avant' : key]
         const variants = options.variants[key]
         const saveVariants = (lines) => update({ variants: { ...options.variants, [key]: lines } })
         const setLine = (value) =>
@@ -490,7 +411,7 @@ export function FlightAlerts({
               </label>
               {key === 'recharge' && (
                 <span className="text-xs text-slate-300">
-                  {t('Lira attend une hausse durable de la charge globale.')}{options.usePersona && !windows && ' ' + t('Active cette annonce avant de préparer la voix Edge.')}
+                  {t('Lira attend une hausse durable de la charge globale.')}
                 </span>
               )}
               {limit && (
@@ -513,7 +434,6 @@ export function FlightAlerts({
                 className="input min-w-48 flex-1"
                 maxLength={120}
                 value={shown}
-                disabled={!!busy}
                 placeholder={t(options.usePersona ? styleLine : sample)}
                 onChange={(e) => setLine(e.target.value)}
               />
@@ -521,11 +441,10 @@ export function FlightAlerts({
                 stt={stt}
                 label={options.usePersona && variants.length < 5 ? t('Dicter / ajouter') : t('Dicter')}
                 title={t('Personnaliser · {name}', { name })}
-                disabled={!!busy}
                 hint={
                   options.usePersona
                     ? t('Écris ou dicte ce que dira {name}. Jusqu’à cinq variantes par alerte.', { name: pilot.persona.name })
-                    : t('Écris ou dicte ton annonce Windows.')
+                    : t('Écris ou dicte ton annonce.')
                 }
                 primary={options.usePersona ? t('Remplacer la réplique') : t('Remplacer l’annonce')}
                 allowVariant={options.usePersona && variants.length < 5}
@@ -560,15 +479,13 @@ export function FlightAlerts({
                     aria-label={t('Variante {n} · {name}', { n: i + 1, name })}
                     maxLength={120}
                     value={line}
-                    disabled={!!busy}
-                    className="input min-w-48 flex-1"
+                        className="input min-w-48 flex-1"
                     onChange={(e) => saveVariants(variants.map((v, j) => (i === j ? e.target.value : v)))}
                   />
                   <button
                     className="persona-btn"
                     aria-label={t('Retirer la variante {n} · {name}', { n: i + 1, name })}
-                    disabled={!!busy}
-                    onClick={() => saveVariants(variants.filter((_, j) => i !== j))}
+                        onClick={() => saveVariants(variants.filter((_, j) => i !== j))}
                   >
                     {t('Retirer')}
                   </button>
@@ -595,7 +512,6 @@ export function FlightAlerts({
       {options.usePersona ? (
         <button
           className="persona-btn"
-          disabled={!!busy}
           onClick={() => update(personaOptions({ ...options, lines: undefined }))}
         >
           {t('Rétablir les répliques principales de ce style')}

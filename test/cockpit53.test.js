@@ -1,8 +1,6 @@
 import {
   personaOptions,
   scriptFor,
-  matchingPack,
-  makePack,
   clipKey,
   pickClip
 } from '../src/shared/flightPersona.js'
@@ -163,27 +161,12 @@ test('Silhouettes originales adaptées au modèle, repli sur le dessin génériq
   assert.equal(silhouette('inconnu'), null)
 })
 
-test('Voix du persona · ne prépare que les textes fixes et toutes les faces, jamais la mesure', async () => {
+test('Répliques du persona · textes fixes pour toutes les faces, jamais la mesure', () => {
   assert.equal(personaOptions().usePersona, false)
   const opts = personaOptions({ style: 'officer', lines: { hydrogen: 'Ravitaillement, commandant ?' } })
   const script = scriptFor(opts)
-  const sent = []
-  const voice = 'fr-FR-DeniseNeural'
-  const pack = await makePack(
-    { voice, script, clean: true },
-    async (text, name) => {
-      sent.push({ text, name })
-      return { ok: true, dataUrl: 'data:audio/mp3;base64,' + Buffer.from(text).toString('base64') }
-    },
-    new AbortController().signal,
-    () => {}
-  )
-  assert.equal(sent.length, 9)
-  assert(sent.every((c) => c.name === voice && !/\d|%/.test(c.text)))
-  assert(matchingPack(pack, voice, script, true))
-  assert(!matchingPack(pack, 'Autre', script, true))
-  assert(!matchingPack(pack, voice, script, false))
-  assert(!matchingPack(pack, voice, { ...script, hydrogen: 'Autre phrase' }, true))
+  assert.equal(Object.keys(script).length, 10)
+  assert(!Object.values(script).some((text) => /\d|%/.test(text)))
   const notices = flightAlerts()(
     { status: 'Flux actif', faceCount: 4, faces: [1, 0.11, 1, 1], hydrogen: 0.07 },
     alertSettings({ enabled: true }),
@@ -197,57 +180,31 @@ test('Voix du persona · ne prépare que les textes fixes et toutes les faces, j
     notices.map((e) => script[clipKey(e.key, e.face)]),
     [opts.lines.hydrogen, 'Alerte, bouclier arrière sous le seuil de sécurité.']
   )
-  assert.equal(sent.length, 9)
-  const updated = []
-  await makePack(
-    { voice, script: { ...script, gear: 'Train verrouillé.' }, clean: true, previous: pack },
-    async (text) => {
-      updated.push(text)
-      return { ok: true, dataUrl: 'data:audio/mp3;base64,YQ==' }
-    },
-    new AbortController().signal,
-    () => {}
-  )
-  assert.deepEqual(updated, ['Train verrouillé.'])
-  pack.clips.gear = 'https://invalid.invalid/clip'
-  assert(!matchingPack(pack, voice, script, true))
   assert.equal(scriptFor(personaOptions({ lines: { hydrogen: '{niveau}' } })), null)
 })
 
-test('Voix du persona · une annulation ou un refus arrête la préparation, aucun renvoi', async () => {
-  const config = { voice: 'test', script: scriptFor(personaOptions()), clean: true }
-  const job = new AbortController()
-  let calls = 0
-  await assert.rejects(
-    makePack(
-      config,
-      async () => {
-        calls++
-        return { ok: false, error: '403', fallbackText: 'Autre voix' }
-      },
-      job.signal,
-      () => {}
-    ),
-    /403/
-  )
-  assert.equal(calls, 1)
-  await assert.rejects(
-    makePack(
-      config,
-      async () => {
-        calls++
-        job.abort()
-        return { ok: true, dataUrl: 'data:audio/mp3;base64,YQ==' }
-      },
-      job.signal,
-      () => {}
-    ),
-    { name: 'AbortError' }
-  )
-  assert.equal(calls, 2)
+test('Missile et saut quantique · une annonce au changement d’état, sans répétition', () => {
+  const read = flightAlerts()
+  const options = alertSettings({ enabled: true, jump: { on: true } })
+  const at = (time, missile, state) =>
+    read(
+      { status: 'Flux actif', model: 'A', systems: { signals: { missile }, quantum: { state } } },
+      options,
+      time
+    ).map((n) => n.key)
+  assert.deepEqual(at(0, 'ok', 'idle'), [])
+  assert.deepEqual(at(400, 'major', 'align'), ['missile'])
+  assert.deepEqual(at(800, 'minor', 'align'), [])
+  assert.deepEqual(at(1200, 'ok', 'travel'), ['jump'])
+  assert.deepEqual(at(1600, 'ok', 'travel'), [])
+  assert.deepEqual(at(9000, 'major', 'cooldown'), ['missile'])
+  // Se connecter en plein saut n’annonce pas un départ.
+  assert.deepEqual(flightAlerts()({ status: 'Flux actif', model: 'A', systems: { quantum: { state: 'travel' } } }, options, 0), [])
+  assert.equal(alertSettings().missile.on, true)
+  assert.equal(alertSettings().jump.on, false)
 })
 
-test('Les variantes tournent par alerte, les essais restent indépendants et les anciennes répliques restent valides', async () => {
+test('Les variantes tournent par alerte, les essais restent indépendants et les anciennes répliques restent valides', () => {
   const legacy = personaOptions({ lines: { gear: 'Train verrouillé.' } })
   assert.deepEqual(legacy.variants.gear, [])
   assert.equal(legacy.lines.gear, 'Train verrouillé.')
@@ -259,7 +216,7 @@ test('Les variantes tournent par alerte, les essais restent indépendants et les
   const pos = new Map()
   const gear = { key: 'gear' }
   const shield = { key: 'shield', face: 'avant' }
-  assert.equal(Object.keys(script).length, 16)
+  assert.equal(Object.keys(script).length, 17)
   assert.equal(script[pickClip(opts, pos, gear)], 'Train verrouillé.')
   assert.equal(script[pickClip(opts, pos, shield)], opts.lines.shield.replace('{face}', 'avant'))
   assert.equal(script[pickClip(opts, pos, gear, 2)], 'Atterrissage en vue.')
@@ -271,30 +228,4 @@ test('Les variantes tournent par alerte, les essais restent indépendants et les
     assert.equal(scriptFor(personaOptions({ ...legacy, variants: { gear: [text] } })), null)
   }
   assert.equal(personaOptions({ variants: { gear: Array(8).fill('a') } }).variants.gear.length, 5)
-  const config = { voice: 'test', script, clean: true }
-  const signal = new AbortController().signal
-  const pack = await makePack(
-    config,
-    async () => ({ ok: true, dataUrl: 'data:audio/mp3;base64,YQ==' }),
-    signal,
-    () => {}
-  )
-  assert(!matchingPack(pack, 'test', scriptFor(legacy), true))
-  const shorter = scriptFor(personaOptions({ ...legacy, variants: { gear: ['Atterrissage en vue.'] } }))
-  const reused = await makePack(
-    { ...config, script: shorter, previous: pack },
-    () => assert.fail('texte déjà enregistré'),
-    signal,
-    () => {}
-  )
-  assert(matchingPack(reused, 'test', shorter, true))
-  await assert.rejects(
-    makePack(
-      { ...config, voice: { engine: 'windows' } },
-      () => assert.fail(),
-      signal,
-      () => {}
-    ),
-    /indisponible/
-  )
 })

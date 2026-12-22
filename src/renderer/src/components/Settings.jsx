@@ -3,6 +3,7 @@ import { useDraft, SharedStyles, SaveBar, Field } from './settingsUI.jsx'
 import WindowsVoice from './WindowsVoice.jsx'
 import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
+import { micSample, samples as shipSamples, shipVoices } from '../../../shared/shipVoice.js'
 import { blobToFloat32Mono16k, dataUrlToBlob, startRecording, beep } from '../lib/mic.js'
 import { dictate, micReady, noService } from '../lib/dictation.js'
 
@@ -81,17 +82,16 @@ export default function Settings({ settings, onSave, initial='general' }) {
     save()
   }
 
-  const [voices, setVoices] = useState([])
-  const [loadingVoices, setLoadingVoices] = useState(false)
   const [voicesError, setVoicesError] = useState(null)
   const [testingVoice, setTestingVoice] = useState(false)
   const [previewNote, setPreviewNote] = useState('')
   const [sample, setSample] = useState('hello')
   const samples = {
-    hello: t('Bonjour, voici ma voix.'),
-    cockpit: t('Attention, le bouclier avant faiblit. On se met à l’abri ?')
+    hello: t(shipSamples.hello),
+    cockpit: t(shipSamples.cockpit)
   }
   const previewing = useRef(false)
+  const preview = useRef(0)
   useEffect(() => () => {
     if(previewing.current) stopSpeech()
   }, [])
@@ -129,29 +129,24 @@ export default function Settings({ settings, onSave, initial='general' }) {
     if (res && res.dev) setUpdateStatus(t('Indisponible en mode développement (uniquement en version installée).'))
   }
 
-  async function loadVoices() {
-    setLoadingVoices(true)
-    setVoicesError(null)
-    const res = await window.api.tts.voices()
-    setLoadingVoices(false)
-    if (res.ok) setVoices(res.voices)
-    else setVoicesError(res.error)
-  }
-
-  async function testVoice() {
+  async function testVoice(voice = draft.voice) {
+    const id = ++preview.current
     setVoicesError(null)
     setPreviewNote('')
     setTestingVoice(true)
     previewing.current = true
+    let note, problem
     try {
-      const note = await speak(samples[sample], voiceChoice(draft))
-      setPreviewNote(note || '')
+      note = await speak(samples[sample], voiceChoice({ ...draft, voice }))
     } catch (error) {
-      setVoicesError(error.message)
-    } finally {
-      previewing.current = false
-      setTestingVoice(false)
+      problem = error.message
     }
+    // Une autre voix a été choisie pendant la lecture.
+    if (id !== preview.current) return
+    previewing.current = false
+    setTestingVoice(false)
+    setPreviewNote(note || '')
+    setVoicesError(problem || null)
   }
 
   // Active la capture du raccourci micro et donne le focus au champ
@@ -234,11 +229,10 @@ export default function Settings({ settings, onSave, initial='general' }) {
   // une machine sans micro, mais ne teste PAS ta voix réelle.
   async function testSynthetic() {
     if (!micReady(draft.stt)) return refuseTest()
-    const phrase = t('Bonjour, ceci est un test de reconnaissance vocale.')
     setSttTest({ running: true, recording: false, status: t('Génération de la voix…'), result: null, error: null })
     try {
-      const tts = await window.api.tts.speak(phrase, draft.voice.name)
-      if (!tts.ok) throw new Error(tts.error || t('TTS indisponible'))
+      const tts = await window.api.tts.speak([t(micSample)], draft.voice.ship, draft.language)
+      if (!tts.ok) throw new Error(t('Voix d’essai indisponible.'))
       const audio = await blobToFloat32Mono16k(dataUrlToBlob(tts.dataUrl))
       setSttTest((s) => ({ ...s, status: t('Transcription…') }))
       const text = await dictate(audio, draft.stt)
@@ -255,7 +249,6 @@ export default function Settings({ settings, onSave, initial='general' }) {
   }
 
   const windows = draft.voice.engine === 'windows'
-  const saveBeforeEdge = !windows && settings.voice.engine === 'windows'
 
   return (
     <SettingsLayout title={t('Réglages')} initial={initial} busy={sttTest.recording} saving={saving}>
@@ -271,72 +264,51 @@ export default function Settings({ settings, onSave, initial='general' }) {
 
       {/* Voix (TTS) */}
       <SettingsPage tab="voice" title={t('Voix')} subtitle={t('Voix des annonces de vol, du copilote et des confirmations de commandes.')}>
-        <Field label={t('Moteur de synthèse')}>
-          <select className="input" aria-label={t('Moteur de synthèse')} value={draft.voice.engine || 'edge'}
-            onChange={(e) => {
-              stopSpeech()
-              set('voice.engine', e.target.value)
-              setVoicesError(null)
-              setPreviewNote('')
-            }}>
-            <option value="windows">{t('Windows · voix installées sur ce PC')}</option>
-            <option value="edge">{t('Microsoft Edge TTS · en ligne')}</option>
-          </select>
-        </Field>
-        <Field label={t('Voix')}>
-          <div className="flex gap-2">
-            {windows ? (
-              <WindowsVoice value={draft.voice.windowsVoice} language={draft.language}
-                onChange={(value) => { set('voice.windowsVoice', value); setPreviewNote(''); setVoicesError(null) }} />
-            ) : voices.length ? (
-              <select
-                value={draft.voice.name}
-                onChange={(e) => { set('voice.name', e.target.value); setPreviewNote(''); setVoicesError(null) }}
-                className="input flex-1"
-              >
-                {voices.map((v) => (
-                  <option key={v.ShortName} value={v.ShortName}>
-                    {v.FriendlyName} ({v.Locale}, {v.Gender})
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                value={draft.voice.name}
-                onChange={(e) => { set('voice.name', e.target.value); setPreviewNote(''); setVoicesError(null) }}
-                placeholder="fr-FR-DeniseNeural"
-                className="input flex-1"
-              />
+        <div>
+          <p className="mb-2 text-sm font-medium">{t('Qui parle ?')}</p>
+          <div className="voice-choices" role="radiogroup" aria-label={t('Qui parle ?')}>
+            {[...Object.entries(shipVoices), ['windows', ['Windows', 'Une voix installée sur ce PC']]].map(
+              ([id, [name, about]]) => {
+                const chosen = windows ? id === 'windows' : id === draft.voice.ship
+                return (
+                  <button key={id} type="button" role="radio" aria-checked={chosen}
+                    onClick={() => {
+                      const voice = id === 'windows' ? { engine: 'windows' } : { engine: 'ship', ship: id }
+                      for (const [key, value] of Object.entries(voice)) set('voice.' + key, value)
+                      testVoice({ ...draft.voice, ...voice })
+                    }}>
+                    <strong>{t(name)}</strong>
+                    <span>{t(about)}</span>
+                  </button>
+                )
+              }
             )}
-            {!windows && <button type="button" onClick={loadVoices} disabled={loadingVoices} className="persona-btn disabled:opacity-40">
-              {loadingVoices ? '…' : t('Charger les voix')}
-            </button>}
           </div>
-          {windows && (
-            <label className="flex items-center gap-3 pt-3 pb-1">
-              {t('Débit de la voix Windows')}
-              <input aria-label={t('Débit de la voix Windows')} type="range" min="0.75" max="1.25" step="0.05"
-                value={draft.voice.windowsRate ?? 1}
-                onChange={e => set('voice.windowsRate', Number(e.target.value))} />
-              <span>{t('{percent} %', { percent: Math.round(100 * (draft.voice.windowsRate ?? 1)) })}</span>
-            </label>
-          )}
+        </div>
+        {/* Windows lit aussi les textes du joueur, absents des voix livrées. */}
+        <Field label={windows ? t('Voix') : t('Voix Windows pour tes propres textes')}>
+          <WindowsVoice value={draft.voice.windowsVoice} language={draft.language}
+            onChange={(value) => { set('voice.windowsVoice', value); setPreviewNote(''); setVoicesError(null) }} />
+          <label className="flex items-center gap-3 pt-3 pb-1">
+            {t('Débit de la voix Windows')}
+            <input aria-label={t('Débit de la voix Windows')} type="range" min="0.75" max="1.25" step="0.05"
+              value={draft.voice.windowsRate ?? 1}
+              onChange={e => set('voice.windowsRate', Number(e.target.value))} />
+            <span>{t('{percent} %', { percent: Math.round(100 * (draft.voice.windowsRate ?? 1)) })}</span>
+          </label>
           <div className="flex items-center gap-2 pt-3 pb-1">
             <select className="input min-w-0 flex-1" aria-label={t('Phrase d’essai')} disabled={testingVoice}
               value={sample} onChange={(e) => { setSample(e.target.value); setPreviewNote(''); setVoicesError(null) }}>
               {Object.entries(samples).map(([id,line]) => <option key={id} value={id}>{line}</option>)}
             </select>
-            <button type="button" onClick={testVoice} disabled={testingVoice || saveBeforeEdge} className="persona-btn disabled:opacity-40">
+            <button type="button" onClick={() => testVoice()} disabled={testingVoice} className="persona-btn disabled:opacity-40">
               {testingVoice ? '…' : t('▶ Tester')}
             </button>
           </div>
-          {saveBeforeEdge && <p className="text-xs text-amber-300">{t('Un instant, le passage à Edge TTS s’enregistre.')}</p>}
           {voicesError && <p role="alert" className="mt-1 text-sm text-red-300">{t.message(voicesError)}</p>}
           {!voicesError && previewNote && <p role="status" className="mt-1 text-sm text-lira-accent">{t.message(previewNote)}</p>}
           <p className="mt-1 text-xs text-lira-muted">
-            {windows
-              ? t('Tout est lu sur ce PC, sans service en ligne. Le micro garde ses propres réglages.')
-              : t('Edge TTS reçoit le texte à lire. En cas d’échec, Lira cherche une voix locale de la même langue sur ce PC.')}
+            {t('Tout est lu sur ce PC, sans service en ligne. Le micro garde ses propres réglages.')}
           </p>
         </Field>
       </SettingsPage>
@@ -552,11 +524,11 @@ export default function Settings({ settings, onSave, initial='general' }) {
             <button
               type="button"
               onClick={testSynthetic}
-              disabled={sttTest.running || windows || settings.voice.engine === 'windows'}
+              disabled={sttTest.running}
               className="rounded-lg bg-lira-accent/20 px-4 py-2 text-sm font-medium text-lira-accent hover:bg-lira-accent/30 disabled:opacity-40"
               title={t('Voix de synthèse → reconnaissance (ne teste pas ta voix réelle)')}
             >
-              {windows || settings.voice.engine === 'windows' ? t('Test sans micro · Edge TTS requis') : t('Test sans micro')}
+              {t('Test sans micro')}
             </button>
           </div>
           {sttTest.status && <p className="mt-2 text-xs text-lira-muted">{sttTest.status}</p>}
@@ -597,6 +569,9 @@ export default function Settings({ settings, onSave, initial='general' }) {
         </p>
         <p className="text-xs text-lira-muted">
           {t('Lira Deck est gratuit, non officiel et indépendant, sans affiliation à Cloud Imperium Games, Roberts Space Industries ou Star Citizen. Ni CIG ni RSI ne l’approuvent ou n’en assurent le support.')}
+        </p>
+        <p className="text-xs text-lira-muted">
+          {t('Voix de vaisseau créées avec Kokoro 82M (licence Apache 2.0), entraîné notamment sur le corpus SIWIS (CC BY 4.0).')}
         </p>
         <p className="text-xs text-lira-muted">
           {t('La télémétrie du jeu est lue sur ce PC et n’est envoyée à aucun service.')}{' '}

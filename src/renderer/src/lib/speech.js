@@ -1,15 +1,21 @@
 import { cleanForSpeech } from '../../../shared/cleanForSpeech.js'
 
-export function voiceChoice(settings, persona) {
+export function voiceChoice(settings) {
   const voice = settings.voice
-  if (voice?.engine === 'windows')
-    return {
-      engine: 'windows',
-      rate: Number.isFinite(voice.windowsRate) ? Math.max(0.75, Math.min(1.25, voice.windowsRate)) : 1,
-      name: persona?.windowsVoice || voice.windowsVoice || '',
-      language: settings.language === 'en' ? 'en-US' : 'fr-FR'
-    }
-  return persona?.voiceName || voice?.name
+  return {
+    engine: voice?.engine === 'windows' ? 'windows' : 'ship',
+    ship: voice?.ship,
+    rate: Number.isFinite(voice?.windowsRate) ? Math.max(0.75, Math.min(1.25, voice.windowsRate)) : 1,
+    name: voice?.windowsVoice || '',
+    language: settings.language === 'en' ? 'en-US' : 'fr-FR'
+  }
+}
+
+// Extrait de la voix du vaisseau, ou null si une ligne n'est pas enregistrée.
+export async function shipSpeech(lines, voice) {
+  if (voice.engine !== 'ship') return null
+  const res = await window.api.tts.speak(lines, voice.ship, voice.language.slice(0, 2))
+  return res?.ok ? res.dataUrl : null
 }
 
 export function systemVoices() {
@@ -23,9 +29,12 @@ let currentAudio = null // lecture ponctuelle en cours
 
 function stopCurrentAudio() {
   if (currentAudio) {
-    currentAudio.pause()
-    currentAudio.src = ''
+    const audio = currentAudio
     currentAudio = null
+    audio.onerror = null
+    audio.pause()
+    audio.onended?.() // libère la lecture interrompue
+    audio.src = ''
   }
 }
 
@@ -63,23 +72,15 @@ export async function localVoice(voice, selected = '') {
   )
 }
 
+// Les phrases livrées utilisent la voix choisie. Windows lit les textes du joueur.
 export async function prepareSpeech(text, voice) {
-  if (voice?.engine === 'windows') {
-    const local = await localVoice(voice.language, voice.name)
-    if (!local) throw Error('Voix Windows indisponible. Choisis une voix installée sur ce PC.')
-    const line = cleanForSpeech(text)
-    if (!line) throw Error('Texte vide après nettoyage.')
-    return { text: line, voice: local, rate: voice.rate }
-  }
-  const res = await window.api.tts.speak(text, voice)
-  if (res?.ok && res.dataUrl) return res.dataUrl
-  if (res?.fallbackText) {
-    const local = await localVoice(voice)
-    if (local) return { text: res.fallbackText, voice: local, reason: res.error }
-  }
-  throw Error(
-    (res?.error || 'Lecture indisponible.') + (res?.fallbackText ? ' Aucune voix locale compatible.' : '')
-  )
+  const line = cleanForSpeech(text)
+  if (!line) throw Error('Texte vide après nettoyage.')
+  const clip = await shipSpeech([line], voice)
+  if (clip) return clip
+  const local = await localVoice(voice.language, voice.name)
+  if (!local) throw Error('Voix Windows indisponible. Choisis une voix installée sur ce PC.')
+  return { text: line, voice: local, rate: voice.rate }
 }
 
 function playLocal(clip) {
@@ -124,8 +125,8 @@ export async function speak(text, voice) {
   await playPrepared(clip)
   if (id === generation)
     return typeof clip === 'string'
-      ? 'Lecture avec Edge TTS.'
-      : (clip.reason ? clip.reason + ' ' : '') + 'Lecture locale avec ' + clip.voice.name + '.'
+      ? 'Lecture avec la voix du vaisseau.'
+      : 'Lecture locale avec ' + clip.voice.name + '.'
 }
 
 export function playPrepared(dataUrl) {

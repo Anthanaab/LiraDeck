@@ -27,6 +27,7 @@
     },
     "files": [
       "out/**/*",
+      "resources/voices/*",
       "package.json"
     ],
     "extraFiles": [
@@ -55,7 +56,6 @@
     "@grpc/grpc-js": "^1.14.7",
     "electron-updater": "^6.8.11",
     "koffi": "3.5.1",
-    "msedge-tts": "2.1.1",
     "protobufjs": "^7.6.6",
     "qrcode.react": "4.2.0",
     "react-markdown": "^10.1.0",

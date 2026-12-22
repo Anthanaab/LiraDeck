@@ -12,6 +12,8 @@ export const alertTypes = {
 }
 
 export const contextAlerts = {
+  missile: ['Missile en approche', 'Missile en approche.'],
+  jump: ['Saut quantique', 'Saut quantique engagé.'],
   welcome: ['Entrée à bord', 'Bienvenue à bord.'],
   reactors: ['Réacteurs allumés', 'Réacteurs opérationnels.'],
   gearUp: ['Train rentré', 'Train rentré, bonne route.'],
@@ -36,7 +38,7 @@ export function alertSettings(saved) {
   ]) {
     const row = saved?.[key]
     values[key] = {
-      on: row?.on === true,
+      on: key === 'missile' ? row?.on !== false : row?.on === true,
       ...(key === 'hull'
         ? { limit: Number.isInteger(row?.limit) ? Math.min(95, Math.max(1, row.limit)) : 50 }
         : {}),
@@ -86,7 +88,7 @@ export function flightAlerts() {
     const lines = []
     const emit = (key, id = key, level = '', face = '') => {
       const row = options[key]
-      if (!row?.on || now - (last.get(id) ?? -Infinity) < 30000) return
+      if (!row?.on || now - (last.get(id) ?? -Infinity) < (key === 'missile' ? 5000 : 30000)) return
       last.set(id, now)
       lines.push({
         key,
@@ -121,6 +123,14 @@ export function flightAlerts() {
     limit('hydrogen', data.hydrogen)
     limit('quantum', data.quantum)
     limit('hull', data.health)
+    // « major » et « minor » sont les deux états d'alarme envoyés par le jeu.
+    if (!['major', 'minor'].includes(data.systems?.signals?.missile)) active.delete('missile')
+    else if (!active.has('missile')) {
+      active.add('missile')
+      emit('missile')
+    }
+    const drive = data.systems?.quantum?.state
+    if (previous?.systems?.quantum && previous.systems.quantum.state !== 'travel' && drive === 'travel') emit('jump')
     if (previous?.indicators?.reactors === false && data.indicators?.reactors === true) emit('reactors')
     if (previous?.approach?.landed === false && data.approach?.landed === true) emit('touchdown')
     if (gear === true && data.indicators?.gear === false) emit('gearUp')

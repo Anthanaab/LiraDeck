@@ -130,8 +130,7 @@ test('Copilote · recharge globale durable, coupure, réarmement et aucune rép�
 test('Les styles préparent des textes fixes facultatifs et conservent les répliques personnalisées', () => {
   for (const style of ['calm', 'technical', 'friendly', 'officer', 'brief']) {
     const options = personaOptions({ style, variants: { recharge: ['Les niveaux remontent.'] } })
-    assert.equal(scriptFor(options).recharge, undefined)
-    const script = scriptFor(options, true)
+    const script = scriptFor(options)
     assert.equal(script.recharge, styles[style].recharge)
     assert.equal(script['recharge-v1'], 'Les niveaux remontent.')
     assert(!Object.values(script).some((text) => /[0-9%{}]/.test(text)))

@@ -103,3 +103,16 @@ export function flightReport(kind, d) {
   }
   return prefix + line
 }
+
+// Phrases des bilans enregistrées avec les voix livrées, toujours en français.
+export const reportLines = [
+  'Simulation.',
+  'Télémétrie indisponible. Vérifie la liaison.',
+  'Réservoir d’hydrogène vide.',
+  'Autonomie inconnue. Il faut au moins trente secondes de consommation mesurable.',
+  'Historique des impacts indisponible.',
+  'Aucun impact détecté sur la période observée.',
+  ...['Intégrité', 'Hydrogène', 'Carburant quantique', ...shieldFaces.map((face) => 'Bouclier ' + face)].flatMap(
+    (name) => [name + ' {niveau} %.', name + ' indisponible.']
+  )
+]

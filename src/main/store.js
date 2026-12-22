@@ -1,5 +1,6 @@
 import { applySettingsPatch } from '../shared/settingsPatch.js'
 import { onlineStt } from '../shared/stt.js'
+import { defaultShipVoice, shipVoice } from '../shared/shipVoice.js'
 import { app, safeStorage } from 'electron'
 import { join } from 'path'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
@@ -88,10 +89,10 @@ const DEFAULT_SETTINGS = {
     openai: ''
   },
   voice: {
-    engine: 'windows', // windows (sur ce PC) | edge (en ligne)
+    engine: 'ship', // ship (voix livrées avec Lira Deck) | windows (voix installées sur ce PC)
+    ship: defaultShipVoice,
     windowsVoice: '',
-    windowsRate: 1,
-    name: 'fr-FR-DeniseNeural'
+    windowsRate: 1
   },
   stt: {
     provider: '', // groq | openai | openrouter | custom ; vide = micro à configurer
@@ -117,10 +118,14 @@ function known(settings) {
       Object.entries(defaults).map(([key, usual]) => [key, typeof value?.[key] === typeof usual ? value[key] : usual])
     )
   const { apiKeys, voice, stt } = DEFAULT_SETTINGS
+  const spoken = pick(voice, settings.voice)
+  // Avant les voix de vaisseau, le moteur enregistré était « windows » ou « edge » : proposer la nouvelle voix.
+  if (!settings.voice?.ship || spoken.engine !== 'windows') spoken.engine = 'ship'
+  spoken.ship = shipVoice(spoken.ship)
   return onlineStt({
     language: settings.language === 'en' ? 'en' : 'fr',
     apiKeys: pick(apiKeys, settings.apiKeys),
-    voice: pick(voice, settings.voice),
+    voice: spoken,
     stt: pick(stt, settings.stt)
   })
 }

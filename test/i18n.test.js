@@ -57,7 +57,7 @@ const allowed = new Set([
   'Affichage de l’ingénierie demandé au cockpit', 'pour trente secondes.',
   'Aucune voix locale compatible.', 'écran(s) rappelé(s). Commandes réseau verrouillées.',
   'en cours d’édition ou de chargement', 'Écran', 'indisponible ou ambigu', '». Choisis une autre phrase.',
-  'Ingénieur', 'Français', 'Português', 'gsk_…'
+  'Ingénieur', 'pour cent.', 'Le bouclier', 'Français', 'Português', 'gsk_…'
 ])
 const spoken = /^(?:pourquoi comment|ne n non|exemple phrase) /
 
@@ -74,7 +74,7 @@ test('Aucun texte français du cockpit n’échappe à la traduction', () => {
     'renderer/src/lib/dictation.js',
     'renderer/src/lib/speech.js',
     ...services.map((name) => 'main/starcitizen/' + name + '.js'),
-    'shared/copilot.js', 'shared/debrief.js', 'shared/deckVoice.js', 'shared/flightAlerts.js', 'shared/flightPersona.js',
+    'shared/copilot.js', 'shared/debrief.js', 'shared/deckVoice.js', 'shared/flightAlerts.js', 'shared/flightPersona.js', 'shared/shipVoice.js',
     'shared/fuel.js', 'main/stt-cloud.js', 'main/tts.js'
   ]
   const missing = []
@@ -98,8 +98,8 @@ test('Les messages reçus avec des valeurs sont traduits sans toucher aux noms',
   assert.equal(en.message('Alerte · Terrain proche'), 'Alert · Terrain close')
   assert.equal(en.message('ship_lights · Action acceptée'), 'ship_lights · Action accepted')
   assert.equal(
-    en.message('Edge TTS a refusé la connexion (403). Réessaie dans une minute. Lecture locale avec Hortense.'),
-    'Edge TTS refused the connection (403). Try again in a minute. Played locally with Hortense.'
+    en.message('Lecture locale avec Hortense.'),
+    'Played locally with Hortense.'
   )
   assert.equal(en.message('Mustang Alpha'), 'Mustang Alpha')
   assert.equal(makeT('fr').message('Flux actif'), 'Flux actif')
@@ -123,5 +123,5 @@ test('La face du bouclier est nommée dans la langue des annonces', () => {
   )
   const options = personaOptions({ usePersona: true })
   assert.equal(scriptFor(options)['shield-avant'], styles.friendly.shield.replace('{face}', 'avant'))
-  assert.match(scriptFor(options, false, makeT('en'))['shield-avant'], /front/)
+  assert.match(scriptFor(options, makeT('en'))['shield-avant'], /front/)
 })

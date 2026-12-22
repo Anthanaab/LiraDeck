@@ -400,34 +400,34 @@ Choisis **MFD ▾ → Trajectoire**. Le variomètre affiche la vitesse verticale
 
 ## Choisir la voix de Lira
 
-Dans **Réglages → Voix**, choisis le moteur de synthèse. Le changement s’applique aux confirmations de commandes et aux annonces de vol. Le copilote reste toujours lu par Windows. Le choix du micro reste indépendant.
+Dans **Réglages → Voix**, clique sur une voix pour la choisir et l’entendre. Le changement s’applique aux confirmations de commandes, au copilote et aux annonces de vol. Le choix du micro reste indépendant.
 
-- **Windows** est le moteur par défaut. Il utilise les voix installées que le système propose à Lira comme locales. La liste peut différer des voix disponibles dans le Narrateur Windows. Sélectionne une voix, ajuste son débit de 75 à 125 %, choisis une phrase d’essai (salutation ou alerte fictive) puis clique sur **Tester**. Si la liste est vide, ajoute une voix dans les paramètres vocaux de Windows et relance Lira. Aucun texte n’est transmis à Edge quand une voix manque.
-- **Edge TTS** est un service en ligne facultatif. Il reçoit le texte à lire et le nom de la voix. Si le service échoue, Lira essaie une voix locale de la même langue.
+- **Ordinateur de bord**, **Intercom**, **Synthétique** et **Vaisseau doux** sont livrées avec Lira Deck, en français et en anglais. Elles lisent toutes les phrases fournies, avec le pourcentage exact, sans connexion.
+- **Windows** utilise les voix installées que le système propose à Lira comme locales. La liste peut différer des voix disponibles dans le Narrateur Windows. Si elle est vide, ajoute une voix dans les paramètres vocaux de Windows et relance Lira.
 
-Les sélections Windows et Edge sont mémorisées séparément. La lecture Windows passe par le système audio, sans fichier à fournir au **Test sans micro**. Le test avec une vraie prise micro reste disponible.
+Les voix de vaisseau ne connaissent que les phrases fournies. Windows lit les textes que tu écris toi-même, ainsi que les bilans du copilote sur l’autonomie chiffrée, les impacts et l’approche. Règle sa voix et son débit au même endroit.
 
 ## Annonces de vol
 
-Dans la fenêtre principale, ouvre **Cockpit → Poste de pilotage → Annonces de vol**. **Essayer la voix locale** fonctionne jeu fermé. Pour les annonces en vol, coche **Activer les annonces de vol**. Les événements et les seuils sont communs aux deux voix d’annonce. Avec **Windows · annonces simples**, les marqueurs `{niveau}` et `{face}` insèrent la valeur en pourcentage et la face mesurée. Une alerte sur la bulle commune indique un niveau global.
+Dans la fenêtre principale, ouvre **Cockpit → Poste de pilotage → Annonces de vol**. **Essayer la voix** fonctionne jeu fermé. Pour les annonces en vol, coche **Activer les annonces de vol**. Les marqueurs `{niveau}` et `{face}` insèrent la valeur en pourcentage et la face mesurée. Une alerte sur la bulle commune indique un niveau global.
 
 Quand le jeu identifie un vaisseau, **Personnaliser pour** crée une copie des réglages communs pour ce modèle. **Revenir aux réglages communs** supprime cette copie après confirmation. Le choix de la voix et les répliques de Lira restent communs.
 
-Les annonces d’entrée à bord, d’allumage des réacteurs, de rentrée du train, d’intégrité faible et de contact au sol sont facultatives. Modifie leurs textes sous **Approche et vie à bord**. Pour la coque, règle le seuil et utilise `{niveau}` pour lire le pourcentage. Ces annonces utilisent une voix Windows locale, même si les autres extraits ont été préparés avec Edge. Le micro est prioritaire. Aucun événement ne déclenche de commande de jeu.
+**Missile en approche** est activée d’office et interrompt une autre annonce en cours. Les annonces de saut quantique, d’entrée à bord, d’allumage des réacteurs, de rentrée du train, d’intégrité faible et de contact au sol sont facultatives. Modifie leurs textes sous **Alertes et vie à bord**. Pour la coque, règle le seuil et utilise `{niveau}` pour lire le pourcentage. Le micro est prioritaire. Aucun événement ne déclenche de commande de jeu.
 
 Les seuils vocaux sont indépendants des alertes visuelles. Par défaut, le carburant est signalé à 15 % et les boucliers à 25 %. Un seuil se réarme après une remontée de cinq points. Deux annonces identiques sont espacées d’au moins 30 secondes pour un même vaisseau. Le train est annoncé au passage de rentré à sorti. Le retour du signal peut également être annoncé.
 
-**Recharge des boucliers** est facultative. Lira surveille une hausse durable de la charge globale. Une redistribution entre faces à charge globale constante ne déclenche aucune annonce. Active cette option avant de préparer les extraits Edge. Les textes prédéfinis et les variantes de Lira sont préparés sans mesures du jeu.
+**Recharge des boucliers** est facultative. Lira surveille une hausse durable de la charge globale. Une redistribution entre faces à charge globale constante ne déclenche aucune annonce.
 
 ### Personnaliser les répliques de Lira
 
-1. Dans **Voix des annonces**, sélectionne **Répliques de Lira**. La voix vient de **Réglages → Voix**.
+1. Dans **Texte des annonces**, sélectionne **Répliques de Lira**. La voix vient de **Réglages → Voix**.
 2. Choisis **Complice**, **Officier de bord**, **Calme**, **Technique** ou **Concise**. Changer de style remplace les répliques principales et conserve tes variantes. Tu peux écrire ou dicter les textes sans demander à une IA de les inventer. Utilise `{face}` pour les boucliers ou écris une phrase commune à toutes les faces.
 3. Clique sur **Dicter / ajouter**, saisis ton texte ou dicte-le, puis clique sur **Remplacer la réplique** ou **Ajouter une variante**. Lira alterne jusqu’à six répliques par alerte, indépendamment des autres alertes. Tu peux modifier ou retirer une variante à tout moment. Les essais ne décalent pas l’ordre de lecture en vol.
-4. Avec Windows, clique directement sur **Écouter**. Avec Edge TTS, relis d’abord les textes puis clique sur **Préparer la voix**. Lira envoie les nouvelles répliques et l’identifiant de la voix à Microsoft. Les versions avant, arrière, gauche, droite et globale sont préparées ensemble. N’inclus aucun secret. La préparation ne lit pas les données du vaisseau. Une fois la voix prête, clique sur **Écouter** pour essayer chaque réplique.
-5. Coche **Activer les annonces de vol**. Si tu coches **Ajouter le pourcentage exact**, Windows lit le niveau après la réplique. Le test utilise le seuil choisi comme exemple. Avec Edge, prépare à nouveau les extraits après modification. **Supprimer les extraits** efface les enregistrements sur ce PC.
+4. Clique sur **Écouter** pour essayer chaque réplique.
+5. Coche **Activer les annonces de vol**. Si tu coches **Ajouter le pourcentage exact**, Lira lit le niveau après la réplique. Le test utilise le seuil choisi comme exemple.
 
-Une seule fenêtre parle sur le PC hôte, même avec plusieurs écrans. En cas d’échec de la préparation, Lira garde les annonces Windows si une voix française locale est disponible. L’ouverture du micro ou une autre réponse vocale interrompt la lecture. Les annonces manquées ne sont pas rejouées. Aucun événement ne déclenche de commande ni d’appel à Edge TTS ou à un modèle.
+Une seule fenêtre parle sur le PC hôte, même avec plusieurs écrans. L’ouverture du micro ou une autre réponse vocale interrompt la lecture. Les annonces manquées ne sont pas rejouées. Aucun événement ne déclenche de commande ni d’appel à un service.
 
 ## Alimentation, voyants et alertes
 

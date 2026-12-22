@@ -711,7 +711,7 @@ server.addService(
     )
     assert.equal(migrated.activePersonaId, 'lira')
     assert.equal(migrated.commands, undefined)
-    assert.equal(migrated.voice.engine, 'windows')
+    assert.equal(migrated.voice.engine, 'ship')
     const mic = 'Control+Shift+F8'
     const checkVoice = async (active) => {
       for (let i = 0; i < 40; i++) {
@@ -727,17 +727,23 @@ server.addService(
     await checkVoice(false)
     await openVoice()
     await click('Réglages de la voix →')
-    await app.evaluate(({ ipcMain }) => {
-      ipcMain.removeHandler('tts:speak')
-      globalThis.edgeCalls = 0
-      ipcMain.handle('tts:speak', (_, clip) => {
-        globalThis.edgeCalls++
-        return { ok: false, error: 'Edge TTS a refusé la connexion (403).', fallbackText: clip.text }
-      })
-    })
     await p.evaluate(() => {
       window.testVoices = [{ name: 'Cloud', lang: 'fr-FR', localService: false }]
       window.heard = []
+      window.ship = []
+      window.realAudio = window.Audio
+      // La lecture est simulée, les extraits viennent bien des voix livrées.
+      window.Audio = class {
+        constructor(src) {
+          this.src = src
+        }
+        async play() {
+          window.ship.push(this.src)
+          queueMicrotask(() => this.onended?.())
+        }
+        pause() {}
+        removeAttribute() {}
+      }
       Object.defineProperty(window, 'speechSynthesis', {
         configurable: true,
         value: {
@@ -758,15 +764,21 @@ server.addService(
         }
       })
     })
-    const engine = p.getByLabel('Moteur de synthèse', { exact: true })
-    // Lira Deck lit par défaut sur ce PC. Edge reste un choix.
-    assert.equal(await engine.inputValue(), 'windows')
-    await engine.selectOption('edge')
-    await p.waitForFunction(async () => (await window.api.settings.get()).voice.engine === 'edge')
-    await click('▶ Tester')
+    const speaker = (name) => p.getByRole('radio', { name })
+    assert.equal(await speaker(/Ordinateur de bord/).getAttribute('aria-checked'), 'true')
+    await speaker(/Intercom/).click()
+    await p.waitForFunction(async () => (await window.api.settings.get()).voice.ship === 'intercom')
+    await p.getByRole('status').filter({ hasText: 'Lecture avec la voix du vaisseau.' }).waitFor()
+    await speaker(/Synthétique/).click()
+    await p.waitForFunction(() => window.ship.length === 2)
+    assert(await p.evaluate(() => window.ship.every((url) => /^data:audio\/mpeg;base64,/.test(url))))
+    assert(await p.evaluate(() => window.ship[0] !== window.ship[1]))
+    if (process.env.LIRA_VOICE_SCREENSHOT)
+      await p.locator('.settings-layout').screenshot({ path: process.env.LIRA_VOICE_SCREENSHOT })
+    await speaker(/^Windows/).click()
     await p
       .getByRole('alert')
-      .filter({ hasText: /403.*Aucune voix locale/ })
+      .filter({ hasText: /Voix Windows indisponible/ })
       .waitFor()
     await p.evaluate(() => window.testVoices.push({ name: 'Locale', lang: 'fr-FR', localService: true }))
     await click('▶ Tester')
@@ -775,7 +787,9 @@ server.addService(
       .filter({ hasText: /Lecture locale avec Locale/ })
       .waitFor()
     assert.deepEqual(await p.evaluate(() => window.heard), [['Locale', 'Bonjour, voici ma voix.', 1]])
-    await engine.selectOption('windows')
+    // La liste des voix se relit en rouvrant la rubrique.
+    await p.getByText('Micro', { exact: true }).click()
+    await p.getByText('Voix', { exact: true }).first().click()
     const choice = p.getByLabel('Voix Windows', { exact: true })
     assert.equal(await choice.locator('option').count(), 2)
     await choice.selectOption('Locale')
@@ -795,8 +809,7 @@ server.addService(
     await click('Cockpit')
     const settingsAlerts = p.locator('.flight-announcements')
     await settingsAlerts.locator('summary').click()
-    await settingsAlerts.getByLabel('Voix des annonces').selectOption('persona')
-    assert.equal(await settingsAlerts.getByText('Préparer la voix').count(), 0)
+    await settingsAlerts.getByLabel('Texte des annonces').selectOption('persona')
     await settingsAlerts.getByRole('button', { name: 'Personnaliser · Hydrogène' }).click()
     const voiceEditor = p.getByRole('dialog')
     await voiceEditor.getByLabel('Texte à vérifier').fill('On fait le plein ?')
@@ -804,7 +817,6 @@ server.addService(
     await settingsAlerts.getByRole('button', { name: 'Écouter la variante 1 · Hydrogène' }).click()
     await p.waitForFunction(() => window.heard.length === 3)
     assert.deepEqual(await p.evaluate(() => window.heard[2]), ['Locale', 'On fait le plein ?', 0.95])
-    assert.equal(await app.evaluate(() => globalThis.edgeCalls), 2)
     await settingsAlerts.getByLabel('Style de Lira').selectOption('calm')
     const recharge = settingsAlerts.getByLabel('Recharge des boucliers', { exact: true })
     assert.equal(await recharge.isChecked(), false)
@@ -816,21 +828,22 @@ server.addService(
       'Les boucliers se rechargent.',
       0.95
     ])
-    assert.equal(await app.evaluate(() => globalThis.edgeCalls), 2)
     await recharge.uncheck()
-    await settingsAlerts.getByLabel('Voix des annonces').selectOption('local')
+    await settingsAlerts.getByLabel('Texte des annonces').selectOption('local')
     await click('Réglages')
     await p.getByText('Voix', { exact: true }).first().click()
     assert.equal(await choice.inputValue(), 'Locale')
-    await engine.selectOption('edge')
-    assert(await p.getByRole('button', { name: '▶ Tester', exact: true }).isDisabled())
-    await p.waitForFunction(async () => (await window.api.settings.get()).voice.engine === 'edge')
-    console.log('Windows · débit, voix locale, essai de variante du persona, zéro appel Edge en mode Windows')
+    assert.equal(await p.evaluate(() => window.ship.length), 2)
+    await speaker(/Intercom/).click()
+    await p.waitForFunction(async () => (await window.api.settings.get()).voice.engine === 'ship')
+    await p.waitForFunction(() => window.ship.length === 3)
+    console.log('Voix · quatre voix livrées, Windows au choix avec débit et voix locale, essai de variante')
     await p.evaluate(() => {
+      window.Audio = window.realAudio
       delete window.speechSynthesis
       delete window.SpeechSynthesisUtterance
     })
-    console.log('Réglages voix · 403 simulé, exclusion de la voix distante, lecture locale')
+    console.log('Réglages voix · exclusion de la voix distante, lecture locale')
     await p.getByText('Micro', { exact: true }).click()
     await click('Modifier')
     const capture = p.locator('input:focus').first()
@@ -838,13 +851,6 @@ server.addService(
     await p.getByText(/Raccourci micro .* actif/).waitFor()
     assert.equal(await p.evaluate(async () => (await window.api.settings.get()).stt.globalKey), mic)
     assert(await app.evaluate(({ globalShortcut }, key) => globalShortcut.isRegistered(key), mic))
-    await app.evaluate(({ ipcMain }) => {
-      ipcMain.removeHandler('tts:speak')
-      ipcMain.handle('tts:speak', (_, clip) => ({
-        ok: true,
-        dataUrl: 'data:audio/wav;base64,' + Buffer.from(clip.text).toString('base64')
-      }))
-    })
     // Endpoint de transcription compatible OpenAI, entièrement synthétique sur loopback.
     // La capture, le décodage et l'envoi restent réels. Seul le texte rendu est choisi ici.
     await p.evaluate(() => {
@@ -1343,10 +1349,30 @@ server.addService(
     await p.evaluate((text) => {
       window.spoken = text
     }, spoken)
+    const fakeAudio = () =>
+      p.evaluate(() => {
+        window.oldAudio = window.Audio
+        window.Audio = class {
+          constructor(src) {
+            this.src = src
+          }
+          async play() {
+            window.timeline.push(this.src.startsWith('data:audio/mpeg;base64,') ? 'vaisseau' : this.src)
+          }
+          pause() {
+            window.timeline.push('pause')
+          }
+          removeAttribute() {}
+        }
+      })
+    await fakeAudio()
     for (const cancel of [true, false]) {
+      await p.evaluate(() => {
+        window.timeline = []
+      })
       await p.locator('.flight-announcements summary').click()
-      await click('Essayer la voix locale')
-      await p.waitForFunction(() => window.speechSynthesis.line)
+      await click('Essayer la voix')
+      await p.waitForFunction(() => window.timeline.length === 1)
       await click('Commandes')
       await voice.click()
       await click('Tester au micro')
@@ -1361,74 +1387,21 @@ server.addService(
       await auxDeck.waitForFunction(async () => !(await window.liraDeck.read()).mic)
       await click('Cockpit')
       await p.waitForTimeout(600)
-      const event = [['Locale', 'Hydrogène à 15 %.'], 'annulation', 'micro']
-      assert.deepEqual(await p.evaluate(() => window.timeline), cancel ? event : [...event, ...event])
+      assert.deepEqual(await p.evaluate(() => window.timeline), ['vaisseau', 'pause', 'micro'])
       for (const win of [hostDeck, auxDeck]) assert.deepEqual(await win.evaluate(() => window.timeline), [])
       assert.equal(taps, 0)
     }
-    // Préparation explicite hors jeu, puis choix des extraits sur le PC hôte.
-    // Ne jamais laisser ce test appeler le service Edge ni utiliser le vrai micro.
-    await app.evaluate(({ ipcMain }) => {
-      globalThis.preflight = []
-      // Un WAV PCM silencieux de 100 ms pour exercer le décodeur audio Chromium.
-      const wav = Buffer.alloc(844, 128)
-      Buffer.from(
-        '524946464403000057415645666d74201000000001000100401f0000401f0000010008006461746120030000',
-        'hex'
-      ).copy(wav)
-      globalThis.alertWave = 'data:audio/wav;base64,' + wav.toString('base64')
-      globalThis.refuse = true
-      ipcMain.removeHandler('tts:speak')
-      ipcMain.handle('tts:speak', (_, clip) => {
-        globalThis.preflight.push(clip)
-        if (globalThis.refuse) return { ok: false, error: '403', fallbackText: clip.text }
-        return { ok: true, dataUrl: globalThis.alertWave }
-      })
-    })
+    // Une réplique écrite par le joueur est lue par Windows, sans préparation.
     const announcements = p.locator('.flight-announcements')
     const openAlerts = () => announcements.locator('summary').click()
-    const narrator = announcements.getByLabel('Voix des annonces')
+    const narrator = announcements.getByLabel('Texte des annonces')
     await openAlerts()
     await narrator.selectOption('persona')
     await announcements.getByLabel('Style de Lira').selectOption('officer')
     const line = 'Une escale, Commandant ?'
     await announcements.getByLabel('Réplique · Carburant quantique').fill(line)
-    assert.equal(await app.evaluate(() => globalThis.preflight.length), 0)
-    await click('Préparer la voix')
-    await announcements.getByText(/403/).waitFor()
-    assert.equal(await app.evaluate(() => globalThis.preflight.length), 1)
-    await app.evaluate(() => {
-      globalThis.preflight = []
-      globalThis.refuse = false
-    })
-    await click('Préparer la voix')
-    const readyVoice = announcements.getByText('Voix prête · Lira')
-    await readyVoice.waitFor()
-    const prepared = await app.evaluate(() => globalThis.preflight)
-    assert.equal(prepared.length, 10)
-    assert(prepared.some((c) => c.text === 'On fait le plein ?'))
-    assert(prepared.every((c) => c.voice === 'fr-FR-DeniseNeural' && !/persona-privé|%|\d/.test(c.text)))
-    assert(prepared.some((c) => c.text === line))
     if (process.env.LIRA_ALERTS_SCREENSHOT)
       await announcements.screenshot({ path: process.env.LIRA_ALERTS_SCREENSHOT })
-    const fakeAudio = () =>
-      p.evaluate(() => {
-        window.oldAudio = window.Audio
-        window.Audio = class {
-          constructor(src) {
-            this.src = src
-          }
-          play() {
-            window.timeline.push(this.src)
-            return Promise.resolve()
-          }
-          pause() {
-            window.timeline.push('pause')
-          }
-          removeAttribute() {}
-        }
-      })
-    await fakeAudio()
     await p.evaluate(() => {
       window.timeline = []
     })
@@ -1439,9 +1412,8 @@ server.addService(
     await listen.waitFor()
     await click('Annuler l’écoute')
     await auxDeck.waitForFunction(async () => !(await window.liraDeck.read()).mic)
-    const clipUrl = await app.evaluate(() => globalThis.alertWave)
     await p.waitForTimeout(600)
-    assert.deepEqual(await p.evaluate(() => window.timeline), [clipUrl, 'pause', 'micro'])
+    assert.deepEqual(await p.evaluate(() => window.timeline), [['Locale', line], 'annulation', 'micro'])
     for (const win of [hostDeck, auxDeck]) assert.deepEqual(await win.evaluate(() => window.timeline), [])
     await p.evaluate(() => {
       window.Audio = window.oldAudio
@@ -1449,13 +1421,11 @@ server.addService(
     await click('Réglages')
     await click('Cockpit')
     await openAlerts()
-    await readyVoice.waitFor()
     assert.equal(await narrator.inputValue(), 'persona')
     assert.equal(await announcements.getByLabel('Réplique · Carburant quantique').inputValue(), line)
     await narrator.selectOption('local')
-    assert.equal(await app.evaluate(() => globalThis.preflight.length), 10)
     console.log(
-      'Persona · styles séparés, refus 403, préparation unique, restauration du cache et coupure avant micro'
+      'Persona · styles séparés, réplique du joueur lue par Windows, coupure avant micro'
     )
     await p.evaluate(() => {
       delete navigator.mediaDevices.getUserMedia
@@ -1870,7 +1840,7 @@ server.addService(
         value: {
           getVoices: () => [
             { name: 'Cloud', localService: false, lang: 'fr-FR' },
-            { name: 'Système', localService: true, lang: 'fr-FR' }
+            { name: 'Locale', localService: true, lang: 'fr-FR' }
           ],
           speak(line) {
             window.lines.push([line.voice.name, line.text])
@@ -1892,35 +1862,29 @@ server.addService(
     await p.getByLabel('Activer les annonces de vol').check()
     await p.waitForFunction(() => window.lines.length > 0)
     await p.waitForTimeout(1000)
-    assert.deepEqual(await p.evaluate(() => window.lines), [['Système', 'Réserve 0']])
+    assert.deepEqual(await p.evaluate(() => window.lines), [['Locale', 'Réserve 0']])
     await p.getByLabel('Activer les annonces de vol').uncheck()
     await fakeAudio()
     await p.evaluate(() => {
       window.timeline = []
+      window.lines = []
     })
-    await narrator.selectOption('persona')
-    await readyVoice.waitFor()
-    const previousRequests = await app.evaluate(() => globalThis.preflight.length)
+    // Texte d’origine : voix du vaisseau, une seule lecture.
+    await p.getByLabel('Annonce · Carburant quantique').fill('')
     await p.getByLabel('Activer les annonces de vol').check()
     await p.waitForFunction(() => window.timeline.length === 1)
     await p.waitForTimeout(900)
-    assert.deepEqual(await p.evaluate(() => window.timeline), [clipUrl])
-    assert.equal(await app.evaluate(() => globalThis.preflight.length), previousRequests)
+    assert.deepEqual(await p.evaluate(() => window.timeline), ['vaisseau'])
+    assert.deepEqual(await p.evaluate(() => window.lines), [])
     await p.getByLabel('Activer les annonces de vol').uncheck()
-    assert.deepEqual(await p.evaluate(() => window.timeline), [clipUrl, 'pause'])
-    await p.evaluate(() => {
-      window.Audio = window.oldAudio
-      window.lines = []
-    })
+    assert.deepEqual(await p.evaluate(() => window.timeline), ['vaisseau', 'pause'])
+    await narrator.selectOption('persona')
     await announcements.getByLabel('Ajouter le pourcentage exact', { exact: false }).check()
     await p.getByLabel('Activer les annonces de vol').check()
-    await announcements.getByText('Voix de Lira · lecture sur ce PC').waitFor()
-    assert.deepEqual(await p.evaluate(() => window.lines), [['Système', '0 %.']])
+    await p.waitForFunction(() => window.lines.length > 0)
+    assert.deepEqual(await p.evaluate(() => window.lines), [['Locale', line + ' 0 %.']])
     await p.getByLabel('Activer les annonces de vol').uncheck()
-    assert.equal(await app.evaluate(() => globalThis.preflight.length), previousRequests)
-    console.log('Annonce en vol · WAV décodé par Chromium, zéro lu localement, aucune nouvelle requête TTS')
-    await click('Supprimer les extraits')
-    await announcements.getByText('Extraits supprimés de ce PC.').waitFor()
+    console.log('Annonce en vol · voix du vaisseau pour les textes livrés, Windows pour ceux du joueur')
     await narrator.selectOption('local')
     await p.evaluate(() => {
       window.Audio = window.oldAudio
@@ -1976,13 +1940,15 @@ server.addService(
     await p.getByText('Commandes actives', { exact: true }).waitFor()
     await click('Activer la voix du jeu (1)')
     await talk.waitFor()
-    // Réponses vocales simulées. Edge ne reçoit que les textes fixes de confirmation.
+    // Réponses vocales simulées. Les bilans du copilote passent ici par la voix Windows.
     await app.evaluate(({ ipcMain }) => {
       globalThis.clips = []
       ipcMain.removeHandler('tts:speak')
       ipcMain.handle('tts:speak', (_, clip) => {
+        const [text] = clip.lines
+        if (/Hydrogène|impact|cockpit/.test(text)) return { ok: false }
         globalThis.clips.push(clip)
-        return { ok: true, dataUrl: 'data:audio/wav;base64,' + Buffer.from(clip.text).toString('base64') }
+        return { ok: true, dataUrl: 'data:audio/wav;base64,' + Buffer.from(text).toString('base64') }
       })
     })
     await p.evaluate(() => {
@@ -2064,7 +2030,7 @@ server.addService(
     await heard('Essai · aucun envoi')
     assert.equal(await app.evaluate(() => globalThis.clips.length), 0)
     assert.equal(taps, 1)
-    console.log('Copilote · questions au raccourci depuis le Cockpit, réponse locale, zéro action, aucun appel à Edge')
+    console.log('Copilote · questions au raccourci depuis le Cockpit, réponse locale, zéro action')
     await openVoice()
     await p.getByLabel('Mot d’appel facultatif').fill('Nova')
     await click('Activer la voix du jeu (1)')
@@ -2073,7 +2039,7 @@ server.addService(
     await p.waitForTimeout(300)
     const clips = await app.evaluate(() => globalThis.clips)
     assert.equal(clips.length, 6)
-    assert(clips.every((c) => c.voice === 'fr-FR-DeniseNeural' && !c.text.includes(spoken)))
+    assert(clips.every((c) => c.voice === 'intercom' && !c.lines[0].includes(spoken)))
     const order = 'Nova, ' + spoken
     await dictate(order)
     await p.getByText(/Action acceptée/).waitFor()

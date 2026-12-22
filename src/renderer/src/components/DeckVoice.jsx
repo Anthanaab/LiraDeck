@@ -104,7 +104,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
     speaker.current?.dispose()
     speaker.current = null
   }
-  // Réponse lue par Windows sur ce PC. Une question n'envoie jamais d'action au jeu.
+  // Réponse lue sur ce PC. Une question n'envoie jamais d'action au jeu.
   async function answer(text, job) {
     const screen = displayIntent(wake, text)
     const kind = reportIntent(wake, text)
@@ -121,10 +121,9 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
       : flightReport(kind, data)
     setMessage(line)
     const token = (reading.current = {})
-    const local = voice?.engine === 'windows' ? voice : { engine: 'windows', rate: 1 }
-    void speak(line, { ...local, language: 'fr-FR' })
+    void speak(line, { ...voice, language: 'fr-FR' })
       .catch(() => {
-        if (reading.current === token) setMessage(line + ' · ' + t('Audio Windows indisponible'))
+        if (reading.current === token) setMessage(line + ' · ' + t('Audio indisponible'))
       })
       .finally(() => {
         if (reading.current === token) reading.current = null
@@ -659,9 +658,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                 }}
               />{' '}
               <strong>{t('Réponses vocales de Lira')}</strong> ·{' '}
-              {voice?.engine === 'windows'
-                ? t('Les réponses sont lues par Windows sur ce PC.')
-                : t('À l’activation ou en entraînement, Edge TTS reçoit les textes de réponse standard et personnalisés. N’inscris aucun secret.')}
+              {t('Les réponses sont lues sur ce PC.')}
             </label>
           )}
           {!enabled && !training && (
@@ -678,7 +675,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                   }}
                 />{' '}
                 <strong>{t('Questions au copilote')}</strong> ·{' '}
-                {t('Même si les commandes du jeu sont verrouillées. Aucune action, réponse lue par Windows sur ce PC.')}
+                {t('Même si les commandes du jeu sont verrouillées. Aucune action, réponse lue sur ce PC.')}
               </label>
               {copilot && (
                 <p>

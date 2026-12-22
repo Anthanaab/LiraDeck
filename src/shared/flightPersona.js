@@ -95,11 +95,9 @@ export function pickClip(options, positions, notice, preview) {
   return clipKey(key, face, index)
 }
 
-// Les packs Edge existants restent utilisables tant que la nouvelle annonce est désactivée.
-export function scriptFor(options, withRecharge = false, faceName = (face) => face) {
+export function scriptFor(options, faceName = (face) => face) {
   const lines = {}
   for (const key of keys) {
-    if (!withRecharge && key === 'recharge') continue
     const primary = options.lines[key].trim() || styles[options.style][key]
     const phrases = [primary, ...options.variants[key].map((v) => v.trim())]
     const unique = new Set(phrases.map((v) => v.normalize('NFC').toLowerCase()))
@@ -113,46 +111,4 @@ export function scriptFor(options, withRecharge = false, faceName = (face) => fa
     }
   }
   return lines
-}
-const validAudio = (url) =>
-  typeof url === 'string' && /^data:audio\/(?:mp3|mpeg|wav);base64,[a-z0-9+/]+=*$/i.test(url)
-export function matchingPack(pack, voice, script, clean) {
-  if (!script || !pack || pack.voice !== voice || pack.clean !== clean) return false
-  if (Object.keys(pack.script || {}).length !== Object.keys(script).length) return false
-  return Object.entries(script).every(
-    ([key, text]) => pack.script?.[key] === text && validAudio(pack.clips?.[key])
-  )
-}
-
-// Uniquement à la demande depuis le bouton de préparation. Aucune synthèse en vol.
-export async function makePack({ voice, script, clean, previous }, speak, signal, progress) {
-  if (typeof voice !== 'string' || !voice || !script) throw Error('Préparation Edge indisponible.')
-  const clips = {}
-  const audio = new Map()
-  // Un changement de réplique ne renvoie pas les textes déjà enregistrés.
-  if (previous?.voice === voice && previous.clean === clean) {
-    const requested = new Set(Object.values(script))
-    for (const [key, text] of Object.entries(previous.script || {})) {
-      if (requested.has(text) && validAudio(previous.clips?.[key])) audio.set(text, previous.clips[key])
-    }
-  }
-  const total = new Set(Object.values(script)).size
-  for (const [key, text] of Object.entries(script)) {
-    signal.throwIfAborted()
-    if (!audio.has(text)) {
-      const result = await speak(text, voice)
-      signal.throwIfAborted()
-      if (!result?.ok || !validAudio(result.dataUrl)) {
-        throw Error(
-          result?.error?.includes('403')
-            ? 'Edge TTS a refusé la connexion (403). Réessaie dans une minute.'
-            : 'Préparation impossible. Vérifie la voix et la connexion.'
-        )
-      }
-      audio.set(text, result.dataUrl)
-      progress(audio.size, total)
-    }
-    clips[key] = audio.get(text)
-  }
-  return { voice, script, clean, clips }
 }

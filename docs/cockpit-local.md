@@ -19,17 +19,15 @@ Pour les essais, utilise **Cockpit → En vol**, jeu fermé.
 
 ## Voix du cockpit
 
-Les **Questions au copilote** facultatives sont traitées par correspondance de phrases au micro. Une question reconnue affiche un bilan local et Windows le lit si une voix locale est disponible. Les mesures ne sont transmises à aucun service en ligne. Le service de transcription choisi reçoit la prise de parole si tu utilises un micro en ligne. Les deux annonces d’approche utilisent Windows. Ces fonctions n’envoient aucune commande. La hauteur radar concerne le terrain et ne mesure pas la distance à une plateforme.
+Les **Questions au copilote** facultatives sont traitées par correspondance de phrases au micro. Une question reconnue affiche un bilan local et le lit avec la voix choisie. Les mesures ne sont transmises à aucun service en ligne. Le service de transcription choisi reçoit la prise de parole si tu utilises un micro en ligne. Ces fonctions n’envoient aucune commande. La hauteur radar concerne le terrain et ne mesure pas la distance à une plateforme.
 
-Les **Annonces de vol** facultatives sont distinctes des confirmations de commandes. Elles sont désactivées par défaut. Le mode par défaut utilise une voix française déclarée locale par Windows. Les mesures et les seuils ne sont pas envoyés au service de synthèse. L’ouverture du micro interrompt une annonce en cours. Les alertes ne commandent jamais le jeu.
+Les **Annonces de vol** facultatives sont distinctes des confirmations de commandes. Elles sont désactivées par défaut. Les mesures et les seuils restent sur ce PC. L’ouverture du micro interrompt une annonce en cours. Les alertes ne commandent jamais le jeu.
 
-Dans **Réglages → Voix**, **Windows**, choisi par défaut, lit les confirmations et les annonces sur le PC. Seules les voix signalées comme locales sont sélectionnables. En cas d’indisponibilité, Lira ne bascule pas vers Edge. Le service de transcription reste indépendant. **Tester** utilise la voix Windows choisie.
+Les quatre voix de vaisseau de **Réglages → Voix** sont des extraits enregistrés et livrés avec l’application. Aucun texte n’est envoyé à un service en ligne. Les textes que tu écris toi-même sont lus par une voix Windows signalée comme locale. Si aucune voix locale n’est installée, le résultat reste affiché sans être lu.
 
-Si tu choisis **Répliques de Lira** avec le moteur **Edge TTS**, **Préparer la voix** envoie à Microsoft Edge TTS les répliques fixes affichées, y compris toutes les variantes de bouclier, et l’identifiant de la voix. Ne saisis aucune information privée dans les textes. Le service peut voir ton adresse IP. La préparation est indépendante des événements du jeu et demande une action de ta part. Annuler arrête les demandes suivantes, une requête déjà transmise ne peut pas être retirée.
+Lira mémorise le ton et les phrases sur le PC, hors des exports. Les extraits Edge TTS préparés avec la version 0.1.0 sont effacés au démarrage.
 
-Lira mémorise le ton et les phrases sur le PC. Les extraits préparés et leur texte sont enregistrés localement dans IndexedDB, hors des exports. **Supprimer les extraits** efface cette copie. Les lectures en vol ne déclenchent aucune requête de synthèse. Le pourcentage facultatif est lu par la voix Windows. En mode Edge, sans série complète d’extraits compatibles, les annonces utilisent la voix Windows, ou restent muettes si elle est indisponible.
-
-La rubrique **Commandes → Voix du jeu** rassemble les profils et les essais hors jeu. Avec le moteur Edge, **Réglages → Voix → Tester** envoie uniquement une phrase de démonstration au service Edge TTS. En cas de refus HTTP 403, Lira suspend les nouvelles demandes de synthèse pendant une minute. Un nouvel essai nécessite ensuite une nouvelle demande. Si le moteur du PC propose une voix explicitement locale de même langue, Lira peut l’utiliser pour lire le texte. Cette solution de secours ne rend pas la première demande à Edge TTS locale. Elle ne produit pas de fichier audio pour le test de transcription synthétique.
+La rubrique **Commandes → Voix du jeu** rassemble les profils et les essais hors jeu.
 
 Le [mode vocal du Deck](lira-deck.md#commander-le-jeu-à-la-voix) dans le panneau Commandes s’active manuellement et reste actif quand tu changes de page. Le menu l’indique alors sur l’entrée **Commandes**. Chaque prise nécessite un démarrage et un arrêt volontaires. Une seule action du catalogue autorisé peut être demandée par prise. Aucun envoi de touche, aucune écoute continue. La reconnaissance peut se tromper. L’utilisation de la voix comme entrée de jeu reste à confirmer auprès de CIG. Les essais hors jeu restent disponibles.
 
@@ -39,7 +37,7 @@ Les phrases, réponses personnalisées et identifiants sont enregistrés en clai
 
 Le mot d’appel facultatif, « Lira » par défaut, est enregistré en clair sur ce PC. Les phrases sont comparées sur le PC, sans demander de décision à un modèle d’IA.
 
-Si les confirmations sont activées avec le moteur Edge, Microsoft reçoit les textes de confirmation standard et personnalisés et le nom de la voix choisie. Lira prépare les sons à l’activation de la voix du jeu ou à l’ouverture de l’entraînement. Lira choisit ensuite le son sur le PC. Elle ne transmet à la synthèse ni résultat d’action, ni formulation de commande, ni mot déclencheur, ni jauges. N’inscris aucune donnée sensible dans les réponses et relis les profils importés. Sans son disponible, le résultat reste affiché. Le diagnostic de reconnaissance disparaît au prochain essai ou à la fermeture.
+Lira prépare les confirmations sur ce PC à l’activation de la voix du jeu ou à l’ouverture de l’entraînement. N’inscris aucune donnée sensible dans les réponses et relis les profils importés. Sans son disponible, le résultat reste affiché. Le diagnostic de reconnaissance disparaît au prochain essai ou à la fermeture.
 
 ## Studio et affichage en direct
 

@@ -181,8 +181,7 @@ const api = {
     }
   },
   tts: {
-    voices: () => ipcRenderer.invoke('tts:voices'),
-    speak: (text, voice) => ipcRenderer.invoke('tts:speak', { text, voice })
+    speak: (lines, voice, language) => ipcRenderer.invoke('tts:speak', { lines, voice, language })
   }
 }
 

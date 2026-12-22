@@ -1,51 +1,58 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Readable } from 'node:stream'
-import { createSynthesizer } from '../src/main/tts.js'
+import { readFileSync } from 'node:fs'
+import { shipReader } from '../src/main/tts.js'
 import { voiceChoice, prepareSpeech, speak, stopSpeech } from '../src/renderer/src/lib/speech.js'
 import { prepareReplies } from '../src/renderer/src/lib/copilot.js'
+import { makeT } from '../src/renderer/src/lib/i18n.js'
+import { alertSettings } from '../src/shared/flightAlerts.js'
+import { flightReport } from '../src/shared/flightReports.js'
+import { shipLines, shipVoices } from '../src/shared/shipVoice.js'
 
-test('Une erreur Edge 403 suspend les requêtes une minute et libère la connexion', async () => {
-  let time = 0,
-    opened = 0,
-    closed = 0
-  const synth = createSynthesizer(
-    () => ({
-      async setMetadata() {
-        if (++opened === 1) throw Error('WebSocket error: Unexpected server response: 403')
-      },
-      toStream() {
-        return { audioStream: Readable.from([Buffer.from('abc')]) }
-      },
-      close() {
-        closed++
+const read = shipReader('resources/voices')
+
+test('Chaque voix livrée contient toutes les phrases, dans les deux langues', () => {
+  for (const voice of Object.keys(shipVoices))
+    for (const language of ['fr', 'en']) {
+      const path = 'resources/voices/' + voice + '-' + language
+      const index = JSON.parse(readFileSync(path + '.json', 'utf8'))
+      const sound = readFileSync(path + '.mp3s')
+      assert.deepEqual(Object.keys(index).sort(), [...shipLines(makeT(language), language).keys()].sort())
+      let end = 0
+      for (const [id, [start, length]] of Object.entries(index)) {
+        assert.equal(start, end, id)
+        // Trame MP3 : les extraits se lisent bout à bout.
+        assert.equal(sound.readUInt16BE(start) & 0xffe0, 0xffe0)
+        assert(length > 1500, id)
+        end += length
       }
-    }),
-    () => time
-  )
-  await assert.rejects(synth('Bonjour'), /403/)
-  time = 59999
-  await assert.rejects(synth('Autre phrase'), /403/)
-  assert.equal(opened, 1)
-  assert.equal(closed, 1)
-  time = 60000
-  assert.deepEqual(await synth('Bonjour'), Buffer.from('abc'))
-  assert.equal(closed, 2)
+      assert.equal(end, sound.length)
+    }
 })
 
-test('Un flux audio vide est un échec et ne laisse pas de socket ouverte', async () => {
-  let closed = false
-  const synth = createSynthesizer(() => ({
-    async setMetadata() {},
-    toStream() {
-      return { audioStream: Readable.from([]) }
-    },
-    close() {
-      closed = true
-    }
-  }))
-  await assert.rejects(synth('Bonjour'), /indisponible/)
-  assert(closed)
+test('Les pourcentages sont lus à l’unité près, un texte du joueur ne l’est jamais à moitié', () => {
+  const size = (lines, language = 'fr') => read(lines, 'ordinateur', language)?.length
+  assert(size(['Train sorti.', '17 %.']) > size(['Train sorti.']))
+  assert.equal(size(['Bouclier gauche à 17 %.']), size(['Bouclier gauche 17 %']))
+  assert.equal(size(['Bouclier gauche à 17 %.', 'Train sorti.']), size(['Bouclier gauche à 17 %.']) + size(['Train sorti.']))
+  for (let level = 0; level <= 100; level++) {
+    for (const [language, t] of [['fr', makeT('fr')], ['en', makeT('en')]])
+      for (const { text } of Object.values(alertSettings()).filter((row) => row.text?.includes('{niveau}')))
+        assert(size([t(text).replace('{niveau}', level).replace('{face}', t('avant'))], language), text)
+  }
+  assert.equal(read(['Train sorti.', 'Salut pilote.'], 'ordinateur', 'fr'), null)
+  assert.equal(read(['Salut pilote. Train sorti.'], 'ordinateur', 'fr'), null)
+  assert.equal(read(['Hydrogène à 101 %.'], 'ordinateur', 'fr'), null)
+  assert.equal(read([], 'ordinateur', 'fr'), null)
+  assert.deepEqual(read(['Train sorti.'], '../../package', 'fr'), read(['Train sorti.'], 'ordinateur', 'fr'))
+})
+
+test('Le copilote lit ses bilans avec la voix du vaisseau', () => {
+  const data = { status: 'Flux actif', hydrogen: 0.72, quantum: 0.38, health: 0.98, shield: null, faceCount: 4, faces: [1, 0.9, 0, 0.5] }
+  for (const kind of ['status', 'fuel', 'shields'])
+    for (const simulation of [false, true])
+      assert(read([flightReport(kind, { ...data, simulation })], 'doux', 'fr'), flightReport(kind, data))
+  assert(read([flightReport('status', null)], 'doux', 'fr'))
 })
 
 function mockSpeech(t) {
@@ -56,7 +63,14 @@ function mockSpeech(t) {
       { name: 'Local EN', localService: true, lang: 'en-US' }
     ]
   globalThis.window = {
-    api: { tts: { speak: async (text) => ({ ok: false, error: 'Edge 403', fallbackText: text }) } },
+    api: {
+      tts: {
+        speak: async (lines, voice, language) => {
+          const sound = read(lines, voice, language)
+          return sound ? { ok: true, dataUrl: 'data:audio/mpeg;base64,' + sound.toString('base64') } : { ok: false }
+        }
+      }
+    },
     speechSynthesis: {
       getVoices: () => voices,
       speak(utterance) {
@@ -77,66 +91,54 @@ function mockSpeech(t) {
   })
   return { lines, voices }
 }
-test('Voix de secours locale uniquement, même langue', async (t) => {
+const settings = (voice, language = 'fr') => ({ language, voice: { engine: 'ship', ship: 'intercom', ...voice } })
+
+test('La voix du vaisseau lit les phrases livrées, Windows lit les textes du joueur', async (t) => {
   const { lines, voices } = mockSpeech(t)
-  const name = 'fr-FR-DeniseNeural'
-  await assert.rejects(prepareSpeech('Test', name), /403.*Aucune voix locale/)
+  const voice = voiceChoice(settings())
+  assert.match(await prepareSpeech('Train sorti.', voice), /^data:audio\/mpeg/)
+  await assert.rejects(prepareSpeech('Salut pilote.', voice), /Windows indisponible/)
   voices.push({ localService: true, lang: 'fr-FR', name: 'Local FR' })
-  assert.match(await speak('Bonjour.', name), /403.*Local FR/)
-  assert.deepEqual(lines, [['Local FR', 'Bonjour.']])
-  const delayed = speak('Trop tard', name)
+  assert.match(await speak('Salut pilote.', voice), /Local FR/)
+  assert.deepEqual(lines, [['Local FR', 'Salut pilote.']])
+  const delayed = speak('Trop tard', voice)
   stopSpeech()
   await delayed
   assert.equal(lines.length, 1)
 })
-test('Les confirmations peuvent utiliser une voix locale sans envoyer le résultat de jeu', async (t) => {
-  const { lines, voices } = mockSpeech(t)
-  voices.push({ localService: true, lang: 'fr-CA', name: 'Local FR' })
-  const sent = []
-  const api = window.api.tts
-  const initial = api.speak
-  api.speak = (text) => {
-    sent.push(text)
-    return initial(text)
+
+test('Une lecture interrompue se termine sans erreur', async (t) => {
+  mockSpeech(t)
+  const previous = globalThis.Audio
+  t.after(() => (globalThis.Audio = previous))
+  globalThis.Audio = class {
+    async play() {}
+    pause() {}
+    set src(_) {
+      this.onerror?.()
+    }
   }
-  const replies = prepareReplies(
-    [{ action: 'v_lights', accepted: ['Reçu.'], refused: [] }],
-    'fr-FR-DeniseNeural'
-  )
+  const reading = speak('Train sorti.', voiceChoice(settings()))
   await new Promise((resolve) => setImmediate(resolve))
-  const count = sent.length
-  await replies.say('v_lights', 'Action acceptée', () => assert.fail('audio indisponible'))
-  assert.deepEqual(lines, [['Local FR', 'Reçu.']])
-  assert.equal(sent.length, count)
-  replies.dispose()
+  stopSpeech()
+  assert.equal(await reading, undefined)
 })
 
 test('Windows reste local pour les lectures et les confirmations, même si la voix choisie disparaît', async (t) => {
   const { lines, voices } = mockSpeech(t)
-  const settings = { voice: { engine: 'windows', windowsVoice: 'Locale', windowsRate: 0.9 } }
-  const persona = { voiceName: 'fr-FR-DeniseNeural', windowsVoice: 'uri-persona' }
-  let requests = 0
-  window.api.tts.speak = () => {
-    requests++
-    throw Error('appel distant')
-  }
-  voices.push(
-    { localService: true, lang: 'fr-FR', name: 'Locale' },
-    { localService: true, lang: 'fr-CA', name: 'Persona', voiceURI: 'uri-persona' }
-  )
-  assert.equal(voiceChoice({ voice: { name: 'global' } }, persona), persona.voiceName)
-  const voice = voiceChoice(settings, persona)
+  window.api.tts.speak = () => assert.fail('voix du vaisseau appelée')
+  voices.push({ localService: true, lang: 'fr-FR', name: 'Locale' })
+  const voice = voiceChoice(settings({ engine: 'windows', windowsVoice: 'Locale', windowsRate: 0.9 }))
   assert.equal((await prepareSpeech('Texte', voice)).rate, 0.9)
-  await speak('**Lecture** locale.', voiceChoice(settings))
+  await speak('**Lecture** locale.', voice)
   const replies = prepareReplies([{ action: 'v_lights', accepted: ['Reçu.'], refused: [] }], voice)
   await replies.say('v_lights', 'Action acceptée', () => assert.fail())
   replies.dispose()
   assert.deepEqual(lines, [
     ['Locale', 'Lecture locale.'],
-    ['Persona', 'Reçu.']
+    ['Locale', 'Reçu.']
   ])
   voices.pop()
   await assert.rejects(speak('Privé.', voice), /Windows indisponible/)
   await assert.rejects(speak('Privé.', { ...voice, name: 'Cloud' }), /Windows indisponible/)
-  assert.equal(requests, 0)
 })

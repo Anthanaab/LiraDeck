@@ -83,14 +83,14 @@ test('La synthèse prépare le texte avant la prise, sans transmettre le résult
   globalThis.window = {
     api: {
       tts: {
-        speak: async (text) => {
-          requests.push(text)
+        speak: async (lines) => {
+          requests.push(...lines)
           return { ok: false }
         }
       }
     }
   }
-  const speaker = prepareReplies([row], 'voix')
+  const speaker = prepareReplies([row], { engine: 'ship', ship: 'doux', language: 'fr-FR' })
   await new Promise((resolve) => setImmediate(resolve))
   const expected = [...standard, ...row.accepted, ...row.refused]
   assert.deepEqual(requests, expected)

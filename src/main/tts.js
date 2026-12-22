@@ -1,50 +1,31 @@
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { cleanForSpeech } from '../shared/cleanForSpeech.js'
+import { shipClips, shipVoice } from '../shared/shipVoice.js'
 
-// Synthèse vocale via le service Edge TTS de Microsoft (gratuit, sans clé).
-// On collecte le flux audio en un buffer MP3 renvoyé au renderer pour lecture.
-
-let voicesCache = null
-
-export { cleanForSpeech } from '../shared/cleanForSpeech.js'
-
-export async function listVoices() {
-  if (voicesCache) return voicesCache
-  const tts = new MsEdgeTTS()
-  voicesCache = await tts.getVoices()
-  return voicesCache
-}
-
-// Le service peut refuser l'ouverture du WebSocket alors que la liste des voix fonctionne.
-// Un refus interrompt les autres tentatives de la file, sans programmer de renvoi.
-export function createSynthesizer(
-  client = () => new MsEdgeTTS({ connectionTimeoutMs: 6000, synthesisTimeoutMs: 20000 }),
-  now = Date.now
-) {
-  let blockedUntil = 0
-  const refused = 'Edge TTS a refusé la connexion (403). Réessaie dans une minute.'
-  return async function synthesize(text, voice) {
-    const clean = (text || '').trim()
-    if (!clean) throw new Error('Texte vide.')
-    if (now() < blockedUntil) throw new Error(refused)
-    const tts = client()
-    try {
-      await tts.setMetadata(voice || 'fr-FR-DeniseNeural', OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3)
-      const { audioStream } = tts.toStream(clean)
-      const chunks = []
-      for await (const chunk of audioStream) chunks.push(chunk)
-      const bytes = Buffer.concat(chunks)
-      if (!bytes.length) throw Error('Aucun son')
-      return bytes
-    } catch (error) {
-      if (/\b403\b/.test(error?.message) || error?.statusCode === 403) {
-        blockedUntil = now() + 60000
-        throw new Error(refused)
-      }
-      throw new Error('Edge TTS est indisponible. Vérifie la voix et la connexion.')
-    } finally {
-      tts.close()
-    }
+// Voix livrées avec l'application : des extraits MP3 enregistrés d'avance, mis bout à bout.
+// Aucun appel réseau et aucun calcul de voix sur ce PC.
+export function shipReader(folder) {
+  const banks = new Map()
+  function bank(voice, language) {
+    const name = shipVoice(voice) + '-' + (language === 'en' ? 'en' : 'fr')
+    if (!banks.has(name))
+      banks.set(name, {
+        index: new Map(Object.entries(JSON.parse(readFileSync(join(folder, name + '.json'), 'utf8')))),
+        sound: readFileSync(join(folder, name + '.mp3s'))
+      })
+    return banks.get(name)
+  }
+  // Renvoie null si une des lignes contient un texte qui n'est pas enregistré.
+  return function read(lines, voice, language) {
+    const { index, sound } = bank(voice, language)
+    const clips = lines.map((line) => shipClips(cleanForSpeech(line), (id) => index.has(id)))
+    if (!clips.length || !clips.every(Boolean)) return null
+    return Buffer.concat(
+      clips.flat().map((id) => {
+        const [start, length] = index.get(id)
+        return sound.subarray(start, start + length)
+      })
+    )
   }
 }
-
-export const synthesize = createSynthesizer()

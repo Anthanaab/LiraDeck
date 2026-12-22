@@ -1,23 +1,9 @@
-// Les fichiers audio ne partagent pas le quota localStorage des dispositions.
-// Un remplacement est atomique. Aucune lecture d'une banque incomplète.
-export async function flightCache(id, pack) {
-  const db = await new Promise((resolve, reject) => {
-    const request = indexedDB.open('lira-flight-audio', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore('personas')
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
+// Les extraits Edge des anciennes versions ne servent plus.
+export function forgetOldClips() {
   try {
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction('personas', pack === undefined ? 'readonly' : 'readwrite')
-      const store = tx.objectStore('personas')
-      const request =
-        pack === undefined ? store.get(id) : pack === null ? store.delete(id) : store.put(pack, id)
-      tx.oncomplete = () => resolve(request.result)
-      tx.onabort = () => reject(tx.error)
-    })
-  } finally {
-    db.close()
+    window.indexedDB?.deleteDatabase('lira-flight-audio')
+  } catch {
+    // Stockage indisponible : rien à effacer.
   }
 }
 

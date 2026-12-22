@@ -68,7 +68,7 @@ Un tiret indique une donnée que le jeu n’envoie pas. Les commandes passent un
 ## Prix et données
 
 - Lira Deck est gratuit, sans achat, publicité ni abonnement. Seuls les services de transcription facultatifs peuvent être payants.
-- Aucune mesure du jeu n’est envoyée à un service en ligne. Si tu utilises le micro, ta voix est envoyée au service de transcription choisi dans **Réglages → Micro**. Sans service choisi, le micro reste inactif. Si tu choisis les voix Edge TTS, Microsoft reçoit les phrases à lire, sans les mesures.
+- Aucune mesure du jeu n’est envoyée à un service en ligne. Si tu utilises le micro, ta voix est envoyée au service de transcription choisi dans **Réglages → Micro**. Sans service choisi, le micro reste inactif. Les voix de vaisseau sont livrées avec l’application et ne demandent aucune connexion.
 - Lis la [notice](docs/cockpit-local.md) avant l’installation pour connaître les limites et les données conservées.
 
 ## Aide et développement

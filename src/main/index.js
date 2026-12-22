@@ -4,7 +4,7 @@ import { app, shell, BrowserWindow, ipcMain, session, globalShortcut, Menu } fro
 import { join } from 'path'
 import { existsSync } from 'fs'
 import { getSettings, setSettings, patchSettings } from './store.js'
-import { listVoices, synthesize, cleanForSpeech } from './tts.js'
+import { shipReader } from './tts.js'
 import { transcribeCloud } from './stt-cloud.js'
 import { setupAutoUpdate, checkForUpdatesManual } from './updater.js'
 
@@ -137,27 +137,15 @@ ipcMain.handle('settings:patch', (_e, patch) => {
 })
 
 // ---- IPC : synthèse vocale (TTS) ----
-ipcMain.handle('tts:voices', async () => {
+const readShip = shipReader(join(app.getAppPath(), 'resources/voices'))
+ipcMain.handle('tts:speak', (_e, { lines, voice, language } = {}) => {
   try {
-    return { ok: true, voices: await listVoices() }
+    if (!Array.isArray(lines) || !lines.every((line) => typeof line === 'string')) return { ok: false }
+    const sound = readShip(lines, voice, language)
+    return sound ? { ok: true, dataUrl: 'data:audio/mpeg;base64,' + sound.toString('base64') } : { ok: false }
   } catch (err) {
-    return { ok: false, error: err.message || String(err) }
-  }
-})
-
-ipcMain.handle('tts:speak', async (_e, { text, voice }) => {
-  let spoken
-  try {
-    const { voice: voiceSettings } = getSettings()
-    if (voiceSettings.engine === 'windows' || typeof voice === 'object')
-      return { ok: false, error: 'Synthèse Windows locale activée. Edge TTS est désactivé.' }
-    spoken = cleanForSpeech(text)
-    if (!spoken || !spoken.trim()) return { ok: false, error: 'Texte vide après nettoyage.' }
-    const buf = await synthesize(spoken, voice)
-    return { ok: true, dataUrl: `data:audio/mp3;base64,${buf.toString('base64')}` }
-  } catch (err) {
-    // Le texte nettoyé revient uniquement à la fenêtre qui a demandé la lecture.
-    return { ok: false, error: err.message, fallbackText: typeof spoken === 'string' ? spoken : undefined }
+    console.error('[voix] lecture impossible :', err)
+    return { ok: false }
   }
 })
 
