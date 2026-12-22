@@ -1395,7 +1395,7 @@ function shieldTargets(tile) {
   if (count !== 2 && count !== 4) return
   const ns = 'http://www.w3.org/2000/svg'
   const overlay = document.createElementNS(ns, 'svg')
-  overlay.setAttribute('viewBox', '-250 -158 500 316')
+  overlay.setAttribute('viewBox', '-266 -171 532 342')
   overlay.classList.add('shieldTargets')
   for (const { index, angle } of [...sectors(count), { index: 4, angle: 0 }]) {
     const center = index === 4
@@ -1660,6 +1660,7 @@ function readout(tile, h) {
       for (const key of ['reactors', 'engines', 'coolers', 'support', 'generators', 'sensors']) {
         const cell = document.createElement('span')
         cell.dataset.part = key
+        cell.title = powerNames[key]
         panel.lastChild.append(cell)
       }
     }
@@ -1670,7 +1671,7 @@ function readout(tile, h) {
       const on = data?.indicators?.[cell.dataset.part]
       cell.dataset.ok = on === true
       cell.textContent =
-        powerNames[cell.dataset.part] + ' ' + (on === true ? 'ON' : on === false ? 'OFF' : '—')
+        shortSystem(cell.dataset.part) + ' ' + (on === true ? 'ON' : on === false ? 'OFF' : '—')
     }
     return
   }
@@ -1715,13 +1716,15 @@ function readout(tile, h) {
       bar.style.transform = 'scaleX(' + (value ?? 0) + ')'
     })
     panel.querySelector('.circuits').innerHTML = Object.entries(powerNames)
-      .map(([k, name]) => {
+      .map(([k]) => {
         const state = data?.indicators?.[k]
         return (
-          '<span data-live="' +
+          '<span title="' +
+          powerNames[k] +
+          '" data-live="' +
           state +
           '">' +
-          name +
+          shortSystem(k) +
           ' <b>' +
           (typeof state === 'boolean' ? (state ? 'ON' : 'OFF') : '—') +
           '</b></span>'
@@ -1943,13 +1946,14 @@ let demoSerial = 0
 function previewImpact(sample) {
   if (live || editing || window.liraProjection || demoHit) return
   const baseline = demoHistory.current
-  demoHit = sample
   const event = { ...sample.impact, id: 'demo-' + ++demoSerial }
+  demoHit = { ...sample, impact: event }
   demoHistory.push({ ...sample, status: 'Flux actif', simulation: true, impact: event }, baseline.t + 500)
   refreshInstruments()
   setTimeout(() => {
-    if (live || demoHit !== sample) return
+    if (demoHit?.impact !== event) return
     demoHit = null
+    if (live) return
     demoHistory.push(
       { ...baseline, status: 'Flux actif', simulation: true, faceCount: demoFaces.length },
       baseline.t + 1900
@@ -1960,6 +1964,34 @@ function previewImpact(sample) {
 function alertData() {
   if (!live) return demoHit ?? { faces: demoFaces, health: 0.98, hydrogen: 0.72, quantum: 0.38, shield: 0.77 }
   return telemetry?.status === 'Flux actif' && !(telemetry.frameAge >= 2000) ? telemetry : null
+}
+// Une impulsion par événement HIT. Une rafale prolonge le contour sans stroboscope.
+let lastHit,
+  pulse,
+  lastPulse = -Infinity
+function impactBorder(hit, animate) {
+  const edge = $('impactEdge')
+  edge.hidden = !hit
+  if (!hit || !animate) pulse?.cancel()
+  if (!hit) return
+  edge.dataset.face = ['front', 'rear', 'left', 'right'][hit.face] || ''
+  if (lastHit === hit.id) return
+  lastHit = hit.id
+  const age = hit.age || 0
+  const now = performance.now()
+  if (!animate || age >= 950 || now - lastPulse < 800) return
+  lastPulse = now
+  pulse?.cancel()
+  pulse = edge.animate(
+    [
+      { opacity: 1 },
+      { opacity: 0.95, offset: 0.21 },
+      { opacity: 0.47, offset: 0.5 },
+      { opacity: 0.76, offset: 0.68 },
+      { opacity: 0.44 }
+    ],
+    { duration: 1050, delay: -age, easing: 'ease-out' }
+  )
 }
 function damage() {
   const powered = live
@@ -1974,12 +2006,13 @@ function damage() {
   const sourceData = alertData()
   const hp = live ? sourceData?.health : null
   const rim = $('rim')
-  const enabled = !editing && !standby && !window.liraProjection && $('rimLight').checked && strength() > 0
+  const enabled = !editing && !standby && $('rimLight').checked && strength() > 0
   const critical = Number.isFinite(hp) && hp <= 0.3
   const low = warnings(sourceData, thresholds).includes('Boucliers')
   rim.dataset.kind = !enabled ? '' : critical ? 'critical' : sourceData?.impact ? 'hit' : low ? 'low' : ''
   rim.style.setProperty('--intensity', strength())
   rim.classList.toggle('pulse', impactEffects())
+  impactBorder(enabled ? sourceData?.impact : null, impactEffects())
   const level =
     $('effects').checked && strength() && Number.isFinite(hp)
       ? critical
@@ -1989,7 +2022,7 @@ function damage() {
           : 0
       : 0
   document.body.dataset.damage = level
-  if (level > damageStage && !standby && impactEffects()) {
+  if (!window.liraProjection && level > damageStage && !standby && impactEffects()) {
     const offset = (level * strength() * 3).toFixed(1) + 'px'
     $('hud').animate(
       [
@@ -2136,11 +2169,14 @@ function impactEffects() {
     !matchMedia('(prefers-reduced-motion: reduce)').matches
   )
 }
+function shortSystem(key) {
+  return { coolers: 'Refroid.', generators: 'Gén. B.', emitters: 'Émett.' }[key] ?? powerNames[key]
+}
 function updateShields(tile) {
   const count = faceCount()
   const faces = live ? telemetry?.faces || [] : demoFaces
   const caption = tile.querySelector('.layout')
-  const impact = live && telemetry?.status === 'Flux actif' ? telemetry.impact : null
+  const impact = alertData()?.impact
   markImpact(tile, impact, impactEffects())
   for (const { index: i, name, short } of sectors(count)) {
     const group = tile.querySelector('[data-face="' + i + '"]')
@@ -2206,7 +2242,7 @@ function radar(item) {
     (live ? 'SC' : hullForProfile() ? 'SIM' : 'ARV–07') +
     '</span><span class="status">' +
     (live ? (controls() ? 'ACTIF' : 'VERROUILLÉ') : 'NOMINAL') +
-    '</span><svg viewBox="-250 -158 500 316" fill="none">' +
+    '</span><svg viewBox="-266 -171 532 342" fill="none">' +
     (instruments[brand]
       ? '<g class="flightFrame"></g>'
       : '<g stroke="var(--hud-track, #315568)"><circle r="104" stroke-dasharray="3 6"/><circle r="130"/>' +
@@ -3874,11 +3910,11 @@ if (!new URLSearchParams(location.search).has('overlay')) {
           thresholds = visualLimits(JSON.parse(e.newValue))
         } catch {}
       }
-      if (managed && e.key?.startsWith(roleKey)) {
+      if ((managed || window.liraProjection) && e.key?.startsWith(roleKey)) {
         const pref = e.key.slice(roleKey.length)
         if (['effects', 'mechanics', 'followPower', 'rimLight', 'motion', 'sounds'].includes(pref)) {
           $(pref).checked = e.newValue === 'true'
-          if (pref === 'sounds') $('sounds').onchange()
+          if (managed && pref === 'sounds') $('sounds').onchange()
         }
         if (pref === 'intensity') $('intensity').value = e.newValue
         if (!pref) $('role').value = e.newValue
@@ -3999,7 +4035,7 @@ if (studio) {
   openStudio()
 } else if (window.liraProjection) {
   document.body.classList.add('projection', 'immersed')
-  $('effects').checked = $('sounds').checked = false
+  $('sounds').checked = false
   live = true
   let dirty = true,
     targets = [],

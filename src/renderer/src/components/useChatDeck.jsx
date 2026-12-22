@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { chatIntent, chatPhrase, dictionary, wakeKey } from '../../../shared/deckVoice.js'
+import { chatIntent, chatPhrase, dictionary, phraseKey, wakeKey } from '../../../shared/deckVoice.js'
 import { localMic, micLabel } from '../lib/dictation.js'
 import { displayIntent, reportIntent, flightReport, questions } from '../../../shared/flightReports.js'
 import { speak, stopSpeech } from '../lib/speech.js'
@@ -43,6 +43,7 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
   const rows = useMemo(() => effective(profiles, slot, model), [profiles, slot, model])
   const [diagnosis, setDiagnosis] = useState(null)
   const [opened, setOpened] = useState(false)
+  const [optionalWake, setOptionalWake] = useState(false)
   const [armed, setArmed] = useState(false)
   const [notice, setNotice] = useState('')
   const [reports, setReports] = useState(() => localStorage.getItem('lira-flight-questions') === 'true')
@@ -104,6 +105,7 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
       api.voiceOff()
       stopSpeech()
     }
+    setOptionalWake(false)
     setArmed(false)
     setNotice(message)
   }
@@ -147,9 +149,16 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
 
   async function arm() {
     if (session.current || busy || !eligible.length || !wakeKey(wake) || game?.editing) return
-    const grant = { wake, model, words: dictionary(rows), allowed: new Set(eligible.map((r) => r.action)) }
+    const grant = {
+      optionalWake,
+      wake,
+      model,
+      words: dictionary(rows),
+      allowed: new Set(eligible.map((r) => r.action))
+    }
     session.current = grant
-    const ok = await api.voiceChat(phrasesOnly(eligible), wake).catch(() => false)
+    const phrases = phrasesOnly(eligible)
+    const ok = await api.voiceChat(phrases, wake, optionalWake).catch(() => false)
     if (session.current !== grant) return
     if (!ok) return off('Active les commandes dans Cockpit et quitte le mode édition.')
     try {
@@ -176,10 +185,29 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
   }
 
   async function consume(take, text, ms) {
-    const { grant, id } = take
-    if (session.current !== grant) return true
-    const intent = chatIntent(grant.words, grant.wake, text)
-    if (!intent) return false
+    const { grant, id } = take || {}
+    if (take && session.current !== grant) return true
+    if (!text || (!grant && !rows.length)) return false
+    const words = grant?.words || dictionary(rows)
+    const exact = words.get(phraseKey(text))
+    const intent = chatIntent(words, wake, text, grant?.optionalWake)
+    if (!exact && (!intent || (!grant && !intent.action))) return false
+    const feedback = (message) => {
+      setDiagnosis({ text, ms: Math.round(ms) })
+      setNotice(message)
+      return true
+    }
+    if (!grant) return feedback('Deck vocal désactivé · active-le puis répète la commande.')
+    if (!intent)
+      return feedback(
+        'Mot d’appel manquant · dis « ' +
+          grant.wake +
+          ', ' +
+          text +
+          ' » ou coche « Mot d’appel facultatif » avant activation.'
+      )
+    if (intent.action && !grant.allowed.has(intent.action))
+      return feedback('Action indisponible pour ce vaisseau · aucun envoi.')
     setDiagnosis({ text, action: intent.action, ms: Math.round(ms) })
     const result =
       take.accepted && grant.allowed.has(intent.action)
@@ -198,7 +226,7 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
     if (!game) return ['Vérification du cockpit…']
     if (!game.connected)
       return ['Connecte Star Citizen pour utiliser tes phrases.', 'Ouvrir le cockpit', onCockpit]
-    if (game.editing) return ['Repasse en pilotage sur chaque écran du Deck.']
+    if (game.editing) return ['Termine le test ou la modification dans le Studio.']
     if (game.pending) return ['Vérification des actions du jeu…']
     if (!game.actions.length)
       return [game.error || 'Active les commandes dans le cockpit.', 'Ouvrir le cockpit', onCockpit]
@@ -271,6 +299,11 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
               (example && (
                 <>
                   {armed ? 'Au micro, dis' : 'Après activation, dis'}{' '}
+                  {optionalWake && (
+                    <>
+                      <b>« {example} »</b> ou{' '}
+                    </>
+                  )}
                   <b>
                     « {wake.trim()}, {example.toLowerCase()} »
                   </b>{' '}
@@ -348,6 +381,15 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
+              checked={optionalWake}
+              disabled={busy || armed}
+              onChange={(e) => setOptionalWake(e.target.checked)}
+            />
+            Mot d’appel facultatif · une phrase exacte suffit pour cette activation
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
               checked={reports}
               disabled={busy}
               onChange={(e) => {
@@ -408,8 +450,8 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
             {(hint || armed) && audioOption}
           </fieldset>
           <p>
-            Dis le mot déclencheur une seule fois, au début ou à la fin de la phrase. Il est mémorisé pour ce
-            personnage.
+            Si tu utilises le mot d’appel, place-le une seule fois au début ou à la fin. Il est mémorisé pour
+            ce personnage.
           </p>
           {eligible.length > 0 && (
             <ul className="space-y-1">

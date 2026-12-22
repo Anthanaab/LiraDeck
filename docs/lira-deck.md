@@ -115,7 +115,7 @@ Changer d’onglet ou de rubrique, passer en édition du Deck ou perdre l’auto
 
 1. Dans **Commandes → Voix du jeu**, associe « Allume les phares » à l’action des phares, sans mettre « Lira » dans la phrase. Un seul enregistrement suffit. Tu peux essayer les deux ordres hors jeu avec **Entraînement avec le personnage**.
 2. Dans **Cockpit**, connecte le jeu et vérifie **Commandes actives**. Garde chaque Deck en pilotage. Dans **Chat**, le bandeau **Deck vocal** au-dessus du micro indique ce qu’il reste à faire. Clique sur **Activer** et vérifie que le bandeau affiche **Activé**.
-3. Démarre et termine chaque prise avec le bouton micro ou ton raccourci habituel. Dis une seule phrase en dix secondes maximum. Le mot déclencheur se place une seule fois, au début ou à la fin.
+3. Démarre et termine chaque prise avec le bouton micro ou ton raccourci habituel. Dis une seule phrase en dix secondes maximum. Par défaut, place le mot d’appel une seule fois au début ou à la fin. Pour utiliser aussi la phrase seule, coche **Options du Deck vocal → Mot d’appel facultatif** avant de cliquer sur **Activer**. La désactivation rétablit le mot obligatoire. Choisis des phrases peu courantes pour éviter les déclenchements involontaires.
 
 | Exemple de dictée | Résultat |
 | --- | --- |
@@ -124,7 +124,7 @@ Changer d’onglet ou de rubrique, passer en édition du Deck ou perdre l’auto
 | « Lira, allume les phares si tu veux » | Aucune demande |
 | « Lira, allume les phares, Lira » | Aucune demande |
 | « Comment tu vas, Lira ? » | Conversation normale |
-| « Allume les phares » sans le mot | Traitement ordinaire du chat, aucune action du Deck |
+| « Allume les phares » sans le mot | Rappel du mot à prononcer, ou une demande si **Mot d’appel facultatif** est coché et que l’action est disponible |
 
 Avant l’activation, décoche **Réponses vocales via Windows** ou **Réponses vocales via Edge TTS** pour garder les confirmations à l’écran uniquement. Le bouton à curseurs **Options du Deck vocal** permet de choisir le cockpit et le mot déclencheur. « Lira » est le mot par défaut. Si tu as déjà choisi « Nova » pour ce personnage, dis « Nova, allume les phares » ou « Allume les phares, Nova ». Le mot reste sur ce PC. Il faut renouveler l’autorisation à chaque session.
 
@@ -364,7 +364,7 @@ Une seule fenêtre parle sur le PC hôte, même avec plusieurs écrans. En cas d
 
 Dans **Studio → Écran et rôle → Seuils visuels de cet écran**, règle les niveaux de chacune des quatre jauges de 1 à 95 %. Ces réglages s’appliquent au bandeau, aux bips et à Ingénierie. Les seuils de la voix et du journal de vol sont indépendants.
 
-Le contour s’allume lors d’un impact, pulse en orange dès qu’un bouclier passe sous le seuil et devient rouge si la coque atteint 30 % ou moins. Dans **Mode nuit, sons et immersion**, règle l’intensité, désactive le contour ou coupe les animations. Lira respecte la réduction des animations du système. Le bouton **☾** du Deck bascule entre deux luminosités mémorisées par numéro de cockpit. Le seuil entre nuit et jour se situe à 45 %. Dans le navigateur déporté, utilise **Jour / nuit** dans les options, puis **Terminer**. Ses réglages restent propres au navigateur.
+Un impact éclaire les quatre bords de l’écran. Le bord clair indique la face probable quand elle est connue. Les impacts rapprochés prolongent la lueur sans répéter les flashs en rafale. Le contour pulse en orange dès qu’un bouclier passe sous le seuil et devient rouge si la coque atteint 30 % ou moins. Dans **Mode nuit, sons et immersion**, règle l’intensité, désactive le contour ou coupe les animations. Lira respecte la réduction des animations du système. Le bouton **☾** du Deck bascule entre deux luminosités mémorisées par numéro de cockpit. Le seuil entre nuit et jour se situe à 45 %. Dans le navigateur déporté, utilise **Jour / nuit** dans les options, puis **Terminer**. Ses réglages restent propres au navigateur.
 
 Dans une jauge latérale, choisis **Donnée affichée → Alimentation**. Le panneau
 indique les états des [neuf circuits RSI](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehiclepowerstate/).

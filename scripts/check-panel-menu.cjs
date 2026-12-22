@@ -82,8 +82,8 @@ async function check() {
       if (!process.env.LIRA_PANEL_SCREENSHOTS) return
       await p.mouse.move(8, 8)
       await p.screenshot({
-        path: path.join(process.env.LIRA_PANEL_SCREENSHOTS, 'LiraOS-060-' + label + '.png'),
-        animations: 'disabled'
+        path: path.join(process.env.LIRA_PANEL_SCREENSHOTS, 'LiraOS-062-' + label + '.png'),
+        animations: label === 'impact' ? 'allow' : 'disabled'
       })
     }
     const touch = async (el, move = 0) => {
@@ -106,6 +106,40 @@ async function check() {
     }
     await p.goto(host + 'index.html')
     await first.waitFor()
+    if (process.env.LIRA_CHECK_CARD_TEXT === '1') {
+      for (const width of [800, 1280]) {
+        await p.setViewportSize({ width, height: width === 800 ? 480 : 720 })
+        for (let i = 0; i < 19; i++) {
+          await first.locator('.mfdMenu').evaluate((e) => e.click())
+          await q('#sources button')
+            .nth(i)
+            .evaluate((e) => e.click())
+          const bad = await first.evaluate((e) => {
+            const box = e.getBoundingClientRect()
+            const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT)
+            let n,
+              errs = []
+            while ((n = walker.nextNode())) {
+              if (!n.textContent.trim() || n.parentElement.closest('title,svg')) continue
+              const range = document.createRange()
+              range.selectNodeContents(n)
+              for (const r of range.getClientRects())
+                if (
+                  r.width &&
+                  r.height &&
+                  (r.x < box.x + 3 || r.right > box.right - 3 || r.y < box.y + 3 || r.bottom > box.bottom - 3)
+                )
+                  errs.push(n.textContent)
+            }
+            return errs
+          })
+          assert.deepEqual(bad, [], 'Débordement MFD ' + i + ' sur ' + width + ' px : ' + bad.join(' '))
+        }
+      }
+      assert.deepEqual(errors, [])
+      console.log('19 cartes · textes HTML dans les cadres à 800 × 480 et 1280 × 720')
+      return
+    }
     await right(first)
     await p.mouse.click(10, 10)
     await assertClosed()
@@ -274,6 +308,8 @@ async function check() {
     await q('.holoFaces [data-face="2"] .impactRing.lit').waitFor()
     await p.waitForTimeout(220)
     assert.equal(await q('#rim').getAttribute('data-kind'), 'hit')
+    await q('#impactEdge[data-face="left"]').waitFor()
+    assert.equal(await q('#impactEdge').evaluate((el) => el.getAnimations().length), 1)
     await shot('impact')
     await q('.impactRing.lit').waitFor({ state: 'detached' })
     await right(center)
@@ -351,12 +387,15 @@ async function check() {
     await q('#rim[data-kind=low]').waitFor()
     await push({ ...flight, health: 0.25, impact: { id: 3, face: 1, age: 10 } })
     await q('#rim[data-kind=critical]').waitFor()
+    await q('#impactEdge[data-face="rear"]').waitFor()
+    assert.equal(await q('#impactEdge').evaluate((el) => el.getAnimations().length), 0)
     await starboard.getByText('1 impact', { exact: true }).waitFor()
     await p.waitForTimeout(410)
     assert.equal(await slider.isEnabled(), true)
     await push({ status: 'Données périmées' })
     await center.getByText('Sans signal').waitFor()
     assert.equal(await q('#rim').getAttribute('data-kind'), '')
+    assert(await q('#impactEdge').isHidden())
     assert.equal(await slider.isEnabled(), false)
     assert.equal(await q('.trendRows path:not([d=""])').count(), 0)
     await click('source')

@@ -24,10 +24,10 @@ Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action
 **Deck vocal dans le chat**
 
 1. Enregistre **Allume les phares** une seule fois dans **Commandes → Voix du jeu**, sans le nom du personnage.
-2. Connecte le jeu dans **Cockpit** et vérifie que **Commandes actives** apparaît. Dans **Chat**, clique sur **Activer** au-dessus du micro. Le bandeau indique **Activé** ou te montre l’étape manquante.
+2. Connecte le jeu dans **Cockpit** et vérifie que **Commandes actives** apparaît. Dans **Chat**, coche **Options du Deck vocal → Mot d’appel facultatif** si tu veux pouvoir dire simplement « Allume les phares » pour cette session. Clique sur **Activer** au-dessus du micro. Le bandeau indique **Activé** ou te montre l’étape manquante.
 3. Au micro, dis **« Lira, allume les phares »** ou **« Allume les phares, Lira »**. Les deux formulations fonctionnent aussi avec le mot choisi dans les options du Deck vocal.
 
-Chaque prise volontaire permet au plus une demande API. Les messages tapés restent dans le chat. Une question ordinaire reste une conversation.
+Chaque prise volontaire permet au plus une demande API. Le modèle conversationnel ne pilote jamais le vaisseau. Les messages tapés restent dans le chat. Une question ordinaire reste une conversation.
 
 [Configurer une phrase et vérifier sa reconnaissance](docs/lira-deck.md#commander-le-jeu-à-la-voix). Fonction expérimentale dont l’utilisation en jeu reste à confirmer auprès de CIG.
 
@@ -48,7 +48,11 @@ Chaque prise volontaire permet au plus une demande API. Les messages tapés rest
 
 ## Lira Deck
 
-### 0.1.61 · Lira Deck Studio
+### Affichage du cockpit
+
+Les cartes compactes réservent plus de place aux libellés. Un impact illumine les bords du cockpit, avec un repère du côté probable quand il est connu. L’animation est réglable dans **Immersion**.
+
+### Lira Deck Studio
 
 Ouvre **Cockpit → Éditeur de cockpits · Studio** dans la fenêtre principale. Les huit miniatures restent visibles dans une fenêtre compacte. Une image montre un écran ouvert et un schéma représente un poste fermé. Depuis un cockpit, **Studio ↗** retrouve directement son numéro.
 

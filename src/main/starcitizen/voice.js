@@ -11,7 +11,7 @@ export function createVoice(access, now = () => performance.now(), report) {
     if (!grant || grant.session !== access()) disable()
     return !!grant
   }
-  function arm(rows, wake = null) {
+  function arm(rows, wake = null, optionalWake = false) {
     disable()
     const session = access()
     if (!session) return false
@@ -19,7 +19,7 @@ export function createVoice(access, now = () => performance.now(), report) {
       const words = dictionary(rows)
       if (!words.size || [...words.values()].some((name) => !session.allows(name))) return false
       if (wake !== null && !wakeKey(wake)) return false
-      grant = { session, words, wake }
+      grant = { session, words, wake, optionalWake }
       return true
     } catch {
       return false
@@ -30,7 +30,7 @@ export function createVoice(access, now = () => performance.now(), report) {
       disable()
       return false
     }
-    return arm(request.rows, request.wake)
+    return arm(request.rows, request.wake, request.optionalWake === true)
   }
   function begin() {
     if (!active()) return null
@@ -55,7 +55,7 @@ export function createVoice(access, now = () => performance.now(), report) {
     const action =
       grant.wake === null
         ? grant.words.get(phraseKey(text))
-        : chatIntent(grant.words, grant.wake, text)?.action
+        : chatIntent(grant.words, grant.wake, text, grant.optionalWake)?.action
     if (!action || !grant.session.allows(action)) return 'Phrase non reconnue'
     const owner = grant
     const result = await owner.session.send(action)

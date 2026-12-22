@@ -1,6 +1,6 @@
 # LiraOS et Lira Deck · notice avant installation
 
-## Version 0.1.61 · Windows
+## Version 0.1.62 · Windows
 
 LiraOS et Lira Deck sont des projets indépendants et non officiels. Ils ne sont affiliés ni à Cloud Imperium Games (CIG), ni à Roberts Space Industries (RSI), ni à l’équipe de Star Citizen. CIG et RSI ne les approuvent pas et n’en assurent pas le support. Aucun achat, publicité, abonnement ou don ne conditionne les fonctions de Lira Deck. Le jeu nécessite ses propres droits d’accès. Les fournisseurs externes facultatifs de l’assistant général ont leurs propres tarifs. Le cockpit fonctionne sans leur concours.
 
@@ -34,7 +34,7 @@ Les phrases, réponses personnalisées et identifiants sont enregistrés en clai
 
 **Réglages → Micro** détermine le moteur, le modèle et la langue du chat, du Deck et des essais au micro. Whisper local peut télécharger le modèle au premier usage, puis traite l’audio sur le PC. Avec Groq, OpenAI, OpenRouter ou un service personnalisé, chaque prise est envoyée à ce service pour transcription, même en entraînement et dans les éditeurs de commandes et d’annonces. Ces dictées d’édition remplissent un brouillon sans commande de jeu. Le texte des annonces est conservé après validation. OpenRouter utilise un modèle audio pour cette transcription. Le fournisseur peut appliquer ses propres tarifs et règles de conservation. Aucune jauge, phrase secrète de connexion ou liste d’actions n’est jointe à l’audio. Une erreur de transcription ne déclenche ni commande ni bascule vers un autre moteur. Annuler une prise déjà transmise ne retire pas l’audio envoyé.
 
-**Deck vocal dans le chat.** Vérifie l’état au-dessus du micro. **Activer** autorise les commandes vocales pour cette session. Le mot déclencheur, « Lira » par défaut, est enregistré localement en clair par personnage dès sa saisie. Place-le une seule fois au début ou à la fin de la phrase enregistrée. Les commandes reconnues sont traitées sans demander de décision au modèle conversationnel. Les autres propos, y compris une phrase mal reconnue, peuvent être envoyés aux services du chat selon tes réglages. Ne dicte aucun secret.
+**Deck vocal dans le chat.** Vérifie l’état au-dessus du micro. **Activer** autorise les commandes vocales pour cette session. Le mot déclencheur, « Lira » par défaut, est enregistré localement en clair par personnage dès sa saisie. Par défaut, place-le une seule fois au début ou à la fin de la phrase enregistrée. Si tu coches **Mot d’appel facultatif** avant activation, une phrase enregistrée prononcée seule peut déclencher une action, même si tu pensais t’adresser au personnage. La désactivation rétablit le mot obligatoire. Les commandes reconnues sont traitées sans demander de décision au modèle conversationnel. Les autres propos, y compris une phrase mal reconnue, peuvent être envoyés aux services du chat selon tes réglages. Ne dicte aucun secret.
 
 Les confirmations vocales sont activées par défaut. Pour les couper, décoche **Réponses vocales via Windows** ou **Réponses vocales via Edge TTS** dans le chat ou **Réponses vocales du personnage** dans les commandes avant de démarrer. Ce réglage est commun aux deux écrans pour le personnage actif.
 

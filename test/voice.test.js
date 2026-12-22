@@ -182,3 +182,25 @@ test('Chat · nom personnalisé à la fin, sans accepter deux déclencheurs ou u
   assert.deepEqual(match('Allume Nova les phares Nova'), { action: null })
   assert.equal(match('Tu vas bien, Nova ?'), null)
 })
+
+test('Conversation · mot facultatif uniquement sur activation explicite et phrase entière', async () => {
+  const { voice, advance, sent } = await setup()
+  const submit = async (text) => {
+    const id = voice.begin()
+    advance(800)
+    assert(voice.finish(id))
+    await voice.submit({ id, text })
+    await voice.submit({ id, text })
+    advance(900)
+  }
+  assert(voice.armChat({ rows, wake: 'Lira', optionalWake: true }))
+  for (const line of ['Lira, ça va ?', text + ' si possible', 'Ne ' + text, text + ' et ' + text])
+    await submit(line)
+  assert.deepEqual(sent, [])
+  for (const line of [text, 'Lira, ' + text, text + ', Lira.']) await submit(line)
+  assert.deepEqual(sent, [action, action, action])
+  voice.disable()
+  assert(voice.armChat({ rows, wake: 'Lira' }))
+  await submit(text)
+  assert.equal(sent.length, 3)
+})

@@ -1686,7 +1686,8 @@ server.addService(
     await say('Nova, comment tu vas ?')
     await expectChats(5)
     await say(spoken)
-    await expectChats(6)
+    await voiceBar.getByText(/Mot d’appel manquant/).waitFor()
+    await expectChats(5)
     await say(order + ' si tu veux')
     assert.equal(taps, 2)
     await say(variant + ', Nova !', true)
@@ -1696,7 +1697,7 @@ server.addService(
     await p.getByText('Action bloquée par le jeu', { exact: true }).waitFor()
     actionResult = 1
     assert.equal(taps, 4)
-    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 6)
+    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 5)
     assert.equal(await app.evaluate(() => globalThis.clips.length), 6)
     assert.deepEqual(
       await p.evaluate(() => window.played.map((url) => url.split(',')[1])),
@@ -1716,19 +1717,38 @@ server.addService(
     await p.evaluate(() => window.deliver())
     await p.waitForTimeout(250)
     assert.equal(taps, 4)
-    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 6)
+    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 5)
     console.log(
       'Chat · activation directe, déclencheur au début ou à la fin, mot personnalisé, conversation, isolation, acceptation, refus et annulation pendant la transcription'
     )
     const audio = voiceBar.getByLabel('Réponses vocales via Edge TTS')
     await audio.uncheck()
+    await click('Options du Deck vocal')
+    await voiceBar.getByLabel(/Mot d’appel facultatif/).check()
+    await p.evaluate(() => {
+      window.hold = false
+    })
+    await click('Activer')
+    await checkVoice(true)
+    await captureVoice('facultatif')
+    await say(spoken + ' si tu veux')
+    await voiceBar.getByText('Commande non envoyée', { exact: true }).waitFor()
+    assert.equal(taps, 4)
+    await say(spoken, true)
+    await voiceBar.getByText('Action acceptée', { exact: true }).waitFor()
+    assert.equal(taps, 5)
+    await say('Comment se passe le vol ?')
+    await expectChats(6)
+    assert.equal(taps, 5)
+    await click('Désactiver')
+    await checkVoice(false)
     await click('Activer')
     await checkVoice(true)
     await p.evaluate(() => window.api.starCitizen.lock())
     await checkVoice(false)
     await voiceBar.getByText('Active les commandes dans le cockpit.', { exact: true }).waitFor()
     assert.equal(await app.evaluate(() => globalThis.clips.length), 6)
-    assert.equal(taps, 4)
+    assert.equal(taps, 5)
     await click('Options du Deck vocal')
     await audio.check()
     await click('Ouvrir le cockpit')
@@ -1784,11 +1804,11 @@ server.addService(
       await p.waitForTimeout(1250)
       await click('Terminer le test')
       await p.getByText(/Essai · aucun envoi/).waitFor()
-      assert.equal(taps, 4)
+      assert.equal(taps, 5)
       await click('Activer la voix du jeu (1)')
       await dictate('aucune phrase locale')
       await p.getByText(/Action acceptée/).waitFor()
-      assert.equal(taps, 5)
+      assert.equal(taps, 6)
       await click('Chat')
       await voiceBar.getByText(/Audio envoyé à ton serveur personnalisé/).waitFor()
       await click('Activer')
@@ -1796,12 +1816,12 @@ server.addService(
       reply = spoken + ' Nova'
       await say('aucune phrase locale')
       await voiceBar.getByText('Action acceptée', { exact: true }).waitFor()
-      assert.equal(taps, 6)
+      assert.equal(taps, 7)
       failure = true
       await say(order)
       await p.getByText(/HTTP 503/).waitFor()
       failure = false
-      assert.equal(taps, 6)
+      assert.equal(taps, 7)
       reply = 'delay'
       await chatMic.click()
       await p.getByText('Écoute en cours…', { exact: true }).waitFor()
@@ -1814,7 +1834,7 @@ server.addService(
       reply = order
       delayed()
       await p.waitForTimeout(300)
-      assert.equal(taps, 6)
+      assert.equal(taps, 7)
       assert.equal(audioCalls, 5)
       assert.equal(await p.evaluate(() => window.whisperCalls), localCalls)
       assert.equal(await app.evaluate(() => globalThis.syntheticChat), 6)
@@ -1903,11 +1923,9 @@ server.addService(
     assert.equal(await radar.locator('[data-face] .level').count(), 1)
     await d.locator('#profiles').click()
     await atelier.locator('body.studio.editing').waitFor()
-    await atelier
-      .locator('#element')
-      .selectOption({
-        label: await atelier.locator('#element option').filter({ hasText: 'Vaisseau' }).innerText()
-      })
+    await atelier.locator('#element').selectOption({
+      label: await atelier.locator('#element option').filter({ hasText: 'Vaisseau' }).innerText()
+    })
     await atelier.getByRole('button', { name: '4 arcs liés' }).click()
     await saveStudio()
     await leaveEditor()

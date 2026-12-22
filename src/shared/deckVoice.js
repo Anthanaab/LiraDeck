@@ -50,7 +50,7 @@ export function chatPhrase(phrase, wake) {
   return key && !key.split(' ').includes(wakeKey(wake)) ? key : ''
 }
 
-export function chatIntent(words, wake, text) {
+export function chatIntent(words, wake, text, optionalWake = false) {
   const word = wakeKey(wake)
   if (typeof text !== 'string' || !word) return null
   const line = text
@@ -65,7 +65,16 @@ export function chatIntent(words, wake, text) {
   const last = line.match(/(?: ?[,.:!?] ?| )([\p{L}\p{M}\p{N}]+)$/u)
   const prefix = first?.[1] === word
   const suffix = last?.[1] === word
-  if (!prefix && !suffix) return null
+  if (!prefix && !suffix) {
+    if (optionalWake !== true) return null
+    const key = chatPhrase(line, word)
+    if (key && words.has(key)) return { action: words.get(key) }
+    // Une commande prolongée ne doit pas déclencher une action par préfixe.
+    for (const phrase of words.keys()) {
+      if (key.startsWith(phrase + ' ')) return { action: null }
+    }
+    return null
+  }
   if (prefix && suffix) return { action: null }
   const phrase = prefix ? line.slice(first[0].length) : line.slice(0, last.index)
   const key = chatPhrase(phrase, word)

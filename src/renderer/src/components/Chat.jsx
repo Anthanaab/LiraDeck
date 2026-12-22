@@ -668,7 +668,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
       if (micJob.current !== job) return
       if (await deck.report(clean, () => micJob.current === job)) return
       if (micJob.current !== job) return
-      if (job.take && (await deck.consume(job.take, clean, performance.now() - started))) return
+      if (await deck.consume(job.take, clean, performance.now() - started)) return
     } catch (err) {
       if (micJob.current !== job) return
       setError(t('Transcription échouée : {error}', { error: err.message || err }))
