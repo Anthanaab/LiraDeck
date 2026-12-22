@@ -15,9 +15,9 @@ function Mini({ screen, active, onClick, preview, monitor }) {
   const index = preview?.page ?? page
   const d = layout.details[index]
   return (
-    <button aria-pressed={active} onClick={onClick} title={entry.name + ' · ' + d.name}>
+    <button aria-pressed={active} onClick={onClick} title={t.deckName(entry.name) + ' · ' + t.deckName(d.name)}>
       <span>0{slot}</span>
-      <b>{entry.name}</b>
+      <b>{t.deckName(entry.name)}</b>
       <i aria-hidden="true">
         {monitor?.image ? (
           <img alt="" src={monitor.image} />
@@ -42,7 +42,7 @@ function Mini({ screen, active, onClick, preview, monitor }) {
           </>
         )}
       </i>
-      <small>{d.name || 'Page ' + (index + 1)}</small>
+      <small>{t.deckName(d.name) || 'Page ' + (index + 1)}</small>
       <small className="studioStatus" data-state={monitor?.status || 'Déconnecté'}>
         {t.message(monitor?.status || 'Déconnecté')}
       </small>
@@ -366,7 +366,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
             >
               {current.book.entries.map((entry, i) => (
                 <option key={i} value={i}>
-                  {entry.name}
+                  {t.deckName(entry.name)}
                 </option>
               ))}
             </select>
@@ -477,7 +477,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
                         <option value="0">{t('Page libre')}</option>
                         {screens[c.slot - 1].entry.layout.details.map((page, j) => (
                           <option key={j} value={j + 1}>
-                            {j + 1} · {page.name}
+                            {j + 1} · {t.deckName(page.name)}
                           </option>
                         ))}
                       </select>

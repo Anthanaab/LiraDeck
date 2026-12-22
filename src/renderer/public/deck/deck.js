@@ -428,10 +428,17 @@ $('modelType').onchange = () => {
   discardImport()
   previews()
 }
+// Un nom choisi par le joueur s’affiche tel quel dans toutes les langues.
+function ownOption(text, value) {
+  const option = new Option(text, value)
+  option.translate = false
+  return option
+}
 function profileCard(name, layout, hint, open, index = 0) {
   const button = document.createElement('button')
   const title = document.createElement('strong')
   title.textContent = name
+  title.translate = false
   const caption = document.createElement('small')
   caption.textContent = hint
   button.append(title, catalogMap(layout, index), caption)
@@ -478,7 +485,10 @@ function previews() {
   grid.replaceChildren()
   for (const { name, layout, origin, ship, hint, catalogId } of catalog(type)) {
     const card = document.createElement('article')
-    card.dataset.search = searchKey([name, hint, origin, themes[layout.theme]?.[0]].join(' '))
+    const words = [name, hint, origin, themes[layout.theme]?.[0]].filter(Boolean)
+    // Chercher aussi les noms anglais quand ils sont affichés.
+    const translated = words.map((word) => window.liraEnglish?.text(word) ?? word)
+    card.dataset.search = searchKey([...new Set([...words, ...translated])].join(' '))
     const preview = profileCard(name, layout, hint, () =>
       previewImport(name, layout, origin, ship, catalogId)
     )
@@ -512,7 +522,7 @@ function fleet() {
       ? entry.name.split(' · ')[0]
       : 'ARV–07  /  ALTAÏR'
   $('choose').replaceChildren(
-    ...library.entries.map((p, i) => new Option(p.name + (p.model ? ' · ' + p.model : ''), i))
+    ...library.entries.map((p, i) => ownOption(p.name + (p.model ? ' · ' + p.model : ''), i))
   )
   $('choose').selectedIndex = library.active
   $('choose').parentElement.hidden = library.entries.length < 7
@@ -909,7 +919,10 @@ function drawCommands(index) {
   buttons.forEach((item, i) => {
     if (['lamp', 'dial', 'selector'].includes(item.mechanism)) return
     const label = document.createElement('label')
-    label.textContent = item.label || 'Bouton ' + (i + 1)
+    const name = document.createElement('span')
+    name.translate = false
+    name.textContent = item.label || 'Bouton ' + (i + 1)
+    label.append(name)
     const select = document.createElement('select')
     select.add(new Option('À définir', ''))
     const groups = new Map()
@@ -2665,6 +2678,7 @@ function paintHud() {
         const caption = document.createElement('span')
         caption.className = 'ornamentText'
         caption.textContent = h.caption || readings[h.source][0]
+        caption.translate = !h.caption
         tile.append(caption)
       }
     } else if (h.source === 4) powerPanel(tile, h)
@@ -2752,7 +2766,7 @@ function paint() {
     button.classList.toggle('on', !live && states.has(item))
     button.classList.toggle('selected', editing && selected === i)
     button.setAttribute('aria-pressed', editing ? selected === i : !live && states.has(item))
-    button.innerHTML = icon(item.symbol) + '<span class="keyname"></span><kbd></kbd><em></em>'
+    button.innerHTML = icon(item.symbol) + '<span class="keyname" translate="no"></span><kbd></kbd><em></em>'
     button.toggleAttribute('data-long', item.label?.length > 8)
     button.dataset.mechanism = item.mechanism || 'key'
     button.classList.toggle('pilotControl', pilotSwitch(item) || item.mechanism === 'dial')
@@ -3267,6 +3281,7 @@ $('tryPage').onclick = () => {
     const card = document.createElement('article')
     const name = document.createElement('strong')
     name.textContent = item.label
+    name.translate = false
     card.append(name)
     for (const [side, target] of targets(item)) {
       const sample = document.createElement('button')
@@ -3623,6 +3638,7 @@ function tabs() {
         Récupération: 'wrench'
       }[name]
     tab.innerHTML = icon(typeof symbol === 'string' ? symbol : pages[i]?.[0] || 'pilot')
+    tab.translate = false
     tab.append(name || 'Page ' + (i + 1))
     tab.setAttribute('aria-pressed', page === i)
     tab.onclick = () => {
@@ -3723,7 +3739,19 @@ function restoreDeck(view) {
   immersion(view.immersed)
   persist()
 }
+// Noms choisis par le joueur, à ne pas confondre avec les textes de l’interface.
+function ownNames() {
+  const names = library.entries.flatMap(({ name, layout }) => [
+    name,
+    ...layout.details.flatMap((d) => [d.name, ...screenList(d).map((h) => h.caption)]),
+    ...layout.pages.flat().map((b) => b.label)
+  ])
+  for (const b of config.pages[page]) names.push(b.label)
+  names.push(config.details[page].name)
+  return names.filter(Boolean)
+}
 function render() {
+  window.liraEnglish?.keep(ownNames())
   if ($('screens').open && $('screens').boundPage !== config.details[page]) $('screens').close()
   if ($('panelMenu').open) $('panelMenu').close()
   document.body.classList.toggle('editing', editing)

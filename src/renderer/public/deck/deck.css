@@ -2837,6 +2837,9 @@ body.projection #board .pad:disabled {
   color: #97a7b3;
   font: 600 clamp(10px, 4cqw, 18px) var(--mono);
 }
+:lang(en) #hud.standby .instrument::after {
+  content: 'STANDBY · POWER PLANTS OFF';
+}
 #positionLock[aria-pressed='true'] {
   border-color: var(--cyan);
   color: var(--cyan);

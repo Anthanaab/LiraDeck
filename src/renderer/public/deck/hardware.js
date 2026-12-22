@@ -108,12 +108,14 @@ export function addStation(layout, kind) {
 // Le capot est propre à une tuile. Le second appui doit être distinct et volontaire.
 export function safetyCover(button, feedback) {
   const message = 'Capot ouvert · confirme sous 4 s'
+  // En anglais, le texte affiché n’est plus celui écrit ici.
+  const shown = () => globalThis.window?.liraEnglish?.source(feedback) ?? feedback.textContent
   let opened = 0,
     timer
   function shut() {
     clearTimeout(timer)
     opened = 0
-    if (button.isConnected && button.classList.contains('openGuard') && feedback.textContent === message)
+    if (button.isConnected && button.classList.contains('openGuard') && shown() === message)
       feedback.textContent = 'Capot refermé · aucun envoi'
     button.classList.remove('openGuard')
     button.removeAttribute('aria-description')

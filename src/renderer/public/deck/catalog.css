@@ -111,6 +111,9 @@ html[data-theme] .studio #fleet {
     11px system-ui,
     sans-serif;
 }
+:lang(en) #fleet #minis article > button strong::after {
+  content: 'Preview';
+}
 #fleet #minis article > button:hover strong::after {
   color: #fff;
   text-decoration: underline;

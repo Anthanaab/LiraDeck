@@ -21,7 +21,7 @@ export function streamQuality(client, sample) {
 // Seuls les fichiers de la visionneuse sont servis.
 function panelFiles(directory) {
   return new Map(
-    ['screen.html', 'screen.js', 'panel.css'].map((name) => {
+    ['screen.html', 'screen.js', 'english.js', 'panel.css'].map((name) => {
       const mime = name.endsWith('.html')
         ? 'text/html'
         : name.endsWith('.css')
@@ -78,6 +78,7 @@ export function createLan(
     remote = () => null,
     remoteStatus = () => 'locked',
     interfaces = addresses,
+    language = () => 'fr',
     port = 2944,
     now = Date.now
   } = {}
@@ -276,7 +277,10 @@ export function createLan(
             return
           }
           if (req.method === 'GET' && files.has(req.url)) {
-            const [mime, body] = files.get(req.url)
+            const [mime, page] = files.get(req.url)
+            // Le navigateur distant ne connaît pas la langue choisie dans Lira.
+            const body =
+              mime === 'text/html' && language() === 'en' ? page.replace('<html lang="fr">', '<html lang="en">') : page
             res.setHeader('Content-Type', mime + '; charset=utf-8')
             return res.end(body)
           }

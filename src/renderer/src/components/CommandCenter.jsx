@@ -199,7 +199,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
   const phrases = useMemo(() => effective(profiles, slot, state.model), [profiles, slot, state.model])
   const assigned = (button) => deck.targets(button).filter(([, target]) => target?.gameAction)
   const matches = (button) =>
-    normal([button.label, ...assigned(button).map(([, v]) => v.gameAction)].join(' ')).includes(
+    normal([button.label, t.deckName(button.label), ...assigned(button).map(([, v]) => v.gameAction)].join(' ')).includes(
       normal(search)
     )
   useEffect(() => {
@@ -350,7 +350,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
           >
             {book.entries.map((entry, i) => (
               <option value={i} key={i}>
-                {entry.name}{i === book.active ? ' · ' + t('actif') : ''}
+                {t.deckName(entry.name)}{i === book.active ? ' · ' + t('actif') : ''}
                 {entry.model || entry.autoShip ? ' · ' + (entry.model || entry.autoShip) : ''}
               </option>
             ))}
@@ -366,7 +366,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
           >
             {layout.details.map((d, i) => (
               <option value={i} key={i}>
-                {i + 1} · {d.name}
+                {i + 1} · {t.deckName(d.name)}
               </option>
             ))}
           </select>
@@ -403,7 +403,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
               >
                 <Glyph deck={deck} symbol={b.symbol} />
                 <span>
-                  <b>{b.label || t('Bouton {n}', { n: i + 1 })}</b>
+                  <b>{t.deckName(b.label) || t('Bouton {n}', { n: i + 1 })}</b>
                   <small>
                     {detail.hidden?.includes(i) ? t('Masqué') + ' · ' : ''}
                     {b.mechanism === 'lamp' ? t('Voyant seul') : names.join(' / ') || t('À définir')}
@@ -422,9 +422,9 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
                 <Glyph deck={deck} symbol={item.symbol} />
                 <div>
                   <p className="eyebrow">
-                    {t(kinds[item.mechanism] || 'Poussoir')} · {detail.name}
+                    {t(kinds[item.mechanism] || 'Poussoir')} · {t.deckName(detail.name)}
                   </p>
-                  <h2>{item.label || t('Bouton {n}', { n: selected + 1 })}</h2>
+                  <h2>{t.deckName(item.label) || t('Bouton {n}', { n: selected + 1 })}</h2>
                 </div>
               </div>
               {choices.length ? (
