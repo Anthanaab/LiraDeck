@@ -6,9 +6,11 @@
 
 > **Avant l’installation**, lis la [notice sur les données, les limites et la confidentialité](docs/cockpit-local.md). LiraOS est gratuit. Certains services externes facultatifs peuvent être payants. LiraOS et Lira Deck sont des projets indépendants et non officiels, sans affiliation à Cloud Imperium Games (CIG), Roberts Space Industries (RSI) ou l’équipe de Star Citizen. Ces organisations ne les ont pas approuvés.
 
-## Lira Deck · Correctif 0.1.66
+## Nouveautés de la 0.1.67
 
-**Tu peux relancer la démo du personnage après avoir fermé le HUD.** Dans **Cockpit → Poste de pilotage → Démonstration**, clique de nouveau sur **À pied** ou **EVA**, même si ce mode est déjà sélectionné. Les réglages de bascule en jeu de chaque écran restent inchangés.
+- **Cockpit en anglais** — Dans **Réglages → Langue**, choisis **English** pour afficher aussi le cockpit, le Studio, le Deck, les écrans réseau et les annonces de vol en anglais. Les noms que tu as choisis restent inchangés. Les questions au copilote et les confirmations vocales standard sont encore en français.
+- **Image rétablie sur tablette** — Un cockpit partagé plus grand que l’écran du PC, par exemple au format portrait sur un moniteur 1080p, s’affiche à nouveau.
+- **Electron 45** — LiraOS passe à une version maintenue du moteur de l’application.
 
 ### Cockpits et hologrammes
 
@@ -20,7 +22,7 @@
 
 ## Installer et essayer sans le jeu
 
-Télécharge `LiraOS-Setup-0.1.66.exe` dans les [fichiers de la version](https://github.com/Anthanaab/LiraOS/releases/tag/v0.1.66), ferme LiraOS et lance l’installateur. Si LiraOS est déjà installé, tu peux utiliser la mise à jour intégrée.
+Télécharge `LiraOS-Setup-0.1.67.exe` dans les [fichiers de la version](https://github.com/Anthanaab/LiraOS/releases/tag/v0.1.67), ferme LiraOS et lance l’installateur. Si LiraOS est déjà installé, tu peux utiliser la mise à jour intégrée.
 
 1. Dans la fenêtre principale, ouvre **Cockpit → Éditeur de cockpits · Studio**. Choisis l’une des huit miniatures.
 2. Ouvre **Constructeurs → Drake · Console**. **Aperçu** montre les pages sans modifier le poste. **Installer** active une copie sur ce poste. Retrouve ta disposition précédente dans **Mes cockpits**.
