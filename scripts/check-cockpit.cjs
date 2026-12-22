@@ -2982,6 +2982,7 @@ server.addService(
           'Reconnexion pendant édition · brouillon du poste 2 retrouvé, poste 1 intact, annulation et stockage inchangés'
         )
         await second.locator('#immerse').tap()
+        await second.locator('body.immersive').waitFor()
         await second.reload()
         await second.locator('#image[data-page="1"]').waitFor()
         assert(await second.locator('nav').isHidden())
