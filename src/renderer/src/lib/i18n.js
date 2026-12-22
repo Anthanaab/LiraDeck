@@ -16,13 +16,31 @@ export const EN = {
   // — Démarrage / global / navigation —
   'Démarrage de LiraOS…': 'Starting LiraOS…',
   Chat: 'Chat',
-  Personas: 'Personas',
+  Personas: 'Characters',
   Lore: 'Lore',
   Outils: 'Tools',
   Galerie: 'Gallery',
   Commandes: 'Commands',
   Avancé: 'Advanced',
   Réglages: 'Settings',
+  'Personnages': 'Characters',
+  'Connexions': 'Connections',
+  'Général': 'General',
+  'Modèle d’IA': 'AI model',
+  'Sauvegarde et version': 'Backup and version',
+  'Services et outils que ton IA peut utiliser.': 'Services and tools your AI can use.',
+  'Raccourcis de message et transformations de texte.': 'Message shortcuts and text transformations.',
+  'Annuler mes changements': 'Undo my changes',
+  'Revenir à l’état d’ouverture de cet écran': 'Go back to how this screen was when opened',
+  'Supprimer « {name} » ?': 'Delete "{name}"?',
+  '+ Nouveau': '+ New',
+  'Pas encore attachée à un personnage.': 'Not attached to a character yet.',
+  'Choisir un personnage': 'Choose a character',
+  'Retour au chat': 'Back to chat',
+  'Images générées': 'Generated images',
+  'Exporter la conversation': 'Export conversation',
+  'Effacer la conversation': 'Clear conversation',
+  'Effacer tous les messages de cette conversation ?': 'Clear all messages in this conversation?',
   '{label} (bêta — en construction)': '{label} (beta — under construction)',
   Enregistrer: 'Save',
   Enregistré: 'Saved',
@@ -78,7 +96,7 @@ export const EN = {
   'Commande « {phrase} » : {error}': 'Command "{phrase}": {error}',
   'Rien à régénérer.': 'Nothing to regenerate.',
   'Commandes disponibles :': 'Available commands:',
-  'Persona : {name}': 'Persona: {name}',
+  'Personnage : {name}': 'Character: {name}',
   'Fournisseur : {provider}': 'Provider: {provider}',
   'Modèle : {model}': 'Model: {model}',
   '(non défini)': '(not set)',
@@ -98,9 +116,9 @@ export const EN = {
     'Cost — last: {last} · session: {session} USD',
   '(Coût non disponible pour {provider} — dispo via OpenRouter)':
     '(Cost unavailable for {provider} — available via OpenRouter)',
-  'Personas :': 'Personas:',
-  'Persona active : {name}': 'Active persona: {name}',
-  'Persona « {arg} » introuvable.': 'Persona "{arg}" not found.',
+  'Personnages :': 'Characters:',
+  'Personnage actif : {name}': 'Active character: {name}',
+  'Personnage « {arg} » introuvable.': 'Character "{arg}" not found.',
   'Voix {state}.': 'Voice {state}.',
   'Usage : /image <description>': 'Usage: /image <description>',
   'Génération de l’image…': 'Generating image…',
@@ -151,7 +169,7 @@ export const EN = {
   'Affiche cette aide': 'Show this help',
   'Infos sur la session': 'Session info',
   'Efface la conversation': 'Clear the conversation',
-  'Change de persona': 'Switch persona',
+  'Change de personnage': 'Switch character',
   'Active/coupe la voix': 'Toggle voice on/off',
 
   // — Settings —
@@ -166,6 +184,8 @@ export const EN = {
   'Génération de la voix…': 'Generating voice…',
   'TTS indisponible': 'TTS unavailable',
   'Connexion LLM': 'LLM connection',
+  Réessayer: 'Try again',
+  'Le service de transcription vient de changer. Réessaie.': 'The transcription service just changed. Try again.',
   'Quel cerveau alimente ton IA.': 'Which brain powers your AI.',
   Fournisseur: 'Provider',
   'Anthropic (direct)': 'Anthropic (direct)',
@@ -195,7 +215,7 @@ export const EN = {
     'Doesn\'t read out markdown symbols ("asterisk", "hash"…); keeps only the text.',
   'Voix (par défaut)': 'Voice (default)',
   'Chaque persona peut surcharger cette voix (écran Personas).':
-    'Each persona can override this voice (Personas screen).',
+    'Each character can override this voice (Characters screen).',
   Micro: 'Microphone',
   'Parle à ton IA. Un service en ligne transcrit ta voix.':
     'Talk to your AI. An online service transcribes your voice.',
@@ -207,8 +227,8 @@ export const EN = {
   '✓ Raccourci micro « {key} » actif': '✓ Mic shortcut "{key}" active',
   '⚠ Échec d\'enregistrement de « {key} » — déjà utilisé par une autre appli ? Essaie une autre combinaison.':
     '⚠ Failed to register "{key}" — already used by another app? Try a different combination.',
-  "1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Enregistre pour l'activer. Tu peux aussi cliquer le bouton 🎤 dans le chat.":
-    "1st press = starts dictation, 2nd press = stops and sends. Works everywhere, even when a game is in the foreground. Prefer a combination or an F key (e.g. Alt+Q, F4) the game doesn't use — avoid a single letter (it would be captured even while typing). Save to enable it. You can also click the 🎤 button in the chat.",
+  "1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Tu peux aussi cliquer le bouton 🎤 dans le chat.":
+    "1st press = starts dictation, 2nd press = stops and sends. Works everywhere, even when a game is in the foreground. Prefer a combination or an F key (e.g. Alt+Q, F4) the game doesn't use — avoid a single letter (it would be captured even while typing). You can also click the 🎤 button in the chat.",
   'Moteur de reconnaissance': 'Recognition engine',
   'Choisir un service…': 'Choose a service…',
   'Groq — Whisper turbo (rapide, niveau gratuit) ⭐': 'Groq — Whisper turbo (fast, free tier) ⭐',
@@ -220,8 +240,8 @@ export const EN = {
   '. Défaut : whisper-large-v3-turbo (rapide et précis en français).':
     '. Default: whisper-large-v3-turbo (fast and accurate in French).',
   'Modèle (optionnel)': 'Model (optional)',
-  'Utilise ta clé OpenAI (Réglages → Connexion LLM). Facturé à la minute (~0,006 $/min).':
-    'Uses your OpenAI key (Settings → LLM connection). Billed per minute (~$0.006/min).',
+  'Utilise ta clé OpenAI (Réglages → Modèle d’IA). Facturé à la minute (~0,006 $/min).':
+    'Uses your OpenAI key (Settings → AI model). Billed per minute (~$0.006/min).',
   'Modèle audio': 'Audio model',
   "Utilise ta clé OpenRouter. Choisis un modèle qui accepte l'audio en entrée (ex. Gemini). Tous les modèles ne transcrivent pas.":
     'Uses your OpenRouter key. Choose a model that accepts audio input (e.g. Gemini). Not all models transcribe.',
@@ -248,8 +268,8 @@ export const EN = {
   "Injecté dans le contexte pour que l'IA sache à qui elle parle. Tu peux utiliser":
     'Injected into the context so the AI knows who it\'s talking to. You can use',
   et: 'and',
-  'dans les prompts des personas (compat cartes SillyTavern).':
-    'in persona prompts (SillyTavern card compatible).',
+  'dans les instructions des personnages (compat cartes SillyTavern).':
+    'in character prompts (SillyTavern card compatible).',
   'Apparence du chat': 'Chat appearance',
   'Image de fond derrière la conversation.': 'Background image behind the conversation.',
   'Ouvrir le panneau du personnage pendant les réponses': 'Open the character panel during responses',
@@ -269,8 +289,8 @@ export const EN = {
   '✓ Import réussi — rechargement…': '✓ Import successful — reloading…',
   'Importer remplacera ta configuration actuelle (réglages + conversations). Continuer ?':
     'Importing will replace your current configuration (settings + conversations). Continue?',
-  "Inclut réglages, personas, outils, commandes et conversations. ⚠️ Le fichier contient tes clés API en clair — garde-le en lieu sûr. L'import remplace la configuration actuelle.":
-    'Includes settings, personas, tools, commands, and conversations. ⚠️ The file contains your API keys in clear text — keep it safe. Import replaces the current configuration.',
+  "Inclut réglages, personnages, outils, commandes et conversations. ⚠️ Le fichier contient tes clés API en clair — garde-le en lieu sûr. L'import remplace la configuration actuelle.":
+    'Includes settings, characters, tools, commands, and conversations. ⚠️ The file contains your API keys in clear text — keep it safe. Import replaces the current configuration.',
   'À propos': 'About',
   'Vérifier les mises à jour': 'Check for updates',
   "Les mises à jour s'installent automatiquement.": 'Updates install automatically.',
@@ -450,17 +470,17 @@ export const EN = {
   'Nouvelle IA': 'New AI',
   ' (copie)': ' (copy)',
   'Export échoué : {error}': 'Export failed: {error}',
-  'Persona exportée ✓': 'Persona exported ✓',
+  'Personnage exporté ✓': 'Character exported ✓',
   'Import échoué : {error}': 'Import failed: {error}',
-  '« {name} » importée ✓ (pense à Enregistrer)': '"{name}" imported ✓ (remember to Save)',
+  '« {name} » importé ✓': '"{name}" imported ✓ (remember to Save)',
   'Crée plusieurs IA et bascule entre elles. Chacune garde sa propre conversation.':
     'Create several AIs and switch between them. Each keeps its own conversation.',
-  '  ✓ active': '  ✓ active',
+  '  ✓ actif': '  ✓ active',
   '+ Nouvelle': '+ New',
   Dupliquer: 'Duplicate',
   Importer: 'Import',
-  'Persona active': 'Active persona',
-  'Définir comme active': 'Set as active',
+  'Personnage actif': 'Active character',
+  'Rendre actif': 'Set as active',
   "Avatar de l'IA": 'AI avatar',
   Nom: 'Name',
   'Personnalité / instructions (system prompt)': 'Personality / instructions (system prompt)',
@@ -485,15 +505,15 @@ export const EN = {
   'Bibliothèques de lore': 'Lore libraries',
   'Coche les bases d\'infos partagées (écran ': 'Check the shared info bases (',
   ') à activer pour ce perso. Leurs entrées s\'ajoutent au World Info ci-dessus.':
-    ' screen) to enable for this persona. Their entries add to the World Info above.',
+    ' screen) to enable for this character. Their entries add to the World Info above.',
   'Aucune bibliothèque. Crée-en dans l\'écran ': 'No library. Create one in the ',
   ' (barre de gauche).': ' screen (left bar).',
   '({count} entrées)': '({count} entries)',
   'Premier message': 'First message',
-  'Voix de cette persona (optionnel)': 'Voice for this persona (optional)',
+  'Voix de ce personnage (optionnel)': 'Voice for this character (optional)',
   '— Voix globale par défaut —': '— Global default voice —',
   'Vide = voix globale': 'Empty = global voice',
-  'Expressions (panneau du perso)': 'Expressions (persona panel)',
+  'Expressions (panneau du perso)': 'Expressions (character panel)',
   "Images affichées à gauche selon l'émotion de la réponse. Vide = utilise l'avatar.":
     'Images shown on the left depending on the reply\'s emotion. Empty = uses the avatar.',
   "Nom de l'émotion": 'Emotion name',
@@ -521,19 +541,19 @@ export const EN = {
   "Échelle d'affichage": 'Display scale',
   'Image / Stable Diffusion (optionnel)': 'Image / Stable Diffusion (optional)',
   'Ajouts de prompt propres à ce perso — ex. un LoRA dédié à ce personnage.':
-    'Prompt additions specific to this persona — e.g. a LoRA dedicated to this character.',
-  'Ajout au prompt positif (LoRA / traits du perso)': 'Addition to the positive prompt (LoRA / persona traits)',
+    'Prompt additions specific to this character — e.g. a LoRA dedicated to this character.',
+  'Ajout au prompt positif (LoRA / traits du perso)': 'Addition to the positive prompt (LoRA / character traits)',
   '<lora:monPerso:0.8>, monPerso, cheveux bruns, yeux verts…': '<lora:myChar:0.8>, myChar, brown hair, green eyes…',
   'Ajout au prompt négatif': 'Addition to the negative prompt',
   '(spécifique à ce perso, en plus du négatif global)':
-    '(specific to this persona, in addition to the global negative)',
+    '(specific to this character, in addition to the global negative)',
   'Ces ajouts s\'': 'These additions ',
   additionnent: 'add up',
-  ' aux réglages globaux (Outils → Images) quand ce perso est actif. Idéal pour un personnage avec son propre LoRA. Backend Stable Diffusion.':
-    ' to the global settings (Tools → Images) when this persona is active. Ideal for a character with its own LoRA. Stable Diffusion backend.',
+  ' aux réglages globaux (Réglages → Connexions → Génération d’images) quand ce perso est actif. Idéal pour un personnage avec son propre LoRA. Backend Stable Diffusion.':
+    ' to the global settings (Settings → Connections → Images) when this character is active. Ideal for a character with its own LoRA. Stable Diffusion backend.',
   'Paramètres de génération (LLM)': 'Generation parameters (LLM)',
   'Le style des réponses de CE perso — créativité, répétitions… Neutre par défaut.':
-    'The reply style of THIS persona — creativity, repetition… Neutral by default.',
+    'The reply style of THIS character — creativity, repetition… Neutral by default.',
   Réinitialiser: 'Reset',
   Température: 'Temperature',
   'Créativité / aléatoire. Bas = factuel et stable, haut = créatif (Anthropic plafonné à 1).':
@@ -581,7 +601,7 @@ export const EN = {
   'Fournisseur :': 'Provider:',
   'Modèle :': 'Model:',
   'Tu pourras tout ajuster plus tard dans': 'You can adjust everything later in',
-  ' : voix, micro, personas, outils…': ': voice, mic, personas, tools…',
+  ' : voix, micro, personnages, connexions…': ': voice, mic, characters, connections…',
   'Enregistrement…': 'Saving…',
   'Commencer à discuter': 'Start chatting',
 
@@ -677,16 +697,16 @@ export const EN = {
   '+ Nouvelle règle': '+ New rule',
 
   // — Lore —
-  "Des bases d'infos (univers, faits, règles…) réutilisables. Attache-les à un ou plusieurs personas depuis l'écran Personas.":
-    'Reusable info databases (settings, facts, rules…). Attach them to one or more personas from the Personas screen.',
+  "Des bases d'infos (univers, faits, règles…) réutilisables. Attache-les à un ou plusieurs personnages.":
+    'Reusable info databases (settings, facts, rules…). Attach them to one or more characters.',
   '— Aucune bibliothèque —': '— No library —',
-  'Aucune bibliothèque. Crée-en une, ajoute des entrées, puis attache-la à tes personas.':
-    'No library. Create one, add entries, then attach it to your personas.',
+  'Aucune bibliothèque. Crée-en une, ajoute des entrées, puis attache-la à tes personnages.':
+    'No library. Create one, add entries, then attach it to your characters.',
   'Nom de la bibliothèque': 'Library name',
   'Utilisée par :': 'Used by:',
   'Pas encore attachée. Va dans': 'Not attached yet. Go to',
   '→ un perso → « Bibliothèques de lore » pour l\'activer.':
-    '→ a persona → "Lore libraries" to enable it.',
+    '→ a character → "Lore libraries" to enable it.',
   'Nouvelle bibliothèque': 'New library',
   Entrées: 'Entries',
   'Aucune entrée. Ajoute-en une.': 'No entry. Add one.',
@@ -722,7 +742,6 @@ export const EN = {
   'Profils du Deck indisponibles.': 'Deck profiles unavailable.',
   'Impossible de modifier l’autorisation. Vérifie la connexion au jeu.':
     'Could not change the authorization. Check the game connection.',
-  'LIRA OS / CONTRÔLES': 'LIRA OS / CONTROLS',
   'Réglages de la voix': 'Voice settings',
   'Commandes actives': 'Commands active',
   'Jeu connecté': 'Game connected',
@@ -953,7 +972,7 @@ export const EN = {
   avant: 'front',
   'Voix des annonces': 'Announcement voice',
   'Windows · annonces simples': 'Windows · simple announcements',
-  'Persona actif · {name}': 'Active persona · {name}',
+  'Personnage actif · {name}': 'Active character · {name}',
   'Style de {name}': 'Style of {name}',
   automatique: 'automatic',
   'voix globale': 'global voice',
@@ -966,7 +985,7 @@ export const EN = {
     'Immediate playback on this PC, no preparation. Choose the voice and rate in Settings → Voice.',
   'Supprimer les extraits Edge enregistrés': 'Delete saved Edge clips',
   'La préparation envoie à Microsoft Edge TTS le nom de la voix et les répliques à enregistrer. Les extraits restent sur ce PC. Aucune mesure, conversation ou fiche de persona n’est transmise.':
-    'Preparation sends the voice name and the lines to record to Microsoft Edge TTS. The clips stay on this PC. No measurement, conversation or persona sheet is transmitted.',
+    'Preparation sends the voice name and the lines to record to Microsoft Edge TTS. The clips stay on this PC. No measurement, conversation or character sheet is transmitted.',
   'Annuler la préparation': 'Cancel preparation',
   'Préparer la voix': 'Prepare the voice',
   'Supprimer les extraits': 'Delete clips',
@@ -983,8 +1002,8 @@ export const EN = {
   'Revenir aux réglages communs': 'Back to shared settings',
   'Personnaliser pour {model}': 'Customize for {model}',
   'Connecte ton vaisseau pour lui associer des annonces.': 'Connect your ship to give it its own announcements.',
-  'Le modèle peut mémoriser les alertes activées, les seuils et les textes Windows. La voix et les répliques du persona restent communes.':
-    "The model can remember enabled alerts, thresholds and Windows texts. The persona's voice and lines remain shared.",
+  'Le modèle peut mémoriser les alertes activées, les seuils et les textes Windows. La voix et les répliques du personnage restent communes.':
+    "The model can remember enabled alerts, thresholds and Windows texts. The character's voice and lines remain shared.",
   'Activer les annonces de vol': 'Enable flight announcements',
   'Essayer la voix locale': 'Try the local voice',
   'Approche et vie à bord · lecture Windows locale': 'Approach and life on board · local Windows playback',
@@ -1238,7 +1257,6 @@ export const EN = {
   'Copie indépendante sous un nouveau nom. Le fichier contient les dispositions et les libellés, sans actions ni autorisations.':
     'Independent copy under a new name. The file contains the layouts and labels, without actions or authorizations.',
   'Importer un fichier': 'Import a file',
-  'LIRA OS / SYSTÈME': 'LIRA OS / SYSTEM',
   'Catégories de réglages': 'Settings categories',
   'Choisis le fournisseur et le modèle utilisés dans le chat.': 'Choose the provider and model used in the chat.',
   'Teste la voix par défaut et choisis comment lire les réponses.':
@@ -1247,21 +1265,21 @@ export const EN = {
   'Microsoft Edge TTS · en ligne': 'Microsoft Edge TTS · online',
   'Débit de la voix Windows': 'Windows voice rate',
   'Phrase d’essai': 'Test phrase',
-  'Enregistre le changement avant d’essayer Edge TTS en ligne.': 'Save the change before trying Edge TTS online.',
-  'Le chat, les confirmations du Deck et les répliques du persona sont lus sur ce PC, sans Edge TTS. Le micro et le modèle de chat gardent leurs propres réglages.':
-    'The chat, Deck confirmations and persona lines are read on this PC, without Edge TTS. The mic and chat model keep their own settings.',
+  'Un instant, le passage à Edge TTS s’enregistre.': 'One moment, the switch to Edge TTS is being saved.',
+  'Le chat, les confirmations du Deck et les répliques du personnage sont lus sur ce PC, sans Edge TTS. Le micro et le modèle de chat gardent leurs propres réglages.':
+    'The chat, Deck confirmations and character lines are read on this PC, without Edge TTS. The mic and chat model keep their own settings.',
   'Edge TTS reçoit le texte à lire. En cas d’échec, Lira cherche une voix locale de la même langue sur ce PC.':
     'Edge TTS receives the text to read. If it fails, Lira looks for a local voice in the same language on this PC.',
-  'Tu peux aussi choisir une voix par personnage dans Personas.':
-    'You can also choose a voice for each character in Personas.',
+  'Tu peux aussi choisir une voix par personnage dans Personnages.':
+    'You can also choose a voice for each character in Characters.',
   'Mode du micro': 'Mic mode',
   'Bascule · appuyer pour démarrer puis pour terminer': 'Toggle · press to start, then press to finish',
   'Maintien · relâcher pour terminer': 'Hold · release to finish',
   'Raccourci micro — marche partout, même en jeu': 'Mic shortcut — works everywhere, even in game',
   'Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.':
     'Hold the mic button or key while speaking. Global hold is available on Windows only. Prefer an unused F key.',
-  'Ce choix s’applique au chat, au Deck vocal et aux essais. Chaque prise audio est envoyée au service choisi. Enregistre le réglage avant un essai.':
-    'This choice applies to the chat, the voice Deck and tests. Each audio recording is sent to the chosen service. Save the setting before a test.',
+  'Ce choix s’applique au chat, au Deck vocal et aux essais. Chaque prise audio est envoyée au service choisi.':
+    'This choice applies to the chat, the voice Deck and tests. Each audio recording is sent to the chosen service.',
   'Liaison…': 'Linking…',
   'Le micro est déjà utilisé par Lira.': 'The mic is already in use by Lira.',
   'Limite de 10 secondes atteinte. Prise annulée.': '10-second limit reached. Recording cancelled.',
@@ -1278,7 +1296,7 @@ export const EN = {
   'Texte à vérifier': 'Text to check',
   'Dicte ou écris ta phrase': 'Dictate or type your phrase',
   'Ajouter une variante': 'Add a variant',
-  'Voix Windows du persona': 'Persona Windows voice',
+  'Voix Windows du personnage': 'Character Windows voice',
   'Voix Windows': 'Windows voice',
   'Voix Windows par défaut de Lira': "Lira's default Windows voice",
   Automatique: 'Automatic',

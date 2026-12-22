@@ -18,9 +18,9 @@ function withValue(list, value) {
   return value && !list.includes(value) ? [value, ...list] : list
 }
 
-export default function Tools({ settings, onSave }) {
+export default function Tools({ settings, onSave, embedded }) {
   const t = useT()
-  const { draft, set, pushArray, removeFromArray, save, saved } = useDraft(settings, onSave)
+  const { draft, set, pushArray, removeFromArray, save, saving } = useDraft(settings, onSave)
   const [uexTest, setUexTest] = useState(null)
   const [webTest, setWebTest] = useState(null)
   const [imgTest, setImgTest] = useState({ running: false, url: null, error: null })
@@ -90,8 +90,11 @@ export default function Tools({ settings, onSave }) {
     loadSpotifyStatus()
     loadHueStatus()
     window.api.ha.status().then(setHaStatus)
-    refreshApiStatus()
   }, [])
+  // Le serveur local démarre ou s'arrête à l'enregistrement.
+  useEffect(() => {
+    if (saving.status !== 'pending') refreshApiStatus()
+  }, [saving.status])
 
   async function connectSpotify() {
     setSpotifyBusy(true)
@@ -193,7 +196,7 @@ export default function Tools({ settings, onSave }) {
   }
 
   return (
-    <ScreenShell title={t('Outils')}>
+    <ScreenShell title={t('Connexions')} embedded={embedded}>
       {/* Serveur local (VoiceAttack…) */}
       <Collapsible
         title={t('Serveur local (VoiceAttack…)')}
@@ -228,7 +231,6 @@ export default function Tools({ settings, onSave }) {
           <button type="button" onClick={refreshApiStatus} className="persona-btn">
             {t('Rafraîchir')}
           </button>
-          <span className="text-xs text-lira-muted">{t('(prend effet à l’enregistrement)')}</span>
         </div>
 
         <div className="space-y-2 rounded-lg border border-lira-border p-3 text-xs text-lira-muted">
@@ -567,7 +569,6 @@ export default function Tools({ settings, onSave }) {
       <Collapsible
         title={t("Génération d'images")}
         subtitle={t("Commande /image et outil que l'IA peut appeler.")}
-        defaultOpen={draft.image.enabled}
       >
         <label className="flex items-center gap-3">
           <input
@@ -1033,7 +1034,7 @@ export default function Tools({ settings, onSave }) {
         </p>
       </Section>
 
-      <SaveBar onSave={save} saved={saved} />
+      <SaveBar {...saving} />
     </ScreenShell>
   )
 }

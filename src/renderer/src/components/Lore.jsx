@@ -4,9 +4,9 @@ import { useT } from '../lib/i18n.js'
 
 // Bibliothèques de lore partagées : des BDD d'infos (entrées World Info)
 // indépendantes des personas, attachables à un ou plusieurs d'entre eux.
-export default function Lore({ settings, onSave }) {
+export default function Lore({ settings, onSave, tabs, onPersonas }) {
   const t = useT()
-  const { draft, setDraft, set, pushArray, removeFromArray, save, saved, setSaved } = useDraft(
+  const { draft, setDraft, set, pushArray, removeFromArray, saving } = useDraft(
     settings,
     onSave
   )
@@ -17,7 +17,6 @@ export default function Lore({ settings, onSave }) {
   }
 
   function addBook() {
-    setSaved(false)
     setDraft((prev) => {
       const next = structuredClone(prev)
       next.lorebooks = next.lorebooks || []
@@ -29,7 +28,7 @@ export default function Lore({ settings, onSave }) {
 
   function deleteBook() {
     if (!(draft.lorebooks || []).length) return
-    setSaved(false)
+    if (!confirm(t('Supprimer « {name} » ?', { name: book.name }))) return
     setDraft((prev) => {
       const next = structuredClone(prev)
       const removed = next.lorebooks.splice(bIdx, 1)[0]
@@ -52,8 +51,8 @@ export default function Lore({ settings, onSave }) {
     : []
 
   return (
-    <ScreenShell title={t('Bibliothèques de lore')}>
-      <Section subtitle={t("Des bases d'infos (univers, faits, règles…) réutilisables. Attache-les à un ou plusieurs personas depuis l'écran Personas.")}>
+    <ScreenShell title={t('Personnages')} tabs={tabs}>
+      <Section subtitle={t("Des bases d'infos (univers, faits, règles…) réutilisables. Attache-les à un ou plusieurs personnages.")}>
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={bIdx}
@@ -86,7 +85,7 @@ export default function Lore({ settings, onSave }) {
 
         {!books.length && (
           <p className="text-xs text-lira-muted">
-            {t('Aucune bibliothèque. Crée-en une, ajoute des entrées, puis attache-la à tes personas.')}
+            {t('Aucune bibliothèque. Crée-en une, ajoute des entrées, puis attache-la à tes personnages.')}
           </p>
         )}
 
@@ -106,7 +105,10 @@ export default function Lore({ settings, onSave }) {
               </p>
             ) : (
               <p className="text-xs text-lira-muted">
-                {t('Pas encore attachée. Va dans')} <strong>{t('Personas')}</strong> {t("→ un perso → « Bibliothèques de lore » pour l'activer.")}
+                {t('Pas encore attachée à un personnage.')}{' '}
+                <button type="button" onClick={onPersonas} className="text-lira-accent underline">
+                  {t('Choisir un personnage')}
+                </button>
               </p>
             )}
 
@@ -199,7 +201,7 @@ export default function Lore({ settings, onSave }) {
         )}
       </Section>
 
-      <SaveBar onSave={save} saved={saved} />
+      <SaveBar {...saving} />
     </ScreenShell>
   )
 }

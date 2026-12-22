@@ -4,15 +4,12 @@ import { useFlightAlerts } from './components/FlightAlerts.jsx'
 import Fuel from './components/Fuel.jsx'
 import { useEffect, useState } from 'react'
 import Chat from './components/Chat.jsx'
-import Personas from './components/Personas.jsx'
-import Tools from './components/Tools.jsx'
+import Characters from './components/Characters.jsx'
 import CommandCenter from './components/CommandCenter.jsx'
-import Advanced from './components/Advanced.jsx'
 import Settings from './components/Settings.jsx'
-import Lore from './components/Lore.jsx'
-import Gallery from './components/Gallery.jsx'
 import Onboarding from './components/Onboarding.jsx'
-import { IconFuel, LogoMark, IconComms, IconHelmet, IconModule, IconBolt, IconCode, IconLore, IconGallery, IconSliders } from './components/Icons.jsx'
+import { IconFuel, LogoMark, IconComms, IconHelmet, IconBolt, IconSliders } from './components/Icons.jsx'
+import { applySettingsPatch } from '../../shared/settingsPatch.js'
 import { I18nProvider, translate, useT } from './lib/i18n.js'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -92,9 +89,12 @@ export default function App() {
     }
   }, [])
 
-  async function saveSettings(next) {
-    const merged = await window.api.settings.set(next)
-    setSettings(merged)
+  // `merge` : ne contient que les valeurs changées par un écran de réglages. On les
+  // affiche tout de suite, pour qu'un écran rouvert aussitôt ne montre pas l'ancien état.
+  async function saveSettings(next, { merge = false } = {}) {
+    if (!merge) return setSettings(await window.api.settings.set(next))
+    setSettings((current) => applySettingsPatch(current, next))
+    setSettings(await window.api.settings.patch(next))
   }
 
   if (!settings) {
@@ -195,17 +195,10 @@ export default function App() {
         <div className="mb-4 text-lira-accent" title="LiraOS">
           <LogoMark /><b className="rail-brand">LIRA<span>OS</span></b>
         </div>
-        <span className="rail-section">{t('Espace de vol')}</span>
         <NavButton active={view === 'chat'} onClick={() => setView('chat')} label={t('Chat')} Icon={IconComms} />
         <NavButton active={view === 'fuel'} onClick={() => setView('fuel')} label="Cockpit" Icon={IconFuel} />
         <NavButton active={view === 'commands'} onClick={() => showCommands()} label={t('Commandes')} Icon={IconBolt} />
-        <span className="rail-section">{t('Bibliothèque')}</span>
-        <NavButton active={view === 'personas'} onClick={() => setView('personas')} label={t('Personas')} Icon={IconHelmet} />
-        <NavButton active={view === 'lore'} onClick={() => setView('lore')} label={t('Lore')} Icon={IconLore} />
-        <NavButton active={view === 'tools'} onClick={() => setView('tools')} label={t('Outils')} Icon={IconModule} />
-        <NavButton active={view === 'gallery'} onClick={() => setView('gallery')} label={t('Galerie')} Icon={IconGallery} />
-        <span className="rail-section">{t('Système')}</span>
-        <NavButton active={view === 'advanced'} onClick={() => setView('advanced')} label={t('Avancé')} Icon={IconCode} />
+        <NavButton active={view === 'personas'} onClick={() => setView('personas')} label={t('Personnages')} Icon={IconHelmet} />
         <NavButton active={view === 'settings'} onClick={() => openSettings()} label={t('Réglages')} Icon={IconSliders} />
         {version && <div className="mt-auto pt-2 text-[9px] text-lira-muted">v{version}</div>}
       </nav>
@@ -223,13 +216,9 @@ export default function App() {
             onAskConsumed={(ask) => setPendingAsk((current) => current === ask ? null : current)}
           />
         )}
-        {view === 'personas' && <Personas settings={settings} onSave={saveSettings} />}
-        {view === 'lore' && <Lore settings={settings} onSave={saveSettings} />}
-        {view === 'tools' && <Tools settings={settings} onSave={saveSettings} />}
-        {view === 'gallery' && <Gallery />}
+        {view === 'personas' && <Characters settings={settings} onSave={saveSettings} />}
         {view === 'fuel' && <Fuel studioRequest={studioRequest} consumed={requestStudio} alerts={alerts} onCommands={showCommands} />}
         {view === 'commands' && <CommandCenter onVoiceSettings={()=>openSettings('voice')} entry={entry} onCockpit={()=>setView('fuel')} settings={settings} onSave={saveSettings} />}
-        {view === 'advanced' && <Advanced settings={settings} onSave={saveSettings} />}
         {view === 'settings' && <Settings initial={settingsSection} settings={settings} onSave={saveSettings} />}
       </main>
       </div>

@@ -9,7 +9,7 @@
 // Mise en place côté utilisateur (une fois) :
 //   1. developer.spotify.com/dashboard -> Create app
 //   2. Redirect URI : http://127.0.0.1:8888/callback
-//   3. Copier le Client ID dans LiraOS (Outils > Spotify)
+//   3. Copier le Client ID dans LiraOS (Réglages > Connexions > Spotify)
 
 import { shell } from 'electron'
 import http from 'http'
@@ -185,7 +185,7 @@ async function refreshTokens(clientId, refreshToken) {
 // persistant le nouveau token).
 async function getToken() {
   const sp = getSettings().spotify || {}
-  if (!sp.refreshToken) throw new Error('Spotify non connecté. Connecte ton compte dans Outils > Spotify.')
+  if (!sp.refreshToken) throw new Error('Spotify non connecté. Connecte ton compte dans Réglages > Connexions > Spotify.')
   if (sp.accessToken && sp.expiresAt && Date.now() < sp.expiresAt - 30000) return sp.accessToken
   try {
     const t = await refreshTokens(sp.clientId, sp.refreshToken)
@@ -196,7 +196,7 @@ async function getToken() {
     // Token révoqué/invalide : on efface le token mort pour repartir propre.
     if (msg.includes('revoked') || msg.includes('invalid_grant') || msg.includes('invalid grant')) {
       setSettings({ spotify: { ...sp, accessToken: '', refreshToken: '', expiresAt: 0 } })
-      throw new Error('Session Spotify expirée. Reconnecte ton compte dans Outils > Spotify.')
+      throw new Error('Session Spotify expirée. Reconnecte ton compte dans Réglages > Connexions > Spotify.')
     }
     throw e
   }

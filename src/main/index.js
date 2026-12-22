@@ -8,6 +8,7 @@ import { readFileSync, existsSync, writeFileSync } from 'fs'
 import {
   getSettings,
   setSettings,
+  patchSettings,
   getActivePersona,
   convList,
   convMessages,
@@ -182,6 +183,14 @@ ipcMain.handle('settings:set', (_e, next) => {
   const merged = setSettings(next)
   registerGlobalPTT() // ré-enregistre si le raccourci global a changé
   applyLocalApi(merged, askExternal) // démarre/arrête le serveur local selon les réglages
+  return merged
+})
+// Enregistrement automatique : appelé après chaque pause de saisie, il ne touche
+// au raccourci micro et au serveur local que si leurs réglages ont changé.
+ipcMain.handle('settings:patch', (_e, patch) => {
+  const merged = patchSettings(patch)
+  if (patch.stt) registerGlobalPTT()
+  if (patch.localApi) applyLocalApi(merged, askExternal)
   return merged
 })
 ipcMain.handle('localapi:status', () => localApiStatus())
@@ -472,7 +481,7 @@ ipcMain.handle('stt:transcribeCloud', async (_e, wavBuffer, options) => {
   try {
     const settings = getSettings()
     if (options?.provider !== settings.stt.provider)
-      return { ok: false, error: 'Enregistre le moteur choisi dans Réglages → Micro avant de parler.' }
+      return { ok: false, error: 'Le service de transcription vient de changer. Réessaie.' }
     return { ok: true, text: await transcribeCloud(wavBuffer, settings, options.deck === true) }
   } catch (err) {
     return { ok: false, error: err.message || String(err) }

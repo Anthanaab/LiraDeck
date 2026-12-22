@@ -87,7 +87,6 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
       <div className="work-content">
         <div className="work-head">
           <div>
-            <p className="eyebrow">{t('LIRA OS / CONTRÔLES')}</p>
             <h1>{t('Commandes')}</h1>
           </div>
           {tab !== 'chat' && (

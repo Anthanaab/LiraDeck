@@ -1,6 +1,8 @@
 import { Children, useState, useEffect, useRef } from 'react'
 import { useDraft, SharedStyles, SaveBar, Field, AvatarRow } from './settingsUI.jsx'
 import WindowsVoice from './WindowsVoice.jsx'
+import Tools from './Tools.jsx'
+import Advanced from './Advanced.jsx'
 import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
 import { blobToFloat32Mono16k, dataUrlToBlob, startRecording, beep } from '../lib/mic.js'
@@ -38,28 +40,40 @@ const MODEL_SUGGESTIONS = {
   ollama: ['llama3.1', 'mistral', 'qwen2.5']
 }
 
-function SettingsLayout({ title, children, initial, busy, onSave, saved }) {
+// Rubriques du menu de gauche. Une rubrique peut regrouper plusieurs blocs.
+const TABS = [
+  ['general', 'Général'],
+  ['model', 'Modèle d’IA'],
+  ['voice', 'Voix'],
+  ['mic', 'Micro'],
+  ['connections', 'Connexions'],
+  ['advanced', 'Avancé'],
+  ['backup', 'Sauvegarde et version']
+]
+
+function SettingsLayout({ title, children, initial, busy, saving }) {
   const t = useT()
   const [current, select] = useState(initial)
-  const sections = Children.toArray(children)
-  const page = sections.find(item => item.props.id === current) || sections[0]
+  const pages = Children.toArray(children).filter((item) => item.props.tab === current)
   return (
     <section className="work-area preferences">
       <SharedStyles />
       <div className="work-content">
         <div className="work-head">
-          <div><p className="eyebrow">{t('LIRA OS / SYSTÈME')}</p><h1>{title}</h1></div>
+          <h1>{title}</h1>
         </div>
         <div className="settings-layout">
           <nav aria-label={t('Catégories de réglages')}>
-            {sections.map(({props})=>(
-              <button key={props.id} type="button" disabled={busy && props.id!==page.props.id}
-                aria-pressed={props.id===page.props.id} onClick={()=>select(props.id)}>{props.title}</button>
+            {TABS.map(([id, label]) => (
+              <button key={id} type="button" disabled={busy && id !== current}
+                aria-pressed={id === current} onClick={() => select(id)}>{t(label)}</button>
             ))}
           </nav>
-          <div className="settings-card">
-            {page}
-            <SaveBar onSave={onSave} saved={saved} />
+          <div className="settings-pages">
+            {pages.map((page) => (
+              <div className="settings-card" key={page.key}>{page}</div>
+            ))}
+            {!pages[0]?.props.ownSave && <SaveBar {...saving} />}
           </div>
         </div>
       </div>
@@ -77,26 +91,27 @@ function SettingsPage({ title, subtitle, children }) {
 }
 
 export default function Settings({ settings, onSave, initial='model' }) {
-  const { draft, set, save, saved } = useDraft(settings, onSave)
+  const { draft, set, save, saving } = useDraft(settings, onSave)
   const t = useT()
 
-  // La langue s'applique tout de suite (pas seulement au clic « Enregistrer ») :
-  // on met à jour le brouillon ET on persiste le patch {language} immédiatement.
+  // La langue s'applique tout de suite, sans attendre la pause de saisie.
   function changeLanguage(value) {
     set('language', value)
-    onSave({ language: value })
+    save()
   }
 
   // Export / import de toute la config (transfert vers une autre machine).
   const [ioMsg, setIoMsg] = useState(null)
   async function exportConfig() {
     setIoMsg(null)
+    await save()
     const res = await window.api.settings.export()
     if (res.ok) setIoMsg(t('✓ Configuration exportée.'))
     else if (!res.canceled) setIoMsg(t('Échec : {error}', { error: res.error }))
   }
   async function importConfig() {
     if (!window.confirm(t('Importer remplacera ta configuration actuelle (réglages + conversations). Continuer ?'))) return
+    await save() // rien ne doit s'enregistrer par-dessus la configuration importée
     const res = await window.api.settings.import()
     if (res.ok) {
       setIoMsg(t('✓ Import réussi — rechargement…'))
@@ -323,9 +338,9 @@ export default function Settings({ settings, onSave, initial='model' }) {
   const provider = PROVIDERS.find((p) => p.id === draft.provider)
 
   return (
-    <SettingsLayout title={t('Réglages')} initial={initial} busy={sttTest.recording} onSave={save} saved={saved}>
+    <SettingsLayout title={t('Réglages')} initial={initial} busy={sttTest.recording} saving={saving}>
       {/* Langue de l'interface */}
-      <SettingsPage id="language" title={t('Langue')} subtitle={t("Langue de l'interface")}>
+      <SettingsPage tab="general" title={t('Langue')}>
         <Field label={t("Langue de l'interface")}>
           <select value={draft.language || 'fr'} onChange={(e) => changeLanguage(e.target.value)} className="input">
             <option value="fr">Français</option>
@@ -335,7 +350,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
       </SettingsPage>
 
       {/* Connexion LLM */}
-      <SettingsPage id="model" title={t('Connexion LLM')} subtitle={t('Choisis le fournisseur et le modèle utilisés dans le chat.')}>
+      <SettingsPage tab="model" title={t('Modèle d’IA')} subtitle={t('Choisis le fournisseur et le modèle utilisés dans le chat.')}>
         <Field label={t('Fournisseur')}>
           <select
             value={draft.provider}
@@ -455,7 +470,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
       </SettingsPage>
 
       {/* Voix (TTS) */}
-      <SettingsPage id="voice" title={t('Voix')} subtitle={t('Teste la voix par défaut et choisis comment lire les réponses.')}>
+      <SettingsPage tab="voice" title={t('Voix')} subtitle={t('Teste la voix par défaut et choisis comment lire les réponses.')}>
         <label className="flex items-center gap-3">
           <input
             type="checkbox"
@@ -555,22 +570,22 @@ export default function Settings({ settings, onSave, initial='model' }) {
               {testingVoice ? '…' : t('▶ Tester')}
             </button>
           </div>
-          {saveBeforeEdge && <p className="text-xs text-amber-300">{t('Enregistre le changement avant d’essayer Edge TTS en ligne.')}</p>}
+          {saveBeforeEdge && <p className="text-xs text-amber-300">{t('Un instant, le passage à Edge TTS s’enregistre.')}</p>}
           {voicesError && <p role="alert" className="mt-1 text-sm text-red-300">{t.message(voicesError)}</p>}
           {!voicesError && previewNote && <p role="status" className="mt-1 text-sm text-lira-accent">{t.message(previewNote)}</p>}
           <p className="mt-1 text-xs text-lira-muted">
             {windows
-              ? t('Le chat, les confirmations du Deck et les répliques du persona sont lus sur ce PC, sans Edge TTS. Le micro et le modèle de chat gardent leurs propres réglages.')
+              ? t('Le chat, les confirmations du Deck et les répliques du personnage sont lus sur ce PC, sans Edge TTS. Le micro et le modèle de chat gardent leurs propres réglages.')
               : t('Edge TTS reçoit le texte à lire. En cas d’échec, Lira cherche une voix locale de la même langue sur ce PC.')}
           </p>
           <p className="mt-1 text-xs text-lira-muted">
-            {t('Tu peux aussi choisir une voix par personnage dans Personas.')}
+            {t('Tu peux aussi choisir une voix par personnage dans Personnages.')}
           </p>
         </Field>
       </SettingsPage>
 
       {/* Micro / dictée (STT) */}
-      <SettingsPage id="mic" title={t('Micro')} subtitle={t('Parle à ton IA. Un service en ligne transcrit ta voix.')}>
+      <SettingsPage tab="mic" title={t('Micro')} subtitle={t('Parle à ton IA. Un service en ligne transcrit ta voix.')}>
         <Field label={t('Mode du micro')}>
           <select className="input h-11" aria-label={t('Mode du micro')} value={draft.stt.hold ? 'hold' : 'toggle'} onChange={e => set('stt.hold', e.target.value === 'hold')}>
             <option value="toggle">{t('Bascule · appuyer pour démarrer puis pour terminer')}</option>
@@ -604,7 +619,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
             </p>
           )}
           <p className="mt-1 text-xs text-lira-muted">
-            {draft.stt.hold ? t('Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.') : t("1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Enregistre pour l'activer. Tu peux aussi cliquer le bouton 🎤 dans le chat.")}
+            {draft.stt.hold ? t('Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.') : t("1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Tu peux aussi cliquer le bouton 🎤 dans le chat.")}
           </p>
         </Field>
 
@@ -622,7 +637,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
             <option value="custom">{t('Personnalisé (compatible API OpenAI)')}</option>
           </select>
           <p className="mt-1 text-xs text-lira-muted">
-            {t('Ce choix s’applique au chat, au Deck vocal et aux essais. Chaque prise audio est envoyée au service choisi. Enregistre le réglage avant un essai.')}
+            {t('Ce choix s’applique au chat, au Deck vocal et aux essais. Chaque prise audio est envoyée au service choisi.')}
           </p>
         </Field>
 
@@ -664,7 +679,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
               className="input"
             />
             <p className="mt-1 text-xs text-lira-muted">
-              {t('Utilise ta clé OpenAI (Réglages → Connexion LLM). Facturé à la minute (~0,006 $/min).')}
+              {t('Utilise ta clé OpenAI (Réglages → Modèle d’IA). Facturé à la minute (~0,006 $/min).')}
             </p>
           </Field>
         )}
@@ -790,7 +805,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
       </SettingsPage>
 
       {/* Utilisateur */}
-      <SettingsPage id="me" title={t('Toi')} subtitle={t('Ton avatar et ton personnage dans la conversation.')}>
+      <SettingsPage tab="general" title={t('Toi')} subtitle={t('Ton avatar et ton personnage dans la conversation.')}>
         <Field label={t('Ton avatar')}>
           <AvatarRow
             src={draft.userAvatar}
@@ -820,13 +835,13 @@ export default function Settings({ settings, onSave, initial='model' }) {
           <p className="mt-1 text-xs text-lira-muted">
             {t("Injecté dans le contexte pour que l'IA sache à qui elle parle. Tu peux utiliser")}{' '}
             <span className="font-mono">{'{{user}}'}</span> {t('et')}{' '}
-            <span className="font-mono">{'{{char}}'}</span> {t('dans les prompts des personas (compat cartes SillyTavern).')}
+            <span className="font-mono">{'{{char}}'}</span> {t('dans les instructions des personnages (compat cartes SillyTavern).')}
           </p>
         </Field>
       </SettingsPage>
 
       {/* Apparence du chat */}
-      <SettingsPage id="chat" title={t('Apparence du chat')} subtitle={t('Image de fond derrière la conversation.')}>
+      <SettingsPage tab="general" title={t('Apparence du chat')} subtitle={t('Image de fond derrière la conversation.')}>
         <label className="flex items-start gap-3">
           <input
             type="checkbox"
@@ -882,8 +897,16 @@ export default function Settings({ settings, onSave, initial='model' }) {
         )}
       </SettingsPage>
 
+      <SettingsPage tab="connections" ownSave title={t('Connexions')} subtitle={t('Services et outils que ton IA peut utiliser.')}>
+        <Tools settings={settings} onSave={onSave} embedded />
+      </SettingsPage>
+
+      <SettingsPage tab="advanced" ownSave title={t('Avancé')} subtitle={t('Raccourcis de message et transformations de texte.')}>
+        <Advanced settings={settings} onSave={onSave} embedded />
+      </SettingsPage>
+
       {/* Sauvegarde / transfert */}
-      <SettingsPage id="backup"
+      <SettingsPage tab="backup"
         title={t('Sauvegarde / transfert')}
         subtitle={t('Exporte tous tes réglages et conversations pour les importer sur une autre machine.')}
       >
@@ -897,12 +920,12 @@ export default function Settings({ settings, onSave, initial='model' }) {
           {ioMsg && <span className="text-xs text-lira-muted">{ioMsg}</span>}
         </div>
         <p className="text-xs text-lira-muted">
-          {t('Inclut réglages, personas, outils, commandes et conversations. ⚠️ Le fichier contient tes clés API en clair — garde-le en lieu sûr. L\'import remplace la configuration actuelle.')}
+          {t('Inclut réglages, personnages, outils, commandes et conversations. ⚠️ Le fichier contient tes clés API en clair — garde-le en lieu sûr. L\'import remplace la configuration actuelle.')}
         </p>
       </SettingsPage>
 
       {/* À propos */}
-      <SettingsPage id="about" title={t('À propos')}>
+      <SettingsPage tab="backup" title={t('À propos')}>
         <div className="flex items-center gap-3">
           <span className="rounded-md bg-lira-accent/15 px-3 py-1.5 text-sm font-semibold text-lira-accent">
             LiraOS v{version || '…'}

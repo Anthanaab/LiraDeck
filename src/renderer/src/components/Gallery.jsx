@@ -8,7 +8,7 @@ function fileUrl(file) {
   return 'liramodel://local/' + encodeURI(file.replace(/\\/g, '/')).replace(/^\/+/, '')
 }
 
-export default function Gallery() {
+export default function Gallery({ onClose }) {
   const t = useT()
   const [images, setImages] = useState([])
   const [lightbox, setLightbox] = useState(null)
@@ -35,7 +35,14 @@ export default function Gallery() {
   }
 
   return (
-    <ScreenShell title={t("Galerie d'images")}>
+    <ScreenShell
+      title={t("Galerie d'images")}
+      action={
+        <button type="button" onClick={onClose} className="persona-btn">
+          ← {t('Retour au chat')}
+        </button>
+      }
+    >
       <div className="flex items-center justify-between">
         <p className="text-xs text-lira-muted">
           {t("Toutes les images générées (via l'IA ou /image). Stockées sur ton disque, pas dans la configuration.")}

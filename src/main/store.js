@@ -1,4 +1,5 @@
 import { cleanSettings } from './commands.js'
+import { applySettingsPatch } from '../shared/settingsPatch.js'
 import { onlineStt } from '../shared/stt.js'
 import { app, safeStorage } from 'electron'
 import { join } from 'path'
@@ -302,13 +303,22 @@ export function getSettings() {
   return onlineStt(cleanSettings(merged))
 }
 
-export function setSettings(next) {
-  const merged = onlineStt(cleanSettings({ ...getSettings(), ...next }))
+function store(settings) {
+  const merged = onlineStt(cleanSettings(settings))
   // Clone + chiffre les secrets uniquement pour l'écriture sur disque.
   const onDisk = structuredClone(merged)
   transformSecrets(onDisk, encryptStr)
-  write('settings', onDisk)
+  if (!write('settings', onDisk)) throw new Error('Enregistrement des réglages impossible sur ce PC.')
   return merged // renvoie le clair pour l'UI
+}
+
+export function setSettings(next) {
+  return store({ ...getSettings(), ...next })
+}
+
+// Fusionne les seules valeurs changées par un écran (voir settingsPatch.js).
+export function patchSettings(patch) {
+  return store(applySettingsPatch(getSettings(), patch))
 }
 
 // --- Export / import de toute la config (transfert vers une autre machine) ---

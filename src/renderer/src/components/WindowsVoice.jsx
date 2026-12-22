@@ -19,7 +19,7 @@ export default function WindowsVoice({ value = '', onChange, language, persona =
     <div className="flex-1 min-w-0">
       <select
         className="input w-full"
-        aria-label={persona ? t('Voix Windows du persona') : t('Voix Windows')}
+        aria-label={persona ? t('Voix Windows du personnage') : t('Voix Windows')}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >

@@ -43,7 +43,8 @@ export function stopLocalApi() {
 export function applyLocalApi(settings, onAsk) {
   const cfg = settings.localApi || {}
   const wantPort = Number(cfg.port) || 8123
-  if (!cfg.enabled) {
+  // Un port encore en cours de saisie peut être invalide.
+  if (!cfg.enabled || !Number.isInteger(wantPort) || wantPort < 1 || wantPort > 65535) {
     stopLocalApi()
     return { running: false, port: 0 }
   }

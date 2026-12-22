@@ -4,9 +4,9 @@ import { useDraft, ScreenShell, SaveBar, Section, Collapsible, Field, AvatarRow,
 import { EMOTIONS } from '../lib/expressions.js'
 import { useT } from '../lib/i18n.js'
 
-export default function Personas({ settings, onSave }) {
+export default function Personas({ settings, onSave, tabs }) {
   const t = useT()
-  const { draft, setDraft, set, pushArray, removeFromArray, save, saved, setSaved } = useDraft(
+  const { draft, setDraft, set, pushArray, removeFromArray, saving } = useDraft(
     settings,
     onSave
   )
@@ -45,7 +45,6 @@ export default function Personas({ settings, onSave }) {
   }
 
   function addEmotion(pIdx) {
-    setSaved(false)
     setDraft((prev) => {
       const next = structuredClone(prev)
       const p = next.personas[pIdx]
@@ -57,7 +56,6 @@ export default function Personas({ settings, onSave }) {
   }
 
   function removeEmotion(pIdx, idx) {
-    setSaved(false)
     setDraft((prev) => {
       const next = structuredClone(prev)
       const p = next.personas[pIdx]
@@ -69,7 +67,6 @@ export default function Personas({ settings, onSave }) {
   }
 
   function setEmotionLabel(pIdx, idx, label) {
-    setSaved(false)
     setDraft((prev) => {
       const next = structuredClone(prev)
       const p = next.personas[pIdx]
@@ -84,7 +81,6 @@ export default function Personas({ settings, onSave }) {
   }
 
   function addPersona() {
-    setSaved(false)
     setDraft((prev) => {
       const next = structuredClone(prev)
       next.personas.push({
@@ -102,7 +98,6 @@ export default function Personas({ settings, onSave }) {
   }
 
   function duplicatePersona() {
-    setSaved(false)
     setDraft((prev) => {
       const next = structuredClone(prev)
       const src = next.personas[pIdx]
@@ -118,7 +113,7 @@ export default function Personas({ settings, onSave }) {
 
   function deletePersona() {
     if (draft.personas.length <= 1) return
-    setSaved(false)
+    if (!confirm(t('Supprimer « {name} » ?', { name: draft.personas[pIdx].name }))) return
     setDraft((prev) => {
       const next = structuredClone(prev)
       const removed = next.personas.splice(pIdx, 1)[0]
@@ -138,7 +133,7 @@ export default function Personas({ settings, onSave }) {
     setIoMsg(null)
     const res = await window.api.persona.export(draft.personas[pIdx])
     if (res.error) setIoMsg(t('Export échoué : {error}', { error: res.error }))
-    else if (res.ok) setIoMsg(t('Persona exportée ✓'))
+    else if (res.ok) setIoMsg(t('Personnage exporté ✓'))
   }
 
   async function importPersona() {
@@ -147,7 +142,6 @@ export default function Personas({ settings, onSave }) {
     if (res.canceled) return
     if (res.error) return setIoMsg(t('Import échoué : {error}', { error: res.error }))
     if (res.persona) {
-      setSaved(false)
       const insertAt = draft.personas.length
       setDraft((prev) => {
         const next = structuredClone(prev)
@@ -155,7 +149,7 @@ export default function Personas({ settings, onSave }) {
         return next
       })
       setPIdx(insertAt)
-      setIoMsg(t('« {name} » importée ✓ (pense à Enregistrer)', { name: res.persona.name }))
+      setIoMsg(t('« {name} » importé ✓', { name: res.persona.name }))
     }
   }
 
@@ -163,19 +157,19 @@ export default function Personas({ settings, onSave }) {
   const isActive = draft.activePersonaId === persona?.id
 
   return (
-    <ScreenShell title={t('Personnalités')}>
+    <ScreenShell title={t('Personnages')} tabs={tabs}>
       <Section subtitle={t('Crée plusieurs IA et bascule entre elles. Chacune garde sa propre conversation.')}>
         <div className="flex flex-wrap items-center gap-2">
           <select value={pIdx} onChange={(e) => setPIdx(Number(e.target.value))} className="input flex-1">
             {draft.personas.map((p, i) => (
               <option key={p.id} value={i}>
                 {p.name}
-                {p.id === draft.activePersonaId ? t('  ✓ active') : ''}
+                {p.id === draft.activePersonaId ? t('  ✓ actif') : ''}
               </option>
             ))}
           </select>
           <button type="button" onClick={addPersona} className="persona-btn">
-            {t('+ Nouvelle')}
+            {t('+ Nouveau')}
           </button>
           <button type="button" onClick={duplicatePersona} className="persona-btn">
             {t('Dupliquer')}
@@ -200,7 +194,7 @@ export default function Personas({ settings, onSave }) {
         <div className="flex items-center gap-2">
           {isActive ? (
             <span className="rounded-md bg-lira-accent/15 px-3 py-1.5 text-xs text-lira-accent">
-              {t('Persona active')}
+              {t('Personnage actif')}
             </span>
           ) : (
             <button
@@ -208,7 +202,7 @@ export default function Personas({ settings, onSave }) {
               onClick={activatePersona}
               className="rounded-md border border-lira-border bg-lira-panel px-3 py-1.5 text-xs text-lira-accent hover:border-lira-accent"
             >
-              {t('Définir comme active')}
+              {t('Rendre actif')}
             </button>
           )}
         </div>
@@ -384,7 +378,7 @@ export default function Personas({ settings, onSave }) {
             className="input resize-y"
           />
         </Field>
-        <Field label={t('Voix de cette persona (optionnel)')}>
+        <Field label={t('Voix de ce personnage (optionnel)')}>
           {draft.voice.engine === 'windows' ? (
             <WindowsVoice persona language={draft.language} value={persona.windowsVoice}
               onChange={(value) => set(`personas.${pIdx}.windowsVoice`, value)} />
@@ -553,7 +547,7 @@ export default function Personas({ settings, onSave }) {
             />
           </Field>
           <p className="text-xs text-lira-muted">
-            {t("Ces ajouts s'")}<strong>{t('additionnent')}</strong>{t(' aux réglages globaux (Outils → Images) quand ce perso est actif. Idéal pour un personnage avec son propre LoRA. Backend Stable Diffusion.')}
+            {t("Ces ajouts s'")}<strong>{t('additionnent')}</strong>{t(' aux réglages globaux (Réglages → Connexions → Génération d’images) quand ce perso est actif. Idéal pour un personnage avec son propre LoRA. Backend Stable Diffusion.')}
           </p>
         </Collapsible>
 
@@ -615,7 +609,7 @@ export default function Personas({ settings, onSave }) {
         </Collapsible>
       </Section>
 
-      <SaveBar onSave={save} saved={saved} />
+      <SaveBar {...saving} />
     </ScreenShell>
   )
 }

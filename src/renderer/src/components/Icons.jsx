@@ -31,7 +31,7 @@ export function IconComms({ size = 22 }) {
   )
 }
 
-// Personas : casque de pilote / astronaute avec visière.
+// Personnages : casque de pilote / astronaute avec visière.
 export function IconHelmet({ size = 22 }) {
   return (
     <svg width={size} height={size} {...base}>

@@ -12,13 +12,6 @@
 .lira-rail + main {
   background: radial-gradient(ellipse at 70% -26%, #142c40, transparent 58%), #08111d;
 }
-.lira-rail .rail-section {
-  display: none;
-}
-.lira-rail > button:nth-of-type(3),
-.lira-rail > button:nth-of-type(9) {
-  margin: 0;
-}
 .lira-rail > button[aria-current] {
   background: #102f40;
   color: var(--studio-cyan);
@@ -34,7 +27,7 @@
     align-items: center;
     gap: 9px;
     width: 100%;
-    margin: 0 0 7px;
+    margin: 0 0 22px;
     padding: 0 12px;
   }
   .lira-rail .rail-brand {
@@ -46,18 +39,6 @@
   .lira-rail .rail-brand span {
     color: var(--studio-cyan);
     font-weight: 400;
-  }
-  .lira-rail .rail-section {
-    display: block;
-    width: 100%;
-    padding: 23px 13px 7px;
-    text-transform: uppercase;
-    letter-spacing: 0.15em;
-    font:
-      600 10px/14px 'Segoe UI',
-      Arial,
-      sans-serif;
-    color: #708ba4;
   }
   .lira-rail > button {
     width: 100%;
@@ -85,9 +66,6 @@
 @media (max-height: 680px) {
   .lira-rail {
     padding-top: 12px;
-  }
-  .lira-rail .rail-section {
-    padding-top: 10px;
   }
   .lira-rail > button {
     height: 40px;
@@ -836,6 +814,7 @@
 .library-page .foldout,
 .library-page section.space-y-4,
 .general-commands .foldout,
+.settings-card .foldout,
 .settings-card {
   min-width: 0;
   border: 1px solid var(--studio-border);
@@ -846,29 +825,57 @@
   padding: 20px;
 }
 .library-page .foldout > div:first-child,
-.general-commands .foldout > div:first-child {
+.general-commands .foldout > div:first-child,
+.settings-card .foldout > div:first-child {
   padding: 16px 18px;
   background: #112232;
 }
 .library-page h2 {
   font-size: 17px;
 }
-.save-strip {
-  padding: 14px 0;
+.save-state {
   position: sticky;
-  bottom: 0;
-  background: #0d1926f5;
+  bottom: 12px;
   z-index: 2;
-  border-top: 1px solid var(--studio-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  width: fit-content;
+  margin-left: auto;
+  padding: 8px 14px;
+  border: 1px solid var(--studio-border);
+  border-radius: 10px;
+  background: #0d1926;
+  box-shadow: 0 8px 24px #02071199;
+  color: var(--studio-muted);
+  font-size: 13px;
 }
-.save-strip > button {
-  color: #041926;
-  background: #5ce2f8;
-  font-weight: 600;
-  min-height: 40px;
+.save-state[data-state='saved'] [role='status'] {
+  color: var(--studio-cyan);
 }
-.save-strip > button:hover {
-  background: #96efff;
+.save-state[data-state='error'] [role='status'] {
+  color: #fca5a5;
+}
+.save-state button {
+  min-height: 28px;
+  color: #dbe8f3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.save-state button:hover {
+  color: var(--studio-cyan);
+}
+.chat-gallery {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: #08111d;
+}
+.settings-pages {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
 }
 .settings-layout {
   display: grid;
@@ -901,7 +908,7 @@
   font-weight: 550;
 }
 .settings-card {
-  padding: 24px 24px 4px;
+  padding: 24px;
   overflow-wrap: anywhere;
 }
 .category-head {
@@ -916,11 +923,6 @@
 .category-head p {
   margin-top: 5px;
   color: var(--studio-muted);
-}
-.settings-card .save-strip,
-.general-commands .save-strip {
-  margin-top: 22px;
-  background: #101b28f7;
 }
 .preferences .input,
 .library-page .input {
@@ -956,7 +958,7 @@
     font-size: 13px;
   }
   .settings-card {
-    padding: 16px 16px 4px;
+    padding: 16px;
   }
 }
 
