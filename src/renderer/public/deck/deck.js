@@ -33,6 +33,17 @@ import { pilotInstrument, otherZone, changeSource, pilotCopies } from './pilot.j
 import { catalog, searchKey } from './catalog.js'
 import { catalogMap } from './catalog-view.js'
 import { hologram, markImpact } from './hologram.js'
+import {
+  alarmed,
+  demoJournal,
+  demoMission,
+  demoSystems,
+  flightJournal,
+  pilotFrame,
+  tableauInstrument,
+  tableauLayout
+} from './tableau.js'
+import { commandWheel, demoActions } from './wheel.js'
 import { recorder, demoRecorder, engineering, limits, visualLimits } from './engineering.js'
 import { trajectory } from './trajectory.js'
 import { silhouette } from './ships.js'
@@ -245,7 +256,14 @@ $('quickNight').onclick = $('night').onclick = () => {
 }
 function chime(flags) {
   if (!sound || sound.state !== 'running' || !$('sounds').checked) return
-  const frequencies = { Boucliers: 660, Hydrogène: 430, Quantique: 530, Dégâts: 850, 'Coque critique': 950 }
+  const frequencies = {
+    'Missile en approche': 1100,
+    Boucliers: 660,
+    Hydrogène: 430,
+    Quantique: 530,
+    Dégâts: 850,
+    'Coque critique': 950
+  }
   flags.forEach((flag, i) => {
     const at = sound.currentTime + i * 0.42
     const tone = sound.createOscillator(),
@@ -654,6 +672,12 @@ $('fleet').onclose = () => {
   if (!editing) window.liraDeck?.edit(false)
 }
 $('done').onclick = () => $('fleet').close()
+$('newBoard').onclick = () => {
+  if (editing || draft || $('fleet').open) return
+  const layout = portable(tableauLayout(), symbols, colors)
+  if (addProfile('Tableau de vol', layout, 'Tableau de vol', { catalogId: 'career/Tableau de vol' }))
+    $('feedback').textContent = 'Tableau de vol installé · ton ancien profil reste dans le Studio'
+}
 $('choose').onchange = (e) => switchProfile(Number(e.target.value))
 $('rename').onclick = () => {
   const name = $('profileName').value.trim()
@@ -1120,9 +1144,9 @@ function voiceFeedback() {
   $('feedback').textContent = 'Micro · ' + event.result
 }
 async function press(item, button) {
-  if (!live || editing || window.liraProjection || !alertData()) return
+  if (!live || editing || window.liraProjection || !alertData()) return false
   const action = binding(item)
-  if (!action || pending || !controls()?.ticket) return
+  if (!action || pending || !controls()?.ticket) return false
   const ticket = controls().ticket
   const origin = epoch
   pending = true
@@ -1140,6 +1164,7 @@ async function press(item, button) {
     pending = false
     button.classList.remove('sending')
   }
+  return true
 }
 const showCharacter = managed ? characterHud(slot) : null
 function source(next, reason) {
@@ -1152,6 +1177,8 @@ function source(next, reason) {
   pickedInDemo = false
   epoch++
   historyWindow.clear()
+  journal.clear()
+  wheel.close()
   demoHistory = demoRecorder()
   demoHit = null
   sampleFuel(null, performance.now())
@@ -1218,6 +1245,7 @@ async function poll(origin) {
     const previous = telemetry
     telemetry = data
     historyWindow.push(data, performance.now())
+    journal.push(data)
     samples = sampleFuel(data, performance.now())
     if (!previous || previous.model !== data.model) {
       checks.clear()
@@ -1299,7 +1327,7 @@ function demoApproach() {
     )
   )
     return null
-  if (config.details[page].bezel === 'pilot') {
+  if (pilotFrame(config.details[page])) {
     return {
       altitude: 1250,
       radarAltitude: 12,
@@ -1693,6 +1721,13 @@ function updateStatus() {
   if (live && (!sourceData || !controls())) disarm()
   const flags = warnings(sourceData, thresholds)
   if (sourceData?.impact) flags.unshift('Impact')
+  const mission = pilotFrame(config.details[page]) && (live ? sourceData?.mission : demoMission)
+  $('place').hidden = !mission?.place
+  $('place').textContent = mission?.place ?? ''
+  $('place').classList.toggle('armistice', !!mission?.armistice)
+  $('place').title = mission?.armistice ? 'Zone d’armistice' : ''
+  if (missileAlert(sourceData)) flags.unshift('Missile en approche')
+  if (live && !controls()) wheel.close()
   if (Number.isFinite(sourceData?.health) && sourceData.health <= 0.3) {
     if (flags.includes('Dégâts')) flags.splice(flags.indexOf('Dégâts'), 1)
     flags.unshift('Coque critique')
@@ -1716,7 +1751,7 @@ function updateStatus() {
   $('alerts').textContent = flags.length ? '⚠ ' + flags.join(' · ') : ''
   $('alerts').hidden = !flags.length
   if (!live) {
-    if (config.details[page].bezel === 'pilot') pilotLights()
+    if (pilotFrame(config.details[page])) pilotLights()
     config.pages[page].forEach((item, i) => {
       if (item.mechanism === 'lamp')
         $('pads').children[i].classList.toggle(
@@ -1740,10 +1775,45 @@ function updateStatus() {
 // Garder les cibles tactiles en place entre le début et la fin d'un appui.
 const sampleFuel = fuelHistory()
 let samples = []
+const journal = flightJournal()
+let missileTest = false,
+  missileTimer
+function testMissile() {
+  if (live || editing) return
+  missileTest = true
+  refreshInstruments()
+  clearTimeout(missileTimer)
+  missileTimer = setTimeout(() => {
+    missileTest = false
+    if (!live) refreshInstruments()
+  }, 4000)
+}
+function missileAlert(data) {
+  const incoming = !editing && (live ? alarmed(data?.systems?.signals?.missile) : missileTest)
+  $('missileCall').hidden = !incoming
+  document.body.classList.toggle('underMissile', incoming && $('rimLight').checked)
+  document.body.classList.toggle('missilePulse', incoming && impactEffects())
+  return incoming
+}
+const wheel = commandWheel({
+  actions: () => (live ? { list: controls()?.actions, demo: false } : { list: demoActions, demo: true }),
+  run: async (name, button) => {
+    soundEffect('key')
+    if (!live) return wheel.say(name + ' · Démonstration')
+    if (await press({ gameAction: name }, button)) wheel.say($('feedback').textContent)
+    else wheel.say('Commande indisponible')
+  }
+})
+function openWheel() {
+  if (editing || draft || (live && telemetry?.studioBusy)) return
+  if (live && !controls()) return openCommands()
+  soundEffect('key')
+  wheel.show()
+}
 const demoSamples = Array.from({ length: 61 }, (_, i) => ({ t: i * 1000, value: 0.76 - i / 1500 }))
 const checks = new Map()
 function readout(tile, h) {
-  const pilot = config.details[page].bezel === 'pilot'
+  const pilot = pilotFrame(config.details[page])
   const data = live
     ? pilot || h.source >= 22
       ? alertData()
@@ -1761,7 +1831,13 @@ function readout(tile, h) {
         altitude: 1840,
         verticalSpeed: 6,
         heading: 63,
-        indicators: demoPower,
+        indicators: { ...demoPower, ...pilotDemo() },
+        approach: {
+          radar: demoApproach()?.radarAltitude ?? 312,
+          landed: false
+        },
+        systems: demoSystems,
+        mission: demoMission,
         ...demoApproach(),
         ...(pilot &&
           demoHit && {
@@ -1775,6 +1851,21 @@ function readout(tile, h) {
   const pct = (v) => (Number.isFinite(v) ? Math.round(v * 100) + ' %' : '—')
   const unit = (v, u) => (Number.isFinite(v) ? Math.round(v) + u : '—')
   const panel = tile.querySelector('.readout')
+  if (h.source >= 25) {
+    panel.update ??= tableauInstrument(panel, h.source, {
+      icon,
+      journal: () => (live ? journal.entries : demoJournal),
+      onWheel: editing || draft || window.liraProjection ? null : openWheel,
+      onTest: live || editing || window.liraProjection ? null : testMissile
+    })
+    if (!live && missileTest)
+      data.systems = {
+        ...data.systems,
+        signals: { ...data.systems.signals, missile: 'major' }
+      }
+    panel.update(data)
+    return
+  }
   if (h.source >= 22 || (pilot && h.source === 14)) {
     panel.update ??= pilotInstrument(panel, h.source)
     panel.update(!live && h.source === 14 ? { ...data, approach: approach(data) } : data)
@@ -2302,7 +2393,7 @@ function chooseScreen(index, adding = false) {
       ? 'Changer de panneau'
       : 'Écran multifonction'
   const panel = $('mfdTools')
-  panel.hidden = draft || adding || detail.bezel !== 'pilot'
+  panel.hidden = draft || adding || !pilotFrame(detail)
   if (!panel.hidden) {
     $('screensTitle').textContent =
       'MFD ' + String(index + 1).padStart(2, '0') + ' · ' + readings[h.source][0]
@@ -2316,7 +2407,7 @@ function chooseScreen(index, adding = false) {
       }
     })
   }
-  const priority = detail.bezel === 'pilot' ? [22, 19, 23, 14, 4, 24] : []
+  const priority = pilotFrame(detail) ? [25, 30, 31, 26, 27, 28, 29, 32, 22, 19, 23, 14, 4, 24] : []
   const order = [...new Set([...priority, ...readings.keys()])]
   order.forEach((source) => {
     const [name, symbol] = readings[source]
@@ -2712,7 +2803,7 @@ function paintHud() {
       }
       const menu = document.createElement('button')
       menu.className = 'mfdMenu'
-      menu.textContent = 'MFD ▾'
+      menu.textContent = detail.bezel === 'tableau' ? '⋯' : 'MFD ▾'
       menu.setAttribute(
         'aria-label',
         'Changer MFD ' +
@@ -2721,7 +2812,7 @@ function paintHud() {
           readings[h.source][0]
       )
       menu.onclick = () => chooseScreen(i)
-      tile.append(menu)
+      if (h.source !== 25 && h.source !== 32) tile.append(menu)
     }
     positionTile(tile, count() + i)
     if (editing)
@@ -2739,7 +2830,10 @@ function disarm() {
 window.addEventListener('blur', disarm)
 document.addEventListener('visibilitychange', disarm)
 function paint() {
-  $('board').dataset.bezel = config.details[page].bezel || 'standard'
+  const bezel = config.details[page].bezel || 'standard'
+  // Le tableau garde les commandes du poste pilote. Seul son habillage change.
+  $('board').dataset.bezel = bezel === 'tableau' ? 'pilot' : bezel
+  $('board').toggleAttribute('data-tableau', bezel === 'tableau')
   $('board').classList.toggle('illustrated', !!config.wallpaper)
   $('board').style.backgroundImage = config.wallpaper
     ? 'linear-gradient(#05090c55,#05090c55),url("' + config.wallpaper + '")'
@@ -2775,7 +2869,7 @@ function paint() {
       part.className = 'mechanical'
       part.setAttribute('aria-hidden', 'true')
       if (item.mechanism === 'guard') {
-        if (config.details[page].bezel === 'pilot') {
+        if (pilotFrame(config.details[page])) {
           part.innerHTML = '<b>OK</b><i>Lever</i>'
         } else part.textContent = 'SOULEVER'
       }
@@ -2885,7 +2979,7 @@ function paint() {
         press(item, button)
         return
       }
-      if (config.details[page].bezel === 'pilot' && pilotSwitch(item)) {
+      if (pilotFrame(config.details[page]) && pilotSwitch(item)) {
         const key = pilotSignal(item)
         const source = Object.hasOwn(demoPower, key) ? demoPower : pilotDemo()
         if (Object.hasOwn(source, key)) {
@@ -2899,7 +2993,7 @@ function paint() {
       else states.add(item)
       button.classList.toggle('on', !live && states.has(item))
       button.setAttribute('aria-pressed', states.has(item))
-      if (config.details[page].bezel === 'pilot') pilotLights()
+      if (pilotFrame(config.details[page])) pilotLights()
       $('feedback').textContent =
         (item.label || 'Bouton') + ' · ' + (states.has(item) ? 'Activé' : 'Désactivé') + ' en simulation'
     }
@@ -3624,7 +3718,7 @@ function tabs() {
   config.details.forEach(({ name }, i) => {
     const tab = document.createElement('button')
     const symbol =
-      config.details[i].bezel === 'pilot' &&
+      pilotFrame(config.details[i]) &&
       {
         Vol: 'pilot',
         Approche: 'gear',
@@ -3772,7 +3866,14 @@ function render() {
   $('source').disabled = editing
   $('profiles').disabled = $('immersive').disabled = editing
   fleet()
-  const flightDeck = managed && config.details[page].bezel === 'pilot'
+  $('newBoard').hidden =
+    studio ||
+    editing ||
+    !!draft ||
+    !!window.liraProjection ||
+    library.readOnly ||
+    library.entries.some(({ layout }) => layout.details.some((d) => d.bezel === 'tableau'))
+  const flightDeck = managed && pilotFrame(config.details[page])
   document.body.classList.toggle('pilotDeck', flightDeck)
   if (flightDeck) {
     $('profiles').textContent = 'Studio'
@@ -4395,6 +4496,7 @@ if (studio) {
     const previous = telemetry
     telemetry = data
     historyWindow.push(data, performance.now())
+    journal.push(data)
     samples = sampleFuel(data, performance.now())
     if (
       dirty ||

@@ -5,6 +5,7 @@ import { presets } from './workshop.js'
 import { gallery } from './gallery.js'
 import { pilotLayout } from './pilot.js'
 import { addStation } from './hardware.js'
+import { tableauLayout } from './tableau.js'
 
 // Composition du poste de vol, de gauche à droite. Les nombres sont les indices
 // stables des instruments des profils. Le bandeau de commandes reste fixe.
@@ -85,6 +86,7 @@ export function catalog(type) {
       add(name, consoleLayout(key), 'Constructeur · ' + name.split(' · ')[0])
     }
   } else if (type === 'career') {
+    add('Tableau de vol', tableauLayout(), 'Tableau de vol')
     for (const [job, [theme]] of Object.entries(jobs)) add(job, consoleLayout(theme, job), 'Métier · ' + job)
     add('Poste pilote', pilotLayout(), 'Poste pilote')
     add('Standard', upgrade(fresh()), 'Base standard')

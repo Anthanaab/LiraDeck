@@ -58,7 +58,9 @@ export function preview(board, dialog) {
   extra.href = 'studio.css'
   const pilot = css.cloneNode(false)
   pilot.href = 'pilot.css'
-  root.replaceChildren(css, extra, pilot, html)
+  const tableau = css.cloneNode(false)
+  tableau.href = 'tableau.css'
+  root.replaceChildren(css, extra, pilot, tableau, html)
   const select = dialog.querySelector('select')
   function fit() {
     const [w, h] = select.value.split('x').map(Number)

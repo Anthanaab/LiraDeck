@@ -5,6 +5,8 @@ import { createControls } from './actions.js'
 import { receiveFuel, fuelView } from '../../shared/fuel.js'
 import { createImpactTracker } from './impact.js'
 import { subscribe } from './stream.js'
+import { missionTracker, demoArrival } from './systems.js'
+import { demoSystems, demoMission } from '../../renderer/public/deck/tableau.js'
 
 const demo = {
   'En vol': {
@@ -29,6 +31,7 @@ export function createSession(
   log = null
 ) {
   let character = null
+  const mission = missionTracker()
   const history = fuelHistory()
   const impacts = createImpactTracker()
   let rangeMinutes = null
@@ -87,6 +90,7 @@ export function createSession(
     stop?.()
     stop = undefined
     character = null
+    mission.reset()
     latest = null
     impacts.reset()
     baseline = null
@@ -96,6 +100,8 @@ export function createSession(
   }
   function update(frame) {
     const person = characterView(frame.actor)
+    // Les détails d’un contrat ne sont transmis qu’une fois : les lire avant tout filtrage.
+    mission.push(frame)
     // Pendant un changement de siège, l’état à pied prime sur tout bloc véhicule résiduel.
     if (person) frame = { header: frame.header }
     const next = receiveFuel(latest, frame, now())
@@ -146,6 +152,7 @@ export function createSession(
       faces: Array.from({ length: 4 }, (_, i) => ratio(shield?.faces?.[i])),
       health: ratio(frame.vehicle?.health),
       hit: frame.vehicle?.hit ?? null,
+      systems: frame.vehicle?.systems ?? null,
       speed,
       acceleration,
       altitude: Number.isFinite(panel?.altitude) ? panel.altitude : null,
@@ -226,6 +233,9 @@ export function createSession(
         // simulate() réinitialise la session à chaque clic, même sur le même scénario.
         if (simulation) view.characterDemoId = generation
       }
+      // Lieu, destination et contrat restent sur le PC, comme les constantes.
+      if (source === 'desktop' && latest && ['Flux actif', 'À pied', 'EVA'].includes(view.status))
+        view.mission = simulation ? demoMission : mission.read()
       return { ...view, controls: controls.info(source) }
     },
     disconnect: () => reset(),
@@ -255,6 +265,7 @@ export function createSession(
           actor: instruments ? undefined : demoCharacter(name),
           vehicle: instruments && {
             flight: { instruments },
+            systems: name === 'En vol' ? demoArrival(demoSystems, now() - origin) : null,
             indicators: approachDemo ? { gear: instruments.gearState === 3 ? true : null } : {}
           }
         })
@@ -303,7 +314,8 @@ export function createSession(
         altitude: data?.altitude ?? null,
         verticalSpeed: data?.verticalSpeed ?? null,
         heading: data?.heading ?? null,
-        boost: data?.boost ?? null
+        boost: data?.boost ?? null,
+        systems: view.status === 'Flux actif' ? (data?.systems ?? null) : null
       }
     }
   }

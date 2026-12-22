@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="hardware.css" />
     <link rel="stylesheet" href="catalog.css" />
     <link rel="stylesheet" href="character.css" />
+    <link rel="stylesheet" href="tableau.css" />
   </head>
   <body>
     <div id="rim" aria-hidden="true"><div id="impactEdge" hidden></div></div>
@@ -19,6 +20,7 @@
     <div id="studioNotice" hidden></div><div id="identifyDeck" hidden></div>
     <button id="closeFocus" hidden>↙ Retour au cockpit</button>
     <div id="glass" hidden></div>
+    <div id="missileCall" role="alert" hidden>Missile en approche</div>
     <div id="ghost" hidden></div>
     <header>
       <div class="brand">
@@ -29,6 +31,8 @@
       <span id="themeBadge"></span>
       <span class="shipname">ARV–07 &nbsp; / &nbsp; ALTAÏR</span>
       <button class="sim" id="commandStatus" disabled>Simulation</button>
+      <span id="place" translate="no" hidden></span>
+      <button id="newBoard" hidden title="Installer le nouveau tableau sur ce cockpit. Tes profils restent en place.">Nouveau tableau</button>
       <button id="profiles">Profils</button>
       <button id="immersive" title="Mode immersif">Immersion</button>
       <button id="source">Jeu local</button>
@@ -292,7 +296,7 @@
           <p>Les instruments occupent plusieurs cases si possible. Glisse une carte pour la déplacer ou tire sur son coin pour la redimensionner.</p>
           <p>Réorganiser la page actuelle</p>
           <div class="row"><button id="portrait">Portrait</button><button id="wide">Ultralarge</button></div>
-          <label>Cadres des instruments<select id="bezel"><option value="standard">Du thème</option><option value="corners">Équerres</option><option value="double">Double filet</option><option value="pilot">Poste pilote</option><option value="physical">Touches physiques</option></select></label>
+          <label>Cadres des instruments<select id="bezel"><option value="standard">Du thème</option><option value="corners">Équerres</option><option value="double">Double filet</option><option value="pilot">Poste pilote</option><option value="tableau">Tableau de vol</option><option value="physical">Touches physiques</option></select></label>
           <label id="clusterLabel">Déplacer avec le groupe<select id="cluster"><option value="0">Indépendant</option></select></label>
           <p>Les éléments d’un même groupe se déplacent ensemble. Chaque commande reste indépendante.</p>
         </details>

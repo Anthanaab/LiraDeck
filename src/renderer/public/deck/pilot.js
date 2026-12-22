@@ -49,7 +49,7 @@ export function pilotLayout(theme = 'drake') {
 // (couleur, luminosité, géométrie) restent en place, comme sur un MFD physique.
 export function otherZone(detail, screens, index, source) {
   const start = detail.boxes.length - screens.length
-  if (detail.bezel !== 'pilot' || screens[index].source === source) return -1
+  if (!['pilot', 'tableau'].includes(detail.bezel) || screens[index].source === source) return -1
   return screens.findIndex(
     (h, i) => h.source === source && !detail.hidden?.includes(start + i) && !detail.boxes[start + i].locked
   )
@@ -207,7 +207,11 @@ export function pilotInstrument(root, source) {
 export function pilotCopies(layout, page, index) {
   const item = layout.pages[page][index]
   const current = layout.details[page]
-  if (current.bezel !== 'pilot' || !['key', 'lever', 'guard'].includes(item?.mechanism) || !item.label)
+  if (
+    !['pilot', 'tableau'].includes(current.bezel) ||
+    !['key', 'lever', 'guard'].includes(item?.mechanism) ||
+    !item.label
+  )
     return []
   const box = current.boxes[index]
   return layout.details.flatMap((detail, i) => {
@@ -215,7 +219,7 @@ export function pilotCopies(layout, page, index) {
     const rect = detail.boxes[index]
     if (
       i === page ||
-      detail.bezel !== 'pilot' ||
+      !['pilot', 'tableau'].includes(detail.bezel) ||
       !rect ||
       rect.locked ||
       detail.hidden?.includes(index) ||

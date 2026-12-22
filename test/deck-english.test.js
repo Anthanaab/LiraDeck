@@ -68,7 +68,7 @@ test('Aucun texte français du Deck n’échappe à la traduction', () => {
     'renderer/public/cockpit/panel.js',
     'renderer/public/cockpit/screen.js',
     // États et réponses transmis tels quels au Deck.
-    ...['actions', 'session', 'stream'].map((name) => 'main/starcitizen/' + name + '.js')
+    ...['actions', 'session', 'stream', 'systems'].map((name) => 'main/starcitizen/' + name + '.js')
   ]
   const missing = new Set()
   function check(path, value) {

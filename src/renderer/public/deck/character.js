@@ -110,6 +110,9 @@ export function characterHud(slot) {
     '<button class="bioClose">' +
     icon('close') +
     '<span>Cockpit</span></button></div>' +
+    '<div class="bioMission" hidden><div><small>Lieu</small><strong translate="no" data-mission="place"></strong></div>' +
+    '<div><small>Contrat suivi</small><strong translate="no" data-mission="title"></strong>' +
+    '<span translate="no" data-mission="objective"></span></div><em data-mission="count"></em></div>' +
     '<div class="bioGrid"><div class="bioStack">' +
     metric('pulse') +
     metric('health') +
@@ -225,7 +228,7 @@ export function characterHud(slot) {
     if (!visible || !enabled || document.querySelector('dialog[open]:not(#characterHud)')) {
       if (panel.open) panel.close()
       suit.update(null)
-      for (const field of panel.querySelectorAll('b')) field.textContent = '—'
+      for (const field of panel.querySelectorAll('b, [data-mission]')) field.textContent = '—'
       setRate(null)
       for (const meter of panel.querySelectorAll('.bioStat')) meter.style.removeProperty('--level')
       for (const arc of panel.querySelectorAll('.arc')) arc.setAttribute('stroke-dasharray', '0 101')
@@ -258,6 +261,18 @@ export function characterHud(slot) {
       if (key === 'intoxication')
         target.querySelectorAll('i').forEach((bar, i) => bar.classList.toggle('on', valid && value > i))
     }
+    // Lieu et contrat viennent du jeu : texte brut, jamais de HTML ni de traduction.
+    const { place, contract } = current.mission ?? {}
+    find('.bioMission').hidden = !place && !contract
+    for (const [key, text] of Object.entries({
+      place: place || '—',
+      title: contract?.title || '—',
+      objective: contract?.objective || '',
+      count: contract?.total ? contract.completed + ' / ' + contract.total : ''
+    })) {
+      const field = find('[data-mission="' + key + '"]')
+      if (field.textContent !== text) field.textContent = text
+    }
     setRate(current.pulse)
     const air = find('[data-key="breathable"]')
     air.textContent = current.breathable == null ? '—' : current.breathable ? 'Respirable' : 'Irrespirable'
@@ -281,7 +296,12 @@ export function characterHud(slot) {
         : 'Revenir au cockpit et suspendre la bascule automatique sur ce poste'
     }
     current = data?.character
-      ? { ...data.character, simulation: data.simulation, demoId: data.characterDemoId }
+      ? {
+          ...data.character,
+          mission: data.mission,
+          simulation: data.simulation,
+          demoId: data.characterDemoId
+        }
       : null
     if (current) expiry = setTimeout(() => update(null), Math.max(0, 2000 - (data.frameAge || 0)))
     show()

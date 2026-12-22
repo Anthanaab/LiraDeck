@@ -1734,6 +1734,7 @@ export const DECK_NAMES = {
   'Mon cockpit': 'My cockpit',
   Profil: 'Profile',
   'Poste pilote': 'Pilot station',
+  'Tableau de vol': 'Flight board',
   'Mustang Gamma · Course': 'Mustang Gamma · Racing',
   'Ingénierie · Portrait': 'Engineering · Portrait',
   'Copilote · Transit': 'Co-pilot · Transit',

@@ -1,5 +1,6 @@
 import { shortcuts } from './hardware.js'
 import { pilotReadings } from './pilot.js'
+import { tableauReadings } from './tableau.js'
 import { appearance } from './studio.js'
 import { themeChoice } from './themes.js'
 import { validBox, grids, maxCards } from './layout.js'
@@ -101,7 +102,11 @@ export function portable(layout, symbols, colors) {
         d.boxes.every(validBox)
     )
     const cleanHud = (h) => {
-      check(Number.isInteger(h.source) && h.source >= 0 && h.source < 22 + pilotReadings.length)
+      check(
+        Number.isInteger(h.source) &&
+          h.source >= 0 &&
+          h.source < 22 + pilotReadings.length + tableauReadings.length
+      )
       return {
         source: h.source,
         ...([1, 2, 3].includes(h.silhouette) ? { silhouette: h.silhouette } : {}),
@@ -132,7 +137,7 @@ export function portable(layout, symbols, colors) {
     return {
       name: text(d.name, 24),
       ...(Number.isInteger(d.grid) && grids[d.grid] ? { grid: d.grid, compact: d.compact === true } : {}),
-      ...(['corners', 'double', 'physical', 'pilot'].includes(d.bezel) ? { bezel: d.bezel } : {}),
+      ...(['corners', 'double', 'physical', 'pilot', 'tableau'].includes(d.bezel) ? { bezel: d.bezel } : {}),
       ...instruments,
       hidden,
       boxes: d.boxes.map(({ x, y, w, h, locked, z }) => ({
