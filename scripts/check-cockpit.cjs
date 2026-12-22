@@ -19,6 +19,7 @@ let testModel = '',
   taps = 0,
   actionResult = 1,
   interruptStream,
+  service,
   frozen = false,
   fuel = 0.5,
   lightsOn = true
@@ -97,7 +98,9 @@ server.addService(
     path.join(temp, 'data', 'settings.json'),
     JSON.stringify({
       onboarded: true,
+      // Réglage de la 0.1.67 : le bandeau doit prévenir que Whisper local a disparu.
       sttPrefetched: true,
+      stt: { provider: 'local', acceleration: 'auto', model: 'Xenova/whisper-base' },
       personas: [
         { id: 'lira', name: 'Lira', voiceName: 'fr-FR-DeniseNeural', systemPrompt: 'persona-privé' },
         { id: 'nova', name: 'Nova', voiceName: 'test-2' }
@@ -125,6 +128,12 @@ server.addService(
     const click = (name) => p.getByRole('button', { name, exact: true }).click()
     assert.equal(await p.getByRole('button', { name: /Groupes/ }).count(), 0)
     await p.locator('textarea').first().waitFor()
+    await p.getByText(/Lira ne transcrit plus la voix sur ce PC/).waitFor()
+    await click('Plus tard')
+    await p.getByText(/Lira ne transcrit plus la voix sur ce PC/).waitFor({ state: 'detached' })
+    const stt = await p.evaluate(async () => (await window.api.settings.get()).stt)
+    assert.equal(stt.provider, '')
+    assert(!('model' in stt))
     if (process.env.LIRA_TEST_CHARACTER === '1') {
       await click('Cockpit')
       const failures = []
@@ -830,20 +839,54 @@ server.addService(
         dataUrl: 'data:audio/wav;base64,' + Buffer.from(clip.text).toString('base64')
       }))
     })
-    // Keep audio capture/decoding real, substitute only Whisper's result.
+    // Endpoint de transcription compatible OpenAI, entièrement synthétique sur loopback.
+    // La capture, le décodage et l'envoi restent réels. Seul le texte rendu est choisi ici.
     await p.evaluate(() => {
-      window.whisperCalls = 0
-      window.Worker = class {
-        postMessage({ type, id, audio }) {
-          window.whisperCalls++
-          if (type === 'transcribe' && !audio?.length) throw Error('Missing audio')
-          const respond = () =>
-            this.onmessage({ data: { id, type: 'result', result: { text: window.spoken } } })
-          if (type === 'transcribe' && window.hold) window.deliver = respond
-          else queueMicrotask(respond)
-        }
-      }
+      window.hold = false
     })
+    let reply = null,
+      failure = false,
+      delayed,
+      audioCalls = 0
+    service = require('node:http').createServer(async (req, res) => {
+      const chunks = []
+      for await (const chunk of req) chunks.push(chunk)
+      const body = Buffer.concat(chunks).toString('latin1')
+      assert.equal(req.url, '/v1/audio/transcriptions')
+      assert(body.includes('RIFF') && body.includes('WAVE'))
+      assert(body.includes('name="model"\r\n\r\nmodel-test'))
+      assert(body.includes('name="language"\r\n\r\nfr'))
+      assert(!body.includes(phrase) && !body.includes(lights))
+      audioCalls++
+      const send = (text) => {
+        res.writeHead(failure ? 503 : 200, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ text }))
+      }
+      if (reply === 'delay') delayed = () => send(reply)
+      else if (reply) send(reply)
+      else
+        send(
+          await p.evaluate(async () => {
+            if (window.hold) await new Promise((ok) => (window.deliver = ok))
+            return window.spoken
+          })
+        )
+    })
+    await new Promise((ok) => service.listen(0, '127.0.0.1', ok))
+    const chooseProvider = async (value) => {
+      await click('Réglages')
+      await p.getByRole('button', { name: 'Micro', exact: true }).click()
+      await p.getByLabel('Moteur de reconnaissance').selectOption(value)
+      if (value === 'custom') {
+        await p
+          .getByPlaceholder('https://mon-serveur/v1')
+          .fill('http://127.0.0.1:' + service.address().port + '/v1')
+        await p.getByPlaceholder('clé du service').fill('synthetic')
+        await p.getByPlaceholder('whisper-1').fill('model-test')
+      }
+      await p.waitForFunction(async (v) => (await window.api.settings.get()).stt.provider === v, value)
+    }
+    await chooseProvider('custom')
     await click('Commandes')
     const voice = p.getByRole('button', { name: 'Voix du jeu', exact: true })
     const cockpit = p.getByLabel('Cockpit à configurer')
@@ -2217,95 +2260,52 @@ server.addService(
     await activate.click()
     await active.waitFor()
     console.log('Chat · désactivation automatique après verrouillage et retour au cockpit')
-    // Endpoint de transcription compatible OpenAI, entièrement synthétique sur loopback.
-    const localCalls = await p.evaluate(() => window.whisperCalls)
-    assert(localCalls > 0)
-    let reply = spoken,
-      failure = false,
-      delayed,
-      audioCalls = 0
-    const service = require('node:http').createServer(async (req, res) => {
-      const chunks = []
-      for await (const chunk of req) chunks.push(chunk)
-      const body = Buffer.concat(chunks).toString('latin1')
-      assert.equal(req.url, '/v1/audio/transcriptions')
-      assert(body.includes('RIFF') && body.includes('WAVE'))
-      assert(body.includes('name="model"\r\n\r\nmodel-test'))
-      assert(body.includes('name="language"\r\n\r\nfr'))
-      assert(!body.includes(phrase) && !body.includes(lights))
-      audioCalls++
-      const send = () => {
-        res.writeHead(failure ? 503 : 200, { 'Content-Type': 'application/json' })
-        res.end(JSON.stringify({ text: reply }))
-      }
-      if (reply === 'delay') delayed = send
-      else send()
-    })
-    await new Promise((ok) => service.listen(0, '127.0.0.1', ok))
-    const chooseProvider = async (value) => {
-      await click('Réglages')
-      await p.getByText('Micro', { exact: true }).click()
-      await p.getByLabel('Moteur de reconnaissance').selectOption(value)
-      if (value === 'custom') {
-        await p
-          .getByPlaceholder('https://mon-serveur/v1')
-          .fill('http://127.0.0.1:' + service.address().port + '/v1')
-        await p.getByPlaceholder('clé du service').fill('synthetic')
-        await p.getByPlaceholder('whisper-1').fill('model-test')
-      }
-      await p.waitForFunction(async (v) => (await window.api.settings.get()).stt.provider === v, value)
-    }
-    try {
-      await chooseProvider('custom')
-      await click('Commandes')
-      await voice.click()
-      await p.getByText('Audio envoyé à ton serveur personnalisé', { exact: true }).waitFor()
-      await click('Tester au micro')
-      await listen.waitFor()
-      await p.waitForTimeout(1250)
-      await click('Terminer le test')
-      await p.getByText(/Essai · aucun envoi/).waitFor()
-      assert.equal(taps, 7)
-      await click('Activer la voix du jeu (1)')
-      await dictate('aucune phrase locale')
-      await p.getByText(/Action acceptée/).waitFor()
-      assert.equal(taps, 8)
-      await click('Chat')
-      await voiceBar.getByText(/Audio envoyé à ton serveur personnalisé/).waitFor()
-      await checkVoice(true)
-      reply = spoken + ' Nova'
-      await say('aucune phrase locale')
-      await voiceBar.getByText('Action acceptée', { exact: true }).waitFor()
-      assert.equal(taps, 9)
-      failure = true
-      await say(order)
-      await p.getByText(/HTTP 503/).waitFor()
-      failure = false
-      assert.equal(taps, 9)
-      reply = 'delay'
-      await chatMic.click()
-      await p.getByText('Écoute en cours…', { exact: true }).waitFor()
-      await p.waitForTimeout(1250)
-      await chatMic.click()
-      for (let i = 0; i < 35 && !delayed; i++) await p.waitForTimeout(80)
-      assert(delayed)
-      await voiceBar.getByRole('button', { name: 'Pause', exact: true }).click()
-      await checkVoice(false)
-      reply = order
-      delayed()
-      await p.waitForTimeout(300)
-      assert.equal(taps, 9)
-      assert.equal(audioCalls, 5)
-      assert.equal(await p.evaluate(() => window.whisperCalls), localCalls)
-      assert.equal(await app.evaluate(() => globalThis.syntheticChat), 9)
-      await chooseProvider('local')
-      await click('Cockpit')
-      await active.waitFor()
-      console.log('Micro · modèle et langue en ligne, essai, Deck, chat, erreur et annulation sans Whisper')
-    } finally {
-      service.close()
-      service.closeAllConnections()
-    }
+    reply = spoken
+    audioCalls = 0
+    await click('Commandes')
+    await voice.click()
+    await p.getByText('Audio envoyé à ton serveur personnalisé', { exact: true }).waitFor()
+    await click('Tester au micro')
+    await listen.waitFor()
+    await p.waitForTimeout(1250)
+    await click('Terminer le test')
+    await p.getByText(/Essai · aucun envoi/).waitFor()
+    assert.equal(taps, 7)
+    await click('Activer la voix du jeu (1)')
+    await dictate('aucune phrase locale')
+    await p.getByText(/Action acceptée/).waitFor()
+    assert.equal(taps, 8)
+    await click('Chat')
+    await voiceBar.getByText(/Audio envoyé à ton serveur personnalisé/).waitFor()
+    await checkVoice(true)
+    reply = spoken + ' Nova'
+    await say('aucune phrase locale')
+    await voiceBar.getByText('Action acceptée', { exact: true }).waitFor()
+    assert.equal(taps, 9)
+    failure = true
+    await say(order)
+    await p.getByText(/HTTP 503/).waitFor()
+    failure = false
+    assert.equal(taps, 9)
+    reply = 'delay'
+    await chatMic.click()
+    await p.getByText('Écoute en cours…', { exact: true }).waitFor()
+    await p.waitForTimeout(1250)
+    await chatMic.click()
+    for (let i = 0; i < 35 && !delayed; i++) await p.waitForTimeout(80)
+    assert(delayed)
+    await voiceBar.getByRole('button', { name: 'Pause', exact: true }).click()
+    await checkVoice(false)
+    reply = order
+    delayed()
+    await p.waitForTimeout(300)
+    assert.equal(taps, 9)
+    assert.equal(audioCalls, 5)
+    assert.equal(await app.evaluate(() => globalThis.syntheticChat), 9)
+    await click('Cockpit')
+    await active.waitFor()
+    reply = null
+    console.log('Micro · modèle et langue en ligne, essai, Deck, chat, erreur et annulation')
     taps = 0
     await click('Écrans et réseau')
     const panel = await open('Ouvrir les jauges ↗')
@@ -3070,6 +3070,8 @@ server.addService(
     process.exitCode = 1
   })
   .finally(() => {
+    service?.close()
+    service?.closeAllConnections()
     server.forceShutdown()
     fs.rmSync(temp, { recursive: true, force: true })
   })

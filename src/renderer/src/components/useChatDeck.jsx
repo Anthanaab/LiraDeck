@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { chatIntent, chatPhrase, dictionary, phraseKey, wakeKey } from '../../../shared/deckVoice.js'
-import { localMic, micLabel } from '../lib/dictation.js'
+import { micLabel } from '../lib/dictation.js'
 import { displayIntent, reportIntent, flightReport, questions } from '../../../shared/flightReports.js'
 import { speak, stopSpeech } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
@@ -356,7 +356,7 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
           )}
           {armed && !opened && !audioEnabled && audioOption}
           {reports && <p>{t('Copilote · « {wake}, rapport de situation » · lecture Windows', { wake })}</p>}
-          {!localMic(stt) && <p className="text-xs">{micLabel(stt, t)} · {t('Réglages → Micro')}</p>}
+          <p className="text-xs">{micLabel(stt, t)} · {t('Réglages → Micro')}</p>
         </div>
         <div className="deck-chat-actions">
           {paused || !hint ? (

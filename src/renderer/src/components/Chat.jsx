@@ -5,7 +5,7 @@ import Avatar from './Avatar.jsx'
 import Live2DStage from './Live2DStage.jsx'
 import { speak, startStream, stopSpeech, voiceChoice } from '../lib/speech.js'
 import { startRecording, blobToFloat32Mono16k, beep, warmAudio } from '../lib/mic.js'
-import { dictate, localMic } from '../lib/dictation.js'
+import { dictate, micReady, noService } from '../lib/dictation.js'
 import { matchCommand } from '../lib/commands.js'
 import { applyRegex } from '../lib/regex.js'
 import { emotionsFor } from '../lib/expressions.js'
@@ -46,7 +46,7 @@ const SLASH_COMMANDS = [
   { name: 'stop', desc: 'Arrête la génération' }
 ]
 
-export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onAskConsumed, onCommands, onCockpit }) {
+export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, pendingAsk, onAskConsumed, onCommands, onCockpit }) {
   const t = useT()
   const personas = settings.personas || []
   const activePersona =
@@ -78,6 +78,11 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
   // Micro / reconnaissance vocale
   const [recording, setRecording] = useState(false)
   const [transcribing, setTranscribing] = useState(false)
+  const errorRef = useRef(null)
+  // Accolades requises : scrollIntoView renvoie une promesse, que React prendrait pour un nettoyage.
+  useEffect(() => {
+    errorRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [error])
   const [sttStatus, setSttStatus] = useState(null)
   const [lightbox, setLightbox] = useState(null) // src de l'image agrandie, ou null
   const [showEmoji, setShowEmoji] = useState(false)
@@ -595,6 +600,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
   async function startMic(source) {
     if (pendingAction.current) return
     if (micJob.current || recordingRef.current || transcribing) return
+    if (!micReady(sttSettingsRef.current)) return setError(t(noService))
     const job = { source, take: deck.begin() }
     micJob.current = job
     setError(null)
@@ -658,15 +664,10 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
           !audio.some((v) => Math.abs(v) > 0.015))) return
       if (audio.length >= 1600) {
         // >= ~0,1 s : on transcrit (sinon rien à faire)
-        setSttStatus(localMic(stt) ? t('Préparation du modèle vocal…') : t('Transcription…'))
+        setSttStatus(t('Transcription…'))
         clean = await dictate(audio, stt, {
           deck: !!job.take?.accepted,
-          current: () => micJob.current === job,
-          onProgress: (p) => {
-            if (micJob.current === job && p.status === 'progress' && typeof p.progress === 'number') {
-              setSttStatus(t('Téléchargement du modèle vocal… {pct}%', { pct: Math.round(p.progress) }))
-            }
-          }
+          current: () => micJob.current === job
         })
       }
       if (micJob.current !== job) return
@@ -1077,10 +1078,10 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
           </div>
         )}
         {error && (
-          <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+          <div ref={errorRef} className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
             <p className="font-medium">{t('Erreur')}</p>
             <p className="mt-1 text-red-300/80">{error}</p>
-            <button onClick={onOpenSettings} className="mt-2 text-xs underline hover:text-red-200">
+            <button onClick={error === t(noService) ? onMicSettings : onOpenSettings} className="mt-2 text-xs underline hover:text-red-200">
               {t('Ouvrir les réglages')}
             </button>
           </div>

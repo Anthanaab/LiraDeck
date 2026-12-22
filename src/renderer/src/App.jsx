@@ -1,3 +1,4 @@
+import { micReady } from '../../shared/stt.js'
 import { listenToRigs } from './lib/rigs.js'
 import { useFlightAlerts } from './components/FlightAlerts.jsx'
 import Fuel from './components/Fuel.jsx'
@@ -36,8 +37,6 @@ export default function App() {
   const [update, setUpdate] = useState(null) // { progress } puis { ready, version, notes }
   const [showNotes, setShowNotes] = useState(false) // changelog déplié ?
   const [version, setVersion] = useState('')
-  const [voicePrep, setVoicePrep] = useState(null) // { percent } | 'ready' | null
-  const [gpu, setGpu] = useState(null) // { name, webgpu, hasNavGpu } — détecté une fois
   const [pendingAsk, setPendingAsk] = useState(null) // phrase reçue du serveur local (VoiceAttack)
 
   // Serveur local (VoiceAttack…) : une phrase arrive → on bascule sur le chat et
@@ -54,51 +53,12 @@ export default function App() {
   useEffect(() => {
     window.api.settings.get().then(setSettings)
     window.api.app.version().then(setVersion)
-    // app.getGPUInfo est lent : on le fait UNE fois au démarrage, en arrière-plan,
-    // pour ne pas ralentir l'ouverture des Réglages à chaque fois.
-    window.api.app.gpuInfo().then((res) => {
-      if (res?.ok) {
-        setGpu({
-          name: res.name,
-          webgpu: res.webgpu,
-          hasNavGpu: typeof navigator !== 'undefined' && !!navigator.gpu
-        })
-      }
-    })
   }, [])
 
-  // Pré-télécharge le modèle vocal par défaut au 1er lancement (après onboarding),
-  // en tâche de fond avec progression. Une seule fois (flag sttPrefetched). Si le
-  // modèle est déjà en cache (usage précédent), c'est instantané. Échec (hors-ligne)
-  // = on réessaiera au prochain lancement.
+  // Libère l’espace de l’ancien Whisper local (jusqu’à 480 Mo). Sans effet ensuite.
   useEffect(() => {
-    if (!settings || !settings.onboarded || settings.sttPrefetched) return
-    if ((settings.stt?.provider || 'local') !== 'local') {
-      setVoicePrep(null)
-      return
-    }
-    let cancelled = false
-    ;(async () => {
-      try {
-        const { loadSTT } = await import('./lib/stt.js')
-        await loadSTT(settings.stt.model, settings.stt.acceleration || 'auto', (p) => {
-          if (!cancelled && p.status === 'progress' && typeof p.progress === 'number') {
-            setVoicePrep({ percent: Math.round(p.progress) })
-          }
-        })
-        if (cancelled) return
-        setVoicePrep('ready')
-        const merged = await window.api.settings.set({ sttPrefetched: true })
-        setSettings(merged)
-        setTimeout(() => !cancelled && setVoicePrep(null), 4000)
-      } catch {
-        if (!cancelled) setVoicePrep(null) // on retentera au prochain lancement
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [settings?.onboarded, settings?.sttPrefetched, settings?.stt?.provider, settings?.stt?.model, settings?.stt?.acceleration])
+    window.caches?.delete('transformers-cache').catch(() => {})
+  }, [])
 
   // Le Deck, l’éditeur du Studio et les projections suivent la langue de Lira.
   useEffect(() => {
@@ -218,14 +178,15 @@ export default function App() {
           </a>
         </div>
       )}
-      {voicePrep && voicePrep !== 'ready' && typeof voicePrep.percent === 'number' && (
-        <div className="bg-lira-panel px-4 py-1 text-xs text-lira-muted">
-          {t('Préparation de la reconnaissance vocale… {percent}%', { percent: voicePrep.percent })}
-        </div>
-      )}
-      {voicePrep === 'ready' && (
-        <div className="bg-lira-accent/15 px-4 py-1 text-xs text-lira-accent">
-          {t('Reconnaissance vocale prête ✓')}
+      {settings.sttNotice && !micReady(settings.stt) && view !== 'settings' && (
+        <div role="status" className="flex items-center justify-between gap-3 bg-lira-accent/15 px-4 py-2 text-xs text-lira-accent">
+          <span>
+            {t('Lira ne transcrit plus la voix sur ce PC. Pour parler au chat et au cockpit, choisis un service en ligne.')}
+          </span>
+          <span className="flex shrink-0 gap-2">
+            <button className="persona-btn" onClick={() => openSettings('mic')}>{t('Régler le micro')}</button>
+            <button className="persona-btn" onClick={() => saveSettings({ sttNotice: false })}>{t('Plus tard')}</button>
+          </span>
         </div>
       )}
       <div className="flex min-h-0 flex-1">
@@ -250,6 +211,7 @@ export default function App() {
             settings={settings}
             onSave={saveSettings}
             onOpenSettings={() => openSettings()}
+            onMicSettings={() => openSettings('mic')}
             pendingAsk={pendingAsk}
             onAskConsumed={(ask) => setPendingAsk((current) => current === ask ? null : current)}
           />
@@ -257,7 +219,7 @@ export default function App() {
         {view === 'personas' && <Characters settings={settings} onSave={saveSettings} />}
         {view === 'fuel' && <Fuel studioRequest={studioRequest} consumed={requestStudio} alerts={alerts} onCommands={showCommands} />}
         {view === 'commands' && <CommandCenter onVoiceSettings={()=>openSettings('voice')} entry={entry} onCockpit={()=>setView('fuel')} settings={settings} onSave={saveSettings} />}
-        {view === 'settings' && <Settings initial={settingsSection} settings={settings} onSave={saveSettings} gpu={gpu} />}
+        {view === 'settings' && <Settings initial={settingsSection} settings={settings} onSave={saveSettings} />}
       </main>
       </div>
     </div>

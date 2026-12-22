@@ -1,5 +1,6 @@
 import { cleanSettings } from './commands.js'
 import { applySettingsPatch } from '../shared/settingsPatch.js'
+import { onlineStt } from '../shared/stt.js'
 import { app, safeStorage } from 'electron'
 import { join } from 'path'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
@@ -106,7 +107,7 @@ function write(name, value) {
 const DEFAULT_SETTINGS = {
   onboarded: false, // true une fois le wizard de 1er lancement terminé
   language: 'fr', // langue de l'interface : 'fr' | 'en'
-  sttPrefetched: false, // true une fois le modèle vocal par défaut pré-téléchargé
+  sttNotice: false, // true si l'ancien Whisper local était utilisé : bandeau à afficher
   provider: 'openrouter', // openrouter | anthropic | openai | ollama
   apiKeys: {
     openrouter: '',
@@ -133,11 +134,9 @@ const DEFAULT_SETTINGS = {
     name: 'fr-FR-DeniseNeural'
   },
   stt: {
-    provider: 'local', // local | groq | openai | openrouter | custom
-    acceleration: 'auto', // (local) auto | gpu | cpu — auto = GPU (WebGPU) si dispo, sinon CPU
-    model: 'Xenova/whisper-base', // (local) tiny = rapide, base = compromis, small = précis
+    provider: '', // groq | openai | openrouter | custom ; vide = micro à configurer
     language: 'french', // nom anglais minuscule, ou '' pour détection auto
-    cloudModel: '', // (cloud) modèle de transcription ; vide = défaut selon le provider
+    cloudModel: '', // modèle de transcription ; vide = défaut selon le provider
     groqKey: '', // clé API Groq (Whisper turbo, rapide + niveau gratuit)
     customUrl: '', // (custom) base de l'endpoint compatible OpenAI
     customKey: '', // (custom) clé API
@@ -301,11 +300,11 @@ export function getSettings() {
     const hasKey = Object.values(merged.apiKeys).some(Boolean) || merged.provider === 'ollama'
     merged.onboarded = !!(hasKey || merged.model)
   }
-  return cleanSettings(merged)
+  return onlineStt(cleanSettings(merged))
 }
 
 function store(settings) {
-  const merged = cleanSettings(settings)
+  const merged = onlineStt(cleanSettings(settings))
   // Clone + chiffre les secrets uniquement pour l'écriture sur disque.
   const onDisk = structuredClone(merged)
   transformSecrets(onDisk, encryptStr)

@@ -1,5 +1,4 @@
-// Transcription « cloud » (alternative au Whisper local, façon Edge TTS pour la
-// voix). Reçoit un WAV 16 kHz mono déjà décodé côté renderer, l'envoie au service
+// Transcription en ligne, seul moteur de reconnaissance vocale de Lira. Reçoit un WAV 16 kHz mono déjà décodé côté renderer, l'envoie au service
 // choisi, renvoie le texte. WAV = format accepté partout.
 
 const DEFAULT_MODELS = {

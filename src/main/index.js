@@ -363,35 +363,6 @@ ipcMain.handle('expression:classify', async (_e, { text, emotions }) => {
   }
 })
 
-// Infos GPU : nom lisible de la carte + statut WebGPU (pour l'option d'accélération).
-function cleanGpuName(gl) {
-  if (!gl) return null
-  let s = String(gl)
-    .replace(/^ANGLE \(/, '')
-    .replace(/\)\s*$/, '')
-  const parts = s.split(',').map((x) => x.trim())
-  let dev = parts[1] || parts[0] || s
-  dev = dev.replace(/\s+(Direct3D\d+.*|vs_\d.*|OpenGL.*|D3D\d+.*|\(0x.*)$/i, '').trim()
-  return dev || null
-}
-ipcMain.handle('app:gpuInfo', async () => {
-  try {
-    const info = await app.getGPUInfo('complete')
-    const name =
-      cleanGpuName(info?.auxAttributes?.glRenderer) ||
-      (Array.isArray(info?.gpuDevice) && info.gpuDevice[0]?.deviceString) ||
-      null
-    let webgpu = ''
-    try {
-      webgpu = app.getGPUFeatureStatus()?.webgpu || ''
-    } catch {
-      webgpu = ''
-    }
-    return { ok: true, name, webgpu }
-  } catch (err) {
-    return { ok: false, error: err.message || String(err) }
-  }
-})
 ipcMain.handle('usage:get', () => usageTotals)
 ipcMain.handle('usage:reset', () => {
   usageTotals = { prompt: 0, completion: 0, cost: 0, turns: 0, lastP: 0, lastC: 0, lastCost: 0 }
@@ -510,7 +481,7 @@ ipcMain.handle('stt:transcribeCloud', async (_e, wavBuffer, options) => {
   try {
     const settings = getSettings()
     if (options?.provider !== settings.stt.provider)
-      return { ok: false, error: 'Enregistre le moteur choisi dans Réglages → Micro avant de parler.' }
+      return { ok: false, error: 'Le service de transcription vient de changer. Réessaie.' }
     return { ok: true, text: await transcribeCloud(wavBuffer, settings, options.deck === true) }
   } catch (err) {
     return { ok: false, error: err.message || String(err) }

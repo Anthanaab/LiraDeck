@@ -6,8 +6,7 @@ import Advanced from './Advanced.jsx'
 import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
 import { blobToFloat32Mono16k, dataUrlToBlob, startRecording, beep } from '../lib/mic.js'
-import { loadSTT, getActiveDevice } from '../lib/stt.js'
-import { dictate } from '../lib/dictation.js'
+import { dictate, micReady, noService } from '../lib/dictation.js'
 
 const PROVIDERS = [
   { id: 'openrouter', label: 'OpenRouter', needsKey: true },
@@ -91,7 +90,7 @@ function SettingsPage({ title, subtitle, children }) {
   )
 }
 
-export default function Settings({ settings, onSave, gpu, initial='model' }) {
+export default function Settings({ settings, onSave, initial='model' }) {
   const { draft, set, save, saving } = useDraft(settings, onSave)
   const t = useT()
 
@@ -153,8 +152,6 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
   }, [])
   const globalInputRef = useRef(null)
   const [globalStatus, setGlobalStatus] = useState(null) // { key, ok }
-  const [modelPrep, setModelPrep] = useState(null) // { status:'downloading'|'ready'|'error', percent, error }
-  const gpuInfo = gpu // détecté une fois au niveau App (app.getGPUInfo est lent)
   const [version, setVersion] = useState('')
   const [updateStatus, setUpdateStatus] = useState(null)
 
@@ -243,28 +240,6 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
     requestAnimationFrame(() => globalInputRef.current?.focus())
   }
 
-  // Télécharge/charge le modèle vocal AVEC progression visible. À appeler dès la
-  // sélection du modèle : ainsi il est prêt avant la 1re dictée (plus de blocage
-  // silencieux pendant un appel vocal).
-  async function prepareModel(model) {
-    setModelPrep({ status: 'downloading', percent: 0 })
-    try {
-      await loadSTT(model, draft.stt.acceleration || 'auto', (p) => {
-        if (p.status === 'progress' && typeof p.progress === 'number') {
-          setModelPrep({ status: 'downloading', percent: Math.round(p.progress) })
-        }
-      })
-      setModelPrep({ status: 'ready' })
-    } catch (err) {
-      setModelPrep({ status: 'error', error: err.message || String(err) })
-    }
-  }
-
-  function onSelectModel(model) {
-    set('stt.model', model)
-    prepareModel(model) // prépare immédiatement le modèle choisi
-  }
-
   // Capture un raccourci GLOBAL au format accélérateur Electron (ex. "Alt+1").
   // Utilise e.code (touche PHYSIQUE) pour la touche principale : e.key change
   // avec les modificateurs (Shift+1 = "!", Alt+lettre = caractère mort…), ce qui
@@ -285,14 +260,13 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
     setCapturingGlobal(false)
   }
 
-  // Transcrit un Float32 via le moteur choisi (local Whisper ou cloud) — tests.
-  async function doTranscribe(audio, onProgress) {
-    return dictate(audio, draft.stt, { onProgress })
-  }
+  const refuseTest = () =>
+    setSttTest({ running: false, recording: false, status: null, result: null, error: noService })
 
   // Vrai test micro : on enregistre pendant que l'utilisateur parle, puis on
   // transcrit avec le moteur sélectionné (teste vraiment la précision).
   async function startMicTest() {
+    if (!micReady(draft.stt)) return refuseTest()
     setSttTest({ running: true, recording: true, status: t('🎤 Parle maintenant… puis clique « Arrêter ».'), result: null, error: null })
     try {
       if (draft.stt.beeps) beep('start')
@@ -322,18 +296,13 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
       const blob = await recorder.stop()
       const audio = await blobToFloat32Mono16k(blob)
       setSttTest((s) => ({ ...s, status: t('Transcription…') }))
-      const text = await doTranscribe(audio, (p) => {
-        if (p.status === 'progress' && typeof p.progress === 'number') {
-          setSttTest((s) => ({ ...s, status: t('Téléchargement du modèle… {percent}%', { percent: Math.round(p.progress) }) }))
-        }
-      })
+      const text = await dictate(audio, draft.stt)
       setSttTest({
         running: false,
         recording: false,
         status: null,
         result: text || t('(rien reconnu)'),
-        error: null,
-        device: (draft.stt.provider || 'local') === 'local' ? getActiveDevice() : null
+        error: null
       })
     } catch (err) {
       setSttTest({ running: false, recording: false, status: null, result: null, error: err.message || String(err) })
@@ -343,6 +312,7 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
   // Test synthétique (sans micro) : voix de synthèse -> reconnaissance. Utile sur
   // une machine sans micro, mais ne teste PAS ta voix réelle.
   async function testSynthetic() {
+    if (!micReady(draft.stt)) return refuseTest()
     const phrase = t('Bonjour, ceci est un test de reconnaissance vocale.')
     setSttTest({ running: true, recording: false, status: t('Génération de la voix…'), result: null, error: null })
     try {
@@ -350,18 +320,13 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
       if (!tts.ok) throw new Error(tts.error || t('TTS indisponible'))
       const audio = await blobToFloat32Mono16k(dataUrlToBlob(tts.dataUrl))
       setSttTest((s) => ({ ...s, status: t('Transcription…') }))
-      const text = await doTranscribe(audio, (p) => {
-        if (p.status === 'progress' && typeof p.progress === 'number') {
-          setSttTest((s) => ({ ...s, status: t('Téléchargement du modèle… {percent}%', { percent: Math.round(p.progress) }) }))
-        }
-      })
+      const text = await dictate(audio, draft.stt)
       setSttTest({
         running: false,
         recording: false,
         status: null,
         result: text || t('(rien reconnu)'),
-        error: null,
-        device: (draft.stt.provider || 'local') === 'local' ? getActiveDevice() : null
+        error: null
       })
     } catch (err) {
       setSttTest({ running: false, recording: false, status: null, result: null, error: err.message || String(err) })
@@ -620,7 +585,7 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
       </SettingsPage>
 
       {/* Micro / dictée (STT) */}
-      <SettingsPage tab="mic" title={t('Micro')} subtitle={t('Parle à ton IA — reconnaissance vocale locale (Whisper).')}>
+      <SettingsPage tab="mic" title={t('Micro')} subtitle={t('Parle à ton IA. Un service en ligne transcrit ta voix.')}>
         <Field label={t('Mode du micro')}>
           <select className="input h-11" aria-label={t('Mode du micro')} value={draft.stt.hold ? 'hold' : 'toggle'} onChange={e => set('stt.hold', e.target.value === 'hold')}>
             <option value="toggle">{t('Bascule · appuyer pour démarrer puis pour terminer')}</option>
@@ -654,25 +619,25 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
             </p>
           )}
           <p className="mt-1 text-xs text-lira-muted">
-            {draft.stt.hold ? t('Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.') : t("1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Enregistre pour l'activer. Tu peux aussi cliquer le bouton 🎤 dans le chat.")}
+            {draft.stt.hold ? t('Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.') : t("1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Tu peux aussi cliquer le bouton 🎤 dans le chat.")}
           </p>
         </Field>
 
         <Field label={t('Moteur de reconnaissance')}>
           <select
             aria-label={t('Moteur de reconnaissance')}
-            value={draft.stt.provider || 'local'}
+            value={draft.stt.provider}
             onChange={(e) => set('stt.provider', e.target.value)}
             className="input"
           >
-            <option value="local">{t('Local — Whisper (hors-ligne, privé, sans clé)')}</option>
+            <option value="">{t('Choisir un service…')}</option>
             <option value="groq">{t('Groq — Whisper turbo (rapide, niveau gratuit) ⭐')}</option>
             <option value="openai">{t('OpenAI — Whisper (payant)')}</option>
             <option value="openrouter">{t('OpenRouter — via un modèle audio (ex. Gemini)')}</option>
             <option value="custom">{t('Personnalisé (compatible API OpenAI)')}</option>
           </select>
           <p className="mt-1 text-xs text-lira-muted">
-            {t('Ce choix s’applique au chat, au Deck vocal et aux essais. En ligne, chaque prise audio est envoyée au service choisi.')}
+            {t('Ce choix s’applique au chat, au Deck vocal et aux essais. Chaque prise audio est envoyée au service choisi.')}
           </p>
         </Field>
 
@@ -714,7 +679,7 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
               className="input"
             />
             <p className="mt-1 text-xs text-lira-muted">
-              {t('Utilise ta clé OpenAI (Réglages → Connexion LLM). Facturé à la minute (~0,006 $/min).')}
+              {t('Utilise ta clé OpenAI (Réglages → Modèle d’IA). Facturé à la minute (~0,006 $/min).')}
             </p>
           </Field>
         )}
@@ -761,80 +726,6 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
               />
             </Field>
           </>
-        )}
-
-        {(draft.stt.provider || 'local') === 'local' && (
-        <Field label={t('Accélération')}>
-          <select
-            value={draft.stt.acceleration || 'auto'}
-            onChange={(e) => set('stt.acceleration', e.target.value)}
-            className="input"
-          >
-            <option value="auto">{t('Auto — GPU si disponible, sinon CPU')}</option>
-            <option value="gpu">{t('GPU (WebGPU) — plus rapide')}</option>
-            <option value="cpu">{t('CPU — compatible partout')}</option>
-          </select>
-          {gpuInfo && (
-            <p className="mt-1 text-xs text-lira-muted">
-              {gpuInfo.hasNavGpu ? (
-                <>
-                  {t('GPU détecté :')} <span className="text-lira-accent">{gpuInfo.name || t('compatible WebGPU')}</span>{' '}
-                  {t("— l'accélération GPU est disponible. 🚀")}
-                </>
-              ) : (
-                <>
-                  {t('GPU détecté :')} <span className="text-lira-text">{gpuInfo.name || t('inconnu')}</span> {t("— mais WebGPU n'est pas disponible ici, la transcription tournera sur le CPU.")}
-                </>
-              )}
-            </p>
-          )}
-          <p className="mt-1 text-xs text-lira-muted">
-            {t('Le GPU accélère fortement la transcription (modèle Small surtout). En cas de souci, on retombe automatiquement sur le CPU.')}
-          </p>
-        </Field>
-        )}
-
-        {(draft.stt.provider || 'local') === 'local' && (
-        <Field label={t('Modèle de reconnaissance')}>
-          <select
-            value={draft.stt.model}
-            onChange={(e) => onSelectModel(e.target.value)}
-            className="input"
-          >
-            <option value="Xenova/whisper-tiny">{t('Tiny — le plus rapide, peu précis (~75 Mo)')}</option>
-            <option value="Xenova/whisper-base">{t('Base — rapide, précision moyenne (~145 Mo)')}</option>
-            <option value="Xenova/whisper-small">{t('Small — précis, recommandé en français (~480 Mo)')}</option>
-          </select>
-
-          {modelPrep?.status === 'downloading' && (
-            <div className="mt-2">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-lira-border">
-                <div
-                  className="h-full bg-lira-accent transition-all"
-                  style={{ width: `${modelPrep.percent || 0}%` }}
-                />
-              </div>
-              <p className="mt-1 text-xs text-lira-muted">
-                {t('Téléchargement du modèle vocal… {percent}%', { percent: modelPrep.percent || 0 })}
-              </p>
-            </div>
-          )}
-          {modelPrep?.status === 'ready' && (
-            <p className="mt-2 text-xs text-emerald-400">{t('✓ Modèle prêt (hors-ligne désormais)')}</p>
-          )}
-          {modelPrep?.status === 'error' && (
-            <div className="mt-2 flex items-center gap-2">
-              <p className="text-xs text-red-400">{t('Échec : {error}', { error: modelPrep.error })}</p>
-              <button type="button" onClick={() => prepareModel(draft.stt.model)} className="persona-btn">
-                {t('Réessayer')}
-              </button>
-            </div>
-          )}
-
-          <p className="mt-1 text-xs text-lira-muted">
-            {t('Le modèle se télécharge dès que tu le choisis (une seule fois, puis hors-ligne) — comme ça il est prêt avant ta 1re dictée. En français, Small comprend nettement mieux que Tiny/Base. Pense à régler la langue parlée ci-dessous.')}
-          </p>
-        </Field>
         )}
 
         <Field label={t('Langue parlée')}>
@@ -904,22 +795,13 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
             <div className="mt-2 rounded-lg border border-lira-border bg-lira-bg px-3 py-2 text-xs">
               <span className="text-lira-muted">{t('Reconnu : ')}</span>
               <span className="text-lira-text">« {sttTest.result} »</span>
-              {sttTest.device && (
-                <span className="ml-2 text-lira-muted">
-                  ({sttTest.device === 'webgpu' ? '⚡ GPU' : 'CPU'})
-                </span>
-              )}
             </div>
           )}
           {sttTest.error && <p className="mt-2 text-xs text-red-400">{t.message(sttTest.error)}</p>}
           <p className="mt-1 text-xs text-lira-muted">
-            {t('Clique « Parler », dis ta phrase, puis « Arrêter » : tu testes la précision réelle de ton micro avec le modèle choisi. La précision dépend beaucoup du modèle (Base < Small).')}
+            {t('Clique « Parler », dis ta phrase, puis « Arrêter » : tu testes la précision réelle de ton micro avec le service choisi.')}
           </p>
         </Field>
-
-        <p className="text-xs text-lira-muted">
-          {t('Le modèle se télécharge une seule fois (au premier usage), puis tout est local et hors-ligne.')}
-        </p>
       </SettingsPage>
 
       {/* Utilisateur */}
