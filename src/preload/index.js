@@ -7,6 +7,20 @@ import { contextBridge, ipcRenderer } from 'electron'
 ipcRenderer.on('sc:draw', (_,id,data) => {
   ipcRenderer.send('sc:image',id,drawGauges(data))
 })
+// Seule la validation physique du texte visible peut servir, une fois, pendant l’événement.
+let typedGesture
+for (const name of ['keydown', 'click']) {
+  window.addEventListener(name, event => {
+    typedGesture = null
+    if (!event.isTrusted) return
+    const input = document.querySelector('textarea[data-game-chat]:enabled')
+    if (!input) return
+    if (name === 'keydown') {
+      if (event.target !== input || event.key !== 'Enter' || event.repeat || event.shiftKey || event.isComposing) return
+    } else if (!event.target.closest?.('button[data-game-send]:enabled')) return
+    typedGesture = { event, text: input.value.trim() }
+  }, true)
+}
 let voiceClick
 let micEdge = false
 function voiceGesture(name) {
@@ -63,6 +77,13 @@ const api = {
     studioScreens:()=>ipcRenderer.invoke('sc:studioScreens'),
     studioEdit: slot => ipcRenderer.invoke('sc:studioEdit', slot),
     micStatus: active => ipcRenderer.invoke('sc:micStatus', active),
+    submitChatAction: request => {
+      const gesture = typedGesture
+      typedGesture = null
+      if (!gesture?.event.eventPhase || !gesture.text || gesture.text !== request?.text)
+        return Promise.resolve('Commande non envoyée')
+      return ipcRenderer.invoke('sc:submitChatAction', request)
+    },
     voiceState: () => ipcRenderer.invoke('sc:voiceState'),
     voiceChat: (rows, wake, model) => voiceGesture('record') ? ipcRenderer.invoke('sc:voiceChat', { rows, wake, model }) : Promise.resolve(null),
     voiceArm: rows => voiceGesture('arm') ? ipcRenderer.invoke('sc:voiceArm', rows) : Promise.resolve(false),

@@ -279,3 +279,32 @@ test('Conversation · validation hôte de la dictée entière, verrouillage et p
   }
   assert.deepEqual(sent, [action])
 })
+
+test('Chat écrit · validation locale de la phrase, du catalogue et du verrouillage sans prise micro', async () => {
+  const { voice, controls, sent, advance } = await setup()
+  const request = { rows, wake: 'Lira', text: 'allume les phares', action }
+  for (const change of [
+    { text: 'Ne dis pas allume les phares' },
+    { text: 'allume les phares et allume les phares' },
+    { text: 'salut' },
+    { text: 'allume les phares si on part' },
+    { rows: [] },
+    { rows: [...rows, ...rows] },
+    { action: 'v_fire' },
+    { action: 'v_fire', rows: [{ action: 'v_fire', phrase: text }] }
+  ])
+    assert.equal(await voice.submitChatAction({ ...request, ...change }), 'Commande non envoyée')
+  assert.deepEqual(sent, [])
+  assert.equal(await voice.submitChatAction(request), 'Action acceptée')
+  assert.equal(voice.active(), false)
+  assert.equal(voice.begin(), null)
+  advance(1000)
+  assert.equal(
+    await voice.submitChatAction({ ...request, text: 'On arrive, allume les phares, et on va où ?' }),
+    'Action acceptée'
+  )
+  advance(1000)
+  controls.lock()
+  assert.equal(await voice.submitChatAction(request), 'Commande verrouillée')
+  assert.deepEqual(sent, [action, action])
+})

@@ -28,7 +28,7 @@ function chatRows(rows, actions, wake) {
   })
 }
 
-export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommands, onCockpit }) {
+export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, onCommands, onCockpit }) {
   const [wake, setWake] = useState(() => readWake(persona))
   const useAudio = () =>
     voiceName?.engine === 'windows'
@@ -164,7 +164,7 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
     setOpened(false)
   }
 
-  function begin() {
+  function prepareGrant() {
     setNotice('')
     setDiagnosis(null)
     if (!armed) return null
@@ -177,6 +177,30 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
     session.current = grant
     grant.speaker?.stop()
     stopSpeech()
+    return grant
+  }
+
+  const words = useMemo(() => dictionary(rows), [rows])
+  const typed = useMemo(() => {
+    const text = draft.trim()
+    if (paused || !text || text.startsWith('/') || !words.size) return null
+    return chatIntent(words, wake, text, true)
+  }, [draft, paused, words, wake])
+
+  function submitTyped() {
+    const text = draft.trim()
+    if (!typed || busy) return
+    if (!armed || !typed.action) {
+      setNotice(hint || 'Commande ambiguë · aucun envoi.')
+      return
+    }
+    const grant = prepareGrant()
+    return consume({ grant, typed: true, accepted: true }, text, 0)
+  }
+
+  function begin() {
+    const grant = prepareGrant()
+    if (!grant) return null
     // Le même geste micro ouvre la prise et valide le catalogue auprès de l’hôte.
     const id = api.voiceChat(phrasesOnly(eligible), wake, model).then((value) => {
       if (value && session.current === grant) {
@@ -208,10 +232,21 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
     if (!intent) return feedback('Commande non reconnue.')
     if (intent.action && !grant.allowed.has(intent.action))
       return feedback('Action indisponible pour ce vaisseau · aucun envoi.')
-    setDiagnosis({ text, action: intent.action, ms: Math.round(ms) })
+    setDiagnosis({ text, typed: take.typed, action: intent.action, ms: Math.round(ms) })
+    if (take.typed && audioEnabled && !grant.speaker) grant.speaker = prepareReplies(eligible, voiceName)
     const result =
       take.accepted && grant.allowed.has(intent.action)
-        ? await api.voiceSubmit(id, text).catch(() => 'Résultat inconnu')
+        ? await (
+            take.typed
+              ? api.submitChatAction({
+                  rows: phrasesOnly(eligible),
+                  model,
+                  wake,
+                  text,
+                  action: intent.action
+                })
+              : api.voiceSubmit(id, text)
+          ).catch(() => 'Résultat inconnu')
         : 'Commande non envoyée'
     if (session.current !== grant) return true
     setNotice(result)
@@ -264,7 +299,7 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
       title={
         windows
           ? 'Lecture locale sur ce PC.'
-          : 'Au premier appui micro, Edge TTS reçoit les textes de confirmation du personnage.'
+          : 'Au premier appui micro ou à la première commande écrite, Edge TTS reçoit les textes de confirmation du personnage.'
       }
     >
       <input
@@ -306,10 +341,17 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
               ? 'Commandes en pause'
               : hint || (
                   <>
-                    Glisse <b>« {example} »</b> dans ta phrase au micro.
+                    Écris ou dis <b>« {example} »</b> dans le chat.
                   </>
                 )}
           </p>
+          {typed && armed && (
+            <p role="status">
+              {typed.action && eligible.some((r) => r.action === typed.action)
+                ? 'À l’envoi · action du jeu · ' + eligible.find((r) => r.action === typed.action).phrase
+                : 'Commande ambiguë ou indisponible · aucun envoi'}
+            </p>
+          )}
           {armed && !opened && !audioEnabled && audioOption}
           {reports && <p>Copilote · « {wake}, rapport de situation » · lecture Windows</p>}
           {!localMic(stt) && <p className="text-xs">{micLabel(stt)} · Réglages → Micro</p>}
@@ -352,7 +394,11 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
       </div>
       <div role="status" className="deck-chat-feedback">
         {notice && <strong data-accepted={notice.startsWith('Action acceptée')}>{notice}</strong>}
-        {diagnosis && <span>Entendu « {diagnosis.text} »</span>}
+        {diagnosis && (
+          <span>
+            {diagnosis.typed ? 'Écrit' : 'Entendu'} « {diagnosis.text} »
+          </span>
+        )}
       </div>
       {opened && (
         <div className="deck-chat-options space-y-2">
@@ -445,11 +491,11 @@ export function useChatDeck({ persona, voiceName, stt, busy, abortMic, onCommand
             {micLabel(stt)} · 10 s maximum par prise. Les conversations suivent les réglages du chat.{' '}
             {windows
               ? 'Les confirmations sont lues par Windows sur ce PC.'
-              : 'Si les réponses vocales sont cochées, Edge TTS reçoit les textes de confirmation au premier appui micro, même si la lecture automatique est coupée.'}
+              : 'Si les réponses vocales sont cochées, Edge TTS reçoit les textes de confirmation au premier appui micro ou à la première commande écrite, même si la lecture automatique est coupée.'}
           </p>
         </div>
       )}
     </section>
   )
-  return { panel, begin, consume, report }
+  return { panel, begin, consume, report, typed, submitTyped }
 }

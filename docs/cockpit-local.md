@@ -1,6 +1,6 @@
 # LiraOS et Lira Deck · notice avant installation
 
-## Version 0.1.63 · Windows
+## Version 0.1.64 · Windows
 
 LiraOS et Lira Deck sont des projets indépendants et non officiels. Ils ne sont affiliés ni à Cloud Imperium Games (CIG), ni à Roberts Space Industries (RSI), ni à l’équipe de Star Citizen. CIG et RSI ne les approuvent pas et n’en assurent pas le support. Aucun achat, publicité, abonnement ou don ne conditionne les fonctions de Lira Deck. Le jeu nécessite ses propres droits d’accès. Les fournisseurs externes facultatifs de l’assistant général ont leurs propres tarifs. Le cockpit fonctionne sans leur concours.
 
@@ -34,11 +34,13 @@ Les phrases, réponses personnalisées et identifiants sont enregistrés en clai
 
 **Réglages → Micro** détermine le moteur, le modèle et la langue du chat, du Deck et des essais au micro. Whisper local peut télécharger le modèle au premier usage, puis traite l’audio sur le PC. Avec Groq, OpenAI, OpenRouter ou un service personnalisé, chaque prise est envoyée à ce service pour transcription, même en entraînement et dans les éditeurs de commandes et d’annonces. Ces dictées d’édition remplissent un brouillon sans commande de jeu. Le texte des annonces est conservé après validation. OpenRouter utilise un modèle audio pour cette transcription. Le fournisseur peut appliquer ses propres tarifs et règles de conservation. Aucune jauge, phrase secrète de connexion ou liste d’actions n’est jointe à l’audio. Une erreur de transcription ne déclenche ni commande ni bascule vers un autre moteur. Annuler une prise déjà transmise ne retire pas l’audio envoyé.
 
+**Messages écrits.** Vérifie le bandeau avant de valider un message, y compris si tu as collé du texte. Une phrase enregistrée peut déclencher une action dès que tu appuies sur **Entrée** ou **Envoyer**. Le reste du message est envoyé au chat. Utilise **Pause** pour en discuter sans agir en jeu. Les messages automatiques et le pont externe ne peuvent pas lancer ces commandes.
+
 **Micro du personnage.** Une phrase enregistrée peut déclencher une action même au milieu de tes propos. Le reste de la dictée suit les réglages du chat et peut être envoyé à ton fournisseur conversationnel. Les filtres de négation, de citation et de condition sont imparfaits. Utilise des formulations distinctives et mets les commandes en pause pour en discuter. **Pause** suspend cette fonction dans le chat jusqu’à **Reprendre**. Le mot d’appel facultatif, « Lira » par défaut, est enregistré en clair par personnage sur ce PC. Les commandes reconnues sont traitées sans demander de décision au modèle conversationnel. Les autres propos, y compris une phrase mal reconnue, peuvent être envoyés aux services du chat selon tes réglages. Ne dicte aucun secret.
 
 Dans le chat, les confirmations Windows sont activées par défaut. Les confirmations Edge TTS nécessitent un choix explicite. La préférence enregistrée pour ce personnage est commune au chat et aux commandes.
 
-Si les confirmations sont activées avec le moteur Edge, Microsoft reçoit les textes de confirmation standard et personnalisés et le nom de la voix choisie. Lira prépare les sons dès la première prise micro éligible dans le chat, l’activation dans le panneau Commandes ou l’ouverture de l’entraînement, même si la lecture automatique du chat est coupée. Lira choisit ensuite le son sur le PC. Elle ne transmet à la synthèse ni résultat d’action, ni formulation de commande, ni mot déclencheur, ni jauges. N’inscris aucune donnée sensible dans les réponses et relis les profils importés. Sans son disponible, le résultat reste affiché. Le diagnostic de reconnaissance disparaît au prochain essai ou en quittant le panneau.
+Si les confirmations sont activées avec le moteur Edge, Microsoft reçoit les textes de confirmation standard et personnalisés et le nom de la voix choisie. Lira prépare les sons dès la première commande écrite ou prise micro éligible dans le chat, l’activation dans le panneau Commandes ou l’ouverture de l’entraînement, même si la lecture automatique du chat est coupée. Lira choisit ensuite le son sur le PC. Elle ne transmet à la synthèse ni résultat d’action, ni formulation de commande, ni mot déclencheur, ni jauges. N’inscris aucune donnée sensible dans les réponses et relis les profils importés. Sans son disponible, le résultat reste affiché. Le diagnostic de reconnaissance disparaît au prochain essai ou en quittant le panneau.
 
 ## Studio et affichage en direct
 

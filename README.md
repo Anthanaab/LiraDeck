@@ -21,13 +21,15 @@ Dans **Commandes → Voix du jeu**, associe plusieurs formulations à une action
 - **Voix de synthèse** — Dans **Réglages → Voix**, choisis **Windows** pour lire sur le PC ou **Edge TTS** pour utiliser le service en ligne. Avec Windows, sélectionne une voix installée, ajuste le débit et clique sur **Tester**, puis **Enregistrer**. Une voix différente peut être attribuée à chaque personnage dans **Personas**.
 - **Écrans** — Sur le Deck, un symbole indique le résultat et un micro signale une commande vocale. Dans le navigateur, **Écran** permet de nommer le poste, de choisir sa page d’ouverture, de régler sa teinte et sa luminosité et de consulter la qualité de connexion.
 
-**Deck vocal dans le chat**
+**Commandes écrites et vocales dans le chat**
 
 1. Enregistre **Allume les phares** une seule fois dans **Commandes → Voix du jeu**, sans le nom du personnage.
-2. Connecte le jeu dans **Cockpit** et vérifie que **Commandes actives** apparaît. Le micro du chat reconnaît automatiquement les phrases autorisées.
-3. Pendant la conversation, dis par exemple « On arrive à la station, **allume les phares**, et tu en penses quoi ? ». La demande part au jeu et le reste de la phrase suit les réglages du chat. Active **Réponses vocales** pour entendre la confirmation avec la voix du personnage. **Pause** suspend les commandes vocales du chat jusqu’à **Reprendre**.
+2. Connecte le jeu dans **Cockpit** et vérifie que **Commandes actives** apparaît. Le chat reconnaît les mêmes phrases à l’écrit et au micro.
+3. Pendant la conversation, écris ou dis par exemple « On arrive à la station, **allume les phares**, et tu en penses quoi ? ». La demande part au jeu et le reste de la phrase suit les réglages du chat. Active **Réponses vocales** pour entendre la confirmation avec la voix du personnage.
 
-Chaque prise volontaire permet au plus une demande API. Le modèle conversationnel ne pilote jamais le vaisseau. Les messages tapés restent dans le chat. Une question ordinaire reste une conversation.
+À l’écrit, le bandeau indique l’action prévue avant l’envoi. **Entrée** ou **Envoyer** valide le message. **Maj + Entrée** ajoute une ligne. Pour discuter des commandes sans agir en jeu, clique sur **Pause**.
+
+Chaque envoi manuel ou prise micro volontaire permet au plus une demande API. Le modèle conversationnel ne pilote jamais le vaisseau.
 
 [Configurer une phrase et vérifier sa reconnaissance](docs/lira-deck.md#commander-le-jeu-à-la-voix). Fonction expérimentale dont l’utilisation en jeu reste à confirmer auprès de CIG.
 

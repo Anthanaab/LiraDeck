@@ -585,10 +585,44 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
   }
   useEffect(() => () => abortMic(), [chatId])
   const deck = useChatDeck({
-    persona: chatId, voiceName, stt: settings.stt, busy: recording || transcribing, abortMic, onCommands, onCockpit
+    draft: input, persona: chatId, voiceName, stt: settings.stt, busy: recording || transcribing, abortMic, onCommands, onCockpit
   })
 
+  const [sendingAction, setSendingAction] = useState(false)
+  const pendingAction = useRef(null)
+  useEffect(() => {
+    setSendingAction(false)
+    return () => { pendingAction.current = null }
+  }, [chatId, activeConvId])
+
+  // Seuls le bouton Envoyer et la touche Entrée empruntent cette voie.
+  async function submitDraft(event) {
+    if (!event.isTrusted || event.repeat || event.nativeEvent.isComposing || streaming || pendingAction.current) return
+    if (!deck.typed) return send()
+    if (micJob.current) return
+    const result = deck.submitTyped()
+    if (!result) return
+    const token = {}
+    pendingAction.current = token
+    setSendingAction(true)
+    try {
+      const outcome = await result
+      if (pendingAction.current !== token) return
+      setInput('')
+      if (outcome?.remainder) {
+        if (isStreamingRef.current) setInput(outcome.remainder)
+        else send(outcome.remainder, { skipCommand: true })
+      }
+    } finally {
+      if (pendingAction.current === token) {
+        pendingAction.current = null
+        setSendingAction(false)
+      }
+    }
+  }
+
   async function startMic(source) {
+    if (pendingAction.current) return
     if (micJob.current || recordingRef.current || transcribing) return
     const job = { source, take: deck.begin() }
     micJob.current = job
@@ -796,7 +830,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
     }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      send()
+      submitDraft(e)
     }
   }
 
@@ -1198,6 +1232,8 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
             😊
           </button>
           <textarea
+            data-game-chat=""
+            readOnly={sendingAction}
             ref={inputRef}
             value={input}
             onChange={(e) => {
@@ -1218,8 +1254,9 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
             </button>
           ) : (
             <button
-              onClick={send}
-              disabled={!input.trim()}
+              data-game-send=""
+              onClick={submitDraft}
+              disabled={sendingAction || !input.trim()}
               className="rounded-lg bg-lira-accent/20 px-4 py-3 text-sm font-medium text-lira-accent hover:bg-lira-accent/30 disabled:opacity-40"
             >
               {t('Envoyer')}

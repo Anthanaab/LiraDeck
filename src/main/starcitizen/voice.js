@@ -32,6 +32,20 @@ export function createVoice(access, now = () => performance.now(), report) {
     }
     return arm(request.rows, request.wake, request.optionalWake === true)
   }
+  // L’écrit ne crée, ne termine et ne consomme aucune prise micro.
+  async function submitChatAction({ rows, text, wake, action } = {}) {
+    const owner = access()
+    if (!owner) return 'Commande verrouillée'
+    let intent
+    try {
+      intent = chatIntent(dictionary(rows), wake, text, true)
+    } catch {
+      return 'Commande non envoyée'
+    }
+    if (!action || intent?.action !== action || !owner.allows(action)) return 'Commande non envoyée'
+    const result = await owner.send(action)
+    return owner === access() ? result : 'Commande verrouillée'
+  }
   function begin() {
     if (!active()) return null
     take = { id: randomUUID(), start: now() }
@@ -66,5 +80,5 @@ export function createVoice(access, now = () => performance.now(), report) {
   function cancel(id) {
     if (take?.id === id) take = null
   }
-  return { active, arm, armChat, begin, finish, submit, disable, cancel }
+  return { active, arm, armChat, submitChatAction, begin, finish, submit, disable, cancel }
 }

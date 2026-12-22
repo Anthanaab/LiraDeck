@@ -109,7 +109,13 @@ Pour préparer un vaisseau hors jeu, sélectionne **Ce cockpit et ce vaisseau** 
 
 Dans le panneau de commande directe, Lira compare la transcription complète, en conservant les accents et en ignorant les majuscules, les espaces répétés et la ponctuation finale courante. « Sors le train si… » ne correspond pas à « sors le train ». Une transcription erronée peut néanmoins correspondre à une autre phrase. Évite les phrases proches et teste dans le bruit habituel du simulateur.
 
-Changer d’onglet ou de rubrique, passer en édition du Deck ou perdre l’autorisation des commandes désactive la voix du jeu. Les messages tapés, les commandes générales de Lira, le pont VoiceAttack et le navigateur réseau ne peuvent pas lancer ces phrases. Aucune action n’est choisie par une IA de conversation, déclenchée par la télémétrie ou répétée automatiquement. L’utilisation en jeu reste à confirmer auprès de CIG.
+Changer d’onglet ou de rubrique, passer en édition du Deck ou perdre l’autorisation des commandes désactive la voix du jeu. Les commandes générales de Lira, le pont VoiceAttack et le navigateur réseau ne peuvent pas lancer ces phrases. Aucune action n’est choisie par une IA de conversation, déclenchée par la télémétrie ou répétée automatiquement. L’utilisation en jeu reste à confirmer auprès de CIG.
+
+### Écrire une commande dans le chat
+
+Utilise les phrases et variantes enregistrées dans **Commandes → Voix du jeu**. Par exemple, tape « allume les phares ». Le bandeau indique quelle action tu t’apprêtes à demander. Appuie sur **Entrée** ou clique sur **Envoyer**. **Maj + Entrée** ajoute une ligne. Si le jeu autorise la demande, le bandeau affiche le résultat. Les confirmations vocales suivent les réglages du personnage.
+
+Dans « On approche, allume les phares, et on va où ? », le personnage reçoit « On approche et on va où ? ». Une commande seule reste dans le bandeau. Une demande ambiguë peut être bloquée. Pour parler de tes commandes, utilise **Pause** avant d’envoyer ton texte. Les réponses automatiques, les messages externes et la modification de l’historique ne déclenchent aucune action du jeu.
 
 ### Parler au personnage et au Deck dans le chat
 
@@ -130,11 +136,11 @@ Privilégie une commande de plusieurs mots. Pour un seul mot au milieu d’une p
 | « Comment tu vas, Lira ? » | Conversation normale |
 | « Allume les phares » | Une demande si l’action est disponible |
 
-Dans **Options du Deck vocal**, choisis ton poste, ton mot d’appel et les confirmations sonores. Windows les lit localement. Avec Edge TTS, coche **Réponses vocales via Edge TTS** pour autoriser la préparation des confirmations en ligne dès la première prise micro. Ton mot d’appel reste sur ce PC.
+Dans **Options du Deck vocal**, choisis ton poste, ton mot d’appel et les confirmations sonores. Windows les lit localement. Avec Edge TTS, coche **Réponses vocales via Edge TTS** pour autoriser la préparation des confirmations en ligne dès la première commande écrite ou prise micro. Ton mot d’appel reste sur ce PC.
 
 Si le jeu accepte la demande, le personnage utilise l’une des confirmations prévues ou « Commande acceptée ». Un refus explicite utilise la réponse de refus. En cas de doute, le personnage indique « Commande non confirmée ». Un blocage local donne « Commande non envoyée ». Le résultat reste visible si le son est indisponible. Sur le bouton affecté, un micro accompagne le symbole ✓ pour une acceptation, × pour une demande refusée ou bloquée, ou ? pour une réponse incertaine. Vérifie toujours le voyant pour connaître l’état réel.
 
-**Pause** suspend les commandes vocales du chat sur ce PC jusqu’à **Reprendre**. Changer de personnage, quitter le chat, passer en édition ou perdre l’autorisation interrompt la prise de commande. Les phrases reconnues comme commandes du Deck ne sont pas ajoutées à la conversation. Les autres suivent les réglages ordinaires du chat, y compris les commandes générales et l’envoi automatique.
+**Pause** suspend les commandes écrites et vocales du chat sur ce PC jusqu’à **Reprendre**. Changer de personnage, quitter le chat, passer en édition ou perdre l’autorisation interrompt la prise de commande. Les phrases reconnues comme commandes du Deck ne sont pas ajoutées à la conversation. Les autres suivent les réglages ordinaires du chat, y compris les commandes générales et l’envoi automatique.
 
 ## Vérifier la connexion
 
