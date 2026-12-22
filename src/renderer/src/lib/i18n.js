@@ -38,9 +38,6 @@ export const EN = {
   inconnu: 'unknown',
 
   // — Lira Deck —
-  'Les cockpits envoyés par LiraOS sont illisibles. Recommence l’envoi depuis LiraOS.': 'The cockpits sent by LiraOS cannot be read. Send them again from LiraOS.',
-  'LiraOS a envoyé tes cockpits ({cockpits}) et tes phrases vocales ({phrases}). Les importer remplace ceux de Lira Deck et ferme ses fenêtres.': 'LiraOS sent your cockpits ({cockpits}) and voice phrases ({phrases}). Importing replaces those in Lira Deck and closes its windows.',
-  Ignorer: 'Dismiss',
   'Démarrage de Lira Deck…': 'Starting Lira Deck…',
   'Version et aide': 'Version and help',
   'Enregistre la phrase sans « {wake} ». Au micro, tu peux le dire au début ou à la fin, ou l’omettre.': 'Save the phrase without "{wake}". At the mic, you can say it at the start or the end, or leave it out.',

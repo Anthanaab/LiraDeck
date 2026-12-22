@@ -2,7 +2,7 @@
 
 **Un tableau de bord gratuit pour la télémétrie de Star Citizen, sous Windows 10 et 11 x64.** Affiche la vitesse, les boucliers, le carburant et les alertes de ton vaisseau en direct sur un deuxième écran, tactile ou non.
 
-[**Versions pour Windows**](https://github.com/Anthanaab/LiraDeck/releases) · [Guide complet](docs/lira-deck.md) · [Notice et confidentialité](docs/cockpit-local.md) · [Signaler un problème](https://github.com/Anthanaab/LiraDeck/issues)
+[**Télécharger pour Windows**](https://github.com/Anthanaab/LiraDeck/releases/latest) · [Guide complet](docs/lira-deck.md) · [Notice et confidentialité](docs/cockpit-local.md) · [Signaler un problème](https://github.com/Anthanaab/LiraDeck/issues)
 
 ![Tableau de vol avec vitesse, hologramme, saut quantique, réserves et armement, données simulées](docs/lira-deck-tableau.png)
 
@@ -39,13 +39,13 @@ Ce sont deux applications gratuites et indépendantes. Tu peux installer l’une
 
 ## Installer et essayer sans le jeu
 
-Télécharge `LiraDeck-Setup-x.y.z.exe` sur la [page des versions](https://github.com/Anthanaab/LiraDeck/releases). Si elle est vide, la première version est encore en préparation.
+Télécharge `LiraDeck-Setup-x.y.z.exe` dans la [dernière version](https://github.com/Anthanaab/LiraDeck/releases/latest) et lance l’installateur. Les mises à jour se font ensuite depuis l’application.
 
 1. Dans **Cockpit**, clique sur **Ouvrir Lira Deck 1**. Hors connexion, la fenêtre affiche des données de démonstration.
 2. Clique sur **Nouveau tableau** pour installer le tableau de vol. Ta disposition précédente reste dans **Mes cockpits**.
 3. Ouvre **Studio** pour choisir un autre modèle ou modifier la page. **Tester** essaie tes changements sans rien envoyer au jeu.
 
-**Tu viens de LiraOS ?** Dans LiraOS, ouvre **Cockpit → Envoyer mes cockpits**, puis choisis **Importer** dans Lira Deck. Tes clés et ta phrase de télémétrie sont à saisir de nouveau.
+Lira Deck était auparavant le cockpit de LiraOS.
 
 ## Connecter Star Citizen
 

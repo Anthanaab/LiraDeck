@@ -6,7 +6,6 @@ import { existsSync } from 'fs'
 import { getSettings, setSettings, patchSettings } from './store.js'
 import { listVoices, synthesize, cleanForSpeech } from './tts.js'
 import { transcribeCloud } from './stt-cloud.js'
-import { pendingTransfer, loadTransfer, closeTransfer, writeTransfer } from './transfer.js'
 import { setupAutoUpdate, checkForUpdatesManual } from './updater.js'
 
 // En dev, isole les données dans un dossier distinct (`…-dev`) pour ne jamais
@@ -165,30 +164,6 @@ ipcMain.handle('tts:speak', async (_e, { text, voice }) => {
 // Version de l'app (affichée dans l'UI).
 ipcMain.handle('app:version', () => app.getVersion())
 
-// ---- IPC : cockpits préparés par LiraOS ----
-ipcMain.handle('transfer:pending', () => pendingTransfer())
-ipcMain.handle('transfer:load', () => loadTransfer())
-ipcMain.handle('transfer:dismiss', () => closeTransfer())
-let reopening = false
-ipcMain.handle('transfer:finish', (_e, previous) => {
-  const data = loadTransfer()
-  closeTransfer()
-  // Rouvrir la fenêtre recharge les cockpits, les configurations et le journal importés.
-  const old = mainWindow
-  reopening = true
-  old.once('closed', () => {
-    try {
-      writeTransfer(data, previous)
-    } catch (err) {
-      console.error('[transfert]', err)
-    }
-    createWindow()
-    registerGlobalPTT()
-    reopening = false
-  })
-  setImmediate(() => old.close())
-})
-
 ipcMain.handle('update:check', () => checkForUpdatesManual())
 
 // Transcription via un moteur cloud (Groq/OpenAI/OpenRouter/custom). Reçoit un
@@ -236,5 +211,5 @@ app.on('will-quit', () => {
 })
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin' && !reopening) app.quit()
+  if (process.platform !== 'darwin') app.quit()
 })

@@ -27,7 +27,7 @@ Pour isoler le rappel multi-écrans, exécute une deuxième fois le même script
 Vérifie aussi le MFD **Atterrissage** sur les quatre phases du scénario, le rappel de deux postes, l’aperçu portrait, le transfert d’un MFD entre pages et les questions au copilote sans action. Le test accepte `LIRA_LANDING_SCREENSHOT` et `LIRA_SCENE_SCREENSHOT` comme chemins de capture facultatifs. Sur Windows, complète les essais avec des moniteurs physiques, le retour de veille, une voix locale installée et une vraie tablette sur ton réseau privé.
 
 - Développer sur `dev`, vérifier les tests et la compilation Windows, puis intégrer sur `main`.
-- Avant chaque nouvelle version, mettre à jour le numéro dans package.json et package-lock.json
+- Avant chaque nouvelle version, rédiger `docs/nouveautes.md`, repris comme notes de version, et mettre à jour le numéro dans package.json et package-lock.json
   avec `npm version patch --no-git-tag-version` si nécessaire et intégrer les deux fichiers.
 - Après validation Windows et vérification des droits de diffusion, ouvrir
   [Actions → Lira Deck Windows](https://github.com/Anthanaab/LiraDeck/actions/workflows/windows.yml),

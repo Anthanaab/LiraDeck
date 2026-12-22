@@ -1,4 +1,3 @@
-import { importTransfer } from './lib/transfer.js'
 import { listenToRigs } from './lib/rigs.js'
 import { useFlightAlerts } from './components/FlightAlerts.jsx'
 import Fuel from './components/Fuel.jsx'
@@ -35,23 +34,6 @@ export default function App() {
   const [update, setUpdate] = useState(null) // { progress } puis { ready, version, notes }
   const [showNotes, setShowNotes] = useState(false) // changelog déplié ?
   const [version, setVersion] = useState('')
-
-  // Cockpits envoyés par LiraOS, avant ou pendant l’utilisation de Lira Deck.
-  const [transfer, setTransfer] = useState(null)
-  useEffect(() => {
-    const look = () => window.api.transfer.pending().then(setTransfer)
-    look()
-    window.addEventListener('focus', look)
-    return () => window.removeEventListener('focus', look)
-  }, [])
-  async function takeTransfer() {
-    setTransfer({ ...transfer, busy: true })
-    try {
-      await importTransfer()
-    } catch (error) {
-      setTransfer({ error: error.message })
-    }
-  }
 
   useEffect(() => {
     window.api.settings.get().then(setSettings)
@@ -165,23 +147,6 @@ export default function App() {
           >
             {t('Télécharger')}
           </a>
-        </div>
-      )}
-      {transfer && (
-        <div role="status" className="flex items-center justify-between gap-3 bg-lira-accent/15 px-4 py-2 text-sm text-lira-accent">
-          <span>
-            {transfer.error
-              ? t('Les cockpits envoyés par LiraOS sont illisibles. Recommence l’envoi depuis LiraOS.')
-              : t('LiraOS a envoyé tes cockpits ({cockpits}) et tes phrases vocales ({phrases}). Les importer remplace ceux de Lira Deck et ferme ses fenêtres.', transfer)}
-          </span>
-          <span className="flex shrink-0 gap-2">
-            {!transfer.error && (
-              <button className="persona-btn" disabled={transfer.busy} onClick={takeTransfer}>{t('Importer')}</button>
-            )}
-            <button className="persona-btn" disabled={transfer.busy} onClick={() => window.api.transfer.dismiss().then(() => setTransfer(null))}>
-              {t('Ignorer')}
-            </button>
-          </span>
         </div>
       )}
       <div className="flex min-h-0 flex-1">

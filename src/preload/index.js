@@ -143,12 +143,6 @@ const api = {
   app: {
     version: () => ipcRenderer.invoke('app:version')
   },
-  transfer: {
-    pending: () => ipcRenderer.invoke('transfer:pending'),
-    load: () => ipcRenderer.invoke('transfer:load'),
-    finish: (previous) => ipcRenderer.invoke('transfer:finish', previous),
-    dismiss: () => ipcRenderer.invoke('transfer:dismiss')
-  },
   stt: {
     onGlobalStatus: (cb) => {
       const fn = (_e, status) => cb(status)
