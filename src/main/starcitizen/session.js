@@ -221,8 +221,11 @@ export function createSession(
     deck(source) {
       const view = this.snapshot()
       // Les constantes n’entrent jamais dans la trame réseau, le journal ou les données vocales.
-      if (source === 'desktop' && character && view.status === character.mode)
+      if (source === 'desktop' && character && view.status === character.mode) {
         view.character = { ...character }
+        // simulate() réinitialise la session à chaque clic, même sur le même scénario.
+        if (simulation) view.characterDemoId = generation
+      }
       return { ...view, controls: controls.info(source) }
     },
     disconnect: () => reset(),

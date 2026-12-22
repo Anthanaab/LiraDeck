@@ -322,7 +322,9 @@ sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
 
 Dans **Cockpit → Poste de pilotage**, ouvre un Deck local et choisis **À pied** ou **EVA** dans Démonstration. **En vol** rétablit la vue du vaisseau. Une fois connecté, le mode dépend de l’[état de déplacement](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/enums/actorlocomotionstate/) explicite du personnage. Un réservoir absent ou vide ne déclenche jamais cette vue. Une perte du flux efface les constantes. Les commandes de vol restent verrouillées à pied.
 
-**Cockpit** ou Échap suspend la vue automatique sur ce poste. Appuie sur **Personnage** lorsque tu es à pied ou en EVA pour la rétablir. Cette préférence est mémorisée séparément pour chaque fenêtre. Les postes peuvent ainsi avoir des vues différentes. Lira conserve la disposition du cockpit, mais efface les valeurs du vaisseau que le jeu cesse de transmettre.
+En démonstration, **Cockpit** ou **Échap** ferme le HUD sur ce poste pour cet essai. **Personnage** le rouvre sur cette fenêtre. Un nouveau clic sur **À pied** ou **EVA** dans LiraOS relance la démonstration sur les postes locaux, même si tu sélectionnes le même mode. Le choix de bascule en jeu reste inchangé.
+
+En jeu, **Cockpit** ou **Échap** suspend la vue automatique sur ce poste. Appuie sur **Personnage** lorsque tu es à pied ou en EVA pour la rétablir. Cette préférence est mémorisée séparément pour chaque fenêtre. Les postes peuvent ainsi avoir des vues différentes. Lira conserve la disposition du cockpit, mais efface les valeurs du vaisseau que le jeu cesse de transmettre.
 
 Le jeu transmet uniquement la fréquence cardiaque. **Tracé simulé** illustre 3,2 secondes au rythme actuel, avec un pic par seconde à 60 BPM et deux à 120. Le cœur et la lueur du torse battent au même rythme. À zéro, le chiffre reste visible et la courbe disparaît. Sans mesure, le pouls affiche un tiret.
 

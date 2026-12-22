@@ -29,7 +29,9 @@ Pour changer de vaisseau, sélectionne le panneau **Hologramme 3D** dans le Stud
 
 ![HUD local du personnage à pied en simulation, avec pouls, santé, oxygène sanguin, hydratation, nutrition et environnement](docs/lira-deck-pieton.png)
 
-Laisse le Deck ouvert. Dans **Cockpit → Poste de pilotage → Démonstration**, choisis **À pied** ou **EVA**. **En vol** rétablit le vaisseau. En jeu, chaque poste local peut suivre automatiquement l’activité du personnage. **Cockpit** suspend la bascule sur ce poste, **Personnage** la réactive.
+Laisse le Deck ouvert. Dans **Cockpit → Poste de pilotage → Démonstration**, choisis **À pied** ou **EVA**. **En vol** rétablit le vaisseau. Si tu as fermé le HUD avec **Cockpit** ou **Échap**, clique à nouveau sur **À pied** ou **EVA** pour relancer la démonstration.
+
+En jeu, chaque poste local peut suivre automatiquement l’activité du personnage. **Cockpit** suspend la bascule sur ce poste, **Personnage** la réactive.
 
 Le tracé cardiaque est simulé à partir du pouls transmis par le jeu. **VFX** suspend l’animation et laisse les chiffres à jour. Un tiret indique une valeur absente. Les constantes restent sur le PC hôte et le partage du cockpit est suspendu à pied et en EVA. [Détails du HUD et des mesures](docs/lira-deck.md#personnage-à-pied-et-en-eva)
 

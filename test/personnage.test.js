@@ -41,6 +41,27 @@ test('Personnage · lecture des numéros du flux, zéro réel et donnée indispo
   assert.equal(guest.pulse, null)
   for (const motion of [undefined, 0, 3, 7]) assert.equal(characterView({ state: { motion } }), null)
 })
+test('Personnage · distinguer deux demandes de la même démo sans exposer les constantes', (t) => {
+  const session = createSession()
+  t.after(() => session.disconnect())
+  let previous
+  for (const mode of ['À pied', 'À pied', 'EVA', 'EVA', 'À pied']) {
+    session.simulate(mode)
+    const view = session.deck('desktop')
+    assert.equal(view.character.mode, mode)
+    assert.equal(view.controls, null)
+    assert.ok(Number.isInteger(view.characterDemoId))
+    assert.notEqual(view.characterDemoId, previous)
+    previous = view.characterDemoId
+    assert.equal(session.deck('desktop').characterDemoId, previous)
+    for (const outside of [session.snapshot(), session.deck('owner'), session.deck('remote')]) {
+      assert.equal(outside.characterDemoId, undefined)
+      assert.equal(outside.character, undefined)
+    }
+  }
+  session.simulate('En vol')
+  assert.equal(session.deck('desktop').characterDemoId, undefined)
+})
 test('Siège, marche, EVA et gel · garder les constantes sur le poste local, verrouiller le vol', async () => {
   let push,
     now = 0,
@@ -77,6 +98,7 @@ test('Siège, marche, EVA et gel · garder les constantes sur le poste local, ve
   assert.equal(flight.character, undefined)
   send(2, walk, ship)
   assert.equal(s.deck('desktop').character.pulse, 76)
+  assert.equal(s.deck('desktop').characterDemoId, undefined)
   assert.equal(s.snapshot().hydrogen, null)
   assert.equal(s.snapshot().status, 'À pied')
   assert.equal(s.snapshot().character, undefined)

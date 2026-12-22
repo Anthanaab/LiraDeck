@@ -294,7 +294,11 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
             {onFoot ? (
               <div className="flex flex-wrap gap-2">
                 <strong className="text-cyan-300">{data.simulation ? 'Démo · ' : ''}{data.status}</strong>
-                <span>HUD personnage sur le Deck local · commandes du vaisseau suspendues.</span>
+                <span>
+                  {data.simulation
+                    ? 'Pour rouvrir le HUD, clique à nouveau sur « À pied » ou « EVA » dans Démonstration.'
+                    : 'Commandes du vaisseau suspendues. HUD fermé ? Clique sur « Personnage » dans le Deck local.'}
+                </span>
               </div>
             ) : !ready ? (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">

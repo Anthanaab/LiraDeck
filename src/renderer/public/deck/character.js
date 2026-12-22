@@ -188,19 +188,24 @@ export function characterHud(slot) {
   find('.bioRight').onclick = () => suit.rotate(Math.PI / 6)
   const pref = 'lira-deck-personal-auto-' + slot
   let auto = localStorage.getItem(pref) !== 'off',
+    dismissedDemo = null,
     current = null,
     suspended = false,
     expiry
   function preference(value) {
-    auto = value
-    try {
-      localStorage.setItem(pref, value ? 'on' : 'off')
-    } catch {}
+    if (!current) return
+    // Fermer un essai ne suspend ni le prochain essai ni la bascule en jeu.
+    if (current.simulation) {
+      dismissedDemo = value ? null : current.demoId
+    } else {
+      auto = value
+      try {
+        localStorage.setItem(pref, value ? 'on' : 'off')
+      } catch {}
+    }
     show()
   }
   launch.onclick = () => preference(true)
-  launch.title = 'Afficher automatiquement le personnage sur ce poste à pied et en EVA'
-  find('.bioClose').title = 'Revenir au cockpit et suspendre la bascule automatique sur ce poste'
   find('.bioClose').onclick = () => preference(false)
   panel.oncancel = (e) => {
     e.preventDefault()
@@ -216,7 +221,8 @@ export function characterHud(slot) {
     const visible = current && !suspended
     launch.hidden = !visible
     status.hidden = !!visible
-    if (!visible || !auto || document.querySelector('dialog[open]:not(#characterHud)')) {
+    const enabled = current?.simulation ? current.demoId !== dismissedDemo : auto
+    if (!visible || !enabled || document.querySelector('dialog[open]:not(#characterHud)')) {
       if (panel.open) panel.close()
       suit.update(null)
       for (const field of panel.querySelectorAll('b')) field.textContent = '—'
@@ -266,7 +272,17 @@ export function characterHud(slot) {
     clearTimeout(expiry)
     if (!data?.character && !current) return
     suspended = busy
-    current = data?.character ? { ...data.character, simulation: data.simulation } : null
+    if (data?.character && current?.simulation !== data.simulation) {
+      launch.title = data.simulation
+        ? 'Revoir le personnage en démonstration'
+        : 'Afficher automatiquement le personnage sur ce poste à pied et en EVA'
+      find('.bioClose').title = data.simulation
+        ? 'Revenir au cockpit pour cette démonstration'
+        : 'Revenir au cockpit et suspendre la bascule automatique sur ce poste'
+    }
+    current = data?.character
+      ? { ...data.character, simulation: data.simulation, demoId: data.characterDemoId }
+      : null
     if (current) expiry = setTimeout(() => update(null), Math.max(0, 2000 - (data.frameAge || 0)))
     show()
   }
