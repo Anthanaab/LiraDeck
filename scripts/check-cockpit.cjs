@@ -10,6 +10,7 @@ const server = new grpc.Server()
 const lights = 'v_test_landing_lights'
 const encoded = Buffer.from([10, lights.length, ...Buffer.from(lights)])
 let testModel = '',
+  walking = 0,
   hitState = null,
   shieldFaces = null,
   shieldTotal = 0.5,
@@ -59,6 +60,8 @@ server.addService(
         }
         b.writeFloatLE(fuel, 15)
         b[9] = Number(lightsOn)
+        // Bloc personnage synthétique seul. Pouls de 80 bpm et déplacement explicite.
+        if (walking) b = Buffer.from([10, 2, 8, 1, 50, 11, 10, 5, 61, 0, 0, 160, 66, 18, 2, 8, walking])
         b[3] = ++i
         if (i < 128) call.write(b)
         else call.write(Buffer.concat([Buffer.from([10, 3, 8, 128 | (i & 127), i >> 7]), b.subarray(4)]))
@@ -121,6 +124,371 @@ server.addService(
     const click = (name) => p.getByRole('button', { name, exact: true }).click()
     assert.equal(await p.getByRole('button', { name: /Groupes/ }).count(), 0)
     await p.locator('textarea').first().waitFor()
+    if (process.env.LIRA_TEST_CHARACTER === '1') {
+      await click('Cockpit')
+      const failures = []
+      const windows = []
+      for (const id of [1, 2]) {
+        await p.getByLabel('Fenêtre du Deck').selectOption(String(id))
+        const opened = app.waitForEvent('window', { timeout: 6000 })
+        await click('Ouvrir Lira Deck ' + id + ' ↗')
+        const screen = await opened
+        screen.setDefaultTimeout(7500)
+        screen.on('pageerror', (e) => failures.push(e.message))
+        windows.push(screen)
+      }
+      const [one, two] = windows
+      const hud = one.locator('#characterHud')
+      await click('À pied')
+      await hud.getByText('À pied', { exact: true }).waitFor()
+      const wave = hud.locator('.bioWave')
+      const effects = hud.locator('.bioVfx')
+      await hud.locator('.bioWave[transform]').waitFor({ state: 'attached' })
+      assert.ok(await wave.getAttribute('d'))
+      await one.emulateMedia({ reducedMotion: 'no-preference' })
+      await hud.locator('.bioVfx[aria-pressed="true"]').waitFor()
+      const moving = await wave.getAttribute('transform')
+      await one.waitForFunction(
+        (old) => document.querySelector('.bioWave').getAttribute('transform') !== old,
+        moving
+      )
+      await effects.click()
+      await one.waitForTimeout(150)
+      assert.equal(await effects.getAttribute('aria-pressed'), 'false')
+      const stopped = await wave.getAttribute('transform')
+      await one.waitForTimeout(200)
+      assert.equal(await wave.getAttribute('transform'), stopped)
+      assert.equal(await two.locator('.bioVfx').getAttribute('aria-pressed'), 'true')
+      await two.locator('.bioClose').click()
+      await click('EVA')
+      await hud.getByText('EVA', { exact: true }).waitFor()
+      await hud.getByText('Irrespirable').waitFor()
+      await hud.locator('[data-id="pulse"] b').getByText('92').waitFor()
+      await effects.click()
+      await one.emulateMedia({ reducedMotion: 'reduce' })
+      await hud.locator('.bioVfx:disabled[aria-pressed="false"]').waitFor()
+      await one.emulateMedia({ reducedMotion: 'no-preference' })
+      await hud.locator('.bioVfx[aria-pressed="true"]').waitFor()
+      assert.equal(await two.locator('#characterHud').isVisible(), false)
+      await click('En vol')
+      await hud.waitFor({ state: 'hidden' })
+      await p.getByLabel('Phrase de télémétrie').fill(phrase)
+      testModel = 'Mustang'
+      await click('Connecter au jeu')
+      await p.getByText('Commandes actives', { exact: true }).first().waitFor()
+      await one.locator('#pages button').nth(1).click()
+      const current = await one.locator('#heading').innerText()
+      walking = 1
+      await hud.getByText('À pied', { exact: true }).waitFor()
+      await hud.getByText('JEU LOCAL', { exact: true }).waitFor()
+      await hud.locator('[data-id="pulse"] b').getByText('80').waitFor()
+      assert.equal(await two.locator('#characterHud').isVisible(), false)
+      assert.equal(await p.evaluate(async () => (await window.api.starCitizen.snapshot()).controls), null)
+      await two.getByRole('button', { name: 'Personnage' }).click()
+      walking = 2
+      await two.locator('#characterHud').getByText('EVA', { exact: true }).waitFor()
+      frozen = true
+      await hud.waitFor({ state: 'hidden' })
+      assert.equal(await hud.locator('[data-id="pulse"] b').textContent(), '—')
+      assert.equal(await wave.getAttribute('d'), '')
+      assert.equal(await wave.getAttribute('transform'), null)
+      walking = 0
+      frozen = false
+      await p.getByText('Commandes actives', { exact: true }).first().waitFor()
+      await two.locator('#characterHud').waitFor({ state: 'hidden' })
+      assert.equal(await one.locator('#heading').innerText(), current)
+      await click('Déconnecter')
+      assert.equal(taps, 0)
+      assert.deepEqual(failures, [])
+      console.log('Personnage · deux postes, marche, EVA, gel, reprise du cockpit et aucune action')
+      return
+    }
+    if (process.env.LIRA_TEST_LIBRARY === '1') {
+      const report = process.env.LIRA_SHOTS
+      const failures = []
+      const studio = p.locator('.studioShell')
+      const frame = studio.frameLocator('iframe')
+      const use = (name) => studio.getByRole('button', { name, exact: true }).click()
+      const shot = async (label) => {
+        if (!report) return
+        await p.mouse.move(2, 2)
+        await p.screenshot({ path: path.join(report, label + '.png') })
+      }
+      const book = (slot) =>
+        p.evaluate(
+          (n) => JSON.parse(localStorage.getItem('lira-deck-shared-v1-layout2-' + n + '-profiles')),
+          slot
+        )
+      const resize = (width, height) =>
+        app.evaluate(
+          ({ BrowserWindow }, size) => {
+            const main = BrowserWindow.getAllWindows().find(
+              (w) => w.isVisible() && !w.webContents.getURL().includes('/deck/')
+            )
+            main.setContentSize(...size)
+          },
+          [width, height]
+        )
+      const open = async () => {
+        await click('Éditeur de cockpits · Studio')
+        await frame.locator('body.studio.editing').waitFor()
+      }
+      await click('Cockpit')
+      await resize(1440, 880)
+      const decks = []
+      for (const slot of [2, 1]) {
+        await p.getByLabel('Fenêtre du Deck').selectOption(String(slot))
+        const opened = app.waitForEvent('window')
+        await click('Ouvrir Lira Deck ' + slot + ' ↗')
+        const screen = await opened
+        decks[slot] = screen
+        await screen.locator('#pages button').nth(slot).click()
+      }
+      for (const screen of [p, decks[1], decks[2]]) screen.on('pageerror', (e) => failures.push(e.message))
+      await open()
+      await use('Constructeurs')
+      const cards = frame.locator('#minis article')
+      await cards.first().waitFor()
+      assert.equal(await cards.count(), 16)
+      const original = await book(1)
+      const other = await book(2)
+      await shot('constructeurs')
+      await frame.getByRole('button', { name: 'Aperçu de Drake · Console' }).click()
+      assert.equal(await frame.locator('#incomingPages figure').count(), 4)
+      await shot('apercu')
+      await frame.locator('#discard').click()
+      assert.deepEqual(await book(1), original)
+      await use('Métiers')
+      await frame.getByRole('button', { name: 'Installer Minage' }).waitFor()
+      await shot('metiers')
+      await frame.locator('#findShip').fill('recuperation')
+      assert.equal(await frame.locator('#minis article:visible').count(), 1)
+      await resize(1024, 768)
+      await use('Constructeurs')
+      const install = frame.getByRole('button', { name: 'Installer Drake · Console' })
+      await install.waitFor()
+      await shot('tablette')
+      assert(await frame.locator('#fleet').evaluate((el) => el.scrollWidth <= el.clientWidth))
+      // Un profil personnel homonyme ne vaut pas installation du modèle.
+      await use('Mes cockpits')
+      await frame.locator('#profileName').fill('Drake · Console')
+      await frame.locator('#rename').click()
+      await use('Constructeurs')
+      await install.waitFor()
+      const before = await book(1)
+      await install.dblclick()
+      await frame.locator('#fleetNotice').filter({ hasText: 'actif sur le cockpit 1' }).waitFor()
+      await decks[1].locator('#pages button').filter({ hasText: 'Console' }).waitFor()
+      const installed = await book(1)
+      assert.deepEqual(installed.entries.slice(0, -1), before.entries)
+      assert.equal(installed.active, before.entries.length)
+      assert.doesNotMatch(JSON.stringify(installed.entries.at(-1)), /manualKey|gameAction|autoShip/)
+      assert.deepEqual(await book(2), other)
+      assert.equal(installed.entries.length, before.entries.length + 1)
+      assert.equal(installed.entries.at(-1).name, 'Drake · Console (2)')
+      await frame.locator('#profileName').fill('Mon transporteur')
+      await frame.locator('#rename').click()
+      await use('Constructeurs')
+      const previous = frame.getByRole('button', { name: 'Déjà installé · Mon transporteur' })
+      await previous.waitFor()
+      assert(await previous.isDisabled())
+      assert.equal((await book(1)).entries.length, installed.entries.length)
+      await frame.getByRole('button', { name: 'Aperçu de Drake · Console' }).click()
+      await frame.locator('#copyName').fill('Mon escorte')
+      await frame.getByRole('button', { name: 'Installer une autre copie' }).click()
+      await frame
+        .locator('#savedProfiles button[aria-pressed=true]')
+        .filter({ hasText: 'Mon escorte' })
+        .waitFor()
+      const multiple = await book(1)
+      assert.equal(multiple.entries.length, installed.entries.length + 1)
+      assert.notEqual(multiple.entries.at(-1).localId, multiple.entries.at(-2).localId)
+      await use('Métiers')
+      await frame.getByRole('button', { name: 'Installer Exploration' }).click()
+      await decks[1].locator('#pages button').filter({ hasText: 'Exploration' }).waitFor()
+      await resize(1440, 880)
+      await frame
+        .locator('#savedProfiles button[aria-pressed=true]')
+        .filter({ hasText: 'Exploration' })
+        .waitFor()
+      await shot('mes-cockpits')
+      await studio.locator('.rigControls summary').click()
+      await frame.locator('#fleet[open]').waitFor({ state: 'detached' })
+      await studio.locator('.rigPosts > div').last().waitFor()
+      assert.equal(await studio.locator('.rigPosts > div').count(), 8)
+      await studio.locator('.rigPosts > div').first().filter({ hasText: 'Exploration' }).waitFor()
+      await use('Retour à l’éditeur')
+      await use('Fermer')
+      await open()
+      await frame.locator('#pages button[aria-pressed=true]').filter({ hasText: 'Exploration' }).waitFor()
+      await use('Constructeurs')
+      await previous.waitFor()
+      const origin = frame.getByRole('button', { name: 'Installer Origin · Opale' })
+      // Conflit de stockage pendant la consultation, aucune copie fantôme.
+      const saved = await book(1)
+      saved.entries[0].name = 'Mise à jour externe'
+      await p.evaluate(
+        (book) => localStorage.setItem('lira-deck-shared-v1-layout2-1-profiles', JSON.stringify(book)),
+        saved
+      )
+      await origin.click()
+      await frame.locator('#fleetNotice').filter({ hasText: 'Ce profil a changé' }).waitFor()
+      await use('Mes cockpits')
+      assert.equal(await frame.locator('#savedProfiles button').count(), saved.entries.length)
+      assert.deepEqual(await book(1), saved)
+      assert.deepEqual(await book(2), other)
+      assert.equal(taps, 0)
+      assert.deepEqual(failures, [])
+      console.log(
+        'Bibliothèque · aperçus, installation directe, copie distincte, métiers, persistance, concurrence et second poste intact'
+      )
+      return
+    }
+    if (process.env.LIRA_TEST_PILOT === '1') {
+      const report = process.env.LIRA_SHOTS
+      await click('Cockpit')
+      const pending = app.waitForEvent('window')
+      await click('Ouvrir Lira Deck 1 ↗')
+      const cockpit = await pending
+      cockpit.setDefaultTimeout(6000)
+      const failures = []
+      for (const w of [p, cockpit]) w.on('pageerror', (e) => failures.push(e.message))
+      await app.evaluate(({ BrowserWindow }) => {
+        for (const window of BrowserWindow.getAllWindows())
+          if (window.isVisible()) window.setContentSize(1440, 790)
+      })
+      const shot = async (window, name) => {
+        if (!report) return
+        await window.mouse.move(4, 4)
+        await window.screenshot({ path: path.join(report, name + '.png') })
+      }
+      const studio = p.locator('.studioShell')
+      const frame = studio.frameLocator('iframe')
+      const book = () =>
+        p.evaluate(() => JSON.parse(localStorage.getItem('lira-deck-shared-v1-layout2-1-profiles')))
+      const use = async (name) => studio.getByRole('button', { name, exact: true }).click()
+      const tab = async (i) => cockpit.locator('#pages button').nth(i).click()
+      const train = cockpit.locator('#pads .pad').first()
+      const position = async () => train.boundingBox()
+      const open = async () => {
+        await cockpit.locator('#profiles').click()
+        await frame.locator('body.studio.editing').waitFor()
+      }
+      await open()
+      await use('Métiers')
+      const before = await book()
+      await frame.locator('#minis button').filter({ hasText: 'Poste pilote' }).click()
+      assert.equal(await frame.locator('#incomingPages figure').count(), 3)
+      assert.deepEqual(await book(), before)
+      await frame.locator('#install').click()
+      await frame
+        .locator('#savedProfiles button[aria-pressed=true]')
+        .filter({ hasText: 'Poste pilote' })
+        .waitFor()
+      await use('Retour à l’éditeur')
+      await frame.locator('#board[data-bezel=pilot]').waitFor()
+      await use('Composer')
+      await frame.locator('#sources button').filter({ hasText: 'Hologramme 3D' }).click()
+      await frame.locator('#sources button').filter({ hasText: 'Réserves' }).click()
+      await frame.locator('[data-screen="1"] .pilotBars').waitFor()
+      await cockpit.locator('[data-screen="1"] .pilotBars').waitFor()
+      await use('Annuler')
+      await cockpit.locator('[data-screen="1"] .pilotHolo').waitFor()
+      await frame.locator('[data-screen="1"] .pilotHolo').waitFor()
+      await use('Tester')
+      await frame.locator('#pages button').nth(1).click()
+      await frame.locator('#pads .pad').first().click()
+      await frame.locator('.pilotLine b').filter({ hasText: 'sorti' }).waitFor()
+      await use('Retour à l’éditeur')
+      await frame.locator('body.editing').waitFor()
+      await shot(p, 'Studio')
+      await frame.locator('#element').selectOption('0')
+      await frame.getByPlaceholder('Identifiant API facultatif').fill(lights)
+      await frame.getByRole('button', { name: 'Copier l’action vers Approche · Systèmes' }).click()
+      await frame.locator('#element').selectOption('6')
+      await frame.locator('.quickSlots summary').click()
+      await frame.locator('.quickSlots select').nth(1).selectOption('20')
+      await use('Composer')
+      await frame.locator('#sources button').filter({ hasText: '+ Page Console' }).click()
+      await frame.locator('#pads [data-mechanism=guard]').first().waitFor()
+      assert.equal(await frame.locator('#pads [data-mechanism=dial]').count(), 2)
+      await frame.locator('#pages button').first().click()
+      await studio.locator('.studioApply:enabled').click()
+      await studio.getByText(/Disposition enregistrée sur le poste/).waitFor()
+      const linked = await book()
+      const installed = linked.entries[linked.active].layout
+      assert(installed.pages.slice(0, 3).every((row) => row[0].gameAction === lights))
+      assert.equal(installed.pages[3][0].gameAction, undefined)
+      assert.deepEqual(installed.details[0].screens[0].mfdKeys, [22, 20, 10])
+      await use('Fermer')
+      await cockpit.locator('#studioNotice').waitFor({ state: 'hidden' })
+      await cockpit.evaluate(() => document.fonts.ready)
+      await cockpit.waitForTimeout(500)
+      await shot(cockpit, 'Vol')
+      const pos = await position()
+      await tab(1)
+      assert.deepEqual(await position(), pos)
+      await train.click()
+      await cockpit.locator('.pilotLine b').filter({ hasText: 'sorti' }).waitFor()
+      await cockpit.waitForTimeout(200)
+      await shot(cockpit, 'Approche')
+      await tab(2)
+      assert.deepEqual(await position(), pos)
+      assert.equal(await train.getAttribute('aria-pressed'), 'true')
+      await cockpit.getByRole('button', { name: 'Impact', exact: true }).click()
+      await cockpit.locator('.pilotBar b').filter({ hasText: '68' }).waitFor()
+      await cockpit.waitForTimeout(210)
+      await shot(cockpit, 'Systemes')
+      await cockpit.locator('#impactEdge').waitFor({ state: 'hidden' })
+      await tab(3)
+      await cockpit.waitForTimeout(300)
+      await shot(cockpit, 'Console')
+      const cap = cockpit.locator('#pads .pad').first()
+      const dial = cockpit.locator('#pads [data-mechanism=dial]').first()
+      const switchOn = await cap.getAttribute('aria-pressed')
+      await cap.click()
+      await cockpit.locator('.openGuard').waitFor()
+      assert.equal(await cap.getAttribute('aria-pressed'), switchOn)
+      await cockpit.waitForTimeout(420)
+      await shot(cockpit, 'Capot')
+      await cap.click()
+      assert.notEqual(await cap.getAttribute('aria-pressed'), switchOn)
+      await dial.click({ position: { x: 12, y: 50 } })
+      assert.equal(await dial.locator('kbd').textContent(), '4 / 10')
+      await tab(0)
+      await cockpit.locator('#quickNight').click()
+      await cockpit.waitForTimeout(330)
+      await shot(cockpit, 'Nuit')
+      await cockpit.locator('#quickNight').click()
+      const left = cockpit.locator('[data-screen="0"]')
+      const quick = left.locator('.flightKeys button')
+      assert.equal(await quick.nth(1).getAttribute('aria-label'), 'Ingénierie')
+      await quick.nth(1).click()
+      await cockpit.locator('[data-screen="0"][data-source="20"]').waitFor()
+      await quick.first().click()
+      await left.locator('.mfdMenu').click()
+      await shot(cockpit, 'MFD')
+      await cockpit.locator('#mfdTools input').press('ArrowLeft')
+      await cockpit.locator('#mfdTools button').click()
+      await cockpit.locator('#sources button').filter({ hasText: 'Réserves' }).click()
+      await cockpit.reload()
+      await cockpit.locator('[data-screen="0"] .pilotBars').waitFor()
+      assert.deepEqual(
+        (await book()).entries[1].layout.details[0].screens.map((s) => s.source),
+        [23, 19, 22]
+      )
+      const savedLeft = (await book()).entries[1].layout.details[0].screens[0]
+      assert.equal(savedLeft.brightness, 99)
+      assert.equal(savedLeft.night, true)
+      assert.deepEqual(savedLeft.mfdKeys, [22, 20, 10])
+      assert.equal((await book()).entries[0].name, 'Standard')
+      assert.equal(taps, 0)
+      assert.deepEqual(failures, [])
+      console.log(
+        'Poste pilote · copie, échange, aperçu, annulation, test, vol, approche, impact et persistance OK'
+      )
+      return
+    }
     if (process.env.LIRA_TEST_RIGS === '1') {
       await click('Cockpit')
       p.on('pageerror', (err) => console.error(err.message))
@@ -165,16 +533,16 @@ server.addService(
       await studio.getByText('Identifier 2').waitFor()
       await studio.locator('.studioFleet button>i').first().waitFor()
       assert.equal(await studio.locator('.studioFleet button>i:visible').count(), 8)
-      await studio.getByText('Mes profils', { exact: true }).click()
+      await studio.getByText('Mes cockpits', { exact: true }).click()
       await frame.locator('#fleet[open]').waitFor()
       await frame.locator('#clone').click()
       await frame.locator('#profileName').fill('Navigation')
       await frame.locator('#rename').click()
       await frame.locator('#theme').selectOption('drake')
-      await frame.locator('[data-tab=display]').click()
+      await studio.getByText('Écran et rôle', { exact: true }).click()
       await frame.locator('#crew summary').click()
       await frame.locator('#role').selectOption('Ingénieur')
-      await frame.locator('[data-tab=personal]').click()
+      await studio.getByText('Mes cockpits', { exact: true }).click()
       if (report) await p.screenshot({ path: report + '/profils.png' })
       await studio.getByText('Retour à l’éditeur').click()
       await studio
@@ -845,7 +1213,7 @@ server.addService(
     await atelier.locator('#displayOptions summary').click()
     await atelier.locator('#intensity').fill('0')
     await atelier.locator('#followPower').check()
-    await atelier.locator('#done').click()
+    await studio.getByText('Retour à l’éditeur', { exact: true }).click()
     await leaveEditor()
     await auxDeck.locator('.mfdMenu').first().click()
     await auxDeck.locator('#sources').getByText('Alimentation', { exact: true }).click()
@@ -1213,6 +1581,11 @@ server.addService(
     await extra.getByLabel(/Changer MFD 4 · Boîte noire/).waitFor()
     await extra.locator('.trendFooter input').waitFor({ state: 'attached' })
     await extra.getByLabel('MFD suivant').click()
+    for (const name of ['Instruments de vol', 'Réserves', 'Intégrité']) {
+      await extra.getByLabel('Changer MFD 4 · ' + name).waitFor()
+      await extra.locator('.pilotMeter').waitFor()
+      await extra.getByLabel('MFD suivant').click()
+    }
     await extra.getByLabel(/Changer MFD 4 · Hydrogène/).click()
     await pilotView.locator('#sources').getByText('Checklist', { exact: true }).click()
     await extra.getByText(/Démarrage/).click()
@@ -1257,7 +1630,7 @@ server.addService(
     assert.equal(await offline.locator('#incomingPages figure').count(), 4)
     await offline.locator('#discard').click()
     assert.equal(await offline.locator('#choose option').count(), 1)
-    await offline.locator('[data-tab=display]').click()
+    await studio.getByText('Écran et rôle', { exact: true }).click()
     await offline.locator('#displayOptions summary').click()
     await offline.locator('#accent').fill('#fe7722')
     assert.equal(
@@ -1266,25 +1639,25 @@ server.addService(
     )
     await offline.locator('#resetAccent').click()
     await offline.locator('#displayOptions summary').click()
-    await offline.locator('[data-tab=personal]').click()
+    await studio.getByText('Mes cockpits', { exact: true }).click()
     await offline.locator('#autoProfiles').uncheck()
     await offline.locator('#autoProfiles').check()
     await offline.locator('#fromTemplate').click()
-    await offline.locator('#minis button').nth(1).click()
+    await offline.getByRole('button', { name: 'Aperçu de Standard', exact: true }).click()
     assert.equal(await offline.locator('#choose option').count(), 1)
     await offline.locator('#discard').click()
     await offline.locator('#modelType').selectOption('ship')
     await offline.locator('#findShip').fill('400i')
-    assert.equal(await offline.locator('#minis button:visible').count(), 1)
+    assert.equal(await offline.locator('#minis article:visible').count(), 1)
     await offline.locator('#findShip').fill('')
     await offline.locator('#minis button').filter({ hasText: 'Drake Vulture' }).click()
     await offline.locator('#linkNew').check()
     await offline.locator('#install').click()
     assert.match(await offline.locator('#profiles').innerText(), /Drake Vulture/)
     await offline.locator('#savedProfiles button').first().click()
-    await offline.locator('[data-tab=models]').click()
+    await studio.getByText('Métiers', { exact: true }).click()
     await offline.locator('#modelType').selectOption('career')
-    await offline.locator('#minis button').nth(1).click()
+    await offline.getByRole('button', { name: 'Aperçu de Standard', exact: true }).click()
     await offline.locator('#copyName').fill('Standard')
     await offline.locator('#install').click()
     await offline.getByText('Choisis un nom différent pour cette copie.').waitFor()
@@ -1293,7 +1666,7 @@ server.addService(
     await offline.locator('#install').click()
     assert.equal(await offline.locator('#savedProfiles button').count(), 3)
     await offline.locator('#savedProfiles button').last().filter({ hasText: 'Cargo test' }).waitFor()
-    await offline.locator('#done').click()
+    await studio.getByText('Retour à l’éditeur', { exact: true }).click()
     await studio
       .getByLabel('Profil du cockpit')
       .locator('option:checked')
@@ -1316,11 +1689,11 @@ server.addService(
     await pageChoice.selectOption('1')
     assert.match(await selectedButton.innerText(), /Phares cargo/)
     await pilotView.locator('#profiles').click()
-    await studio.getByText('Mes profils', { exact: true }).click()
+    await studio.getByText('Mes cockpits', { exact: true }).click()
     await offline.locator('#fleet[open]').waitFor()
     assert.equal(await offline.locator('#savedProfiles button').count(), 3)
     await offline.locator('#savedProfiles button').first().click()
-    await offline.locator('#done').click()
+    await studio.getByText('Retour à l’éditeur', { exact: true }).click()
     await leaveEditor()
     await pilotView.locator('#pages button[aria-pressed=true]').filter({ hasText: /Vol/i }).waitFor()
     await pilotView.close()

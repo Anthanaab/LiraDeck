@@ -445,7 +445,7 @@ export function attachCockpit(owner) {
             status:
               !view.live || stream.simulation
                 ? 'Démonstration'
-                : stream.status === 'Flux actif'
+                : ['Flux actif', 'À pied', 'EVA'].includes(stream.status)
                   ? 'Connecté'
                   : 'Déconnecté'
           }

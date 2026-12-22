@@ -6,13 +6,15 @@
 
 Ouvre **Cockpit → Éditeur de cockpits · Studio** dans LiraOS ou **Studio ↗** dans une fenêtre de pilotage. Les huit miniatures restent visibles même si la fenêtre est basse. Une image montre le poste ouvert et un schéma représente sa disposition en l’absence d’image. Le numéro identifie le cockpit Lira et peut différer du numéro de l’écran dans Windows.
 
-- **Mes profils**, **Modèles**, **Écran et rôle** et **Transférer** concernent le cockpit sélectionné. Les réglages de ces panneaux sont enregistrés immédiatement. Enregistre ou annule la disposition en cours avant de les ouvrir.
-- **Mes configurations** réunit les huit postes. Le raccourci sous **Écrans et réseau** ouvre le même panneau.
+![Le Studio et ses huit postes en démonstration](lira-deck-studio.png)
+
+- **Mes cockpits**, **Constructeurs**, **Métiers**, **Écran et rôle** et **Transférer** concernent le cockpit sélectionné. Les réglages de ces panneaux sont enregistrés immédiatement. Enregistre ou annule la disposition en cours avant de les ouvrir.
+- **Mes vaisseaux** réunit les huit postes. Le raccourci **Mes configurations** sous **Écrans et réseau** ouvre le même panneau.
 - **Tester** ouvre une copie temporaire de ta page. Essaie les boutons, change de MFD ou de page puis choisis **Retour à l’éditeur**. Tu retrouves ton brouillon. Les essais ne transmettent aucune action. La voix du jeu et les actions réseau du poste peuvent nécessiter une nouvelle autorisation.
 - **Ouvrir le cockpit** lance une fenêtre de pilotage. **Démonstration** indique les valeurs fictives hors connexion. Connecte Lira au jeu depuis **Cockpit → Poste de pilotage**. Toutes les fenêtres locales suivent la connexion. Les mesures périmées disparaissent pendant une reconnexion. **Déconnecter** ramène la démonstration.
 
 
-1. Sélectionne une miniature, puis **Identifier** pour afficher le numéro sur les vues déjà ouvertes. Choisis le profil dans la liste et la page en bas de l’éditeur. Pour créer un profil, utilise **Mes profils** dans le Studio.
+1. Sélectionne une miniature, puis **Identifier** pour afficher le numéro sur les vues déjà ouvertes. Choisis le profil dans la liste et la page en bas de l’éditeur. Pour créer un profil, utilise **Mes cockpits** dans le Studio.
 2. Ouvre **Composants et images**. Glisse un bouton ou un instrument sur la page, ou dépose un instrument sur un MFD pour le remplacer. Ouvre **Style et son du bouton** pour choisir sa forme, doser le halo et rendre le fond transparent. Les trois couleurs différencient repos, activité et indisponibilité. Pour reprendre ces réglages, nomme le style, clique sur **Mémoriser**, puis sur **Appliquer** sur une autre touche. Le style ne change pas les affectations.
 3. Dans **Disposition**, active **Sélection multiple** ou maintiens **Ctrl** en cliquant. **Rectangle** ou **Maj + glisser** sélectionne les cartes touchées. **Grouper** crée un groupe permanent. Un clic droit permet notamment de grouper ou dissocier. Pour transférer une carte, clique sur **Copier**, sélectionne un autre poste dans le Studio et clique sur **Coller**. Le transfert entre postes exclut les commandes et images privées. Déplace la sélection ou tire une poignée pour la redimensionner. La grille attire les bords et les centres proches. Aligne les bords, égalise les espaces ou modifie les plans. **Dégager** cherche des emplacements libres en préservant les cartes verrouillées. Si la place manque, réduis les cartes ou utilise une autre page. La loupe de l’éditeur va de 100 à 200 % et ne change jamais la taille du cockpit projeté.
 4. L’éditeur utilise des instruments simulés. Les écrans locaux en pilotage et les navigateurs approuvés affichant ce cockpit prévisualisent la disposition avec leurs propres mesures. Les textes du brouillon deviennent visibles sur les écrans associés. Les images personnelles, les raccourcis et les affectations restent sur le PC hôte.
@@ -20,10 +22,49 @@ Ouvre **Cockpit → Éditeur de cockpits · Studio** dans LiraOS ou **Studio ↗
 
 **Historique local** conserve un brouillon par profil sur ce PC. Rouvre le même poste et le même profil, puis clique sur **Reprendre** pour revoir tes modifications. **Restaurer** ouvre une des huit versions précédentes dans l’éditeur. Vérifie le résultat avant de cliquer sur **Enregistrer**. **Annuler** supprime le brouillon. Une nouvelle modification remplace le brouillon précédent.
 
+### Bibliothèque de cockpits
+
+Dans **Cockpit → Éditeur de cockpits · Studio**, sélectionne le numéro du poste à équiper. Les modèles sont intégrés à LiraOS et disponibles hors connexion. Aucun téléchargement ni fichier JSON à préparer.
+
+![Bibliothèque des constructeurs dans le Studio au format tablette](lira-deck-constructeurs.png)
+
+| Rubrique | Contenu |
+| --- | --- |
+| **Mes cockpits** | Les profils personnels du poste sélectionné, avec un aperçu de leur dernière page et une coche sur le profil actif. |
+| **Constructeurs** | 16 postes avec leurs couleurs, leurs instruments et leurs raccourcis MFD. Chaque poste comprend Vol, Approche, Systèmes et Console. |
+| **Métiers** | Combat, Minage, Transport, Exploration, Récupération et Course. Chaque métier ajoute sa page dédiée aux quatre pages du constructeur. Le menu donne aussi accès aux 13 modèles de vaisseaux et aux 4 exemples. |
+| **Mes vaisseaux** | Les configurations multi-écrans. Vérifie le profil et la page de chacun des huit postes avant de rappeler un ensemble. |
+
+**Installer** active immédiatement une copie personnelle sur ce poste. Lira conserve tes autres profils, y compris les homonymes, et attribue un nom distinct à la copie. Le modèle ne fournit aucune action du jeu. Affecte les boutons aux actions autorisées et proposées par le jeu. Les libellés des boutons sont des suggestions.
+
+**Aperçu** montre les pages avant installation. Tu peux modifier le nom ou annuler. Si le modèle est déjà installé, choisis **Installer une autre copie** pour repartir de l’original. Si tu veux garder tes modifications et tes affectations, choisis **Mes cockpits → Dupliquer**.
+
+Pour revenir à ton ancienne disposition, sélectionne sa carte dans **Mes cockpits**. L’installation ne change pas les associations de vaisseaux. Pour modifier un ensemble déjà mémorisé, choisis les postes souhaités, puis actualise sa configuration dans **Mes vaisseaux**.
+
+### Poste pilote
+
+1. Sélectionne le cockpit dans le Studio. Ouvre **Métiers → Poste pilote** pour prévisualiser les trois pages. **Installer la copie** active une copie sur ce poste uniquement. Tu peux reprendre ton ancien profil dans **Mes cockpits**.
+2. Choisis **Mes cockpits → Thème du cockpit** pour changer le style Drake ou suivre automatiquement le constructeur. Les commandes actives s’éclairent et le voyant indique l’état reçu. Un tiret indique une valeur inconnue. **À définir** indique une action à affecter, même quand son voyant est allumé.
+3. Dans l’éditeur, clique sur **Composer**, puis choisis la zone et son nouvel instrument. Le symbole ⇄ signale un échange avec une autre zone visible. Chaque zone garde sa taille, sa teinte et sa luminosité. Pour afficher deux fois la même source, utilise **Donnée affichée** sur l’élément sélectionné. **Enregistrer** applique le brouillon. En pilotage local, le menu **MFD** mémorise le changement immédiatement.
+4. Configure les actions dans le Studio. **Copier l’action vers…** propose les autres pages du poste dont le même bouton occupe exactement la même place, utilise le même mécanisme simple ou protégé et reste libre. La copie est facultative et ne remplace aucune affectation. Les boutons restent indépendants et modifiables. Changer de page ou de source ne transmet aucune commande.
+5. Pour reprendre seulement le style sur une page existante, choisis **Disposition et cadres → Cadres des instruments → Poste pilote**. La disposition et les affectations sont conservées.
+
+**Composer → + Page Console** ajoute un écran d’alimentation et huit commandes sans affectation. Tu peux modifier chacune d’elles, déplacer les cartes ou supprimer la page. Pour partir de zéro, choisis **+ Page libre** puis ouvre **Composants et images**. Essaie les changements avec **Tester**, puis clique sur **Enregistrer** pour les garder. Tes pages existantes restent en place.
+
+Sur le PC hôte, trois touches sous chaque MFD permettent de choisir directement un instrument. Dans le Studio, sélectionne le panneau puis ouvre **Raccourcis du MFD**. Choisis les trois sources. Si une source est déjà affectée à une autre touche de cette rangée, les deux choix s’échangent. Si le cadre est trop petit, la rangée disparaît pour préserver la lisibilité. **MFD ▾** reste accessible et permet aussi de régler le rétroéclairage et le mode nuit de ce panneau. Ce réglage reste attaché à l’emplacement quand tu échanges deux instruments. Le bouton lune de la fenêtre agit sur tout le poste.
+
+**Vol** réunit le cadran de vitesse en m/s, l’altitude mer, la vitesse verticale, le cap, l’hologramme et les réserves. Le cadran passe de 400 à 2 000 m/s au-delà de 400 m/s. La valeur centrale reste numérique au-delà de l’échelle. Glisse sur le vaisseau pour le faire pivoter et appuie sur **Recentrer** pour revenir à la vue initiale. **Impact** est réservé à la démonstration. La face indiquée avec un point d’interrogation reste une estimation.
+
+**Approche** place la hauteur radar au centre. Elle mesure le terrain sous le vaisseau. L’altitude mer reste à gauche et ne remplace jamais le radar. Le quadrillage est un repère graphique. En démonstration, essaie **Train** pour changer son état à 12 m du terrain. En jeu, seul le flux renseigne l’état du train et le contact au sol.
+
+**Systèmes** réunit l’alimentation, l’hologramme et l’intégrité. Le nombre de faces suit les données du vaisseau. Les circuits sont manipulables en démonstration et en lecture seule en jeu. Les six boutons du bas utilisent uniquement les actions API autorisées et affectées par le joueur.
+
+Pour importer ces nouveaux instruments, utilise LiraOS 0.1.65 ou une version ultérieure. La police Chakra Petch est incluse localement sous licence SIL Open Font License 1.1.
+
 ### Retrouver ses écrans en changeant de vaisseau
 
 1. Place tes fenêtres Windows, choisis les profils et les pages. Donne un nom distinct à chaque navigateur dans ses préférences. Termine les modifications ouvertes.
-2. Dans **Studio → Mes configurations**, saisis un nom puis choisis **Mémoriser**. Tu peux rappeler une configuration hors jeu. Pour compléter une ancienne disposition limitée aux fenêtres, rappelle-la, vérifie les huit profils et mémorise-la à nouveau.
+2. Dans **Studio → Mes vaisseaux**, saisis un nom puis choisis **Mémoriser**. Tu peux rappeler une configuration hors jeu. Pour compléter une ancienne disposition limitée aux fenêtres, rappelle-la, vérifie les huit profils et mémorise-la à nouveau.
 3. Quand le jeu fournit le modèle, clique sur **Associer à…**. Un seul rappel est actif par modèle, prioritaire sur les profils individuels. Il attend la fin de l’édition et une télémétrie valide. Le prochain passage à ce modèle rappelle les huit postes. Les moniteurs absents et navigateurs déconnectés, non approuvés ou sans nom unique sont ignorés. Reconnecte-les puis clique sur **Rappeler**. Le rappel ne ferme pas les autres fenêtres, n’ouvre aucun partage, n’envoie rien au jeu et laisse les commandes réseau et vocales à réactiver.
 4. Le rappel utilise la dernière version de chaque profil. Pour modifier un vaisseau indépendamment, sélectionne la configuration source, saisis un autre nom et choisis **Dupliquer les 8 profils**. Rappelle la copie, adapte-la et mémorise-la sous son nom avant de l’associer au nouveau modèle. **Dissocier** conserve la disposition et les profils. **Retirer** supprime uniquement la disposition.
 5. **Exporter** crée un fichier JSON avec huit dispositions et les emplacements. Vérifie ses libellés avant de le transmettre. **Importer un fichier** vérifie le contenu et propose huit nouveaux profils (8 Mio maximum). Les écrans sont repérés par ordre local et les fenêtres importées suivent la connexion du PC destinataire. Vérifie les positions et affectations avant de mémoriser. Les images, affectations API, noms réseau, associations au vaisseau, autorisations, historiques et secrets restent sur le PC source.
@@ -32,7 +73,7 @@ Ouvre **Cockpit → Éditeur de cockpits · Studio** dans LiraOS ou **Studio ↗
 
 **Lumière** et **Hz** agissent immédiatement sur le cockpit sélectionné. Une cadence basse limite les rafraîchissements sur un PC chargé. **Hz auto** laisse le Deck lire les instruments à 10 Hz sur le PC et adapte la projection aux navigateurs, jusqu’à 16 images par seconde. La fréquence des mesures du jeu et la qualité du réseau peuvent être inférieures.
 
-**Mes configurations** regroupe profils, pages, luminosités et cadences des huit postes avec les positions des fenêtres, leurs rôles et les réglages des navigateurs nommés. La disparition d’un profil ou d’une page bloque le rappel. **Nuit · tous** baisse la luminosité des huit postes. **Rétablir le jour** retrouve les valeurs précédentes. Un rappel applique les luminosités de la configuration choisie.
+**Mes vaisseaux** regroupe profils, pages, luminosités et cadences des huit postes avec les positions des fenêtres, leurs rôles et les réglages des navigateurs nommés. La disparition d’un profil ou d’une page bloque le rappel. **Nuit · tous** baisse la luminosité des huit postes. **Rétablir le jour** retrouve les valeurs précédentes. Un rappel applique les luminosités de la configuration choisie.
 
 **Écrans** montre les miniatures disponibles pour le poste et les dimensions de chaque vue en pixels logiques. Clique sur les dimensions pour vérifier le rendu à ce format. Les indications de latence et d’images par seconde concernent les navigateurs connectés. Les postes fermés conservent un schéma de leur page. L’aperçu à l’échelle est une image fixe sans commande.
 
@@ -52,6 +93,8 @@ Active **Chat → Options du Deck vocal → Questions au copilote**, puis utilis
 - « Lira, affiche l’ingénierie sur l’écran deux. » demande le panneau pendant 30 secondes sur les vues ouvertes du cockpit 2, hors édition. Utilise un numéro de 1 à 8. La demande change uniquement l’affichage de Lira.
 
 ## Préparer les boutons hors jeu
+
+![Affectation du bouton Phares et accès à sa phrase vocale](lira-deck-commandes.png)
 
 1. Dans **Commandes → Boutons du cockpit**, choisis le cockpit, le profil et la page.
 2. Recherche un bouton par nom ou identifiant. Saisis un identifiant API connu hors jeu. En jeu, après autorisation, choisis une action proposée par la session. Une molette a deux affectations et un sélecteur en a une par cran. Un voyant seul indique un état.
@@ -198,7 +241,7 @@ Sélectionne le bouclier global, la vitesse, l’altitude mer, la consommation c
 
 ## Ingénierie et relecture
 
-Pour essayer les trois panneaux ensemble, ouvre **Studio → Modèles → Exemples → Ingénierie · Suivi de vol** et choisis **Ajouter à mes profils**. En simulation, touche **Impact** sous le vaisseau, puis explore les courbes à droite.
+Pour essayer les trois panneaux ensemble, ouvre **Studio → Métiers → Exemples → Ingénierie · Suivi de vol** et choisis **Installer la copie**. En simulation, touche **Impact** sous le vaisseau, puis explore les courbes à droite.
 
 - **MFD ▾ → Ingénierie** affiche la coque, les boucliers, l’hydrogène et le carburant quantique. Les courbes vont de 0 à 100 % et défilent sur une minute. Un tiret indique une valeur inconnue. Zéro reste une mesure.
 - **%/min** indique la baisse du niveau en points de réservoir par minute, sur les cinq dernières secondes disponibles. L’autonomie **≈** suppose que la consommation récente se poursuit. Il faut au moins 30 secondes continues et une consommation mesurable. Un plein ou une valeur manquante réinitialise l’estimation de ce réservoir. Un saut quantique ponctuel ne permet pas de prédire une distance.
@@ -275,11 +318,27 @@ des animations est respecté. Depuis une fenêtre Deck de Lira, active le HUD tr
 en lecture seule sur le moniteur principal, de préférence avec le jeu en mode fenêtré
 sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
 
+## Personnage à pied et en EVA
+
+Dans **Cockpit → Poste de pilotage**, ouvre un Deck local et choisis **À pied** ou **EVA** dans Démonstration. **En vol** rétablit la vue du vaisseau. Une fois connecté, le mode dépend de l’[état de déplacement](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/enums/actorlocomotionstate/) explicite du personnage. Un réservoir absent ou vide ne déclenche jamais cette vue. Une perte du flux efface les constantes. Les commandes de vol restent verrouillées à pied.
+
+**Cockpit** ou Échap suspend la vue automatique sur ce poste. Appuie sur **Personnage** lorsque tu es à pied ou en EVA pour la rétablir. Cette préférence est mémorisée séparément pour chaque fenêtre. Les postes peuvent ainsi avoir des vues différentes. Lira conserve la disposition du cockpit, mais efface les valeurs du vaisseau que le jeu cesse de transmettre.
+
+Le jeu transmet uniquement la fréquence cardiaque. **Tracé simulé** illustre 3,2 secondes au rythme actuel, avec un pic par seconde à 60 BPM et deux à 120. Le cœur et la lueur du torse battent au même rythme. À zéro, le chiffre reste visible et la courbe disparaît. Sans mesure, le pouls affiche un tiret.
+
+**VFX** permet de figer ces effets sur le poste tout en suivant les chiffres. La réduction des animations du système est prioritaire. Tu peux toujours faire tourner la silhouette manuellement.
+
+La silhouette humaine en 3D est une illustration originale de Lira. Le balayage bleu suit le relief du corps. Tourne-la au doigt, à la souris ou avec les flèches. **Recentrer** et la touche Début rétablissent la vue. Le souffle et la posture sont illustratifs. Le modèle ne représente ni l’équipement porté ni les blessures par membre. Les [constantes](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/actorvitals/) concernent le personnage du jeu. L’oxygène mesure la saturation sanguine. L’[environnement](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/actorenvironment/) décrit notamment la respirabilité et la température ressentie à l’extérieur. Le jeu ne précise pas d’unité pour le taux de rayonnement.
+
 ## Hologramme 3D et impacts
 
-Sur le PC hôte, choisis **MFD ▾ → Hologramme 3D**. Tu peux conserver le panneau **Vaisseau** sur une autre tuile. En pilotage, glisse le doigt ou la souris sur la vue pour tourner autour du modèle. **Dessus** place le nez en haut et **3D** rétablit la perspective. Au clavier, sélectionne la vue avec Tab puis utilise les flèches et la touche Début. Les écrans réseau affichent la vue initiale. La rotation manuelle reste locale et temporaire.
+Sur le PC hôte, choisis **MFD ▾ → Hologramme 3D**. Tu peux conserver le panneau **Vaisseau** sur une autre tuile. En pilotage, glisse le doigt ou la souris sur la vue pour tourner autour du modèle. **Dessus** place le nez en haut et **3D** rétablit la perspective. Au clavier, sélectionne la vue avec Tab puis utilise les flèches et la touche Début. Les écrans réseau conservent leur point de vue initial. La rotation manuelle reste locale et temporaire.
 
-La maquette 3D originale est commune à tous les vaisseaux. Elle reprend la teinte du poste et vire à l’orange puis au rouge quand l’intégrité globale diminue. La télémétrie ne fournit ni modèle 3D ni carte des dommages. Les arcs représentent les charges reçues pour une bulle, deux faces ou quatre faces. **Total seul** indique une charge globale sans détail. Un tiret signifie que la valeur manque.
+Dans le Studio, sélectionne ce MFD puis **Silhouette 3D**. Choisis **Chasseur**, **Transport**, **Vaisseau mère** ou **Industriel**. Le choix reste propre à cet instrument. Les anciens profils gardent le chasseur. Le même balayage lumineux suit le relief du personnage et des quatre coques. Le thème Lira utilise le bleu de la silhouette humaine. Les autres palettes conservent la teinte du poste. Les faisceaux de projection et la lueur des tuyères sont décoratifs. Les arcs extérieurs indiquent les charges de bouclier reçues.
+
+**Inclinaison → Estimée** illustre les virages d’après la variation de cap et la vitesse. La montée et la descente sont estimées avec la vitesse verticale et la vitesse totale. Le jeu ne transmet pas les angles réels. Cette animation s’arrête à très basse vitesse, à l’arrêt, sur perte de données ou avec la réduction des animations. La vue libre suspend le suivi. Utilise **Recentrer**, la touche Début ou **Dessus** puis **3D** pour le reprendre. **Fixe** désactive le suivi pour ce panneau.
+
+Chaque maquette reprend la teinte du poste et vire à l’orange puis au rouge quand l’intégrité globale diminue. La télémétrie ne fournit ni modèle 3D ni carte des dommages. Les arcs représentent les charges reçues pour une bulle, deux faces ou quatre faces. **Total seul** indique une charge globale sans détail. Un tiret signifie que la valeur manque.
 
 Pour essayer l’effet hors jeu, choisis le nombre de faces sur l’hologramme dans le Studio puis ouvre **Tester** et touche **Impact**. Ce bouton est réservé à la simulation. Il modifie brièvement le dessin de ce panneau.
 
@@ -295,18 +354,23 @@ Pour essayer l’effet hors jeu, choisis le nombre de faces sur l’hologramme d
 - Dans le **Studio**, sélectionne un bouton puis son **Mécanisme**. Le levier déclenche
   une action à chaque appui. Sur la molette, touche la moitié gauche pour diminuer
   ou la droite pour augmenter. Affecte les deux sens séparément. Pour une commande
-  protégée, soulève le capot puis confirme par un deuxième appui sous quatre secondes.
+  protégée, soulève le capot puis confirme par un deuxième appui distinct sous quatre secondes.
+  Laisse le capot finir son mouvement. Si tu changes de page, quittes la fenêtre ou si la mesure
+  devient périmée, il se referme. Une molette ou un capot se manipule sur le PC hôte.
+  Sur un écran réseau autorisé, seuls les leviers et les poussoirs affectés peuvent agir sur le jeu.
 - Les MFD **Énergie** et **Alimentation** sont en lecture seule en jeu.
   Les répartitions et les commutateurs de circuit sont disponibles en simulation.
 - Dans **Studio → Écran et rôle → Mode nuit, sons et immersion**, règle la luminosité de 20 à 100 %
   par emplacement de cockpit local. Le bouton Jour / nuit rappelle tes deux niveaux, initialement 100 et 35 %.
-  Les sons sont facultatifs par session. Après le son de test, une alerte retentit
+  Les sons sont facultatifs par écran. Les clics mécaniques et les alertes suivent le constructeur choisi.
+  Pour écouter un bouton, sélectionne-le dans le Studio et utilise **Son du bouton → Écouter**.
+  Tu peux choisir un timbre ou le rendre muet. Après le son de test, une alerte retentit
   à l’apparition d’un risque en jeu (par défaut, carburant ≤ 15 %, bouclier ou face ≤ 25 %,
   intégrité ≤ 75 %). Un risque persistant ne déclenche pas de boucle sonore.
 
 ## Thèmes par constructeur
 
-Dans **Studio → Mes profils**, laisse le thème en automatique pour utiliser le constructeur du vaisseau,
+Dans **Studio → Mes cockpits**, laisse le thème en automatique pour utiliser le constructeur du vaisseau,
 puis son modèle ou son nom si nécessaire. Si aucun des 16 constructeurs ne correspond,
 le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
@@ -314,13 +378,13 @@ le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
 ## Profils, édition et partage
 
-**Mes profils** contient tes configurations personnelles. La coche indique le profil actif. Sélectionne une carte pour changer de profil. Tu peux renommer, dupliquer ou supprimer la sélection. Une duplication locale conserve les boutons et leurs affectations. Chaque numéro de cockpit possède sa propre bibliothèque. Le Studio, les fenêtres de pilotage et **Commandes → Boutons du cockpit** utilisent tous cette bibliothèque.
+**Mes cockpits** contient tes configurations personnelles. La coche indique le profil actif. Sélectionne une carte pour changer de profil. Tu peux renommer, dupliquer ou supprimer la sélection. Une duplication locale conserve les boutons et leurs affectations. Chaque numéro de cockpit possède sa propre bibliothèque. Le Studio, les fenêtres de pilotage et **Commandes → Boutons du cockpit** utilisent tous cette bibliothèque.
 
 **Préparer un vol.** Choisis ton profil et ta page dans le Studio. Enregistre la disposition puis ouvre le cockpit. Le thème, les MFD, les boutons et leurs affectations suivent le profil. En jeu, un bouton nécessite une action disponible et autorisée. La connexion seule ne déclenche aucune action.
 
 **Migration depuis la 0.1.55 ou une version antérieure.** Lira reprend le profil de jeu actif s’il existe et ajoute les anciens profils de simulation. En cas de nom identique, la copie de simulation reçoit le suffixe « · Simulation ». Les deux restent modifiables et utilisables hors connexion et en jeu. Si tu avais seulement des profils de simulation, leur sélection est conservée. Le premier enregistrement fixe la nouvelle liste. Renommer ou supprimer un profil modifie la bibliothèque commune de ce cockpit. Pour expérimenter, choisis **Dupliquer**.
 
-**Modèles** propose des bases à copier. Les métiers Combat, Minage, Transport, Récupération, Exploration et Course, les treize modèles de vaisseaux et les exemples sont disponibles hors jeu. Choisis une miniature pour voir toutes les pages. Donne un nom à ta copie, puis clique sur **Ajouter à mes profils**. **Annuler** laisse la liste intacte. La copie démarre sans action. Les modifications ultérieures ne changent jamais le modèle de départ.
+La [bibliothèque de cockpits](#bibliothèque-de-cockpits) propose des modèles à installer ou à prévisualiser. Pour rechercher une coque précise, ouvre **Métiers → Par vaisseau**.
 
 **Rappel du profil**. Essaie **C.O. Mustang Gamma** pour la course, **Drake Cutlass Black** pour le transport polyvalent ou **Drake Caterpillar** pour le transport avec Ingénierie. Chaque copie reprend le thème du constructeur. Pour une base de vaisseau, coche la case de rappel dans l’aperçu, même hors connexion. Lors de la connexion, le rappel associé au modèle peut remplacer la sélection manuelle. Pour toute configuration existante, **Associer au vaisseau actuel** enregistre le modèle exact détecté. Ce lien a priorité sur la reconnaissance d’un modèle générique. **Dissocier ce vaisseau** retire le lien. Décoche **Charger le profil associé au changement de vaisseau** pour désactiver le rappel individuel. Une disposition complète associée séparément reste prioritaire.
 
@@ -397,7 +461,7 @@ configurations en sélectionnant le vaisseau dans le **Studio**.
 ## Plusieurs écrans et pages
 
 1. Place tes fenêtres et sélectionne tes profils, pages et rôles. Pour les navigateurs associés au cockpit, choisis un nom unique par appareil et fixe la page si nécessaire.
-2. Dans **Studio → Mes configurations**, nomme la configuration puis clique sur **Mémoriser**. Jusqu’à 16 configurations locales peuvent être conservées. Termine les modifications avant de mémoriser les postes.
+2. Dans **Studio → Mes vaisseaux**, nomme la configuration puis clique sur **Mémoriser**. Jusqu’à 16 configurations locales peuvent être conservées. Termine les modifications avant de mémoriser les postes.
 3. **Rappeler** rouvre les fenêtres locales sur les moniteurs disponibles avec la dernière version de chaque profil enregistré. Les fenêtres supplémentaires restent ouvertes. Un moniteur absent ou un profil supprimé doit être reconfiguré.
 4. Pour automatiser le rappel, choisis **Associer à** quand le modèle est détecté. Une seule disposition est associée à un modèle à la fois. À la prochaine entrée, les profils et pages indiqués, la luminosité, la teinte et l’intensité des effets sont rappelés. Le rappel attend la fin de l’édition. **Dissocier** conserve la disposition et désactive son rappel automatique.
 5. Le rappel ne lance aucun partage et verrouille les commandes réseau. Les navigateurs doivent déjà être connectés, approuvés et identifiables par un nom unique. Le format, la cadence, la qualité, le cockpit et la page imposée ou libre sont rappelés. Contrôle les écrans avant de réautoriser une commande.

@@ -346,7 +346,8 @@
 .studioSource[data-live='true'] {
   color: #70e5c4;
 }
-.studioShell:not([data-mode='edit']) :is(.studioFleet, .studioControls, .studioTools) {
+.studioShell:not([data-mode='edit']) :is(.studioFleet, .studioControls),
+.studioShell[data-mode='test'] .studioTools {
   display: none;
 }
 .studioShell .toggleHud {
@@ -388,5 +389,93 @@
   }
   .studioFleet {
     grid-template-columns: repeat(8, minmax(91px, 1fr));
+  }
+}
+
+.studioTools {
+  position: relative;
+}
+.studioTools > button[aria-pressed='true'],
+.studioTools .rigControls[open] summary {
+  border-color: #54deef;
+  background: #103542;
+  color: #b6faff;
+  box-shadow: inset 0 -2px #54deef;
+}
+.studioTools .rigControls summary {
+  list-style: none;
+  display: grid;
+  place-items: center;
+  font-weight: 500;
+}
+.studioShell:has(.rigControls[open]) :is(.studioFleet, .studioControls > select:first-child) {
+  display: none;
+}
+.studioShell:has(.rigControls[open]) iframe {
+  visibility: hidden;
+}
+.studioShell:has(.rigControls[open]) .studioTop {
+  order: -2;
+}
+.studioShell:has(.rigControls[open]) .studioControls {
+  order: -1;
+}
+.studioTools details.rigControls > .rigLibrary {
+  top: 100%;
+  inset-inline: 16px;
+  max-height: calc(100dvh - 180px);
+  width: auto;
+  max-width: 1280px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  background: #0a1623;
+  box-shadow: none;
+}
+.studioTools .rigLibrary section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+}
+.studioTools .rigLibrary section > b {
+  font-size: 15px;
+}
+.studioTools .rigLibrary p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.rigPosts {
+  display: grid;
+  grid-column: 1/-1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.rigPosts > div {
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: #102130;
+  border: 1px solid #264254;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.rigPosts span {
+  grid-row: span 2;
+  color: #62ddfa;
+  font: 14px monospace;
+}
+.rigPosts small {
+  color: #a4c5d8;
+}
+.rigPosts [data-missing='true'] small {
+  color: #ffba68;
+}
+@media (max-width: 880px) {
+  .studioTools details.rigControls > .rigLibrary {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: calc(100dvh - 260px);
   }
 }

@@ -2547,29 +2547,6 @@ html[data-theme] #board .pad[data-mechanism='lamp']:is(.on, [data-state='true'])
   border-color: var(--lamp);
   box-shadow: inset 0 0 16px color-mix(in srgb, var(--lamp) 35%, transparent);
 }
-.miniMap {
-  position: relative;
-  aspect-ratio: 1.9;
-  background: #07121c;
-}
-.miniMap span {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--mini);
-  color: var(--mini);
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--mini) 12%, transparent);
-  overflow: hidden;
-}
-.miniMap .miniPad {
-  opacity: 0.55;
-}
-.miniMap .icon {
-  width: 80%;
-  max-width: 22px;
-  height: 100%;
-}
 html[data-theme] #board .pad.custom-idle:not(.on, [data-state='true']) :is(.icon, .keyname, .mechanical, em) {
   color: var(--idle) !important;
 }
@@ -2721,9 +2698,6 @@ body.projection :is(#leave, .mfdMenu, .pad kbd) {
 }
 body.projection #board .pad:disabled {
   opacity: 1;
-}
-#fleet #minis button[hidden] {
-  display: none;
 }
 #findShip {
   width: 100%;
@@ -2970,10 +2944,6 @@ body.projection #board .pad:disabled {
 }
 #fleet .profileGrid button[aria-pressed='true'] small {
   color: var(--cyan);
-}
-#fleet .profileGrid .miniMap {
-  width: 100%;
-  aspect-ratio: 2.5;
 }
 #fleet .profileGrid {
   align-content: start;

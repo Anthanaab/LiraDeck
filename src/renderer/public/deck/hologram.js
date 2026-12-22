@@ -1,9 +1,10 @@
+import { flightMotion, silhouettes } from './attitude.js'
 import { directions, sectors } from './shields.js'
-import { projectShip } from './airframe3d.js'
+import { shipDisplay, projector } from './airframe3d.js'
 
 const pct = (n) => (Number.isFinite(n) ? Math.round(100 * n) + '%' : '—')
 const rad = Math.PI / 180
-const home = { yaw: -28, elevation: 38 }
+const home = { yaw: -56, elevation: 27 }
 const round = (n) => Math.round(n * 10) / 10
 const xy = (a) => round(207 * Math.sin(a)) + ' ' + round(-133 * Math.cos(a))
 
@@ -47,28 +48,48 @@ export function markImpact(root, event, animate) {
   )
 }
 
-export function hologram(panel, { interactive, demo, animate, onImpact }) {
+export function hologram(
+  panel,
+  { interactive, demo, animate, onImpact, pilot = false, variant = 0, fixed = false }
+) {
   panel.classList.add('hologram')
+  const stage = projector()
   panel.innerHTML = `
     <svg viewBox="-317 -182 634 364" class="shipView" role="img" aria-label="Vue 3D manuelle du vaisseau générique">
       <g fill="none" stroke="currentColor" opacity=".29">
         <ellipse rx="196" ry="122" stroke-dasharray="2 7" stroke-width="4"/>
-        <ellipse rx="164" ry="96" stroke-dasharray="18 6 2 6"/>
         <path d="M-225 0H225 M0 -172V172 M-266 -114h32m-16 -9v18M234 -114h32m-16 -9v18M-266 114h32m-16 -9v18M234 114h32m-16 -9v18" stroke-dasharray="5 6"/>
       </g>
-      <g class="holoModel" stroke-linejoin="round" fill="currentColor"></g>
+      ${stage.base}
+      <text class="holoClass" x="-306" y="-144" fill="currentColor" stroke="none" font-size="16"></text>
+      <text class="holoEstimate" x="306" y="156" text-anchor="end" fill="currentColor" stroke="none" font-size="16"></text>
+      <g class="holoModel"></g>
+      ${stage.front}
       <ellipse class="impactRing" rx="211" ry="136"/>
       <g class="holoFaces"></g>
     </svg>
     <div class="holoStats"><span>Intégrité <b></b></span><span>Boucliers <b></b></span></div>
     <div class="holoControls"><span></span></div>`
   const view = panel.querySelector('svg')
+  view.querySelector('.holoClass').textContent = silhouettes[variant] || silhouettes[0]
   const ship = view.querySelector('.holoModel')
   const arcs = view.querySelector('.holoFaces')
   const [hp, sh] = panel.querySelectorAll('b')
   const controls = panel.lastElementChild
   const label = controls.firstElementChild
-  let { yaw, elevation } = home
+  const origin = pilot ? { yaw: -57, elevation: 28 } : home
+  let { yaw, elevation } = origin
+  let heading, compass, badges
+  if (pilot) {
+    panel.classList.add('pilotHolo')
+    compass = document.createElement('div')
+    compass.className = 'pilotBearing'
+    badges = document.createElement('div')
+    badges.className = 'faceBadges'
+    panel.append(compass, badges)
+    ship.setAttribute('transform', 'scale(1.05)')
+  }
+  const display = shipDisplay(ship)
   let count = -1,
     drag,
     pending,
@@ -76,8 +97,56 @@ export function hologram(panel, { interactive, demo, animate, onImpact }) {
     sample,
     example = 0
   let samples = []
+  // Seul le maillage bouge. Les secteurs et les mesures de bouclier
+  // restent alignés sur le repère du pilote.
+  const motion = flightMotion()
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const hint = view.querySelector('.holoEstimate')
+  let bank = 0,
+    pitch = 0,
+    target = null,
+    manual = false,
+    animation = 0,
+    last = 0
+  const redraw = () => {
+    display.draw(yaw * rad, elevation * rad, variant, bank * rad, pitch * rad)
+  }
+  function step(now) {
+    animation = 0
+    if (!target || !panel.isConnected || panel.closest('[hidden]')) return
+    const dt = now - last
+    if (dt >= 48) {
+      last = now
+      const ease = 1 - Math.exp(-Math.min(dt, 100) / 180)
+      const move = (v, goal) => (Math.abs(v - goal) < 0.35 ? goal : v + (goal - v) * ease)
+      bank = move(bank, target.bank)
+      pitch = move(pitch, target.pitch)
+      redraw()
+    }
+    if (bank !== target.bank || pitch !== target.pitch) animation = requestAnimationFrame(step)
+  }
+  function follow(data) {
+    const entering = !target
+    target = motion(!fixed && !manual && !reduced.matches ? data : null, performance.now())
+    hint.textContent = target ? 'INCL. ESTIMÉE' : ''
+    if (!target) {
+      cancelAnimationFrame(animation)
+      animation = last = 0
+      if (bank || pitch) {
+        bank = pitch = 0
+        redraw()
+      }
+    } else if (entering) {
+      // Première trame et recentrage manuel doivent montrer la même pose tout de suite.
+      bank = target.bank
+      pitch = target.pitch
+      redraw()
+    } else if (!animation && (bank !== target.bank || pitch !== target.pitch)) {
+      animation = requestAnimationFrame(step)
+    }
+  }
   function turn() {
-    ship.innerHTML = projectShip(yaw * rad, elevation * rad)
+    redraw()
     for (const { index, angle } of sectors(count)) {
       const a = count === 1 ? 0 : (yaw + angle) * rad
       const group = arcs.children[index]
@@ -110,9 +179,11 @@ export function hologram(panel, { interactive, demo, animate, onImpact }) {
       else rotate(0, 90)
     })
     function reset() {
-      rotate(home.yaw, home.elevation)
+      rotate(origin.yaw, origin.elevation, true)
     }
-    function rotate(x, y) {
+    function rotate(x, y, resume = false) {
+      manual = !resume
+      follow(current)
       yaw = x % 360
       elevation = Math.max(10, Math.min(90, y))
       overhead.textContent = elevation === 90 && yaw === 0 ? '3D' : 'Dessus'
@@ -152,6 +223,7 @@ export function hologram(panel, { interactive, demo, animate, onImpact }) {
       if (arrow) rotate(yaw + arrow[0], elevation + arrow[1])
       else reset()
     }
+    if (pilot) button('Recentrer', reset)
     if (demo) {
       const simulate = button('Impact', () => {
         if (sample || !current) return
@@ -192,19 +264,44 @@ export function hologram(panel, { interactive, demo, animate, onImpact }) {
         </g>`
         )
         .join('')
+      badges?.replaceChildren()
       samples = sectors(count).map(({ index, short }) => {
         const group = arcs.children[index]
-        return { group, short, text: group.querySelector('text'), line: group.querySelector('.holoLevel') }
+        const badge = pilot ? document.createElement('span') : null
+        if (badge) badges.append(badge)
+        return {
+          group,
+          short,
+          badge,
+          text: group.querySelector('text'),
+          line: group.querySelector('.holoLevel')
+        }
       })
       turn()
     }
+    if (pilot) {
+      const degrees = Number.isFinite(d?.heading) ? Math.round(d.heading) : null
+      if (heading !== degrees) {
+        heading = degrees
+        const title = (angle) => String(((angle % 360) + 360) % 360).padStart(3, '0')
+        compass.innerHTML =
+          heading == null
+            ? '<b>CAP —</b>'
+            : [-30, -20, -10, 0, 10, 20, 30]
+                .map((offset) =>
+                  offset ? '<span>' + title(heading + offset) + '</span>' : '<b>' + title(heading) + '°</b>'
+                )
+                .join('')
+      }
+    }
     ship.style.color = hullColor(d?.health)
+    display.color()
     ship.style.opacity = d ? 1 : 0.32
     hp.textContent = pct(d?.health)
     hp.style.color = ship.style.color
     sh.textContent = pct(d?.shield)
     const impact = d?.impact
-    for (const [i, { group, short, text, line }] of samples.entries()) {
+    for (const [i, { group, short, badge, text, line }] of samples.entries()) {
       const n = d.faces?.[i]
       const known = Number.isFinite(n)
       const active = impact?.face === i
@@ -218,11 +315,18 @@ export function hologram(panel, { interactive, demo, animate, onImpact }) {
               ? '#ffbd68'
               : ''
       text.textContent = (active ? '! ' : '') + (short || 'Bulle') + ' ' + pct(n)
+      if (badge) {
+        badge.textContent = text.textContent
+        badge.style.color = group.style.color
+      }
       line.style.transition = known && line.dataset.known === 'yes' ? '' : 'none'
       line.dataset.known = known ? 'yes' : 'no'
       line.setAttribute('stroke-dasharray', (known ? round(n * 100) : 0) + ' 101')
     }
-    markImpact(view, impact, animate())
+    const animated = animate()
+    view.classList.toggle('holoRunning', !!d && !fixed && !manual && animated)
+    view.classList.toggle('holoOffline', !d)
+    markImpact(view, impact, animated)
     label.classList.toggle('alert', !!impact)
     label.textContent = impact
       ? impact.face == null
@@ -246,6 +350,7 @@ export function hologram(panel, { interactive, demo, animate, onImpact }) {
   }
   return (data) => {
     current = data
+    follow(data)
     paint(sample || data)
   }
 }

@@ -12,7 +12,7 @@ function legacy() {
   } catch {}
   return []
 }
-export function RigControls({ model, draft, notice, reload }) {
+export function RigControls({ model, draft, notice, reload, screens, onToggle }) {
   const [rigs, set] = useState([]),
     [name, choose] = useState(''),
     [title, titleTo] = useState('')
@@ -21,6 +21,16 @@ export function RigControls({ model, draft, notice, reload }) {
   const lib = useRef(null)
   const selected = rigs.find((r) => r.name === name)
   const unavailable = !!draft || busy
+  const posts = screens.map(({ slot, book, entry, page }) => {
+    if (selected?.views) {
+      const view = selected.views[slot - 1]
+      entry = book.entries.find((item) => item.localId === view?.profile)
+      page = entry?.layout.details.findIndex((detail) => detail.localId === view?.page)
+    }
+    const detail = entry?.layout.details[page]
+    return { slot, name: entry?.name, page: detail?.name, missing: book.readOnly || !detail }
+  })
+  const incomplete = selected?.views && posts.some((post) => post.missing)
   useEffect(() => {
     function recalled({ detail }) {
       if (detail.ok) choose(detail.name)
@@ -127,113 +137,144 @@ export function RigControls({ model, draft, notice, reload }) {
     }
   }
   return (
-    <details name="deck-options" className="rigControls">
-      <summary>Mes configurations</summary>
-      <div>
-        <b>Configurations par vaisseau</b>
-        <p>
-          {model ? 'En vol · ' + model : 'Connecte le jeu pour associer un vaisseau.'} Les huit postes, les
-          fenêtres et les écrans réseau nommés sont regroupés ici.
-        </p>
-        <select
-          aria-label="Configurations enregistrées"
-          value={name}
-          onChange={(e) => choose(e.target.value)}
-        >
-          {!rigs.length && <option value="">Aucune configuration</option>}
-          {rigs.map((r) => (
-            <option key={r.name} value={r.name}>
-              {r.name}
-              {r.model ? ' · ' + r.model : ''}
-            </option>
-          ))}
-        </select>
-        <button data-sc-scene="restore" disabled={!selected || unavailable} onClick={() => run('restore')}>
-          Rappeler
-        </button>
-        {selected && (
-          <>
-            <p>
-              {selected.legacy
-                ? 'Ancienne configuration du Studio'
-                : selected.local + ' fenêtres · ' + selected.remote + ' écrans réseau'}
-              {selected.model ? ' · Automatique pour ' + selected.model : ''}
-            </p>
-            {!selected.legacy && (
-              <>
-                <button
-                  data-sc-scene={selected.model ? 'unlink' : 'link'}
-                  disabled={unavailable || (!model && !selected.model)}
-                  onClick={() => run(selected.model ? 'unlink' : 'link')}
-                >
-                  {selected.model
-                    ? 'Dissocier le vaisseau'
-                    : model
-                      ? 'Associer à ' + model
-                      : 'Associer en jeu'}
-                </button>
-                <button data-sc-scene="remove" disabled={unavailable} onClick={() => run('remove')}>
-                  Retirer
-                </button>
-              </>
-            )}
-          </>
-        )}
-        {selected && !selected.views && (
-          <p>Ancienne disposition. Rappelle-la et mémorise-la à nouveau pour inclure les huit profils.</p>
-        )}
-        <b>{file ? 'Importer une copie' : 'Créer ou actualiser'}</b>
-        <input
-          aria-label="Nom de la configuration"
-          placeholder="Nom de la configuration"
-          maxLength={40}
-          value={title}
-          onChange={(e) => titleTo(e.target.value)}
-        />
-        {file ? (
-          <>
-            <button
-              data-sc-scene="import"
-              disabled={unavailable || !title.trim()}
-              onClick={() => run('import')}
-            >
-              Importer
-            </button>
-            <p>
-              8 nouveaux profils · {file.placement.windows.length} fenêtres · {file.placement.clients.length}{' '}
-              navigateurs. Vérifie l’ordre des écrans avant de rappeler cette copie. Les actions sont exclues.
-            </p>
-            <button onClick={() => preview(null)}>Abandonner</button>
-          </>
-        ) : (
-          <>
-            <button
-              data-sc-scene="store"
-              disabled={unavailable || !title.trim()}
-              onClick={() => run('store')}
-            >
-              Mémoriser
-            </button>
-            <button
-              data-sc-scene="copy"
-              disabled={unavailable || !selected?.views || selected.legacy || !title.trim()}
-              onClick={() => run('copy')}
-            >
-              Dupliquer les 8 profils
-            </button>
-            <button disabled={unavailable || !selected?.views || selected.legacy} onClick={exportFile}>
-              Exporter
-            </button>
-            <p>
-              Copie indépendante sous un nouveau nom. Le fichier contient les dispositions et les libellés,
-              sans actions ni autorisations.
-            </p>
-            <label>
-              Importer un fichier
-              <input type="file" accept=".json,application/json" onChange={read} />
-            </label>
-          </>
-        )}
+    <details
+      name="deck-options"
+      className="rigControls"
+      onToggle={(event) => onToggle(event.currentTarget.open)}
+    >
+      <summary>Mes vaisseaux</summary>
+      <div className="rigLibrary">
+        <section>
+          <b>Configurations par vaisseau</b>
+          <p>
+            {model ? 'En vol · ' + model + '.' : 'Connecte le jeu pour associer un vaisseau.'} Les huit
+            postes, les fenêtres et les écrans réseau nommés sont regroupés ici.
+          </p>
+          {draft && <p>Enregistre ou annule la modification en cours pour gérer les configurations.</p>}
+          <select
+            aria-label="Configurations enregistrées"
+            value={name}
+            onChange={(e) => choose(e.target.value)}
+          >
+            {!rigs.length && <option value="">Aucune configuration</option>}
+            {rigs.map((r) => (
+              <option key={r.name} value={r.name}>
+                {r.name}
+                {r.model ? ' · ' + r.model : ''}
+              </option>
+            ))}
+          </select>
+          <button
+            data-sc-scene="restore"
+            disabled={!selected || unavailable || !!incomplete}
+            onClick={() => run('restore')}
+          >
+            Rappeler
+          </button>
+          {selected && (
+            <>
+              <p>
+                {selected.legacy
+                  ? 'Ancienne configuration du Studio'
+                  : selected.local + ' fenêtres · ' + selected.remote + ' écrans réseau'}
+                {selected.model ? ' · Automatique pour ' + selected.model : ''}
+              </p>
+              {!selected.legacy && (
+                <>
+                  <button
+                    data-sc-scene={selected.model ? 'unlink' : 'link'}
+                    disabled={unavailable || ((!model || !!incomplete) && !selected.model)}
+                    onClick={() => run(selected.model ? 'unlink' : 'link')}
+                  >
+                    {selected.model
+                      ? 'Dissocier le vaisseau'
+                      : model
+                        ? 'Associer à ' + model
+                        : 'Associer en jeu'}
+                  </button>
+                  <button data-sc-scene="remove" disabled={unavailable} onClick={() => run('remove')}>
+                    Retirer
+                  </button>
+                </>
+              )}
+            </>
+          )}
+          {selected && !selected.views && (
+            <p>Ancienne disposition. Rappelle-la et mémorise-la à nouveau pour inclure les huit profils.</p>
+          )}
+          <b>{selected?.views ? 'Postes mémorisés' : 'Postes actuels'}</b>
+          <div className="rigPosts">
+            {posts.map((post) => (
+              <div key={post.slot} data-missing={post.missing}>
+                <span>0{post.slot}</span>
+                <strong>{post.name || 'Profil absent'}</strong>
+                <small>{post.missing ? 'À vérifier' : post.page}</small>
+              </div>
+            ))}
+          </div>
+          {!!incomplete && (
+            <p>Un profil ou une page manque. Vérifie les postes puis mémorise la nouvelle disposition.</p>
+          )}
+          <p>
+            « Rappeler » ouvre la configuration. Associe-la au vaisseau en jeu pour retrouver tes écrans à
+            chaque changement de modèle.
+          </p>
+        </section>
+        <section>
+          <b>{file ? 'Importer une copie' : 'Créer ou actualiser'}</b>
+          <input
+            aria-label="Nom de la configuration"
+            placeholder="Nom de la configuration"
+            maxLength={40}
+            value={title}
+            onChange={(e) => titleTo(e.target.value)}
+          />
+          {file ? (
+            <>
+              <button
+                data-sc-scene="import"
+                disabled={unavailable || !title.trim()}
+                onClick={() => run('import')}
+              >
+                Importer
+              </button>
+              <p>
+                8 nouveaux profils · {file.placement.windows.length} fenêtres ·{' '}
+                {file.placement.clients.length} navigateurs. Vérifie l’ordre des écrans avant de rappeler
+                cette copie. Les actions sont exclues.
+              </p>
+              <button onClick={() => preview(null)}>Abandonner</button>
+            </>
+          ) : (
+            <>
+              <button
+                data-sc-scene="store"
+                disabled={unavailable || !title.trim()}
+                onClick={() => run('store')}
+              >
+                Mémoriser
+              </button>
+              <button
+                data-sc-scene="copy"
+                disabled={unavailable || !selected?.views || selected.legacy || !title.trim()}
+                onClick={() => run('copy')}
+              >
+                Dupliquer les 8 profils
+              </button>
+              <button disabled={unavailable || !selected?.views || selected.legacy} onClick={exportFile}>
+                Exporter
+              </button>
+              <p>
+                Copie indépendante sous un nouveau nom. Le fichier contient les dispositions et les libellés,
+                sans actions ni autorisations.
+              </p>
+              <label>
+                Importer un fichier
+                <input type="file" accept=".json,application/json" onChange={read} />
+              </label>
+            </>
+          )}
+        </section>
       </div>
     </details>
   )

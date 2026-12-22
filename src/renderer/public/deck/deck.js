@@ -1,3 +1,16 @@
+import { silhouettes } from './attitude.js'
+import { characterHud } from './character.js'
+import {
+  shortcuts,
+  assignShortcut,
+  shortcutRail,
+  isInstrument,
+  addStation,
+  safetyCover,
+  timbre,
+  clack,
+  mfdTools
+} from './hardware.js'
 import { checkpoint, saveDraft, showHistory } from './revisions.js'
 import { attachTools, applySkin } from './tools.js'
 import { resizeGroup, rates, studioChannel } from './studio.js'
@@ -16,23 +29,23 @@ import {
 import { bindPanelMenu } from './panel-menu.js'
 import { guides, displayGuides, preview } from './workbench.js'
 import { approach, landingDemo, landingPanel } from './approach.js'
-import { gallery } from './gallery.js'
+import { pilotInstrument, otherZone, changeSource, pilotCopies } from './pilot.js'
+import { catalog, searchKey } from './catalog.js'
+import { catalogMap } from './catalog-view.js'
 import { hologram, markImpact } from './hologram.js'
 import { recorder, demoRecorder, engineering, limits, visualLimits } from './engineering.js'
 import { trajectory } from './trajectory.js'
 import { silhouette } from './ships.js'
-import { flightSlope, conflicts, targets, explain, presets, matchProfile } from './workshop.js'
+import { flightSlope, conflicts, targets, explain, matchProfile } from './workshop.js'
 import { instruments, flightFrame, fuelScale } from './flight.js'
 import { themes, themeChoice, identify } from './themes.js'
 import { directions, sectors, redistribute, targetPath } from './shields.js'
 import {
-  careers,
   crewLayout,
   fuelHistory,
   autonomy,
   consumption,
   clockText,
-  careerLayout,
   mechanisms,
   channels,
   energyActions,
@@ -165,6 +178,7 @@ for (const [key, [name]] of Object.entries(themes)) $('theme').add(new Option(na
 $('theme').onchange = () => {
   config.theme = themeChoice($('theme').value)
   applyTheme()
+  personalCards()
   paintHud()
   bootTheme = null
   updateStatus()
@@ -191,6 +205,8 @@ function dim(value) {
   const level = Math.min(100, Math.max(20, Number(value) || 100))
   $('quickNight').setAttribute('aria-pressed', level <= 45)
   $('quickNight').title = level <= 45 ? 'Revenir au jour' : 'Mode nuit'
+  document.documentElement.toggleAttribute('data-night', level <= 45)
+  document.documentElement.style.setProperty('--backlight', level / 100)
   $('brightness').value = level
   $('percent').textContent = level + ' %'
   document.documentElement.style.setProperty('--night', 1 - level / 100)
@@ -234,11 +250,13 @@ function chime(flags) {
     const at = sound.currentTime + i * 0.42
     const tone = sound.createOscillator(),
       gain = sound.createGain()
-    tone.frequency.value = frequencies[flag] || 500
+    const { ratio, wave } = timbre(document.documentElement.dataset.theme)
+    tone.type = wave
+    tone.frequency.value = (frequencies[flag] || 500) * ratio
     tone.frequency.setValueAtTime(tone.frequency.value, at)
     tone.frequency.setValueAtTime(tone.frequency.value * 0.72, at + 0.13)
     gain.gain.setValueAtTime(0, at)
-    gain.gain.linearRampToValueAtTime(0.08, at + 0.02)
+    gain.gain.linearRampToValueAtTime(wave === 'square' ? 0.035 : 0.08, at + 0.02)
     gain.gain.linearRampToValueAtTime(0, at + 0.32)
     tone.connect(gain).connect(sound.destination)
     tone.start(at)
@@ -369,6 +387,9 @@ $('overlay').onclick = async () => {
   $('overlay').textContent = on ? 'Masquer le HUD transparent' : 'Afficher le HUD transparent'
 }
 
+function category(id) {
+  if (studio) window.parent.postMessage({ type: 'studio-category', id }, '*')
+}
 function tab(id) {
   discardImport()
   $('fleetNotice').textContent = storageWarning
@@ -378,18 +399,28 @@ function tab(id) {
     $(el.dataset.tab).hidden = !active
   }
   if (id === 'models') previews()
+  else category(id)
   $('fleet').scrollTop = 0
 }
-for (const button of $('profileTabs').children) button.onclick = () => tab(button.dataset.tab)
-$('fromTemplate').onclick = () => {
-  $('modelType').value = 'career'
-  $('findShip').value = ''
-  tab('models')
+function libraryTab(id) {
+  if (id === 'brands' || id === 'models') {
+    $('modelType').value = id === 'brands' ? 'brand' : 'career'
+    $('findShip').value = ''
+    tab('models')
+  } else if (['personal', 'display', 'transfer'].includes(id)) tab(id)
 }
+for (const button of $('profileTabs').children) button.onclick = () => tab(button.dataset.tab)
+$('fromTemplate').onclick = () => libraryTab('models')
 function filterShips() {
-  const q = $('findShip').value.toLocaleLowerCase().trim()
-  for (const b of $('minis').children) b.hidden = !b.textContent.toLocaleLowerCase().includes(q)
-  $('noModel').hidden = !!$('minis').querySelector('button:not([hidden])')
+  const q = searchKey($('findShip').value)
+  let count = 0
+  for (const b of $('minis').children) {
+    b.hidden = !b.dataset.search.includes(q)
+    if (!b.hidden) count++
+  }
+  $('modelCount').textContent = count + (count > 1 ? ' modèles' : ' modèle')
+  $('noModel').hidden = count !== 0
+  $('minis').scrollTop = 0
 }
 $('findShip').oninput = filterShips
 $('modelType').onchange = () => {
@@ -397,37 +428,13 @@ $('modelType').onchange = () => {
   discardImport()
   previews()
 }
-function miniature(layout, index) {
-  const map = document.createElement('div')
-  map.className = 'miniMap'
-  const detail = layout.details[index] || layout.details[0]
-  const theme = themeChoice(layout.theme)
-  map.style.setProperty('--mini', (themes[theme] || themes.lira)[1])
-  const keys = layout.pages[index] || layout.pages[0]
-  const screens = screenList(detail)
-  detail.boxes.forEach((box, i) => {
-    if (detail.hidden?.includes(i)) return
-    const tile = document.createElement('span')
-    const hud = screens[i - keys.length]
-    if (hud) tile.innerHTML = icon(readings[hud.source][1])
-    else tile.className = 'miniPad'
-    Object.assign(tile.style, {
-      left: box.x + '%',
-      top: box.y + '%',
-      width: box.w + '%',
-      height: box.h + '%'
-    })
-    map.append(tile)
-  })
-  return map
-}
 function profileCard(name, layout, hint, open, index = 0) {
   const button = document.createElement('button')
   const title = document.createElement('strong')
   title.textContent = name
   const caption = document.createElement('small')
   caption.textContent = hint
-  button.append(title, miniature(layout, index), caption)
+  button.append(title, catalogMap(layout, index), caption)
   button.onclick = open
   return button
 }
@@ -436,7 +443,7 @@ function personalCards() {
   $('savedProfiles').replaceChildren(
     ...current.entries.map((entry, i) => {
       const source = (entry.origin || (entry.imported ? 'Importé' : 'Personnel'))
-        .replace(/^Métier · /, 'Base ')
+        .replace(/^Métier · /, 'Métier ')
         .replace(/^Vaisseau · /, 'Base ')
       const ship = entry.model || entry.autoShip
       const hint =
@@ -446,7 +453,13 @@ function personalCards() {
         ' p. · ' +
         source +
         (ship ? ' · ' + ship : '')
-      const button = profileCard(entry.name, entry.layout, hint, () => switchProfile(i), entry.last)
+      const button = profileCard(
+        entry.name,
+        entry.layout,
+        hint,
+        () => switchProfile(i),
+        lastProfilePage(entry)
+      )
       button.setAttribute('aria-pressed', current.active === i)
       return button
     })
@@ -454,31 +467,41 @@ function personalCards() {
 }
 function previews() {
   const type = $('modelType').value
+  category(type === 'brand' ? 'brands' : 'models')
+  $('findShip').placeholder = {
+    brand: 'Rechercher un constructeur ou un instrument',
+    career: 'Rechercher un métier ou un instrument',
+    ship: 'Rechercher un vaisseau ou un constructeur',
+    example: 'Rechercher un exemple'
+  }[type]
   const grid = $('minis')
   grid.replaceChildren()
-  function show(name, layout, source, ship, career) {
-    grid.append(
-      profileCard(name, layout, (career || layout.pages.length + ' pages') + ' · Aperçu →', () =>
-        previewImport(name, portable(layout, symbols, colors), source, ship)
-      )
+  for (const { name, layout, origin, ship, hint, catalogId } of catalog(type)) {
+    const card = document.createElement('article')
+    card.dataset.search = searchKey([name, hint, origin, themes[layout.theme]?.[0]].join(' '))
+    const preview = profileCard(name, layout, hint, () =>
+      previewImport(name, layout, origin, ship, catalogId)
     )
+    preview.setAttribute('aria-label', 'Aperçu de ' + name)
+    const footer = document.createElement('footer')
+    const count = document.createElement('small')
+    count.textContent = layout.pages.length + ' pages'
+    const install = document.createElement('button')
+    install.className = 'installModel'
+    const installed = library.entries.find((entry) => entry.catalogId === catalogId)
+    install.textContent = installed ? '✓ Installé' : 'Installer'
+    install.setAttribute('aria-label', installed ? 'Déjà installé · ' + installed.name : 'Installer ' + name)
+    if (installed) install.title = 'Mes cockpits · ' + installed.name
+    install.disabled = !!library.readOnly || !!installed
+    install.onclick = () => {
+      // Un geste répété sur la carte précédente ne doit pas créer une autre copie.
+      if ($('models').hidden || library.entries.some((entry) => entry.catalogId === catalogId)) return
+      installCopy(uniqueName(name, library.entries), layout, origin, { catalogId })
+    }
+    footer.append(count, install)
+    card.append(preview, footer)
+    grid.append(card)
   }
-  if (type === 'career') {
-    show('Standard', upgrade(fresh()), 'Base standard')
-    for (const career of Object.keys(careers)) {
-      const layout = careerLayout(career, upgrade(fresh()))
-      layout.theme = config.theme
-      show(career, layout, 'Métier · ' + career)
-    }
-  } else if (type === 'ship') {
-    for (const [name, theme, career, , [left, right]] of presets) {
-      const layout = careerLayout(career, upgrade(fresh()))
-      layout.theme = theme
-      layout.details[0].hud[0].source = left
-      layout.details[0].hud[1].source = right
-      show(name, layout, 'Vaisseau · ' + name, name, career)
-    }
-  } else for (const { name, layout } of gallery()) show(name, layout, 'Exemple')
   filterShips()
 }
 function fleet() {
@@ -516,7 +539,7 @@ function fleet() {
       (studioContext.model || (studioContext.connected ? 'Connecté au jeu' : 'Démonstration')) +
       ' · ' +
       entry.name
-    $('profileTitle').textContent = 'COCKPIT ' + slot + '  /  PROFILS ET RÉGLAGES'
+    $('profileTitle').textContent = 'COCKPIT ' + slot + '  /  BIBLIOTHÈQUE'
     $('linkModel').hidden = !studioContext.model && !entry.model && !entry.autoShip
     $('linkModel').disabled = $('linkModel').hidden
     if (entry.model || entry.autoShip)
@@ -524,11 +547,16 @@ function fleet() {
   }
   $('profiles').textContent = managed ? 'Studio ↗' : 'Profils · ' + entry.name
 }
-function previewImport(name, layout, origin = 'Importé', ship) {
+function previewImport(name, layout, origin = 'Importé', ship, catalogId) {
   incoming = { name: name.trim().slice(0, 36) || 'Profil', layout }
   $('incomingName').textContent = incoming.name
   incoming.origin = origin
   incoming.ship = ship
+  incoming.catalogId = catalogId
+  $('install').textContent =
+    catalogId && library.entries.some((entry) => entry.catalogId === catalogId)
+      ? 'Installer une autre copie'
+      : 'Installer la copie'
   $('copyName').value = uniqueName(incoming.name, library.entries)
   $('linkNewLabel').hidden = !ship
   $('linkNew').checked = false
@@ -546,7 +574,7 @@ function previewImport(name, layout, origin = 'Importé', ship) {
       instruments.textContent = screenList(detail)
         .map((h) => readings[h.source][0])
         .join(' · ')
-      item.append(miniature(layout, i), title, instruments)
+      item.append(catalogMap(layout, i), title, instruments)
       return item
     })
   )
@@ -574,12 +602,22 @@ $('install').onclick = () => {
     $('fleetNotice').textContent = 'Choisis un nom différent pour cette copie.'
     return $('copyName').select()
   }
-  const link = ship && $('linkNew').checked
-  if (link) for (const p of library.entries) if (p.autoShip === ship) delete p.autoShip
+  installCopy(name, layout, origin, {
+    autoShip: $('linkNew').checked ? ship : undefined,
+    catalogId: incoming.catalogId
+  })
+}
+function installCopy(name, layout, origin, options) {
+  if (editing || !$('fleet').open) return
+  if (!addProfile(name, structuredClone(layout), origin, options)) {
+    $('fleetNotice').scrollIntoView({ block: 'nearest' })
+    return
+  }
   tab('personal')
-  if (addProfile(name, layout, origin, link ? ship : undefined))
-    $('fleetNotice').textContent = name + ' · profil personnel actif'
-  $('savedProfiles').lastElementChild?.scrollIntoView({ block: 'nearest' })
+  $('fleetNotice').textContent = name + ' · installé et actif sur le cockpit ' + slot
+  const active = $('savedProfiles').lastElementChild
+  active?.scrollIntoView({ block: 'nearest' })
+  active?.focus({ preventScroll: true })
 }
 function openLibrary() {
   $('withImages').checked = false
@@ -628,20 +666,42 @@ $('rename').onclick = () => {
     render()
   }
 }
-function addProfile(name, layout, origin = 'Personnel', autoShip, last = 0) {
-  const entries = library.entries
+function addProfile(name, layout, origin = 'Personnel', { autoShip, last = 0, catalogId } = {}) {
+  // Ne modifier ni le profil affiché ni les associations si le stockage
+  // a changé depuis l'ouverture du Studio, est illisible ou manque de place.
+  const previous = library
+  // Le rendu ajoute parfois un MFD central implicite en mémoire. L’installation
+  // conserve les profils tels qu’ils ont été enregistrés, même après renommage.
+  const base = studio && localStorage.getItem(bookKey) === initialBook ? bookFor() : previous
+  const entries = base.entries.map((entry) => {
+    if (!autoShip || entry.autoShip !== autoShip) return entry
+    const copy = { ...entry }
+    delete copy.autoShip
+    return copy
+  })
   entries.push({
     name: uniqueName(name, entries),
     layout,
     last,
     origin,
+    catalogId,
     autoShip,
     imported: origin === 'Importé'
   })
-  return switchProfile(entries.length - 1)
+  library = { ...base, entries, active: entries.length - 1 }
+  if (!persist()) {
+    library = previous
+    return false
+  }
+  config = profile().layout
+  page = lastProfilePage(profile())
+  selected = 0
+  $('fleetNotice').textContent = ''
+  render()
+  return true
 }
 $('clone').onclick = () =>
-  addProfile(profile().name.slice(0, 28) + ' · copie', structuredClone(config), 'Personnel', undefined, page)
+  addProfile(profile().name.slice(0, 28) + ' · copie', structuredClone(config), 'Personnel', { last: page })
 $('deleteProfile').onclick = () => {
   const b = library
   if (b.entries.length > 1 && confirm('Supprimer le profil « ' + profile().name + ' » et ses pages ?')) {
@@ -928,7 +988,27 @@ function actionSelect(item, title = 'Action proposée par le jeu', attach) {
       item.gameAction = value
       attach?.(item)
     } else delete item.gameAction
+    if (copy) copy.disabled = !value
     paint()
+  }
+  let copy
+  function offerCopy() {
+    if (!studio || config.pages[page][selected] !== item) return
+    const peers = pilotCopies(config, page, selected)
+    if (!peers.length) return
+    copy = document.createElement('button')
+    copy.textContent = 'Copier l’action vers ' + peers.map((p) => p.name).join(' · ')
+    copy.disabled = !item.gameAction
+    copy.onclick = () => {
+      if (!editing || !item.gameAction || config.pages[page][selected] !== item) return
+      const targets = pilotCopies(config, page, selected)
+      if (targets.length !== peers.length || targets.some((p, i) => p.dest !== peers[i].dest))
+        return inspector()
+      for (const { dest } of targets) dest.gameAction = item.gameAction
+      trackEdit()
+      inspector()
+    }
+    $('fields').append(copy)
   }
   const label = document.createElement('label')
   label.textContent = title
@@ -944,6 +1024,7 @@ function actionSelect(item, title = 'Action proposée par le jeu', attach) {
     field.oninput = () => {
       const name = field.value.trim()
       if (name && !/^[a-z0-9_][a-z0-9_.:-]{0,159}$/i.test(name)) {
+        if (copy) copy.disabled = true
         hint.textContent = 'Identifiant invalide · affectation précédente conservée'
         return
       }
@@ -952,6 +1033,7 @@ function actionSelect(item, title = 'Action proposée par le jeu', attach) {
     }
     label.append(field)
     $('fields').append(label, hint)
+    offerCopy()
     return
   }
   const select = document.createElement('select')
@@ -993,6 +1075,7 @@ function actionSelect(item, title = 'Action proposée par le jeu', attach) {
   label.append(select)
   refreshHint()
   $('fields').append(label, hint)
+  offerCopy()
 }
 async function request(command) {
   if (command && (studio || draft || engineeringMode)) return 'Commandes suspendues'
@@ -1024,7 +1107,7 @@ function voiceFeedback() {
   $('feedback').textContent = 'Micro · ' + event.result
 }
 async function press(item, button) {
-  if (!live || editing || window.liraProjection) return
+  if (!live || editing || window.liraProjection || !alertData()) return
   const action = binding(item)
   if (!action || pending || !controls()?.ticket) return
   const ticket = controls().ticket
@@ -1045,7 +1128,9 @@ async function press(item, button) {
     button.classList.remove('sending')
   }
 }
+const showCharacter = managed ? characterHud(slot) : null
 function source(next, reason) {
+  showCharacter?.(null)
   if (studio) return
   if (draft) stopPreview()
   closeFocus()
@@ -1108,6 +1193,7 @@ async function poll(origin) {
         $('panelMenu').close()
       }
       if (!live) {
+        showCharacter(snapshot, editing || !!draft || snapshot.studioBusy)
         setTimeout(() => poll(origin), 350)
         return
       }
@@ -1154,10 +1240,12 @@ async function poll(origin) {
         drawCommands()
       render()
     } else if (!editing) refreshInstruments()
+    showCharacter?.(snapshot, editing || !!draft || snapshot.studioBusy)
     setTimeout(() => poll(origin), document.hidden ? 500 : 1000 / cadence)
   } catch (error) {
     if (origin !== epoch) return
     if (managed) {
+      showCharacter(null)
       telemetry = null
       $('commands').close()
       render()
@@ -1198,6 +1286,16 @@ function demoApproach() {
     )
   )
     return null
+  if (config.details[page].bezel === 'pilot') {
+    return {
+      altitude: 1250,
+      radarAltitude: 12,
+      gearState: pilotDemo().gear ? 3 : 1,
+      landed: false,
+      verticalSpeed: -3.2,
+      speed: 18
+    }
+  }
   return landingDemo(performance.now())
 }
 function updateGauge(tile, h) {
@@ -1533,8 +1631,7 @@ function powerPanel(tile, h) {
         if (!e.isTrusted || e.detail !== 1 || editing) return
         if (!live) {
           demoPower[key] = !demoPower[key]
-          damage()
-          updatePower(tile, h)
+          refreshInstruments()
         }
       }
     tile.append(cell)
@@ -1544,7 +1641,7 @@ function powerPanel(tile, h) {
 function updatePower(tile, h) {
   for (const cell of tile.querySelectorAll('[data-circuit]')) {
     const key = cell.dataset.circuit
-    const value = live ? telemetry?.indicators?.[key] : demoPower[key]
+    const value = live ? alertData()?.indicators?.[key] : demoPower[key]
     cell.dataset.state = String(value)
     cell.querySelector('b').textContent = value === true ? 'ON' : value === false ? 'OFF' : '—'
     cell.disabled = live
@@ -1553,10 +1650,34 @@ function updatePower(tile, h) {
 }
 const signalOf = (item) =>
   item.signal ?? (Object.hasOwn(defaultSignals, item.label) ? defaultSignals[item.label] : '')
+// Les états simulés suivent le profil entre ses pages, jamais la télémétrie.
+const pilotStates = new WeakMap()
+const pilotSwitch = (item) => ['key', 'lever', 'guard'].includes(item.mechanism || 'key')
+function pilotDemo() {
+  if (!pilotStates.has(config))
+    pilotStates.set(config, { lights: true, gear: false, vtol: false, doors: false, lock: true })
+  return pilotStates.get(config)
+}
+function pilotSignal(item) {
+  return signalOf(item) || (item.symbol === 'lock' ? 'lock' : '')
+}
+function pilotLights() {
+  config.pages[page].forEach((item, i) => {
+    if (!pilotSwitch(item)) return
+    const pad = $('pads').children[i]
+    const key = pilotSignal(item)
+    const source = Object.hasOwn(demoPower, key) ? demoPower : pilotDemo()
+    const active = Object.hasOwn(source, key) ? source[key] : states.has(item)
+    pad.classList.toggle('on', active)
+    pad.querySelector('em').textContent = active ? 'ON' : 'OFF'
+    if (!editing) pad.setAttribute('aria-pressed', active)
+  })
+}
 function updateStatus() {
   voiceFeedback()
   damage()
   const sourceData = alertData()
+  if (live && (!sourceData || !controls())) disarm()
   const flags = warnings(sourceData, thresholds)
   if (sourceData?.impact) flags.unshift('Impact')
   if (Number.isFinite(sourceData?.health) && sourceData.health <= 0.3) {
@@ -1582,6 +1703,7 @@ function updateStatus() {
   $('alerts').textContent = flags.length ? '⚠ ' + flags.join(' · ') : ''
   $('alerts').hidden = !flags.length
   if (!live) {
+    if (config.details[page].bezel === 'pilot') pilotLights()
     config.pages[page].forEach((item, i) => {
       if (item.mechanism === 'lamp')
         $('pads').children[i].classList.toggle(
@@ -1595,7 +1717,7 @@ function updateStatus() {
     const pad = $('pads').children[i]
     const key = signalOf(item)
     if (!key) return
-    const value = telemetry?.indicators?.[key]
+    const value = sourceData?.indicators?.[key]
     pad.dataset.state = String(value)
     pad.querySelector('em').textContent = value === true ? 'ON' : value === false ? 'OFF' : '—'
     if (!editing) pad.setAttribute('aria-pressed', value === true)
@@ -1608,8 +1730,11 @@ let samples = []
 const demoSamples = Array.from({ length: 61 }, (_, i) => ({ t: i * 1000, value: 0.76 - i / 1500 }))
 const checks = new Map()
 function readout(tile, h) {
+  const pilot = config.details[page].bezel === 'pilot'
   const data = live
-    ? telemetry
+    ? pilot || h.source >= 22
+      ? alertData()
+      : telemetry
     : {
         health: 0.98,
         faces: demoFaces,
@@ -1624,11 +1749,24 @@ function readout(tile, h) {
         verticalSpeed: 6,
         heading: 63,
         indicators: demoPower,
-        ...demoApproach()
+        ...demoApproach(),
+        ...(pilot &&
+          demoHit && {
+            health: demoHit.health,
+            shield: demoHit.shield,
+            faces: demoHit.faces,
+            faceCount: demoHit.faceCount,
+            impact: demoHit.impact
+          })
       }
   const pct = (v) => (Number.isFinite(v) ? Math.round(v * 100) + ' %' : '—')
   const unit = (v, u) => (Number.isFinite(v) ? Math.round(v) + u : '—')
   const panel = tile.querySelector('.readout')
+  if (h.source >= 22 || (pilot && h.source === 14)) {
+    panel.update ??= pilotInstrument(panel, h.source)
+    panel.update(!live && h.source === 14 ? { ...data, approach: approach(data) } : data)
+    return
+  }
   if (h.source === 20 || h.source === 21) {
     panel.update ??= engineering(
       panel,
@@ -1685,6 +1823,9 @@ function readout(tile, h) {
       h.source === 11
         ? trajectory(panel)
         : hologram(panel, {
+            pilot,
+            variant: h.silhouette,
+            fixed: h.fixed,
             interactive: !editing && !window.liraProjection,
             demo: !live,
             onImpact: previewImpact,
@@ -1815,8 +1956,10 @@ function soundEffect(kind, item = {}, preview = false) {
   try {
     const ctx = (effectsAudio ??= new AudioContext())
     if (ctx.state === 'suspended') ctx.resume()
-    const style = document.documentElement.dataset.finish
-    const tone = { industrial: 0.7, technical: 1.15, luxury: 1.32, sport: 0.9 }[style] || 1
+    const brand = document.documentElement.dataset.theme
+    const tone = timbre(brand).ratio
+    if ((!item.sound || item.sound === 'relay') && kind !== 'boot')
+      clack(ctx, kind, brand, volume * (preview ? 1 : strength()))
     const f =
       { soft: 420, relay: 145, digital: 960 }[item.sound] ||
       tone * ({ key: 380, lever: 170, dial: 790, guard: 125, selector: 520, boot: 1320 }[kind] || 300)
@@ -2083,9 +2226,61 @@ function refreshInstruments() {
   }
   updateStatus()
 }
+function compose() {
+  if (!editing || document.querySelector('dialog[open]')) return
+  const detail = config.details[page]
+  const screens = screenList(detail)
+  $('mfdTools').hidden = true
+  $('screensTitle').textContent = 'Composer · ' + detail.name
+  $('sources').replaceChildren()
+  const zones = screens
+    .map((h, i) => ({ h, i, box: detail.boxes[count() + i] }))
+    .filter(({ h, i }) => !ornament(h.source) && !detail.hidden?.includes(count() + i))
+    .sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x)
+  for (const [j, { h, i }] of zones.entries()) {
+    const button = document.createElement('button')
+    button.innerHTML = icon(readings[h.source][1]) + (j + 1) + ' · ' + readings[h.source][0]
+    button.onclick = () => {
+      $('screens').close()
+      if (detail !== config.details[page] || !editing) return
+      selectItem(count() + i)
+      chooseScreen(i)
+    }
+    $('sources').append(button)
+  }
+  const add = document.createElement('button')
+  add.textContent = '+ Ajouter un panneau'
+  add.onclick = () => {
+    $('screens').close()
+    chooseScreen(null, true)
+  }
+  $('sources').append(add)
+  for (const [kind, name] of [
+    ['console', '+ Page Console'],
+    ['blank', '+ Page libre']
+  ]) {
+    const button = document.createElement('button')
+    button.textContent = name
+    button.disabled = config.pages.length >= 24
+    button.onclick = () => {
+      $('screens').close()
+      if (!editing || detail !== config.details[page] || !addStation(config, kind)) return
+      tools.clear()
+      selected = 0
+      page = config.pages.length - 1
+      render()
+      trackEdit()
+    }
+    $('sources').append(button)
+  }
+  $('closeScreens').textContent = 'Annuler'
+  $('screens').boundPage = detail
+  $('screens').showModal()
+}
 function chooseScreen(index, adding = false) {
   const detail = config.details[page]
-  const h = screenList(detail)[index]
+  const screens = screenList(detail)
+  const h = screens[index]
   $('sources').replaceChildren()
   const draft = editing
   $('screensTitle').textContent = adding
@@ -2093,21 +2288,44 @@ function chooseScreen(index, adding = false) {
     : draft
       ? 'Changer de panneau'
       : 'Écran multifonction'
-  readings.forEach(([name, symbol], source) => {
+  const panel = $('mfdTools')
+  panel.hidden = draft || adding || detail.bezel !== 'pilot'
+  if (!panel.hidden) {
+    $('screensTitle').textContent =
+      'MFD ' + String(index + 1).padStart(2, '0') + ' · ' + readings[h.source][0]
+    mfdTools(panel, h, (preview) => {
+      if (editing || detail !== config.details[page] || !$('screens').open) return
+      const tile = $('hud').querySelector('[data-screen="' + index + '"]')
+      if (tile) instrumentLight(tile, h)
+      if (!preview) {
+        soundEffect('dial')
+        persist()
+      }
+    })
+  }
+  const priority = detail.bezel === 'pilot' ? [22, 19, 23, 14, 4, 24] : []
+  const order = [...new Set([...priority, ...readings.keys()])]
+  order.forEach((source) => {
+    const [name, symbol] = readings[source]
     if (!draft && ornament(source)) return
     const option = document.createElement('button')
-    option.innerHTML = icon(symbol) + name
+    const swap = !adding && otherZone(detail, screens, index, source) !== -1
+    option.innerHTML = icon(symbol) + name + (swap ? ' ⇄' : '')
+    if (swap) option.title = 'Échanger avec ' + readings[h.source][0]
     option.setAttribute('aria-pressed', h?.source === source)
     option.onclick = () => {
       $('screens').close()
       if (config.details[page] !== detail || editing !== draft) return
       if (adding) return insertScreen({ source, style: 'Arc', color: 'blue' })
-      h.source = source
+      changeSource(detail, screens, index, source)
       if (!draft) persist()
       render()
+      if (draft) trackEdit()
     }
     $('sources').append(option)
   })
+  $('closeScreens').textContent = $('mfdTools').hidden ? 'Annuler' : 'Fermer'
+  $('screens').boundPage = detail
   $('screens').showModal()
 }
 $('closeScreens').onclick = () => $('screens').close()
@@ -2406,7 +2624,20 @@ function softKeys(tile, item) {
   key('▶', 'MFD suivant', () => (item.source = adjacentSource(item.source, 1)))
   tile.append(rail)
 }
+function instrumentLight(tile, h) {
+  const brightness = Math.max(20, Math.min(100, h.brightness ?? 100)) * (h.night ? 0.4 : 1)
+  tile.style.filter = brightness === 100 ? '' : 'brightness(' + brightness + '%)'
+}
+// Mesure le cadre extérieur pour ne pas osciller quand la rangée réduit l'écran.
+const railSize = new ResizeObserver((entries) => {
+  for (const {
+    target,
+    borderBoxSize: [{ inlineSize: w, blockSize: h }]
+  } of entries)
+    target.classList.toggle('withRail', w >= 170 && h >= 245)
+})
 function paintHud() {
+  railSize.disconnect()
   $('hud').replaceChildren()
   const detail = config.details[page]
   const screens = screenList(detail)
@@ -2415,8 +2646,8 @@ function paintHud() {
     const h = screens[i]
     const tile = document.createElement(editing ? 'button' : 'div')
     tile.dataset.screen = i
-    const brightness = Math.max(20, Math.min(100, h.brightness ?? 100)) * (h.night ? 0.4 : 1)
-    if (brightness !== 100) tile.style.filter = 'brightness(' + brightness + '%)'
+    tile.dataset.source = h.source
+    instrumentLight(tile, h)
     tile.className = 'instrument ' + h.color
     if (h.tint)
       for (const property of ['--cyan', '--hud-lit', '--hud-digits', 'color'])
@@ -2450,6 +2681,21 @@ function paintHud() {
     }
     if (!editing && !draft && !ornament(h.source) && !window.liraProjection) {
       if (detail.bezel === 'physical') softKeys(tile, h)
+      if (detail.bezel === 'pilot') {
+        railSize.observe(tile, { box: 'border-box' })
+        tile.append(
+          shortcutRail(h, i, readings, (id) => {
+            if (editing || draft || detail !== config.details[page] || !tile.isConnected || id === h.source)
+              return
+            soundEffect('key')
+            changeSource(detail, screens, i, id)
+            persist()
+            paintHud()
+            showFocus()
+            rememberView()
+          })
+        )
+      }
       const menu = document.createElement('button')
       menu.className = 'mfdMenu'
       menu.textContent = 'MFD ▾'
@@ -2471,6 +2717,13 @@ function paintHud() {
     $('hud').append(tile)
   }
 }
+function disarm() {
+  $('pads')
+    .querySelectorAll('.openGuard')
+    .forEach((button) => button.dispatchEvent(new Event('closeguard')))
+}
+window.addEventListener('blur', disarm)
+document.addEventListener('visibilitychange', disarm)
 function paint() {
   $('board').dataset.bezel = config.details[page].bezel || 'standard'
   $('board').classList.toggle('illustrated', !!config.wallpaper)
@@ -2500,12 +2753,18 @@ function paint() {
     button.classList.toggle('selected', editing && selected === i)
     button.setAttribute('aria-pressed', editing ? selected === i : !live && states.has(item))
     button.innerHTML = icon(item.symbol) + '<span class="keyname"></span><kbd></kbd><em></em>'
+    button.toggleAttribute('data-long', item.label?.length > 8)
     button.dataset.mechanism = item.mechanism || 'key'
+    button.classList.toggle('pilotControl', pilotSwitch(item) || item.mechanism === 'dial')
     if (['lever', 'dial', 'guard'].includes(item.mechanism)) {
       const part = document.createElement('i')
       part.className = 'mechanical'
       part.setAttribute('aria-hidden', 'true')
-      if (item.mechanism === 'guard') part.textContent = 'SOULEVER'
+      if (item.mechanism === 'guard') {
+        if (config.details[page].bezel === 'pilot') {
+          part.innerHTML = '<b>OK</b><i>Lever</i>'
+        } else part.textContent = 'SOULEVER'
+      }
       if (item.mechanism === 'dial') part.innerHTML = '<b class="plus">+</b>'
       button.prepend(part)
     }
@@ -2520,14 +2779,17 @@ function paint() {
     const badge = button.querySelector('kbd')
     if (live) {
       const minus = item.mechanism === 'dial' && binding(item.minus || {})
-      const assigned = binding(item) || minus
+      const plus = binding(item)
+      const assigned = plus || minus
       const configured = item.gameAction || (item.mechanism === 'dial' && item.minus?.gameAction)
       const quick =
         controls()?.actions.length && !configured && !['lamp', 'dial', 'selector'].includes(item.mechanism)
       button.disabled = !editing && !assigned && !quick
       if (quick && !editing) button.classList.add('canAssign')
       badge.textContent = assigned
-        ? (minus === assigned ? '− ' : '') + 'Jeu · API'
+        ? item.mechanism === 'dial'
+          ? (minus && plus ? '− / +' : minus ? '−' : '+') + ' API'
+          : 'Jeu · API'
         : configured
           ? 'Bloqué'
           : 'À définir'
@@ -2561,7 +2823,7 @@ function paint() {
       button.dataset.current = '0'
       button.style.setProperty('--angle', '-120deg')
     }
-    let guardUntil = 0
+    const confirmGuard = item.mechanism === 'guard' ? safetyCover(button, $('feedback')) : null
     button.onclick = (event) => {
       if (editing) return event.detail ? undefined : selectItem(i)
       if (!event.isTrusted || event.detail !== 1) return
@@ -2584,19 +2846,7 @@ function paint() {
         }
         return
       }
-      if (item.mechanism === 'guard') {
-        if (performance.now() >= guardUntil) {
-          guardUntil = performance.now() + 4000
-          button.classList.add('openGuard')
-          $('feedback').textContent = 'Capot ouvert · confirme sous 4 s'
-          setTimeout(() => {
-            if (performance.now() >= guardUntil) button.classList.remove('openGuard')
-          }, 4050)
-          return
-        }
-        guardUntil = 0
-        button.classList.remove('openGuard')
-      }
+      if (confirmGuard && ((live && !alertData()) || !confirmGuard())) return
       if (item.mechanism === 'dial') {
         const box = button.getBoundingClientRect()
         const direction = event.clientX < box.left + box.width / 2 ? -1 : 1
@@ -2605,11 +2855,13 @@ function paint() {
           $('feedback').textContent = 'Sens non affecté'
           return
         }
-        button.style.setProperty('--turn', direction * 32 + 'deg')
-        setTimeout(() => button.style.setProperty('--turn', '0deg'), 260)
-        if (live) press(target, button)
-        else {
+        if (live) {
+          button.style.setProperty('--turn', direction * 32 + 'deg')
+          setTimeout(() => button.style.setProperty('--turn', '0deg'), 260)
+          press(target, button)
+        } else {
           const level = Math.min(10, Math.max(0, Number(button.dataset.level ?? 5) + direction))
+          button.style.setProperty('--turn', (level - 5) * 24 + 'deg')
           button.dataset.level = level
           button.querySelector('kbd').textContent = level + ' / 10'
         }
@@ -2619,10 +2871,21 @@ function paint() {
         press(item, button)
         return
       }
+      if (config.details[page].bezel === 'pilot' && pilotSwitch(item)) {
+        const key = pilotSignal(item)
+        const source = Object.hasOwn(demoPower, key) ? demoPower : pilotDemo()
+        if (Object.hasOwn(source, key)) {
+          source[key] = !source[key]
+          refreshInstruments()
+          $('feedback').textContent = item.label + (source[key] ? ' · ON' : ' · OFF') + ' · Simulation'
+          return
+        }
+      }
       if (states.has(item)) states.delete(item)
       else states.add(item)
       button.classList.toggle('on', !live && states.has(item))
       button.setAttribute('aria-pressed', states.has(item))
+      if (config.details[page].bezel === 'pilot') pilotLights()
       $('feedback').textContent =
         (item.label || 'Bouton') + ' · ' + (states.has(item) ? 'Activé' : 'Désactivé') + ' en simulation'
     }
@@ -2659,7 +2922,7 @@ function input(title, item, prop, options) {
   const field = document.createElement(options ? 'select' : 'input')
   if (options) options.forEach((v, i) => field.add(new Option(v, i)))
   else field.maxLength = prop === 'label' ? 13 : 10
-  field.value = item[prop] ?? ''
+  field.value = item[prop] ?? (prop === 'silhouette' ? 0 : '')
   field.oninput = () => {
     if (prop === 'label') item.signal ??= signalOf(item)
     item[prop] = options ? Number(field.value) : field.value
@@ -3168,6 +3431,26 @@ function inspector() {
     }
     light.append(level, slider)
     $('fields').append(light)
+    if (detail.bezel === 'pilot' && !ornament(item.source)) {
+      const keys = shortcuts(item, index)
+      const choices = Object.fromEntries(
+        readings.flatMap(([label], id) => (isInstrument(id) ? [[id, label]] : []))
+      )
+      const group = document.createElement('details')
+      group.className = 'quickSlots'
+      group.innerHTML = '<summary>Raccourcis du MFD</summary>'
+      $('fields').append(group)
+      const fields = keys.map((id, k) => {
+        selectField('Touche ' + (k + 1), choices, String(id), (next) => {
+          assignShortcut(item, index, k, +next)
+          shortcuts(item, index).forEach((value, i) => (fields[i].value = String(value)))
+          trackEdit()
+        })
+        const label = $('fields').lastElementChild
+        group.append(label)
+        return label.querySelector('select')
+      })
+    }
     const tint = document.createElement('label')
     tint.textContent = 'Teinte de l’instrument'
     const picker = document.createElement('input')
@@ -3209,8 +3492,10 @@ function inspector() {
       return
     }
     if (item.source === 19) {
+      input('Silhouette 3D', item, 'silhouette', silhouettes)
+      row('Inclinaison', [[false, 'Estimée'], [true, 'Fixe']], !!item.fixed, (v) => (item.fixed = v))
       $('fields').append(
-        'Vue 3D générique. Glisse pour tourner en Pilotage. Le ? indique une face probable, sans position de dégât.'
+        'Le cap et les vitesses donnent une inclinaison illustrative. Glisse pour passer en vue libre. Reviens en 3D pour reprendre le suivi. Le ? indique une face probable.'
       )
       if (!live)
         row(
@@ -3259,6 +3544,10 @@ function inspector() {
       item.mechanism = v
       render()
     })
+    if (item.mechanism === 'guard')
+      $('fields').append('Deux appuis distincts en local. Le capot se referme après 4 s.')
+    if (item.mechanism === 'dial' || item.mechanism === 'guard')
+      $('fields').append('Sur le réseau, ce mécanisme est en lecture seule.')
     if (item.mechanism === 'dial' && (live || studio)) {
       actionSelect(item.minus || {}, 'Rotation −', (minus) => {
         item.minus = minus
@@ -3319,7 +3608,21 @@ function tabs() {
   $('pages').replaceChildren()
   config.details.forEach(({ name }, i) => {
     const tab = document.createElement('button')
-    tab.innerHTML = icon(pages[i]?.[0] || 'pilot')
+    const symbol =
+      config.details[i].bezel === 'pilot' &&
+      {
+        Vol: 'pilot',
+        Approche: 'gear',
+        Systèmes: 'system',
+        Console: 'system',
+        Minage: 'scan',
+        Transport: 'cargo',
+        Combat: 'shield',
+        Exploration: 'nav',
+        Course: 'clock',
+        Récupération: 'wrench'
+      }[name]
+    tab.innerHTML = icon(typeof symbol === 'string' ? symbol : pages[i]?.[0] || 'pilot')
     tab.append(name || 'Page ' + (i + 1))
     tab.setAttribute('aria-pressed', page === i)
     tab.onclick = () => {
@@ -3421,6 +3724,7 @@ function restoreDeck(view) {
   persist()
 }
 function render() {
+  if ($('screens').open && $('screens').boundPage !== config.details[page]) $('screens').close()
   if ($('panelMenu').open) $('panelMenu').close()
   document.body.classList.toggle('editing', editing)
   document.querySelector('aside').hidden = !editing
@@ -3440,6 +3744,12 @@ function render() {
   $('source').disabled = editing
   $('profiles').disabled = $('immersive').disabled = editing
   fleet()
+  const flightDeck = managed && config.details[page].bezel === 'pilot'
+  document.body.classList.toggle('pilotDeck', flightDeck)
+  if (flightDeck) {
+    $('profiles').textContent = 'Studio'
+    $('commandStatus').before($('pages'))
+  } else if ($('pages').parentElement !== $('board').parentElement) $('board').after($('pages'))
   tabs()
   paint()
   showFocus()
@@ -3967,7 +4277,12 @@ if (studio) {
       }
       return
     }
-    if (testState || $('fleet').open) return
+    if (testState) return
+    if ($('fleet').open) {
+      if (data.command === 'library') libraryTab(data.tab)
+      return
+    }
+    if (data.command === 'compose') return compose()
     if (data.command === 'library') {
       if (document.querySelector('dialog[open]'))
         return state('Ferme le panneau ouvert avant de gérer les profils.', lastPreview)
@@ -3980,11 +4295,16 @@ if (studio) {
         state('Enregistre ou annule la disposition avant de gérer les profils.', lastPreview)
         return
       }
+      // L'éditeur matérialise les cadrans centraux des anciens profils.
+      // Repartir des données enregistrées pour laisser ces profils intacts.
       editing = false
+      library = bookFor()
+      initialBook = localStorage.getItem(bookKey)
       config = profile().layout
+      page = lastProfilePage(profile())
       document.body.classList.add('libraryOpen')
       openLibrary()
-      if (['personal', 'models', 'display', 'transfer'].includes(data.tab)) tab(data.tab)
+      libraryTab(data.tab)
       window.parent.postMessage({ type: 'studio-mode', mode: 'profiles' }, '*')
       return
     }

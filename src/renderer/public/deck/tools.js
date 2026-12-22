@@ -131,7 +131,7 @@ export function attachTools({ detail, items, selected, choose, editing, soundEff
   for (const prop of ['shape', 'opacity', 'glow', 'sound', 'volume'])
     $(prop).oninput = () => {
       const b = button()
-      if (['shape', 'sound'].includes(prop) && !$(prop).value) delete b.shape
+      if (['shape', 'sound'].includes(prop) && !$(prop).value) delete b[prop]
       else b[prop] = ['shape', 'sound'].includes(prop) ? $(prop).value : Number($(prop).value)
       paint()
     }

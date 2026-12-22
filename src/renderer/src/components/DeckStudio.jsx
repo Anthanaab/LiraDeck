@@ -54,6 +54,24 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
   const [screens, setScreens] = useState([])
   const [slot, setSlot] = useState(request.slot)
   const [mode, setMode] = useState('edit')
+  const [category, setCategory] = useState('personal')
+  const [ships, setShips] = useState(false)
+  function closeShips() {
+    dialog.current.querySelector('.rigControls').open = false
+  }
+  function libraryButton(tab, label) {
+    return (
+      <button
+        aria-pressed={!ships && mode === 'profiles' && category === tab}
+        onClick={() => {
+          closeShips()
+          send('library', { tab })
+        }}
+      >
+        {label}
+      </button>
+    )
+  }
   const [target, setTarget] = useState(request)
   const previousRequest = useRef(request)
   const shares = useRef(new Map())
@@ -144,6 +162,10 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
         setMode(data.mode)
         setNotice(data.notice || '')
         reload()
+        return
+      }
+      if (data?.type === 'studio-category') {
+        setCategory(data.id)
         return
       }
       if (data?.type === 'studio-share') {
@@ -239,7 +261,8 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault()
-        if (mode !== 'edit') send('back')
+        if (ships) closeShips()
+        else if (mode !== 'edit') send('back')
         else leave(close)
       }}
     >
@@ -256,6 +279,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
         </span>
         <output role="status">
           {notice ||
+            (ships && 'Configurations multi-écrans') ||
             (mode === 'profiles'
               ? 'Cockpit ' + slot + ' · réglages enregistrés immédiatement'
               : mode === 'test'
@@ -264,8 +288,16 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
                   ? 'Aperçu en direct · commandes suspendues'
                   : 'Cockpit ' + slot + ' · valeurs d’exemple')}
         </output>
-        {mode === 'edit' ? (
+        {ships ? (
           <>
+            <button className="studioApply" onClick={closeShips}>
+              Retour à l’éditeur
+            </button>
+            <button onClick={() => leave(close)}>Fermer</button>
+          </>
+        ) : mode === 'edit' ? (
+          <>
+            <button onClick={() => send('compose')}>Composer</button>
             <button onClick={() => send('test')}>Tester</button>
             <button disabled={!draft} onClick={() => send('cancel')}>
               Annuler
@@ -300,17 +332,22 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
       {current && (
         <>
           <div className="studioTools">
-            {Object.entries({
-              personal: 'Mes profils',
-              models: 'Modèles',
-              display: 'Écran et rôle',
-              transfer: 'Transférer'
-            }).map(([id, label]) => (
-              <button key={id} onClick={() => send('library', { tab: id })}>
-                {label}
-              </button>
-            ))}
-            <RigControls model={liveModel} draft={draft} notice={setNotice} reload={reload} />
+            {libraryButton('personal', 'Mes cockpits')}
+            {libraryButton('brands', 'Constructeurs')}
+            {libraryButton('models', 'Métiers')}
+            <RigControls
+              model={liveModel}
+              screens={screens}
+              draft={draft || mode !== 'edit'}
+              notice={setNotice}
+              reload={reload}
+              onToggle={(open) => {
+                setShips(open)
+                if (open && mode === 'profiles') send('back')
+              }}
+            />
+            {libraryButton('display', 'Écran et rôle')}
+            {libraryButton('transfer', 'Transférer')}
             <button className="launchDeck" onClick={() => window.api.starCitizen.openDeck(slot)}>
               Ouvrir le cockpit {slot} ↗
             </button>

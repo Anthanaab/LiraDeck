@@ -1,3 +1,4 @@
+import { characterView, demoCharacter } from './character.js'
 import { fuelHistory, autonomy } from '../../renderer/public/deck/systems.js'
 import { approach, landingDemo } from '../../renderer/public/deck/approach.js'
 import { createControls } from './actions.js'
@@ -17,7 +18,8 @@ const demo = {
   Approche: { hydrogen_fuel: 0.61, quantum_fuel: 0.42 },
   'Réservoirs vides': { hydrogen_fuel: 0, quantum_fuel: 0 },
   'Sans réservoir quantique': { hydrogen_fuel: 0.54 },
-  'À pied': null
+  'À pied': null,
+  EVA: null
 }
 
 export function createSession(
@@ -26,6 +28,7 @@ export function createSession(
   timers = globalThis,
   log = null
 ) {
+  let character = null
   const history = fuelHistory()
   const impacts = createImpactTracker()
   let rangeMinutes = null
@@ -83,6 +86,7 @@ export function createSession(
     invalidate()
     stop?.()
     stop = undefined
+    character = null
     latest = null
     impacts.reset()
     baseline = null
@@ -91,8 +95,12 @@ export function createSession(
     status = message
   }
   function update(frame) {
+    const person = characterView(frame.actor)
+    // Pendant un changement de siège, l’état à pied prime sur tout bloc véhicule résiduel.
+    if (person) frame = { header: frame.header }
     const next = receiveFuel(latest, frame, now())
     if (!next || next === latest) return
+    character = person
     arrivals.push(next.received)
     while (arrivals.length > 256 || arrivals[0] < next.received - 2000) arrivals.shift()
     const panel = frame.vehicle?.flight?.instruments
@@ -211,7 +219,11 @@ export function createSession(
     trigger: controls.trigger,
     remote: controls.remote,
     deck(source) {
-      return { ...this.snapshot(), controls: controls.info(source) }
+      const view = this.snapshot()
+      // Les constantes n’entrent jamais dans la trame réseau, le journal ou les données vocales.
+      if (source === 'desktop' && character && view.status === character.mode)
+        view.character = { ...character }
+      return { ...view, controls: controls.info(source) }
     },
     disconnect: () => reset(),
     start(phrase, accepted, autoActions = true) {
@@ -237,7 +249,8 @@ export function createSession(
         const instruments = approachDemo ? { ...demo[name], ...landingDemo(now() - origin) } : demo[name]
         update({
           header: { sequence: (latest?.sequence ?? 0n) + 1n },
-          vehicle: {
+          actor: instruments ? undefined : demoCharacter(name),
+          vehicle: instruments && {
             flight: { instruments },
             indicators: approachDemo ? { gear: instruments.gearState === 3 ? true : null } : {}
           }
@@ -252,6 +265,7 @@ export function createSession(
       const view = fuelView(latest, time)
       if (!latest) view.status = status
       const data = view.status === 'Données périmées' ? null : latest
+      if (data && character) view.status = character.mode
       return {
         ...view,
         approach: view.status === 'Flux actif' ? approach(data, log?.limit) : null,

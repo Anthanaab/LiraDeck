@@ -4,6 +4,7 @@ import { decode } from '../src/main/starcitizen/stream.js'
 import { createSession } from '../src/main/starcitizen/session.js'
 import { fresh, upgrade, colors, symbols, readings } from '../src/renderer/public/deck/profiles.js'
 import { portable } from '../src/renderer/public/deck/systems.js'
+import { empty } from '../src/renderer/public/deck/depth.js'
 import { projectShip } from '../src/renderer/public/deck/airframe3d.js'
 
 test('Voyant HIT de la télémétrie · champ absent, non spécifié, nominal, éteint et alertes', () => {
@@ -138,9 +139,10 @@ test('Hologramme · conservation des anciens décors et du nouveau MFD, projecti
   }
   assert.equal(readings[19][0], 'Hologramme 3D')
   for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI, 4 * Math.PI]) {
-    const shape = projectShip(angle, Math.PI / 4)
-    assert.doesNotMatch(shape, /NaN|Infinity|undefined/)
-    assert.match(shape, /polygon/)
+    const { depth, width, height } = projectShip(angle, Math.PI / 4)
+    assert.equal(depth.length, width * height)
+    assert.ok(depth.every(Number.isFinite))
+    assert.ok(depth.some((z) => z !== empty))
   }
 })
 

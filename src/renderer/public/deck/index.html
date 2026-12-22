@@ -7,6 +7,11 @@
     <title>Lira Deck · Cockpit tactile</title>
     <link rel="stylesheet" href="deck.css" />
     <link rel="stylesheet" href="studio.css" />
+    <link rel="stylesheet" href="pilot.css" />
+    <link rel="stylesheet" href="hologram.css" />
+    <link rel="stylesheet" href="hardware.css" />
+    <link rel="stylesheet" href="catalog.css" />
+    <link rel="stylesheet" href="character.css" />
   </head>
   <body>
     <div id="rim" aria-hidden="true"><div id="impactEdge" hidden></div></div>
@@ -65,8 +70,9 @@
         <button id="saveCommands">Enregistrer</button>
       </div>
     </dialog>
-    <dialog id="screens">
+    <dialog id="screens" aria-labelledby="screensTitle">
       <h2 id="screensTitle">Écran multifonction</h2>
+      <div id="mfdTools" hidden></div>
       <div id="sources"></div>
       <button id="closeScreens">Annuler</button>
     </dialog>
@@ -81,6 +87,7 @@
         <strong id="profileTitle">PROFILS DU COCKPIT</strong><i></i><button id="done">Fermer</button>
       </div>
       <p id="shipInfo"></p>
+      <div id="fleetNotice" role="status"></div>
       <div id="profileTabs" role="group" aria-label="Gestion des profils">
         <button data-tab="personal" aria-pressed="true">Mes profils</button>
         <button data-tab="models">Modèles</button>
@@ -89,7 +96,7 @@
       </div>
       <section id="personal" class="profileSection">
         <div class="section">
-          <strong>Mes profils</strong><i></i><button id="fromTemplate">+ Créer un profil</button>
+          <strong>Mes cockpits</strong><i></i><button id="fromTemplate">+ Depuis un modèle</button>
         </div>
         <p>
           Un seul profil pour le jeu et la démonstration. Duplique-le pour créer une variante indépendante.
@@ -112,16 +119,17 @@
       </section>
       <section id="models" class="profileSection" hidden>
         <p>
-          Choisis une base, donne un nom à ta copie et ajoute-la à tes profils. Le modèle d’origine reste
-          disponible.
+          Ouvre une carte pour voir ses pages. <b>Installer</b> active une copie sur ce poste et conserve tes autres profils. Les actions restent à affecter.
         </p>
         <div class="row">
           <select id="modelType" aria-label="Type de modèle">
-            <option value="career">Par métier</option>
+            <option value="brand">Constructeurs</option>
+            <option value="career" selected>Métiers et bases</option>
             <option value="ship">Par vaisseau</option>
             <option value="example">Exemples</option>
           </select>
           <input id="findShip" type="search" placeholder="Filtrer les modèles" aria-label="Filtrer les modèles" />
+          <output id="modelCount"></output>
         </div>
         <div id="minis" class="profileGrid"></div>
         <p id="noModel" hidden>Aucun modèle pour cette recherche.</p>
@@ -131,7 +139,7 @@
           <summary>Mode nuit, sons et immersion</summary>
           <label class="soundCheck"><input id="rimLight" type="checkbox" checked />Contour lumineux · impact, boucliers et coque critique</label>
           <label class="soundCheck"><input id="motion" type="checkbox" checked />Animer les alertes et impacts</label>
-          <label class="soundCheck"><input id="mechanics" type="checkbox" />Sons mécaniques</label>
+          <label class="soundCheck"><input id="mechanics" type="checkbox" />Sons mécaniques du constructeur</label>
           <label class="soundCheck"
             ><input id="effects" type="checkbox" checked />Allumage et effets de dégâts</label
           >
@@ -157,7 +165,7 @@
             ></output>
           </div>
           <label class="soundCheck"
-            ><input id="sounds" type="checkbox" />Alertes sonores en jeu · test à l’activation</label
+            ><input id="sounds" type="checkbox" />Alertes du constructeur en jeu · test à l’activation</label
           >
         </details>
         <details id="thresholds">
@@ -213,11 +221,10 @@
           ><input type="checkbox" id="linkNew" /><span id="linkNewText"></span
         ></label>
         <div class="row">
-          <button id="discard">Annuler</button><button id="install">Ajouter à mes profils</button>
+          <button id="discard">Annuler</button><button id="install">Installer la copie</button>
         </div>
       </section>
       <input id="file" type="file" hidden accept=".json,application/json" />
-      <div id="fleetNotice" role="status"></div>
     </dialog>
     <div id="workspace">
       <main>
@@ -285,7 +292,7 @@
           <p>Les instruments occupent plusieurs cases si possible. Glisse une carte pour la déplacer ou tire sur son coin pour la redimensionner.</p>
           <p>Réorganiser la page actuelle</p>
           <div class="row"><button id="portrait">Portrait</button><button id="wide">Ultralarge</button></div>
-          <label>Cadres des instruments<select id="bezel"><option value="standard">Du thème</option><option value="corners">Équerres</option><option value="double">Double filet</option><option value="physical">Touches physiques</option></select></label>
+          <label>Cadres des instruments<select id="bezel"><option value="standard">Du thème</option><option value="corners">Équerres</option><option value="double">Double filet</option><option value="pilot">Poste pilote</option><option value="physical">Touches physiques</option></select></label>
           <label id="clusterLabel">Déplacer avec le groupe<select id="cluster"><option value="0">Indépendant</option></select></label>
           <p>Les éléments d’un même groupe se déplacent ensemble. Chaque commande reste indépendante.</p>
         </details>

@@ -77,7 +77,7 @@ function ShieldReadings({ data }) {
 
 const api = window.api.starCitizen
 const btn = 'persona-btn disabled:opacity-40 aria-pressed:text-lira-accent'
-const modes = ['En vol', 'Approche', 'Réservoirs vides', 'Sans réservoir quantique', 'À pied', 'Figer le flux']
+const modes = ['En vol', 'Approche', 'Réservoirs vides', 'Sans réservoir quantique', 'À pied', 'EVA', 'Figer le flux']
 
 export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
   const [data, setData] = useState({ status: 'Déconnecté' })
@@ -168,6 +168,8 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
   const [notice, setNotice] = useState('')
   const [autoActions, setAutoActions] = useState(() => localStorage.getItem('lira-auto-actions') !== 'off')
   const [waiting, setWaiting] = useState(false)
+  const onFoot = data.status === 'À pied' || data.status === 'EVA'
+  const connected = !data.simulation && (onFoot || data.status === 'Flux actif')
   const ready = !data.simulation && data.status === 'Flux actif'
   useEffect(() => {
     if (!ready) {
@@ -225,8 +227,8 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
             <h1>Cockpit</h1>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-4">
-          <span className={'signal ' + (ready ? 'online' : '')}>
-            {data.simulation ? 'Démonstration' : ready ? 'Connecté au jeu' : 'Hors jeu'}
+          <span className={'signal ' + (connected ? 'online' : '')}>
+            {data.simulation ? 'Démonstration' : connected ? 'Connecté au jeu' : 'Hors jeu'}
           </span>
           <button type="button" className="rounded-lg bg-lira-accent px-4 py-2 font-semibold text-lira-bg" onClick={edit}>
             Éditeur de cockpits · Studio
@@ -289,7 +291,12 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
                 Phrases vocales →
               </button>
             </div>
-            {!ready ? (
+            {onFoot ? (
+              <div className="flex flex-wrap gap-2">
+                <strong className="text-cyan-300">{data.simulation ? 'Démo · ' : ''}{data.status}</strong>
+                <span>HUD personnage sur le Deck local · commandes du vaisseau suspendues.</span>
+              </div>
+            ) : !ready ? (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <strong className="text-slate-200">En attente du jeu</strong>
                 <span className="text-slate-400">
@@ -452,7 +459,7 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
             />
           </div>
           {data.frameAge != null && <ShieldReadings data={data} />}
-          <p className="text-sm text-slate-400">Un tiret indique une valeur indisponible.</p>
+          <p className="text-sm text-slate-400">Un tiret indique une valeur indisponible. Pour essayer le HUD personnage, ouvre Lira Deck puis choisis « À pied » ou « EVA ». Les constantes restent sur ce PC.</p>
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-2 text-sm">Démonstration</span>
             {modes.map((name) => (

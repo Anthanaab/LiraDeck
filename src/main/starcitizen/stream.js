@@ -9,7 +9,16 @@ const { root } = protobuf.parse(`
   message Catalog { repeated Choice entries = 1; }
   message Tap { string name = 1; }
   message Result { int32 status = 1; }
-  message Packet { Clock clock = 1; Ship ship = 3; }
+  message Packet { Clock clock = 1; Ship ship = 3; Character actor = 6; }
+  message Character { Body body = 1; Movement state = 2; Atmosphere air = 3; }
+  message Movement { int32 motion = 1; }
+  message Reading { float value = 1; float limit = 2; }
+  message Body {
+    Reading health = 1; Reading oxygen = 2; Reading food = 3; Reading water = 4;
+    Reading temperature = 5; float pulse = 7; float gravity = 8; float pressure = 9;
+    int32 intoxication = 10;
+  }
+  message Atmosphere { float outside = 1; float radiation = 2; bool breathable = 3; }
   message Clock { uint64 index = 1; }
   message Ship { Systems systems = 2; }
   message Systems {
@@ -40,7 +49,7 @@ const { root } = protobuf.parse(`
 const packet = root.lookupType('Packet')
 
 export function decode(bytes) {
-  const { clock, ship } = packet.decode(bytes)
+  const { clock, ship, actor } = packet.decode(bytes)
   if (!clock) throw new Error('Trame sans en-tête')
   const systems = ship?.systems
   const panel = systems?.flight?.panel
@@ -50,6 +59,7 @@ export function decode(bytes) {
   const hit = systems?.warnings?.hit
   const power = systems?.power ? root.lookupType('Power').toObject(systems.power, { defaults: true }) : {}
   return {
+    actor,
     header: { sequence: clock.index.toString() },
     vehicle: ship && {
       manufacturer: systems?.manufacturer,

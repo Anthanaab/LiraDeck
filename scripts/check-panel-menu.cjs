@@ -23,19 +23,27 @@ async function check() {
       errors.push(e.message)
       console.error(e.message)
     })
-    const root = process.argv[2] || path.resolve(__dirname, '../src/renderer/public/deck')
+    const target = process.argv[2] || path.resolve(__dirname, '../src/renderer/public/deck')
+    let root = process.env.LIRA_PILOT_BASELINE || target
     await ctx.route('**/*', (r) => {
       const u = new URL(r.request().url())
-      if (u.hostname !== 'test-lira.invalid' || !/^\/[a-zA-Z0-9._-]+\.(js|html|css)$/.test(u.pathname))
+      if (
+        u.hostname !== 'test-lira.invalid' ||
+        !/^\/(?:[a-zA-Z0-9._-]+\.(js|html|css)|fonts\/[a-zA-Z0-9._-]+\.woff2)$/.test(u.pathname)
+      )
         return r.abort()
       const body = root.endsWith('.asar')
         ? require('@electron/asar').extractFile(root, 'out/renderer/deck' + u.pathname)
         : fs.readFileSync(path.join(root, u.pathname))
       return r.fulfill({
         body,
-        contentType: { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' }[
-          path.extname(u.pathname)
-        ]
+        headers: { 'Cache-Control': 'no-store' },
+        contentType: {
+          '.woff2': 'font/woff2',
+          '.js': 'text/javascript',
+          '.css': 'text/css',
+          '.html': 'text/html'
+        }[path.extname(u.pathname)]
       })
     })
     await p.addInitScript(() => {
@@ -103,6 +111,201 @@ async function check() {
       await p.waitForTimeout(670)
       await dispatch('touchEnd', 0)
       await p.waitForTimeout(140)
+    }
+    if (process.env.LIRA_PILOT_BASELINE) {
+      // Stockage éphémère créé avec le paquet précédent, sans profil personnel.
+      const saved = (slot) =>
+        p.evaluate(
+          (n) => JSON.parse(localStorage.getItem('lira-deck-shared-v1-layout2-' + n + '-profiles')),
+          slot
+        )
+      async function previous(slot, name) {
+        await p.goto(host + 'index.html?slot=' + slot)
+        await click('source')
+        await q('#commandStatus').filter({ hasText: 'Jeu · actif' }).waitFor()
+        await click('profiles')
+        await click('clone')
+        await q('#profileName').fill(name)
+        await click('rename')
+        await click('done')
+        await q('#pages button').nth(slot).click()
+        await click('edit')
+        await q('#element').selectOption('0')
+        await p.getByLabel('Action du jeu').selectOption('v_test_landing_lights')
+        await q('#element').selectOption('6')
+        await click('positionLock')
+        await click('save')
+        const before = await saved(slot)
+        const entry = before.entries[before.active]
+        assert.equal(entry.name, name)
+        assert.equal(entry.last, slot)
+        assert.equal(entry.layout.pages[slot][0].gameAction, 'v_test_landing_lights')
+        assert(entry.layout.details[slot].boxes[6].locked)
+        return before
+      }
+      const a = await previous(1, 'Navette'),
+        b = await previous(2, 'Mécanicien')
+      root = target
+      await p.reload()
+      await first.waitFor()
+      assert.deepEqual(await saved(2), b)
+      await p.goto(host + 'index.html?slot=1')
+      await first.waitFor()
+      assert.deepEqual(await saved(1), a)
+      await p.setViewportSize({ width: 1024, height: 768 })
+      await click('profiles')
+      await q('[data-tab=models]').tap()
+      await q('#modelType').selectOption('brand')
+      await q('#minis button').filter({ hasText: 'Drake · Console' }).tap()
+      assert.equal(await q('#incomingPages figure').count(), 4)
+      assert.deepEqual(await saved(1), a)
+      await click('discard')
+      await p.getByRole('button', { name: 'Installer Drake · Console' }).tap()
+      assert.equal((await saved(1)).entries.at(-1).name, 'Drake · Console')
+      await click('done')
+      await click('source')
+      await q('#commandStatus').filter({ hasText: 'Jeu · actif' }).waitFor()
+      await click('edit')
+      await q('#element').selectOption('0')
+      await p.getByLabel('Action du jeu').selectOption('v_test_landing_lights')
+      await p.getByLabel('Nom du bouton', { exact: true }).fill('Atterrissage')
+      await click('save')
+      await click('edit')
+      const box = await pad.boundingBox()
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: x + 40, y: y - 30 }]
+      })
+      await p.waitForFunction(
+        (top) => Math.abs(document.querySelector('#pads .pad').getBoundingClientRect().y - top) > 5,
+        box.y
+      )
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+      await p.waitForFunction(
+        (top) => Math.abs(document.querySelector('#pads .pad').getBoundingClientRect().y - top) < 1,
+        box.y
+      )
+      await click('cancel')
+      assert.equal(await tapCount(), 0)
+      await p.evaluate(() => document.fonts.ready)
+      const positions = () =>
+        q('#pads .pad').evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().toJSON()))
+      const expected = await positions()
+      for (const index of [1, 2, 0]) {
+        await q('#pages button').nth(index).tap()
+        assert.deepEqual(await positions(), expected)
+      }
+      assert.equal(await pad.locator('.keyname').textContent(), 'Atterrissage')
+      assert.deepEqual(
+        await q('#pads .pad').evaluateAll((nodes) =>
+          nodes
+            .filter((el) =>
+              [...el.querySelectorAll('.keyname, em, kbd')].some(
+                (s) => s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1
+              )
+            )
+            .map((el) => el.innerText)
+        ),
+        []
+      )
+      const push = (values) =>
+        p.evaluate((v) => {
+          window.current = v
+        }, values)
+      await push({ hydrogen: 0, speed: 0, altitude: 0, heading: 359, faces: [1, 0.8], faceCount: 2 })
+      await q('.speedValue').filter({ hasText: '0' }).waitFor()
+      assert.match(await q('.pilotBar b').first().textContent(), /^0 %$/)
+      assert.equal(await q('.holoFaces text').count(), 2)
+      await push({ hydrogen: 0.75, speed: 247, altitude: 1250, heading: 360 })
+      await q('.speedValue').filter({ hasText: '247' }).waitFor()
+      await push({ status: 'Données périmées', speed: 247, hydrogen: 0.75 })
+      await q('.speedValue').filter({ hasText: '—' }).waitFor()
+      assert.equal(await q('.pilotBar b').first().textContent(), '—')
+      assert.equal(await q('.speedArc').getAttribute('visibility'), 'hidden')
+      assert(await q('.pilotTrack').first().isHidden())
+      assert.equal(await tapCount(), 0)
+      await push({ speed: 1 })
+      await q('.speedValue').filter({ hasText: '1' }).waitFor()
+      await pad.tap()
+      await p.waitForFunction(() => window.taps === 1)
+      await q('#pages button').nth(1).tap()
+      await push({
+        radarAltitude: 12,
+        altitude: 1250,
+        verticalSpeed: -3,
+        approach: { radar: 12, gear: 'en sortie', near: true }
+      })
+      await q('.pilotRadar .alert').waitFor()
+      await push({ altitude: 1250, verticalSpeed: -3, approach: { radar: null, gear: 'sorti' } })
+      await q('.pilotRadar .alert').waitFor({ state: 'hidden' })
+      assert.equal(await q('.pilotRadar output').textContent(), '—')
+      await q('#pages button').nth(2).tap()
+      await push({ faceCount: 4, faces: [1, 0.9, null, 0] })
+      await q('.holoFaces [data-face="3"]').waitFor({ state: 'attached' })
+      assert.deepEqual(await q('.pilotBars .pilotLine b').allTextContents(), ['—', '0 %'])
+      assert.equal(await tapCount(), 1)
+      // Même profil, écran tactile avec actions factices. Les réglages de façade sont locaux.
+      await q('#pages button').nth(0).tap()
+      await first.locator('.flightKeys button').nth(1).tap()
+      await first.locator('.pilotRadar').waitFor()
+      await first.locator('.mfdMenu').tap()
+      await q('#mfdTools button').tap()
+      await click('closeScreens')
+      assert.equal(await tapCount(), 1)
+      await click('edit')
+      await q('#element').selectOption('0')
+      await p.getByLabel('Mécanisme').selectOption('guard')
+      await click('save')
+      await pad.tap()
+      await q('.openGuard').waitFor()
+      await p.waitForTimeout(425)
+      assert.equal(await tapCount(), 1)
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+      await q('.openGuard').waitFor({ state: 'hidden' })
+      await pad.tap()
+      await q('.openGuard').waitFor()
+      await p.waitForTimeout(4100)
+      assert.equal(await q('.openGuard').count(), 0)
+      assert.equal(await tapCount(), 1)
+      await pad.tap()
+      await p.waitForTimeout(610)
+      await pad.tap()
+      await p.waitForFunction(() => window.taps === 2)
+      await p.waitForTimeout(650)
+      await pad.tap()
+      await q('.openGuard').waitFor()
+      await push({ status: 'Flux actif', frameAge: 2100 })
+      await q('.openGuard').waitFor({ state: 'hidden' })
+      await p.waitForTimeout(620)
+      await pad.tap()
+      assert.equal(await q('.openGuard').count(), 0)
+      assert.equal(await tapCount(), 2)
+      await push({ speed: 1 })
+      await first.locator('.pilotRadar').waitFor()
+      await click('edit')
+      await q('#element').selectOption('0')
+      await p.getByLabel('Mécanisme').selectOption('dial')
+      await click('save')
+      await pad.tap({ position: { x: 10, y: 30 } })
+      assert.equal(await tapCount(), 2)
+      await pad.tap({ position: { x: box.width - 10, y: 30 } })
+      assert.equal(await tapCount(), 3)
+      await click('edit')
+      await pad.tap({ position: { x: box.width - 10, y: 30 } })
+      await click('cancel')
+      assert.equal(await tapCount(), 3)
+      console.log('Façades sans envoi, capot annulé, expiré et périmé, confirmation et molette à sens unique')
+      assert.deepEqual((await saved(1)).entries.slice(0, a.entries.length), a.entries)
+      assert.deepEqual(await saved(2), b)
+      assert.deepEqual(errors, [])
+      console.log(
+        'Tablette · deux postes migrés, copie isolée, six positions fixes, libellé, geste annulé, zéro, perte de flux, radar et un envoi par appui autorisé'
+      )
+      return
     }
     await p.goto(host + 'index.html')
     await first.waitFor()
@@ -284,21 +487,28 @@ async function check() {
     await mfd(center, 'Hologramme 3D')
     await mfd(first, 'Trajectoire')
     await p.reload()
-    const model = q('.holoModel'),
+    const model = q('.holoModel canvas[width][height]'),
       view = q('.shipView')
     await view.waitFor()
-    const original = await model.innerHTML()
-    assert.match(original, /polygon/)
+    const snapshot = () => model.evaluate((c) => c.toDataURL())
+    await model.waitFor()
+    const original = await snapshot()
+    assert.ok(
+      await model.evaluate((c) => {
+        const pixels = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+        return pixels.some((v, i) => i % 4 === 3 && v > 0)
+      })
+    )
     await q('.trajectory .slope').filter({ hasText: '+1,4°' }).waitFor()
     await p.waitForTimeout(300)
     await shot('hologramme')
     await touch(view, 45)
     await assertClosed()
-    assert.notEqual(await model.innerHTML(), original)
+    assert.notEqual(await snapshot(), original)
     await q('.holoControls').getByText('Dessus', { exact: true }).tap()
     await q('.holoControls').getByText('3D', { exact: true }).tap()
     await p.waitForTimeout(100)
-    assert.equal(await model.innerHTML(), original)
+    assert.equal(await snapshot(), original)
     await touch(view)
     await menu.waitFor()
     await p.keyboard.press('Escape')
@@ -330,12 +540,18 @@ async function check() {
     })
     await q('.trajectory .slope').filter({ hasText: '-30°' }).waitFor()
     assert.deepEqual(await q('.holoStats b').allTextContents(), ['0%', '0%'])
+    const red = await model.evaluate((c) => {
+      const a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+      return a.some((v, i) => i % 4 === 0 && v > a[i + 2] + 50)
+    })
+    assert.ok(red, 'La coque à zéro est rouge')
     await p.evaluate(() => {
       window.current = { status: 'Données périmées' }
     })
     await q('.holoControls').getByText('Sans signal').waitFor()
     assert.deepEqual(await q('.holoStats b').allTextContents(), ['—', '—'])
     assert.equal(await q('.holoFaces [data-face]').count(), 0)
+    assert.equal(await model.evaluate((c) => c.getAnimations().length), 0)
     assert.equal(await q('.trajectory .vector').isVisible(), false)
     assert.equal(await tapCount(), 0)
     assert.deepEqual(errors, [])
