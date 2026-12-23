@@ -3,12 +3,11 @@ import { catalog } from './catalog.js'
 import { uniqueName } from './cockpit.js'
 import { studioChannel } from './studio.js'
 import { themes, themeChoice } from './themes.js'
-import { linkShips, presetName, presets, shipsOf } from './workshop.js'
+import { linkShips, sameShip, shipsOf } from './workshop.js'
 
 // « Mes tableaux » présente en une seule liste les profils des huit cockpits.
 // Chaque tableau reste rangé avec son écran : rien n’est déplacé ni converti.
 const screens = Array.from({ length: 8 }, (_, i) => i + 1)
-export const shipNames = presets.map(([name]) => name)
 export const colorChoices = Object.entries(themes).map(([id, [name]]) => [id, name])
 
 const keysOf = (slot) =>
@@ -32,7 +31,7 @@ export function listBoards(opened) {
       index,
       name: entry.name,
       active: index === book.active,
-      ships: shipsOf(entry),
+      ships: [...new Set(shipsOf(entry).map(sameShip))],
       theme: themeChoice(entry.layout.theme),
       layout: entry.layout,
       page: Number.isInteger(entry.last) && entry.layout.pages[entry.last] ? entry.last : 0,
@@ -126,5 +125,5 @@ export function removeBoard({ slot, id }) {
     else if (next.active > index) next.active--
   })
 }
-export { presetName }
+export { fleet, shipName } from './fleet.js'
 export { catalogMap } from './catalog-view.js'

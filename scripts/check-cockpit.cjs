@@ -7,6 +7,8 @@ const path = require('node:path')
 const { isDeepStrictEqual } = require('node:util')
 const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lira-cockpit-'))
 const phrase = require('node:crypto').randomUUID()
+// Les aperçus sont dessinés dans une fenêtre cachée, à ne pas confondre avec un tableau ouvert.
+const isDeck = (window) => !window.url().includes('apercu=')
 const server = new grpc.Server()
 const lights = 'v_test_landing_lights'
 const encoded = Buffer.from([10, lights.length, ...Buffer.from(lights)])
@@ -144,7 +146,7 @@ server.addService(
       const windows = []
       for (const id of [1, 2]) {
         await p.getByLabel('Fenêtre du Deck').selectOption(String(id))
-        const opened = app.waitForEvent('window', { timeout: 6000 })
+        const opened = app.waitForEvent('window', { predicate: isDeck, timeout: 6000 })
         await click('Ouvrir le tableau')
         const screen = await opened
         screen.setDefaultTimeout(7500)
@@ -279,7 +281,7 @@ server.addService(
       const decks = []
       for (const slot of [2, 1]) {
         await p.getByLabel('Fenêtre du Deck').selectOption(String(slot))
-        const opened = app.waitForEvent('window')
+        const opened = app.waitForEvent('window', { predicate: isDeck })
         await click('Ouvrir le tableau')
         const screen = await opened
         decks[slot] = screen
@@ -388,7 +390,7 @@ server.addService(
     if (process.env.LIRA_TEST_PILOT === '1') {
       const report = process.env.LIRA_SHOTS
       await click('Accueil')
-      const pending = app.waitForEvent('window')
+      const pending = app.waitForEvent('window', { predicate: isDeck })
       await click('Ouvrir le tableau')
       const cockpit = await pending
       cockpit.setDefaultTimeout(6000)
@@ -534,7 +536,11 @@ server.addService(
       await click('Accueil')
       p.on('pageerror', (err) => console.error(err.message))
       const report = process.env.LIRA_SHOTS
-      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1060, 670))
+      await app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()
+          .find((w) => /renderer.index\.html/.test(w.webContents.getURL()))
+          .setContentSize(1060, 670)
+      )
       if (report) await p.screenshot({ path: report + '/accueil.png' })
       await p.getByLabel('Activer les actions API locales à la connexion').uncheck()
       await p.getByLabel('Phrase de télémétrie').fill(phrase)
@@ -544,7 +550,7 @@ server.addService(
       const screens = []
       for (let i = 1; i <= 2; i++) {
         await p.getByLabel('Fenêtre du Deck').selectOption(String(i))
-        const opened = app.waitForEvent('window', { timeout: 6000 })
+        const opened = app.waitForEvent('window', { predicate: isDeck, timeout: 6000 })
         await click('Ouvrir le tableau')
         const deck = await opened
         deck.setDefaultTimeout(6000)
@@ -1058,7 +1064,7 @@ server.addService(
       })
     )
     const open = async (name) => {
-      const win = app.waitForEvent('window', { timeout: 6000 })
+      const win = app.waitForEvent('window', { predicate: isDeck, timeout: 6000 })
       await click(name)
       const w = await win
       w.setDefaultTimeout(5000)
@@ -1910,7 +1916,9 @@ server.addService(
     assert.equal(taps, 0)
     const micToggle = (edge) =>
       app.evaluate(
-        ({ BrowserWindow }, edge) => BrowserWindow.getAllWindows()[0].webContents.send('stt:toggle', edge),
+        ({ BrowserWindow }, edge) => BrowserWindow.getAllWindows()
+            .find((w) => /renderer.index\.html/.test(w.webContents.getURL()))
+            .webContents.send('stt:toggle', edge),
         edge
       )
     await p.evaluate((text) => (window.spoken = text), spoken + '.')
@@ -2695,7 +2703,7 @@ server.addService(
         assert.equal(taps, 3)
         // Force a stalled offscreen renderer. No tap while frozen, no re-pairing.
         const firstView = await app.evaluate(({ BrowserWindow }) => {
-          const view = BrowserWindow.getAllWindows().find((w) => w.webContents.isOffscreen())
+          const view = BrowserWindow.getAllWindows().find((w) => w.webContents.isOffscreen() && !/apercu=/.test(w.webContents.getURL()))
           view.webContents.removeAllListeners('paint')
           return view.id
         })
@@ -2705,7 +2713,7 @@ server.addService(
         assert(await screen.locator('#image').isVisible())
         assert.notEqual(
           await app.evaluate(
-            ({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.isOffscreen()).id
+            ({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.isOffscreen() && !/apercu=/.test(w.webContents.getURL())).id
           ),
           firstView
         )
@@ -2821,7 +2829,7 @@ server.addService(
         const projectedNames = () =>
           app.evaluate(async ({ BrowserWindow }) => {
             const views = BrowserWindow.getAllWindows().filter(
-              (w) => w.webContents.isOffscreen() && w.webContents.getURL()
+              (w) => w.webContents.isOffscreen() && !/apercu=/.test(w.webContents.getURL())
             )
             return Object.fromEntries(
               await Promise.all(
@@ -2856,7 +2864,9 @@ server.addService(
         await app.evaluate(({ BrowserWindow }) => {
           const view = BrowserWindow.getAllWindows().find(
             (w) =>
-              w.webContents.isOffscreen() && new URL(w.webContents.getURL()).searchParams.get('slot') === '2'
+              w.webContents.isOffscreen() &&
+              !/apercu=/.test(w.webContents.getURL()) &&
+              new URL(w.webContents.getURL()).searchParams.get('slot') === '2'
           )
           view.destroy()
         })

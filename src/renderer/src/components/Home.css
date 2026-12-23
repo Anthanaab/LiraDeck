@@ -15,11 +15,11 @@
   background: #050a11;
 }
 .homeShot :is(.boardShot, .catalogMap) {
-  aspect-ratio: 1.6;
+  aspect-ratio: 1.78;
   border-radius: 0;
 }
 .homeShot:empty {
-  aspect-ratio: 1.6;
+  aspect-ratio: 1.78;
 }
 .homeActions {
   display: flex;

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { conflicts, explain, matchProfile, presets } from '../src/renderer/public/deck/workshop.js'
+import { conflicts, explain, linkShips, matchProfile, presets } from '../src/renderer/public/deck/workshop.js'
+import { fleet, shipName } from '../src/renderer/public/deck/fleet.js'
 import { createSession } from '../src/main/starcitizen/session.js'
 
 test('Conflits entre pages, crans et molettes, hors voyants', () => {
@@ -144,4 +145,35 @@ test('Pente de trajectoire et accélération sans interpolation à travers une c
   assert.equal(sample(3, 'B'), null)
   advance(2500)
   assert.equal(session.snapshot().acceleration, null)
+})
+
+test('Liste des vaisseaux · un nom par vaisseau, retrouvé depuis le jeu et les anciens profils', () => {
+  const names = fleet.flatMap(([, list]) => list)
+  assert.ok(names.length > 200)
+  for (const name of names) assert.equal(shipName(name), name)
+  for (const [name] of presets) assert.ok(names.includes(name), name)
+  for (const [label, name] of [
+    ['RSI Aurora MR', 'RSI Aurora Mk I MR'],
+    ['RSI_Aurora_MR', 'RSI Aurora Mk I MR'],
+    ['Origin M60', 'Origin M60'],
+    ['ANVL_Hornet_F7CM_Mk2', 'Anvil F7C-M Super Hornet Mk II'],
+    ['ANVL_Hornet_F7C', 'Anvil F7C Hornet Mk I'],
+    ['CRUS_Starfighter_Ion', 'Crusader Ares Ion'],
+    ['CRUS_Star_Runner', 'Crusader Mercury Star Runner'],
+    ['Crusader C2 Hercules Starlifter', 'Crusader C2 Hercules'],
+    ['RSI Constellation Mk IV Andromeda', 'RSI Constellation Andromeda'],
+    ['RSI_Zeus_CL', 'RSI Zeus Mk II CL'],
+    ['AEGS_Idris_M', 'Aegis Idris-M']
+  ])
+    assert.equal(shipName(label), name)
+  assert.equal(shipName('DRAK_Cutlass_Pink'), '')
+  assert.equal(shipName('', null, undefined), '')
+  // Le nom affiché départage un identifiant interne inconnu.
+  const entries = [{ ships: ['MISC Reliant Kore'] }]
+  assert.equal(matchProfile(entries, 'MISC_Inconnu', 'MISC Reliant Kore'), 0)
+  assert.equal(matchProfile(entries, 'MISC_Inconnu'), -1)
+  // Un ancien nom et le nouveau désignent le même vaisseau.
+  const pair = [{ ships: ['RSI Aurora MR'] }, {}]
+  linkShips(pair, pair[1], ['RSI Aurora Mk I MR'])
+  assert.deepEqual(pair, [{}, { ships: ['RSI Aurora Mk I MR'] }])
 })

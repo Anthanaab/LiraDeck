@@ -118,6 +118,10 @@ const managed =
   !studio && !!window.liraDeck?.openStudio && !new URLSearchParams(location.search).has('overlay')
 let studioContext = {},
   testState = null
+// Aperçu d’un tableau fermé (main/starcitizen/boardShots.js) : une image, sans pont,
+// sans message aux autres fenêtres et sans rien enregistrer.
+const query = new URLSearchParams(location.search)
+const still = query.has('apercu')
 const bus = new BroadcastChannel(studioChannel)
 let draft = null,
   focusIndex = null,
@@ -160,6 +164,7 @@ function persist() {
     moduleTools.say('Ce tableau a changé sur un autre écran. Clique sur « Terminé » pour le recharger.')
     return false
   }
+  if (still) return false
   if (!live) pickedInDemo = true
   if (library.readOnly) {
     $('fleetNotice').textContent = $('feedback').textContent = storageWarning
@@ -243,13 +248,13 @@ function dim(value) {
   $('percent').textContent = level + ' %'
   document.documentElement.style.setProperty('--night', 1 - level / 100)
   try {
-    if (!window.liraProjection && (!studio || $('fleet').open)) localStorage.setItem(lightKey, String(level))
+    if (!window.liraProjection && !still && (!studio || $('fleet').open)) localStorage.setItem(lightKey, String(level))
   } catch {}
 }
 try {
   const saved = localStorage.getItem(accentKey)
   if (!window.liraProjection && /^#[a-f0-9]{6}$/i.test(saved)) customAccent = saved
-  dim(studio ? 100 : localStorage.getItem(lightKey))
+  dim(studio || still ? 100 : localStorage.getItem(lightKey))
   const hz = Number(localStorage.getItem(lightKey + '-hz'))
   if (rates.includes(hz)) cadence = hz
 } catch {
@@ -1298,7 +1303,7 @@ async function poll(origin) {
     )
       $('commands').close()
     if (pendingModel && !draft && !editing && !arranging && !$('fleet').open && !$('panelMenu').open) {
-      const index = matchProfile(library.entries, pendingModel)
+      const index = matchProfile(library.entries, pendingModel, data.name)
       pendingModel = null
       if (index >= 0 && index !== library.active) switchProfile(index)
     }
@@ -1902,7 +1907,7 @@ function readout(tile, h) {
       journal: () => (live ? journal.entries : demoJournal),
       flags: () => shownFlags,
       onWheel: editing || draft || window.liraProjection ? null : openWheel,
-      onTest: live || editing || window.liraProjection ? null : testMissile
+      onTest: live || still || editing || window.liraProjection ? null : testMissile
     })
     if (!live && missileTest)
       data.systems = {
@@ -2132,7 +2137,7 @@ let effectsAudio,
   bootTheme,
   damageStage = 0
 function wake() {
-  if ($('fleet').open) return
+  if (still || $('fleet').open) return
   const theme = document.documentElement.dataset.theme
   if (bootTheme === theme) return
   bootTheme = theme
@@ -3951,7 +3956,7 @@ function render() {
     !!window.liraProjection ||
     library.readOnly ||
     library.entries.some(({ layout }) => layout.details.some((d) => d.bezel === 'tableau'))
-  const flightDeck = managed && pilotFrame(config.details[page])
+  const flightDeck = (managed || still) && pilotFrame(config.details[page])
   document.body.classList.toggle('pilotDeck', flightDeck)
   if (flightDeck) {
     $('profiles').textContent = 'Studio'
@@ -4583,7 +4588,7 @@ function displayMessage({ data: m }) {
     expire = setTimeout(() => stopPreview(), 4500)
   }
 }
-if (!new URLSearchParams(location.search).has('overlay')) {
+if (!still && !new URLSearchParams(location.search).has('overlay')) {
   bus.onmessage = displayMessage
   if (!studio) {
     bus.postMessage({ type: 'hello', slot })
@@ -4737,6 +4742,24 @@ if (studio) {
     if (event.key === bookKey && editing && !lastPreview && !previewTimer) openStudio()
   })
   openStudio()
+} else if (still) {
+  document.body.classList.add('projection', 'immersed')
+  const model = query.get('model')
+  if (model) config = catalog(model.split('/')[0]).find((item) => item.catalogId === model)?.layout
+  else {
+    const found = library.entries.findIndex((entry) => String(entry.localId) === query.get('id'))
+    const entry = library.entries[found < 0 ? Number(query.get('index')) : found]
+    config = entry && portable(entry.layout, symbols, colors)
+  }
+  page = config?.pages[Number(query.get('page'))] ? Number(query.get('page')) : 0
+  if (config) {
+    draft = { layout: config, page }
+    render()
+  }
+  // Polices, images et silhouette du vaisseau en place avant la capture.
+  window.liraShot = document.fonts.ready
+    .then(() => new Promise((done) => setTimeout(done, 700)))
+    .then(() => !!config)
 } else if (window.liraProjection) {
   document.body.classList.add('projection', 'immersed')
   $('sounds').checked = false
@@ -4766,7 +4789,7 @@ if (studio) {
       library = bookFor()
       if (!dirty && library.entries[active]) library.active = active
       if (!data.rigActive && previous?.model !== data.model && library.auto !== false && !data.simulation) {
-        const index = matchProfile(library.entries, data.model)
+        const index = matchProfile(library.entries, data.model, data.name)
         if (index >= 0) library.active = index
       }
       config = draft?.layout || portable(profile().layout, symbols, colors)

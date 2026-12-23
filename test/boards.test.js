@@ -86,7 +86,7 @@ test('Une ancienne association unique reste valable, puis rejoint la nouvelle li
   book.entries[0].model = 'Vulture'
   store.set(profileStore(1).bookKey, JSON.stringify(book))
   const [board] = boards.listBoards()
-  assert.deepEqual(board.ships, ['Vulture'])
+  assert.deepEqual(board.ships, ['Drake Vulture'])
   boards.editBoard(board, { name: board.name, theme: board.theme, ships: ['Vulture', 'Aegis Gladius'] })
   const [entry] = profileStore(1).bookFor().entries
   assert.equal(entry.model, undefined)

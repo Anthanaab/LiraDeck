@@ -154,10 +154,22 @@
   gap: 6px;
 }
 .boardShips {
+  max-height: 290px;
+  margin-top: 10px;
+  padding-right: 8px;
+  overflow-y: auto;
+}
+.boardShips section {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 4px 14px;
-  margin-top: 10px;
+  gap: 2px 14px;
+  margin-bottom: 12px;
+}
+.boardShips h3 {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--studio-cyan);
 }
 .boardShips label {
   display: flex;

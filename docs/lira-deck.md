@@ -23,6 +23,8 @@ Ouvre **Accueil → Modifier le tableau** dans la fenêtre principale ou **Studi
 - **Mes cockpits**, **Constructeurs**, **Métiers**, **Écran et rôle** et **Transférer** concernent le cockpit sélectionné. Les réglages de ces panneaux sont enregistrés immédiatement. Enregistre ou annule la disposition en cours avant de les ouvrir.
 - **Mes vaisseaux** réunit les huit postes. Le raccourci **Mes configurations** sous **Écrans et réseau** ouvre le même panneau.
 - **Tester** ouvre une copie temporaire de ta page. Essaie les boutons, change de MFD ou de page puis choisis **Retour à l’éditeur**. Tu retrouves ton brouillon. Les essais ne transmettent aucune action. La voix du jeu et les actions réseau du poste peuvent nécessiter une nouvelle autorisation.
+- **Aperçu de l’Accueil et de Mes tableaux** : une vraie image de chaque tableau. Si le tableau est fermé, elle montre des valeurs de démonstration. Lira Deck ne la dessine que lorsque sa fenêtre est au premier plan, donc jamais pendant que tu joues.
+- **Vaisseaux d’un tableau** : la liste suit Star Citizen Alpha 5.0 (décembre 2026) et se filtre avec **Chercher un vaisseau**. Un vaisseau plus récent s’ajoute dès que tu le pilotes. Son nom est gardé sur ce PC et reste proposé ensuite.
 - **Ouvrir le cockpit** lance une fenêtre de pilotage. **Démonstration** indique les valeurs fictives hors connexion. Connecte Lira au jeu depuis **Accueil → Connexion au jeu**. Toutes les fenêtres locales suivent la connexion. Les mesures périmées disparaissent pendant une reconnexion. **Déconnecter** ramène la démonstration.
 
 

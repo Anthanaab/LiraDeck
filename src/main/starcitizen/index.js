@@ -1,11 +1,13 @@
 import { scenes, screenView } from './scenes.js'
 import { createVoice, voiceConsent } from './voice.js'
 import { createProjection } from './projection.js'
+import { createBoardShots } from './boardShots.js'
 import { addresses, createLan } from './lan.js'
 import { phraseVault } from './phrase.js'
 import { nativeImage, app, safeStorage, BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
 import { flightLog } from './flightLog.js'
+import { seenShips } from './seenShips.js'
 import { createSession } from './session.js'
 import { getSettings } from '../store.js'
 const cockpitContents = new WeakSet()
@@ -17,6 +19,9 @@ export function isCockpitWindow(contents) {
 export function attachCockpit(owner) {
   const log = flightLog(join(app.getPath('userData'), 'lira-flight-log.json'))
   const session = createSession(undefined, undefined, undefined, log)
+  const ships = seenShips(join(app.getPath('userData'), 'lira-ships.json'))
+  const shipTimer = setInterval(() => ships.observe(session.snapshot()), 1000)
+  shipTimer.unref()
   const vault = phraseVault(app.getPath('userData'), safeStorage)
   const decks = new Map()
   const consent = voiceConsent(join(app.getPath('userData'), 'lira-voice.json'))
@@ -61,6 +66,7 @@ export function attachCockpit(owner) {
     ? join(import.meta.dirname, '../../src/renderer/public/cockpit')
     : join(import.meta.dirname, '../renderer/cockpit')
   const projection = createProjection(directory, cockpitContents)
+  const boardShots = createBoardShots(directory, cockpitContents)
   let frame,
     pending,
     serial = 0
@@ -395,9 +401,10 @@ export function attachCockpit(owner) {
       mic = value === true
     },
     voiceState: () => {
-      const { model, controls, simulation, status, actionsPending, actionsError } = session.deck('owner')
+      const { model, name, controls, simulation, status, actionsPending, actionsError } = session.deck('owner')
       return {
         model,
+        name,
         actionsPending,
         actionsError,
         controls,
@@ -430,6 +437,8 @@ export function attachCockpit(owner) {
     lanAssign: lan.assign,
     lanConfigure: lan.configure,
     deckShot: (slot) => deckImage(decks.get(slot), 960, 78),
+    boardShot: boardShots.take,
+    seenShips: ships.list,
     studioScreens: async () => {
       const result = []
       const network = lan.current()
@@ -561,6 +570,7 @@ export function attachCockpit(owner) {
     voice.disable()
     stopScreens()
     session.disconnect()
+    boardShots.close()
     for (const window of [livePanel, ...Array.from(decks.values(), (entry) => entry.panel)])
       if (window && !window.isDestroyed()) window.destroy()
   }
@@ -570,6 +580,7 @@ export function attachCockpit(owner) {
   })
   owner.on('closed', () => {
     clearInterval(drawTimer)
+    clearInterval(shipTimer)
     projection.dispose()
     ipcMain.removeListener('sc:image', acceptImage)
     stop()

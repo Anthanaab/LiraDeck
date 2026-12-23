@@ -91,7 +91,7 @@ export function catalog(type) {
     add('Poste pilote', pilotLayout(), 'Poste pilote')
     add('Standard', upgrade(fresh()), 'Base standard')
   } else if (type === 'ship') {
-    for (const [name, theme, career, , [left, right]] of presets) {
+    for (const [name, theme, career, [left, right]] of presets) {
       const layout = careerLayout(career, upgrade(fresh()))
       layout.theme = theme
       layout.details[0].hud[0].source = left

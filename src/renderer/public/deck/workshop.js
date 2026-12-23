@@ -1,3 +1,5 @@
+import { shipName } from './fleet.js'
+
 export function targets(item) {
   if (item.mechanism === 'lamp') return []
   if (item.mechanism === 'dial')
@@ -46,20 +48,21 @@ export function flightSlope(speed, vertical) {
     return null
   return (Math.asin(vertical / speed) * 180) / Math.PI
 }
+// Vaisseaux ayant un modèle de tableau tout prêt.
 export const presets = [
-  ['Drake Cutlass Black', 'drake', 'Transport', /\bcutlass black\b/, [0, 7]],
-  ['RSI Aurora MR', 'rsi', 'Exploration', /\baurora mr\b/, [1, 10]],
-  ['Aegis Gladius', 'aegis', 'Combat', /\bgladius$/, [3, 5]],
-  ['MISC Prospector', 'misc', 'Minage', /\bprospector$/, [4, 8]],
-  ['Drake Vulture', 'drake', 'Récupération', /\bvulture$/, [7, 4]],
-  ['Anvil Carrack', 'anvil', 'Exploration', /\bcarrack$/, [8, 9]],
-  ['Origin 400i', 'origin', 'Exploration', /\b400i$/, [11, 8]],
-  ['Argo MOLE', 'argo', 'Minage', /\bmole$/, [4, 11]],
-  ['RSI Constellation Andromeda', 'rsi', 'Transport', /\bconstellation andromeda$/, [11, 7]],
-  ['Crusader Mercury Star Runner', 'crusader', 'Transport', /\bmercury( star runner)?$/, [8, 11]],
-  ['C.O. Mustang Gamma', 'co', 'Course', /\bmustang gamma$/, [11, 12]],
-  ['Drake Caterpillar', 'drake', 'Transport', /\bcaterpillar$/, [20, 8]],
-  ['Crusader C2 Hercules', 'crusader', 'Transport', /\b(c2 hercules|hercules c2|crus c2)$/, [10, 0]]
+  ['Drake Cutlass Black', 'drake', 'Transport', [0, 7]],
+  ['RSI Aurora Mk I MR', 'rsi', 'Exploration', [1, 10]],
+  ['Aegis Gladius', 'aegis', 'Combat', [3, 5]],
+  ['MISC Prospector', 'misc', 'Minage', [4, 8]],
+  ['Drake Vulture', 'drake', 'Récupération', [7, 4]],
+  ['Anvil Carrack', 'anvil', 'Exploration', [8, 9]],
+  ['Origin 400i', 'origin', 'Exploration', [11, 8]],
+  ['Argo MOLE', 'argo', 'Minage', [4, 11]],
+  ['RSI Constellation Andromeda', 'rsi', 'Transport', [11, 7]],
+  ['Crusader Mercury Star Runner', 'crusader', 'Transport', [8, 11]],
+  ['C.O. Mustang Gamma', 'co', 'Course', [11, 12]],
+  ['Drake Caterpillar', 'drake', 'Transport', [20, 8]],
+  ['Crusader C2 Hercules', 'crusader', 'Transport', [10, 0]]
 ]
 // Vaisseaux d’un tableau. `model` et `autoShip` viennent des versions qui n’en
 // acceptaient qu’un seul : ils sont lus, puis remplacés au premier changement.
@@ -68,6 +71,7 @@ export function shipsOf(entry) {
     (name) => typeof name === 'string' && name
   )
 }
+export const sameShip = (name) => shipName(name) || name
 // Un vaisseau n’appelle qu’un tableau par écran : le dernier choisi le garde.
 export function linkShips(entries, entry, names) {
   function write(item, ships) {
@@ -76,24 +80,18 @@ export function linkShips(entries, entry, names) {
     if (ships.length) item.ships = ships
     else delete item.ships
   }
+  const taken = names.map(sameShip)
   for (const other of entries) {
-    const kept = shipsOf(other).filter((name) => !names.includes(name))
+    const kept = shipsOf(other).filter((name) => !taken.includes(sameShip(name)))
     if (other !== entry && kept.length !== shipsOf(other).length) write(other, kept)
   }
   write(entry, [...new Set(names)])
 }
-export function matchProfile(entries, model) {
+// `name` : nom affiché par le jeu, souvent plus précis que son identifiant interne.
+export function matchProfile(entries, model, name) {
   if (!model) return -1
-  const exact = entries.findIndex((p) => shipsOf(p).includes(model))
+  const exact = entries.findIndex((p) => shipsOf(p).some((ship) => ship === model || ship === name))
   if (exact >= 0) return exact
-  const name = presetName(model)
-  return name ? entries.findIndex((p) => shipsOf(p).includes(name)) : -1
-}
-// Nom courant d’un modèle transmis par le jeu, s’il est connu.
-export function presetName(model) {
-  const normalized = String(model || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-  return presets.find(([, , , pattern]) => pattern.test(normalized))?.[0] || ''
+  const ship = shipName(name, model)
+  return ship ? entries.findIndex((p) => shipsOf(p).some((other) => sameShip(other) === ship)) : -1
 }

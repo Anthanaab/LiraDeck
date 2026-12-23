@@ -5,14 +5,60 @@ import { useT } from '../lib/i18n.js'
 const api = window.api.starCitizen
 const library = import(/* @vite-ignore */ new URL('deck/boards.js', document.baseURI).href)
 
-// Dessin de la disposition, le même que dans la bibliothèque du Studio.
-export function Preview({ lib, layout, page = 0, image }) {
-  const holder = useRef(null)
-  useEffect(() => {
-    if (!image) holder.current.replaceChildren(lib.catalogMap(layout, page))
-  }, [lib, layout, page, image])
-  return image ? <img className="boardShot" alt="" src={image} /> : <div ref={holder} />
+// Images déjà faites, gardées tant que le tableau ne change pas.
+const shots = new Map()
+function shoot(key, request) {
+  if (!shots.has(key)) {
+    const shot = api.boardShot(request).catch(() => null)
+    shots.set(key, shot)
+    shot.then((image) => !image && shots.delete(key))
+    if (shots.size > 60) shots.delete(shots.keys().next().value)
+  }
+  return shots.get(key)
 }
+
+// Vraie image du tableau : sa fenêtre si elle est ouverte (`image`), sinon un rendu à part.
+// Ce rendu n’est demandé que si Lira Deck est au premier plan, donc jamais pendant une partie.
+// Le dessin de la disposition ne sert que si l’image est impossible.
+export function Preview({ lib, layout, page = 0, image, request, visible = true }) {
+  const holder = useRef(null)
+  const [shot, setShot] = useState()
+  const accent = request.slot ? localStorage.getItem('lira-display-' + request.slot + '-accent') : ''
+  const key = JSON.stringify([request, page, accent, layout])
+  const wanted = visible && !image
+  useEffect(() => {
+    if (!wanted) return
+    let alive = true
+    async function load() {
+      if (!document.hasFocus()) return
+      window.removeEventListener('focus', load)
+      const next = await shoot(key, { ...request, page })
+      if (alive) setShot(next)
+    }
+    window.addEventListener('focus', load)
+    load()
+    return () => {
+      alive = false
+      window.removeEventListener('focus', load)
+    }
+  }, [key, wanted])
+  const drawn = !image && shot === null
+  useEffect(() => {
+    if (drawn) holder.current.replaceChildren(lib.catalogMap(layout, page))
+  }, [lib, key, drawn])
+  if (drawn) return <div ref={holder} />
+  const src = image || shot
+  return src ? <img className="boardShot" alt="" src={src} /> : <div className="boardShot" />
+}
+export const shotOf = ({ slot, index, id }) => ({ slot, index, id })
+
+// Recherche sans accent, tiret ni majuscule.
+const plain = (text) =>
+  text
+    .normalize('NFD')
+    .replace(/[\p{M}’'.-]/gu, '')
+    .toLowerCase()
+    .trim()
 
 function BoardDialog({ lib, board, boards, opened, model, close, run }) {
   const t = useT()
@@ -26,8 +72,21 @@ function BoardDialog({ lib, board, boards, opened, model, close, run }) {
   const [slot, setSlot] = useState(1)
   const source = models.find((item) => item.catalogId === choice)
   // Le vaisseau en vol figure dans la liste, même s’il n’est pas dans les modèles connus.
-  const current = model && (lib.presetName(model) || model)
-  const offered = [...new Set([...(current ? [current] : []), ...ships, ...lib.shipNames])]
+  const current = model && (lib.shipName(model.name, model.id) || model.name || model.id)
+  // Les vaisseaux déjà choisis restent en tête, sans sauter quand on coche dans la liste.
+  const [chosen] = useState(ships)
+  const [search, setSearch] = useState('')
+  // Vaisseaux déjà pilotés, plus récents que la liste livrée.
+  const [seen, setSeen] = useState([])
+  useEffect(() => {
+    api.seenShips().then(setSeen, () => {})
+  }, [current])
+  const first = [...new Set([...(current ? [current] : []), ...chosen])]
+  const words = plain(search).split(' ').filter(Boolean)
+  const groups = [['', first], [t('Ajoutés en vol'), seen], ...lib.fleet]
+    .map(([maker, names], i) => [maker, i ? names.filter((name) => !first.includes(name)) : names])
+    .map(([maker, names]) => [maker, names.filter((name) => words.every((word) => plain(name).includes(word)))])
+    .filter(([, names]) => names.length)
   useEffect(() => {
     dialog.current.showModal()
   }, [])
@@ -68,7 +127,7 @@ function BoardDialog({ lib, board, boards, opened, model, close, run }) {
                     checked={choice === item.catalogId}
                     onChange={() => choose(item.catalogId)}
                   />
-                  <Preview lib={lib} layout={item.layout} />
+                  <Preview lib={lib} layout={item.layout} request={{ model: item.catalogId }} />
                   <span>{t.deckName(item.name)}</span>
                 </label>
               ))}
@@ -106,26 +165,41 @@ function BoardDialog({ lib, board, boards, opened, model, close, run }) {
         </div>
         <fieldset>
           <legend>{t('Utiliser avec ces vaisseaux')}</legend>
-          <p>{t('Le tableau s’affiche tout seul quand tu montes à bord. Sans choix, il reste disponible pour tous. Un vaisseau absent de la liste s’y ajoute quand tu es aux commandes.')}</p>
+          <p>{t('Le tableau s’affiche tout seul quand tu montes à bord. Sans choix, il reste disponible pour tous. Un vaisseau absent de la liste s’y ajoute dès que tu le pilotes, et il y reste.')}</p>
+          <input
+            type="search"
+            className="input"
+            value={search}
+            placeholder={t('Chercher un vaisseau')}
+            aria-label={t('Chercher un vaisseau')}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+          />
           <div className="boardShips">
-            {offered.map((ship) => (
-              <label key={ship}>
-                <input
-                  type="checkbox"
-                  checked={ships.includes(ship)}
-                  onChange={(e) =>
-                    setShips(e.target.checked ? [...ships, ship] : ships.filter((other) => other !== ship))
-                  }
-                />
-                <span>
-                  {ship}
-                  {ship === current && <small>{t('En vol')}</small>}
-                  {!ships.includes(ship) && taken(ship) && (
-                    <small>{t('Avec « {name} »', { name: t.deckName(taken(ship).name) })}</small>
-                  )}
-                </span>
-              </label>
+            {groups.map(([maker, names]) => (
+              <section key={maker || 'first'} aria-label={maker || t('Choisis ou en vol')}>
+                <h3>{maker || t('Choisis ou en vol')}</h3>
+                {names.map((ship) => (
+                  <label key={ship}>
+                    <input
+                      type="checkbox"
+                      checked={ships.includes(ship)}
+                      onChange={(e) =>
+                        setShips(e.target.checked ? [...ships, ship] : ships.filter((other) => other !== ship))
+                      }
+                    />
+                    <span>
+                      {ship}
+                      {ship === current && <small>{t('En vol')}</small>}
+                      {!ships.includes(ship) && taken(ship) && (
+                        <small>{t('Avec « {name} »', { name: t.deckName(taken(ship).name) })}</small>
+                      )}
+                    </span>
+                  </label>
+                ))}
+              </section>
             ))}
+            {!groups.length && <p>{t('Aucun vaisseau à ce nom. Il s’ajoute dès que tu le pilotes.')}</p>}
           </div>
         </fieldset>
         <footer>
@@ -176,7 +250,7 @@ export default function Boards({ onEdit }) {
   const [lib, setLib] = useState(null)
   const [monitors, setMonitors] = useState([])
   const [boards, setBoards] = useState([])
-  const [model, setModel] = useState('')
+  const [model, setModel] = useState(null)
   const [notice, setNotice] = useState('')
   // null, { board } pour les options, {} pour un nouveau tableau.
   const [dialog, setDialog] = useState(null)
@@ -202,7 +276,7 @@ export default function Boards({ onEdit }) {
         const [list, state] = await Promise.all([api.studioScreens(), api.voiceState()])
         if (!alive) return
         setMonitors(list)
-        setModel(!state.simulation && state.status === 'Flux actif' ? state.model || '' : '')
+        setModel(!state.simulation && state.status === 'Flux actif' && state.model ? { id: state.model, name: state.name } : null)
       } catch {
         if (alive) setMonitors([])
       } finally {
@@ -266,7 +340,13 @@ export default function Boards({ onEdit }) {
             const key = board.slot + ':' + board.id
             return (
               <article key={key} data-live={!!live} aria-label={name}>
-                <Preview lib={lib} layout={board.layout} page={board.page} image={live?.image} />
+                <Preview
+                  lib={lib}
+                  layout={board.layout}
+                  page={board.page}
+                  image={live?.image}
+                  request={shotOf(board)}
+                />
                 <div>
                   <h2>{name}</h2>
                   <p>

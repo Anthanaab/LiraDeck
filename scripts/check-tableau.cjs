@@ -8,6 +8,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lira-tableau-'))
 const phrase = require('node:crypto').randomUUID()
+// Les aperçus sont dessinés dans une fenêtre cachée, à ne pas confondre avec un tableau ouvert.
+const isDeck = (window) => !window.url().includes('apercu=')
 const block = (fields) => {
   const w = Writer.create()
   for (const [id, type, value] of fields) {
@@ -19,6 +21,7 @@ const block = (fields) => {
 }
 let missile = 2,
   walking = false,
+  vessel = 'Mustang Alpha',
   sequence = 0
 const taps = []
 const label = (text) => [2, 'string', text]
@@ -65,8 +68,8 @@ const frame = () => {
     [6, 'float', 900]
   ]
   const ship = [
-    [1, 'string', 'Mustang Alpha'],
-    [2, 'string', 'Mustang'],
+    [1, 'string', vessel],
+    [2, 'string', vessel === 'Mustang Alpha' ? 'Mustang' : 'TEST_Nebula'],
     [7, 'block', lamps],
     [8, 'block', [[3, 'block', panel]]],
     [10, 'block', [[1, 'float', 0.8]]],
@@ -175,7 +178,26 @@ server.addService(
     p.setDefaultTimeout(8000)
     const click = (name) => p.getByRole('button', { name, exact: true }).click()
     await p.locator('.deck-banner').waitFor()
-    const opened = app.waitForEvent('window')
+    // Le tableau fermé est montré par une vraie image, sans rien changer aux réglages.
+    const kept = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()))
+    const before = await kept()
+    const ask = (request) => p.evaluate((value) => window.api.starCitizen.boardShot(value), request)
+    const [first, second] = await Promise.all([0, 1].map((n) => ask({ slot: 1, index: 0, page: n })))
+    assert.match(first, /^data:image\/jpeg;base64,/)
+    assert.match(second, /^data:image\/jpeg;base64,/)
+    assert.notEqual(first, second)
+    assert.match(await ask({ model: 'career/Combat' }), /^data:image\/jpeg/)
+    for (const wrong of [null, {}, { model: 'x/y' }, { slot: 9, index: 0, page: 0 }, { slot: 1, index: 0, page: 0, id: 'a' }])
+      assert.equal(await ask(wrong), null)
+    assert.equal(await kept(), before)
+    // Aucune image n’est demandée tant que la fenêtre n’est pas au premier plan.
+    await p.evaluate(() => {
+      document.hasFocus = () => true
+      window.dispatchEvent(new Event('focus'))
+    })
+    await p.locator('.homeShot img.boardShot').waitFor()
+    if (process.env.LIRA_SHOTS) await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'accueil.png') })
+    const opened = app.waitForEvent('window', { predicate: isDeck })
     await click('Ouvrir le tableau')
     const deck = await opened
     deck.setDefaultTimeout(8000)
@@ -347,12 +369,21 @@ server.addService(
     await click('Nouveau tableau')
     const dialog = p.locator('.boardDialog')
     await dialog.getByText('Combat', { exact: true }).click()
-    await dialog.getByLabel('Nom').fill('Chasse')
+    await dialog.getByLabel('Nom', { exact: true }).fill('Chasse')
     await dialog.locator('.boardShips label').filter({ hasText: 'En vol' }).click()
+    await dialog.getByLabel('Chercher un vaisseau').fill('m60')
+    await dialog.getByText('Origin M60', { exact: true }).waitFor()
+    assert.equal(await dialog.locator('.boardShips label').count(), 1)
+    await page('chercher-vaisseau')
+    await dialog.getByLabel('Chercher un vaisseau').fill('')
+    await dialog.locator('.boardModels img').nth(7).waitFor({ timeout: 20000 })
     await page('nouveau-tableau')
     await dialog.getByRole('button', { name: 'Créer' }).click()
     await card('Chasse').getByText('· Affiché').waitFor()
     await deck.locator('#pages button').filter({ hasText: 'Combat' }).waitFor()
+    await page('mes-tableaux')
+    // Le tableau qui n’est plus affiché garde lui aussi une vraie image.
+    await card('Tableau de vol').locator('img.boardShot').waitFor()
     await page('mes-tableaux')
     await card('Tableau de vol').getByRole('button', { name: 'Ouvrir' }).click()
     await deck.locator('#board[data-tableau]').waitFor()
@@ -373,6 +404,17 @@ server.addService(
     )
     await studio.getByRole('button', { name: 'Fermer', exact: true }).click()
     await p.getByRole('heading', { name: 'Mes tableaux' }).waitFor()
+    // Un vaisseau trop récent pour la liste est gardé dès qu’il est piloté.
+    vessel = 'Essai Nebula'
+    const known = () => p.evaluate(() => window.api.starCitizen.seenShips())
+    for (let i = 0; i < 40 && !(await known()).length; i++) await p.waitForTimeout(100)
+    assert.deepEqual(await known(), ['Essai Nebula'])
+    vessel = 'Mustang Alpha'
+    await p.waitForFunction(async () => (await window.api.starCitizen.voiceState()).name === 'Mustang Alpha')
+    await p.waitForTimeout(1700)
+    await click('Nouveau tableau')
+    await dialog.getByRole('region', { name: 'Ajoutés en vol' }).getByText('Essai Nebula').waitFor()
+    await dialog.getByRole('button', { name: 'Annuler' }).click()
     assert.equal(taps.length, 2)
     assert.deepEqual(failures, [])
     console.log(

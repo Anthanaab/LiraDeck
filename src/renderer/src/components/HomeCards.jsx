@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useT } from '../lib/i18n.js'
-import { Preview } from './Boards.jsx'
+import { Preview, shotOf } from './Boards.jsx'
 import useDeckButtons from './useDeckButtons.js'
 import './Home.css'
 
@@ -27,7 +27,7 @@ export function useBoards(visible) {
   return { lib, boards, deck }
 }
 
-// Image du tableau ouvert, ou dessin de sa disposition s’il est fermé. Lira Deck ne la
+// Image du tableau, prise dans sa fenêtre s’il est ouvert. Lira Deck ne la
 // demande que si sa fenêtre est au premier plan, donc jamais pendant une partie.
 export function BoardPreview({ lib, board, visible }) {
   const [image, setImage] = useState(null)
@@ -52,7 +52,7 @@ export function BoardPreview({ lib, board, visible }) {
   if (!lib || !board) return <div className="homeShot" />
   return (
     <div className="homeShot">
-      <Preview lib={lib} layout={board.layout} page={board.page} image={image} />
+      <Preview lib={lib} layout={board.layout} page={board.page} image={image} request={shotOf(board)} visible={visible} />
     </div>
   )
 }
