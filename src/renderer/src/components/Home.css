@@ -66,12 +66,17 @@ button.homeRow:hover span,
 button.homeRow[aria-pressed='true'] b {
   color: var(--studio-cyan);
 }
-.homeCards .phrase-link {
+.homeCards .phrase-link,
+.homeLinks {
   margin-top: 6px;
+}
+.homeLinks .phrase-link {
+  margin-top: 0;
 }
 .homeLinks {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 18px;
 }
 .homeFold > summary {

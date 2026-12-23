@@ -138,18 +138,20 @@ export function HomeCards({ boards, deck, slot, controls, visible, onSlot, onScr
             </span>
           </p>
         )}
-        {log && !log.enabled && (
-          <button
-            type="button"
-            className="persona-btn"
-            onClick={async () => setLog(await api.flightLog({ enabled: true }).catch(() => log))}
-          >
-            {t('Garder mes vols')}
+        <div className="homeLinks">
+          {log && !log.enabled && (
+            <button
+              type="button"
+              className="persona-btn"
+              onClick={async () => setLog(await api.flightLog({ enabled: true }).catch(() => log))}
+            >
+              {t('Garder mes vols')}
+            </button>
+          )}
+          <button type="button" className="phrase-link" onClick={onFlights}>
+            {t('Voir mes vols')}
           </button>
-        )}
-        <button type="button" className="phrase-link" onClick={onFlights}>
-          {t('Voir mes vols')}
-        </button>
+        </div>
       </section>
     </aside>
   )
