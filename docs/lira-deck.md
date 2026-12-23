@@ -89,7 +89,7 @@ Sur le PC hôte, trois touches sous chaque MFD permettent de choisir directement
 
 **Systèmes** réunit l’alimentation, l’hologramme et l’intégrité. Le nombre de faces suit les données du vaisseau. Les circuits sont manipulables en démonstration et en lecture seule en jeu. Les six boutons du bas utilisent uniquement les actions API autorisées et affectées par le joueur.
 
-Un profil qui contient ces instruments ne s’importe pas dans LiraOS 0.1.64 ou une version antérieure. La police Chakra Petch est incluse localement sous licence SIL Open Font License 1.1.
+La police Chakra Petch est incluse localement sous licence SIL Open Font License 1.1.
 
 ### Retrouver ses écrans en changeant de vaisseau
 
@@ -404,13 +404,11 @@ le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
 **Préparer un vol.** Choisis ton profil et ta page dans le Studio. Enregistre la disposition puis ouvre le cockpit. Le thème, les MFD, les boutons et leurs affectations suivent le profil. En jeu, un bouton nécessite une action disponible et autorisée. La connexion seule ne déclenche aucune action.
 
-**Migration depuis la 0.1.55 ou une version antérieure.** Lira reprend le profil de jeu actif s’il existe et ajoute les anciens profils de simulation. En cas de nom identique, la copie de simulation reçoit le suffixe « · Simulation ». Les deux restent modifiables et utilisables hors connexion et en jeu. Si tu avais seulement des profils de simulation, leur sélection est conservée. Le premier enregistrement fixe la nouvelle liste. Renommer ou supprimer un profil modifie la bibliothèque commune de ce cockpit. Pour expérimenter, choisis **Dupliquer**.
-
 La [bibliothèque de cockpits](#bibliothèque-de-cockpits) propose des modèles à installer ou à prévisualiser. Pour rechercher une coque précise, ouvre **Métiers → Par vaisseau**.
 
 **Rappel du profil**. Essaie **C.O. Mustang Gamma** pour la course, **Drake Cutlass Black** pour le transport polyvalent ou **Drake Caterpillar** pour le transport avec Ingénierie. Chaque copie reprend le thème du constructeur. Pour une base de vaisseau, coche la case de rappel dans l’aperçu, même hors connexion. Lors de la connexion, le rappel associé au modèle peut remplacer la sélection manuelle. Pour toute configuration existante, **Associer au vaisseau actuel** enregistre le modèle exact détecté. Ce lien a priorité sur la reconnaissance d’un modèle générique. **Dissocier ce vaisseau** retire le lien. Décoche **Charger le profil associé au changement de vaisseau** pour désactiver le rappel individuel. Une disposition complète associée séparément reste prioritaire.
 
-**Transférer** permet d’exporter ou d’importer une copie JSON de 4 Mo maximum, avec toutes les pages, positions, groupes, MFD, boutons et styles. Les images WebP du profil et son fond sont facultatifs à l’export. Vérifie tes textes et tes droits sur les images avant de transmettre le fichier. Les anciens fichiers restent lisibles. Pour importer un profil contenant les nouvelles grilles ou les MFD Ingénierie et Boîte noire, il faut Lira Deck, ou LiraOS à partir de la 0.1.59. Un profil dont tu as supprimé au moins un MFD d’origine utilise le format `lira-deck-3` et n’est pas lisible par LiraOS avant la 0.1.57. Les actions, commandes vocales, réglages d’écran, autorisations, codes, relevés et associations de vaisseaux sont exclus. L’import crée une copie après aperçu et confirmation.
+**Transférer** permet d’exporter ou d’importer une copie JSON de 4 Mo maximum, avec toutes les pages, positions, groupes, MFD, boutons et styles. Les images WebP du profil et son fond sont facultatifs à l’export. Vérifie tes textes et tes droits sur les images avant de transmettre le fichier. Les anciens fichiers restent lisibles. Les actions, commandes vocales, réglages d’écran, autorisations, codes, relevés et associations de vaisseaux sont exclus. L’import crée une copie après aperçu et confirmation.
 
 - Dans le **Studio**, utilise **+ Bouton** et **Retirer**. En placement libre, la grille magnétique
   se désactive avec **Grille 2 %**. **Replacer** répartit les éléments sur la page.
