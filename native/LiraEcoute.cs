@@ -11,7 +11,6 @@ using System.Text;
 
 static class LiraEcoute
 {
-    static float DecoyWeight = 0.5f;
     static readonly CultureInfo Point = CultureInfo.InvariantCulture;
 
     static void Say(params string[] parts)
@@ -33,7 +32,6 @@ static class LiraEcoute
     static int Main(string[] args)
     {
         string wanted = args.Length > 0 ? args[0] : "fr";
-        if (args.Length > 1) DecoyWeight = float.Parse(args[1], Point);
         RecognizerInfo choice = SpeechRecognitionEngine.InstalledRecognizers()
             .FirstOrDefault(r => r.Culture.TwoLetterISOLanguageName == wanted);
         if (choice == null)
@@ -54,7 +52,7 @@ static class LiraEcoute
                 string[] parts = line.Split('\t');
                 try
                 {
-                    if (parts[0] == "phrases" && parts.Length == 2) Load(engine, choice.Culture, Unpack(parts[1]));
+                    if (parts[0] == "phrases" && parts.Length == 3) Load(engine, choice.Culture, Unpack(parts[1]), Unpack(parts[2]));
                     else if (parts[0] == "wav" && parts.Length == 3) Hear(engine, parts[1], Convert.FromBase64String(parts[2]));
                 }
                 catch (Exception error)
@@ -66,17 +64,17 @@ static class LiraEcoute
         return 0;
     }
 
-    static void Load(SpeechRecognitionEngine engine, CultureInfo culture, string text)
+    static void Load(SpeechRecognitionEngine engine, CultureInfo culture, string wake, string text)
     {
         string[] phrases = text.Split('\n').Where(p => p.Trim().Length > 0).Distinct().ToArray();
         engine.UnloadAllGrammars();
         if (phrases.Length > 0)
         {
-            GrammarBuilder builder = new GrammarBuilder(new Choices(phrases));
-            builder.Culture = culture;
-            engine.LoadGrammar(new Grammar(builder) { Name = "commandes" });
-            // La dictée libre capte ce qui n’est pas une commande, au lieu de la forcer.
-            engine.LoadGrammar(new DictationGrammar { Name = "autre", Weight = DecoyWeight });
+            GrammarBuilder builder = new GrammarBuilder { Culture = culture };
+            // Le mot d’appel reste facultatif avant la commande.
+            if (wake.Length > 0) builder.Append(wake, 0, 1);
+            builder.Append(new Choices(phrases));
+            engine.LoadGrammar(new Grammar(builder));
         }
         Say("phrases", phrases.Length.ToString(Point));
     }
@@ -111,6 +109,12 @@ static class LiraEcoute
         }
         RecognitionResult best = heard.OrderByDescending(r => r.Confidence).FirstOrDefault();
         if (best == null) Say("none", id);
-        else Say(best.Grammar.Name == "autre" ? "other" : "heard", id, best.Confidence.ToString("0.000", Point), Pack(best.Text), heard.Count.ToString(Point));
+        else
+        {
+            // Le poste compare la durée reconnue à celle de la voix : une longue phrase
+            // qui ressemble un instant à une commande est ainsi écartée.
+            string seconds = best.Audio == null ? "0" : best.Audio.Duration.TotalSeconds.ToString("0.000", Point);
+            Say("heard", id, best.Confidence.ToString("0.000", Point), seconds, Pack(best.Text));
+        }
     }
 }
