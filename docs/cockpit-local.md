@@ -1,6 +1,6 @@
 # Lira Deck · notice avant installation
 
-## Version 0.1.0 · Windows
+## Version 0.2.0 · Windows
 
 Lira Deck est une application gratuite, non officielle et indépendante. Elle n’est affiliée ni à Cloud Imperium Games (CIG), ni à Roberts Space Industries (RSI), ni à l’équipe de Star Citizen. CIG et RSI ne l’approuvent pas et n’en assurent pas le support. Aucun achat, publicité, abonnement ou don ne conditionne ses fonctions. Elle ne contient aucun modèle d’IA conversationnel. Le jeu nécessite ses propres droits d’accès. Les services en ligne facultatifs, pour transcrire ta voix ou lire un texte, ont leurs propres tarifs. Le cockpit fonctionne sans leur concours.
 
