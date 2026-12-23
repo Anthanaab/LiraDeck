@@ -11,7 +11,9 @@ window.addEventListener(
     gesture =
       event.isTrusted &&
       event.detail === 1 &&
-      event.target.closest?.('#pads .pad:enabled, #wheel[open] .wedge.action:enabled')
+      event.target.closest?.(
+        '#pads .pad:enabled, #wheel[open] .wheelItem.action:enabled, #hud .tabPower button[data-power]:enabled'
+      )
         ? event
         : null
   },

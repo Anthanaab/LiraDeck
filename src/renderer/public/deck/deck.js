@@ -46,7 +46,7 @@ import {
 } from './tableau.js'
 import { adoptScreens, commands as commandModule, flightViews, flightWatch, resetView, showModules } from './modules.js'
 import { moduleEditor } from './module-editor.js'
-import { commandWheel, demoActions } from './wheel.js'
+import { actionLabel, commandWheel, demoActions } from './wheel.js'
 import { recorder, demoRecorder, engineering, limits, visualLimits } from './engineering.js'
 import { trajectory } from './trajectory.js'
 import { silhouette } from './ships.js'
@@ -1928,7 +1928,7 @@ const wheel = commandWheel({
   actions: () => (live ? { list: controls()?.actions, demo: false } : { list: demoActions, demo: true }),
   run: async (name, button) => {
     soundEffect('key')
-    if (!live) return wheel.say(name + ' · Démonstration')
+    if (!live) return wheel.say(actionLabel(name) + ' · Démonstration')
     if (await press({ gameAction: name }, button)) wheel.say($('feedback').textContent)
     else wheel.say('Commande indisponible')
   }

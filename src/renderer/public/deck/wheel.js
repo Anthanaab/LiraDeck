@@ -1,45 +1,28 @@
+import { commandThemes } from './commands.js'
 import { icon } from './profiles.js'
 
 // La roue ne propose que les actions du catalogue du jeu, déjà sans le combat.
-// En démonstration, elle montre des exemples et n’envoie rien.
-export const demoActions = [
-  ['Vol', 'VTOL'],
-  ['Vol', 'Mode de vol'],
-  ['Vol', 'Régulateur'],
-  ['Atterrissage', 'Train'],
-  ['Atterrissage', 'Demande tour'],
-  ['Atterrissage', 'Amarrage'],
-  ['Énergie', 'Réacteurs'],
-  ['Énergie', 'Moteurs'],
-  ['Énergie', 'Boucliers'],
-  ['Cabine', 'Portes'],
-  ['Cabine', 'Verrous'],
-  ['Cabine', 'Rampe'],
-  ['Éclairage', 'Phares'],
-  ['Éclairage', 'Cabine']
-].map(([group, name]) => ({ group, name }))
+const known = new Map(
+  Object.entries(commandThemes).flatMap(([theme, { actions }]) =>
+    Object.entries(actions).map(([name, [label, symbol]]) => [name, { theme, label, symbol }])
+  )
+)
+const others = 'Autres'
 
-const symbols = [
-  [/landing|gear|atterri/i, 'gear'],
-  [/light|clairage|phare/i, 'lights'],
-  [/power|nergie|r[ée]acteur/i, 'power'],
-  [/shield|bouclier/i, 'shield'],
-  [/door|ramp|cabin|porte/i, 'door'],
-  [/lock|verrou/i, 'lock'],
-  [/vtol/i, 'vtol'],
-  [/dock|amarr/i, 'anchor'],
-  [/atc|comm|tour|hail/i, 'antenna'],
-  [/seat|si[èe]ge/i, 'pilot'],
-  [/emote|player/i, 'camera'],
-  [/quantum|nav/i, 'orbit'],
-  [/scan|ping|radar/i, 'scan'],
-  [/engine|moteur|thrust/i, 'power'],
-  [/flight|ifcs|vol/i, 'nav']
-]
-export const symbolFor = (text) => symbols.find(([pattern]) => pattern.test(text))?.[1] ?? 'system'
+// En démonstration, elle montre toutes les commandes connues et n’envoie rien.
+export const demoActions = [...known.keys()].map((name) => ({ name }))
 
-// « v_deploy_landing_system » devient « Deploy landing system ». Le nom exact reste en info-bulle.
+// Couper le vaisseau ou ses moteurs demande un deuxième appui, comme sur la carte Énergie.
+const risky = new Set([
+  'v_power_toggle',
+  'v_power_set_off',
+  'v_power_toggle_thrusters',
+  'v_power_set_thrusters_off'
+])
+
+// Une action inconnue garde les mots du jeu : « v_deploy_probe » devient « Deploy probe ».
 export function actionLabel(name) {
+  if (known.has(name)) return known.get(name).label
   const words = name
     .replace(/^(?:v|pc|pl|ui|foip)_/i, '')
     .replace(/[_.:-]+/g, ' ')
@@ -48,114 +31,151 @@ export function actionLabel(name) {
 }
 
 export const perPage = 8
-// Regroupe les actions et découpe les longues catégories en pages de huit.
+// Range les actions par thème et découpe les longs thèmes en pages de huit.
 export function wheelGroups(actions) {
-  const groups = new Map()
-  for (const action of actions ?? []) {
-    if (!groups.has(action.group)) groups.set(action.group, [])
-    groups.get(action.group).push(action)
-  }
-  return [...groups].map(([name, items]) => ({
+  const offered = new Set((actions ?? []).map((action) => action.name))
+  const themes = Object.entries(commandThemes).map(([name, { symbol, actions }]) => ({
     name,
-    pages: Array.from({ length: Math.ceil(items.length / perPage) }, (_, i) =>
-      items.slice(i * perPage, (i + 1) * perPage)
-    )
+    symbol,
+    items: Object.keys(actions).filter((action) => offered.has(action))
   }))
+  themes.push({ name: others, symbol: 'plus', items: [...offered].filter((name) => !known.has(name)) })
+  return themes
+    .filter(({ items }) => items.length)
+    .map(({ name, symbol, items }) => ({
+      name,
+      symbol,
+      pages: Array.from({ length: Math.ceil(items.length / perPage) }, (_, i) =>
+        items.slice(i * perPage, (i + 1) * perPage)
+      )
+    }))
 }
 
-// Secteur d’anneau en pourcentage du cadre, pour clip-path.
-export function wedge(index, count, inner, outer) {
-  const width = (2 * Math.PI) / count
-  const gap = count > 1 ? 0.012 : 0
-  const from = index * width - width / 2 + gap
-  const to = from + width - gap * 2
-  const at = (radius, angle) =>
-    (50 + radius * Math.sin(angle)).toFixed(2) + '% ' + (50 - radius * Math.cos(angle)).toFixed(2) + '%'
-  const steps = Math.max(4, Math.ceil((to - from) / 0.08))
-  const arc = (radius, a, b) =>
-    Array.from({ length: steps + 1 }, (_, i) => at(radius, a + ((b - a) * i) / steps))
-  const middle = (from + to) / 2
-  const radius = (inner + outer) / 2
-  return {
-    path: 'polygon(' + [...arc(outer, from, to), ...arc(inner, to, from)].join(',') + ')',
-    x: 50 + radius * Math.sin(middle),
-    y: 50 - radius * Math.cos(middle)
-  }
+// Place d’un point sur un demi-cercle de rayon 1, de haut en bas : x vers l’extérieur, y vers le bas.
+// Moitié angle régulier, moitié hauteur régulière : les points des extrémités restent assez écartés.
+export function arcPoint(index, count) {
+  const reach = 0.94 * Math.min(1, (count - 1) / 5)
+  const step = count > 1 ? (2 * index) / (count - 1) - 1 : 0
+  const y = (step * reach + Math.sin(step * Math.asin(reach))) / 2
+  return { x: Math.sqrt(1 - y * y), y }
 }
 
-// `run` reçoit le nom de l’action et le secteur touché, dans le geste du joueur.
+// `run` reçoit le nom de l’action et le bouton touché, dans le geste du joueur.
 export function commandWheel({ actions, run }) {
+  const make = (tag, name, parent) => {
+    const el = document.createElement(tag)
+    el.className = name
+    parent.append(el)
+    return el
+  }
   const dialog = document.createElement('dialog')
   dialog.id = 'wheel'
+  dialog.tabIndex = -1
   dialog.setAttribute('aria-label', 'Roue de commandes')
-  const disc = document.createElement('div')
-  disc.className = 'wheelDisc'
-  const status = document.createElement('output')
+  const stage = make('div', 'wheelStage', dialog)
+  const left = make('div', 'wheelSide themes', stage)
+  const hub = make('div', 'wheelHub', stage)
+  const right = make('div', 'wheelSide commands', stage)
+  const face = make('div', 'wheelFace', hub)
+  const picture = make('span', 'wheelIcon', face)
+  const title = make('strong', '', face)
+  const status = make('output', '', face)
   status.setAttribute('aria-live', 'polite')
-  dialog.append(disc, status)
+  const more = make('button', 'wheelMore', hub)
+  more.type = 'button'
+  const close = make('button', 'wheelClose', hub)
+  close.type = 'button'
+  close.textContent = 'Fermer'
   document.body.append(dialog)
   let group = 0,
-    page = 0
-  function sector(kind, index, count, inner, outer, label, symbol) {
-    const button = document.createElement('button')
+    page = 0,
+    armed = null,
+    timer
+  function release() {
+    clearTimeout(timer)
+    armed?.removeAttribute('data-armed')
+    armed = null
+  }
+  function show(symbol, label) {
+    picture.innerHTML = icon(symbol)
+    title.textContent = label
+  }
+  function item(kind, side, index, count, label, symbol) {
+    const button = make('button', 'wheelItem ' + kind, side)
     button.type = 'button'
-    button.className = 'wedge ' + kind
-    const { path, x, y } = wedge(index, count, inner, outer)
-    button.style.clipPath = path
-    const face = document.createElement('span')
-    face.style.left = x + '%'
-    face.style.top = y + '%'
-    face.innerHTML = icon(symbol)
-    const text = document.createElement('b')
-    text.textContent = label
-    face.append(text)
-    button.append(face)
-    disc.append(button)
+    const { x, y } = arcPoint(index, count)
+    button.style.setProperty('--x', x.toFixed(4))
+    button.style.setProperty('--y', y.toFixed(4))
+    make('span', 'wheelDot', button).innerHTML = icon(symbol)
+    make('b', '', button).textContent = label
     return button
   }
   function draw() {
+    release()
     const { list, demo } = actions()
     const groups = wheelGroups(list)
-    disc.replaceChildren()
+    left.replaceChildren()
+    right.replaceChildren()
     group = Math.min(group, Math.max(0, groups.length - 1))
     const current = groups[group]
     page = current ? page % current.pages.length : 0
     const items = current?.pages[page] ?? []
-    items.forEach((action, i) => {
-      const label = demo ? action.name : actionLabel(action.name)
-      const button = sector('action', i, items.length, 28.5, 49.5, label, symbolFor(action.name))
-      button.title = action.name
-      button.onclick = (event) => {
-        if (!event.isTrusted || event.detail !== 1) return
-        run(action.name, button)
-      }
-    })
-    groups.forEach(({ name }, i) => {
-      const button = sector('group', i, groups.length, 12, 27.5, name, symbolFor(name))
+    const rest = () => show(current?.symbol ?? 'system', current?.name ?? 'Roue')
+    groups.forEach(({ name, symbol }, i) => {
+      const button = item('group', left, i, groups.length, name, symbol)
       button.setAttribute('aria-pressed', String(i === group))
       button.onclick = () => {
         page = i === group ? page + 1 : 0
         group = i
         draw()
+        left.children[i]?.focus({ preventScroll: true })
       }
     })
-    const close = document.createElement('button')
-    close.type = 'button'
-    close.className = 'wheelClose'
-    close.textContent = 'Fermer'
-    close.onclick = () => dialog.close()
-    disc.append(close)
+    items.forEach((name, i) => {
+      const label = actionLabel(name)
+      const symbol = known.get(name)?.symbol ?? 'system'
+      const button = item('action', right, i, items.length, label, symbol)
+      button.title = name
+      button.onpointerenter = button.onfocus = () => show(symbol, label)
+      button.onpointerleave = button.onblur = () => {
+        if (armed !== button) rest()
+      }
+      button.onclick = (event) => {
+        if (!event.isTrusted || event.detail !== 1) return
+        show(symbol, label)
+        if (risky.has(name) && armed !== button) {
+          release()
+          armed = button
+          button.dataset.armed = ''
+          status.textContent = 'Touche encore pour confirmer'
+          timer = setTimeout(() => {
+            release()
+            status.textContent = ''
+          }, 3000)
+          return
+        }
+        release()
+        run(name, button)
+      }
+    })
+    rest()
+    more.hidden = !current || current.pages.length < 2
+    more.textContent = more.hidden ? '' : 'Suite · ' + (page + 1) + ' / ' + current.pages.length
     status.textContent = !groups.length
       ? 'Active les actions du jeu pour remplir la roue.'
-      : current.pages.length > 1
-        ? 'Page ' + (page + 1) + ' / ' + current.pages.length + ' · touche encore la catégorie pour la suite'
-        : demo
-          ? 'Démonstration · aucun envoi au jeu'
-          : ''
+      : demo
+        ? 'Démonstration · aucun envoi au jeu'
+        : ''
   }
+  more.onclick = () => {
+    page++
+    draw()
+  }
+  close.onclick = () => dialog.close()
   dialog.onclick = (event) => {
-    if (event.target === dialog) dialog.close()
+    if ([dialog, stage, left, right].includes(event.target)) dialog.close()
   }
+  dialog.onclose = release
   return {
     get open() {
       return dialog.open
@@ -165,6 +185,7 @@ export function commandWheel({ actions, run }) {
       group = page = 0
       draw()
       dialog.showModal()
+      dialog.focus({ preventScroll: true })
     },
     close: () => dialog.open && dialog.close(),
     say: (text) => {

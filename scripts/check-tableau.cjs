@@ -145,7 +145,9 @@ server.addService(
         block(
           [
             ['v_toggle_landing_system', 'Atterrissage'],
-            ['v_lights', 'Éclairage']
+            ['v_lights', 'Éclairage'],
+            ['v_power_toggle_thrusters', 'Énergie'],
+            ['v_power_toggle_weapons', 'Énergie']
           ].map(([name, group]) => [
             1,
             'block',
@@ -331,16 +333,35 @@ server.addService(
     await deck.locator('#hud').getByText('Canon test', { exact: true }).waitFor()
     await shot('alerte')
     assert.deepEqual(taps, [])
+    // Carte Énergie : un appui pour les armes, deux pour couper les moteurs.
+    const sent = async (count) => {
+      for (let i = 0; i < 20 && taps.length < count; i++) await deck.waitForTimeout(100)
+      await deck.waitForTimeout(300)
+    }
+    const circuit = (name) => deck.locator('#hud .tabPower button[data-power="' + name + '"]')
+    assert(await circuit('generators').isDisabled())
+    await deck.evaluate(() => document.querySelector('#hud .tabPower [data-power=weapons]').click())
+    await circuit('weapons').click()
+    await sent(1)
+    assert.deepEqual(taps, ['v_power_toggle_weapons'])
+    await circuit('engines').click()
+    await deck.waitForTimeout(500)
+    assert.equal(taps.length, 1)
+    await circuit('engines').click()
+    await sent(2)
+    assert.deepEqual(taps, ['v_power_toggle_weapons', 'v_power_toggle_thrusters'])
+    taps.length = 0
     missile = 2
     await alarm.waitFor({ state: 'hidden' })
     await deck.locator('.tabWheel').click()
     await shot('roue')
-    await deck.locator('.wedge.group').nth(1).locator('span').click({ force: true })
+    await deck.locator('.wheelItem.group').filter({ hasText: 'Éclairage' }).click()
+    await deck.locator('.wheelItem.action').getByText('Phares', { exact: true }).waitFor()
     // Un clic fabriqué par la page ne doit rien envoyer.
-    await deck.evaluate(() => document.querySelector('.wedge.action').click())
+    await deck.evaluate(() => document.querySelector('.wheelItem.action').click())
     await deck.waitForTimeout(300)
     assert.deepEqual(taps, [])
-    const box = await deck.locator('.wedge.action span').boundingBox()
+    const box = await deck.locator('.wheelItem.action .wheelDot').boundingBox()
     await deck.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     for (let i = 0; i < 20 && !taps.length; i++) await deck.waitForTimeout(100)
     assert.deepEqual(taps, ['v_lights'])

@@ -11,9 +11,12 @@ import {
   tableauLayout,
   tableauReadings
 } from '../src/renderer/public/deck/tableau.js'
-import { perPage, wedge, wheelGroups } from '../src/renderer/public/deck/wheel.js'
+import { actionLabel, arcPoint, demoActions, perPage, wheelGroups } from '../src/renderer/public/deck/wheel.js'
+import { commandThemes } from '../src/renderer/public/deck/commands.js'
+import { translateText } from '../src/renderer/public/cockpit/english.js'
+import { actionName, moreActions, readyActions } from '../src/shared/readyCommands.js'
 import { portable } from '../src/renderer/public/deck/systems.js'
-import { colors, readings, symbols } from '../src/renderer/public/deck/profiles.js'
+import { colors, paths, readings, symbols } from '../src/renderer/public/deck/profiles.js'
 import { overlaps } from '../src/renderer/public/deck/studio.js'
 import { validBox } from '../src/renderer/public/deck/layout.js'
 
@@ -308,20 +311,39 @@ test('Journal · transitions observées seulement, rien d’inventé après une 
 })
 
 test('Roue · toutes les actions restent accessibles, huit par page', () => {
-  const actions = Array.from({ length: 19 }, (_, i) => ({ group: i < 17 ? 'A' : 'B', name: 'v_' + i }))
-  const groups = wheelGroups(actions)
+  const names = [...demoActions.map((a) => a.name), 'v_deploy_probe']
+  const groups = wheelGroups(names.map((name) => ({ name, group: 'spaceship' })))
+  assert.deepEqual(groups.flatMap((g) => g.pages.flat()).sort(), [...names].sort())
+  assert(groups.every((g) => g.pages.every((p) => p.length && p.length <= perPage)))
+  assert.deepEqual(groups.at(-1).pages, [['v_deploy_probe']])
+  assert.equal(groups.at(-1).name, 'Autres')
   assert.deepEqual(
-    groups.map((g) => g.pages.map((p) => p.length)),
-    [[8, 8, 1], [2]]
-  )
-  assert(groups.every((g) => g.pages.every((p) => p.length <= perPage)))
-  assert.deepEqual(
-    groups.flatMap((g) => g.pages.flat()),
-    actions
+    wheelGroups([{ name: 'v_lights' }]).map((g) => [g.name, g.pages]),
+    [['Éclairage', [['v_lights']]]]
   )
   assert.deepEqual(wheelGroups(undefined), [])
-  assert(wedge(0, 4, 20, 50).y < 50)
-  assert(wedge(2, 4, 20, 50).y > 50)
+})
+
+test('Roue · mêmes noms que « Boutons et voix », en français et en anglais', () => {
+  assert.deepEqual(demoActions.map((a) => a.name).sort(), [...readyActions, ...moreActions].sort())
+  for (const { name } of demoActions) {
+    assert.equal(actionLabel(name), actionName(name))
+    assert.equal(translateText(actionLabel(name)), actionName(name, 'en'))
+  }
+  assert.equal(actionLabel('v_deploy_probe'), 'Deploy probe')
+  for (const { symbol, actions } of Object.values(commandThemes))
+    for (const used of [symbol, ...Object.values(actions).map((a) => a[1])]) assert(paths[used], used)
+})
+
+test('Roue · les pastilles descendent sur l’arc sans se toucher', () => {
+  for (let count = 1; count <= perPage; count++) {
+    const points = Array.from({ length: count }, (_, i) => arcPoint(i, count))
+    for (const [i, { x, y }] of points.entries()) {
+      assert(Math.abs(x * x + y * y - 1) < 1e-9)
+      // Rayon 39, pastille 6,4 : voir #wheel dans tableau.css.
+      if (i) assert((y - points[i - 1].y) * 39 > 6.4 + 1, count + ' · ' + i)
+    }
+  }
 })
 
 test('Durées et distances · unités du jeu et valeurs absentes', () => {

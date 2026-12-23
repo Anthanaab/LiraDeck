@@ -90,7 +90,7 @@ Un écran neuf s’ouvre directement sur ce tableau. Si tu utilisais déjà Lira
 - **Risque de décrochage** et **Boost critique** s’ajoutent à la ligne d’état et au journal. Leurs annonces vocales se règlent dans **Vols → Annonces de vol**.
 - **Appui maintenu** : pour une action que le jeu laisse maintenir, comme un ping radar chargé, le Studio propose une **Durée d’appui** sous l’action du bouton. Le jeu relâche lui-même la touche. Un écran réseau et la voix envoient toujours un appui bref.
 - **Alerte missile** : la ligne d’état et le bord de l’écran passent au rouge. Hors jeu, **Essayer l’alerte missile** la montre. L’alerte ne déclenche aucune action.
-- **Roue** : choisis une catégorie, puis une action. Un appui envoie une seule demande. Touche encore la catégorie pour la page suivante. Elle ne contient que les actions autorisées par le jeu et fonctionne aux commandes d’un vaisseau.
+- **Roue** : choisis un thème sur l’arc de gauche, puis une commande sur l’arc de droite. **Suite**, au centre, montre les commandes suivantes du thème. Un appui envoie une seule demande. Couper le vaisseau ou ses moteurs demande un second appui. La roue ne contient que les actions autorisées par le jeu et fonctionne aux commandes d’un vaisseau. Une action que Lira ne connaît pas encore est rangée dans **Autres** avec le nom donné par le jeu.
 - Le bouton **⋯** d’un écran change son contenu.
 - À pied, une barre affiche le lieu et le contrat suivi.
 
