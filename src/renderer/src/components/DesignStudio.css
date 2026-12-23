@@ -118,6 +118,30 @@
   margin-bottom: 8px;
   font-weight: 600;
 }
+.designShare > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.designShare button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.designShare small {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.35;
+  color: var(--studio-muted);
+}
+.designShare input[type='text'] {
+  width: 100%;
+  height: 36px;
+  margin-top: 10px;
+  padding: 0 10px;
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+  background: #07101a;
+}
 .designAuto {
   display: flex;
   align-items: center;

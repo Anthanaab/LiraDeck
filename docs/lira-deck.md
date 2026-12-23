@@ -24,6 +24,14 @@ Ouvre **Tableaux → Design** sur un tableau. L’aperçu montre ce tableau avec
 - **Ton image** : PNG, JPEG ou WebP, 5 Mo maximum. Elle reste sur ce PC. Un écran réseau affiche le fond **Halo** à la place.
 - **Voir une alerte missile** vérifie que l’alerte ressort. Elle reste rouge dans tous les styles, et une couleur trop proche du fond est ajustée pour rester lisible.
 
+#### Partager un design
+
+- **Copier le code** met une ligne `LIRA1-…` dans le presse-papiers, à envoyer par message. Elle contient tous les réglages, sauf l’image de fond, remplacée par **Halo**.
+- **Exporter le fichier** crée un petit fichier `.json` qui contient aussi ton image de fond si tu l’utilises.
+- Pour recevoir un design, ouvre l’atelier sur un de tes tableaux, puis colle le code ou choisis **Importer un fichier**. L’aperçu le montre tout de suite. Il n’est gardé qu’avec **Enregistrer**.
+
+Le partage se fait sans serveur en ligne. Seule l’apparence est partagée : ni le nom du tableau, ni ses boutons, ni ses vaisseaux. Un design reçu ne peut ajouter aucune action.
+
 Chaque tableau garde son design. Une copie ou un export l’emporte avec lui. Sur les tableaux de métier, les titres gardent leur forme et les leviers, molettes et capots restent en place. Avec un fond clair, les instruments les plus détaillés gardent un écran sombre.
 
 ## Lira Deck Studio

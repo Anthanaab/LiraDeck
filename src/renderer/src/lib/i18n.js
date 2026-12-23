@@ -101,6 +101,17 @@ export const EN = {
   'Lueur': 'Glow',
   'Image PNG, JPEG ou WebP · 5 Mo maximum': 'PNG, JPEG or WebP picture · 5 MB maximum',
   'Annuler mes retouches': 'Undo my changes',
+  'Partager': 'Share',
+  'Copier le code': 'Copy the code',
+  'Exporter le fichier': 'Export the file',
+  'Coller un code reçu': 'Paste a code you received',
+  'Choisis un style ou fais une retouche pour partager ton design.': 'Pick a style or change a setting to share your design.',
+  'Ton image part seulement avec le fichier, pas avec le code.': 'Your picture is only shared with the file, not with the code.',
+  'Code copié. Un autre joueur peut le coller dans son atelier.': 'Code copied. Another player can paste it in their design workshop.',
+  'Copie impossible. Exporte plutôt le fichier.': 'Could not copy. Export the file instead.',
+  'Design importé. Regarde l’aperçu, puis enregistre-le pour le garder.': 'Design imported. Check the preview, then save to keep it.',
+  'Ce design vient d’une version plus récente. Mets Lira Deck à jour.': 'This design comes from a newer version. Update Lira Deck.',
+  'Ce code ou ce fichier n’est pas un design valide. Rien n’a changé.': 'This code or file is not a valid design. Nothing changed.',
 
 
   // — Mes tableaux —

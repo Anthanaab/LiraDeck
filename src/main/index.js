@@ -190,10 +190,12 @@ app.whenReady().then(() => {
   // des raccourcis combinés (ex. Alt+1) du Push-to-Talk.
   Menu.setApplicationMenu(null)
 
-  // Réserver le plein écran HTML aux deux fenêtres locales du cockpit.
+  // Réserver le plein écran HTML aux deux fenêtres locales du cockpit et la copie à la fenêtre principale.
   const allowed = (contents, permission) =>
     permission === 'media' ||
     permission === 'microphone' ||
+    // Écrire du texte dans le presse-papiers, jamais le lire.
+    (permission === 'clipboard-sanitized-write' && contents === mainWindow?.webContents) ||
     (permission === 'fullscreen' && isCockpitWindow(contents))
   session.defaultSession.setPermissionRequestHandler((contents, permission, callback) => {
     callback(allowed(contents, permission))

@@ -44,10 +44,12 @@ export default function DesignStudio({ lib, board, name, close, save }) {
   const stage = useRef(null)
   const frame = useRef(null)
   const picker = useRef(null)
+  const filePicker = useRef(null)
   const [design, setDesign] = useState(board.design)
   const [wallpaper, setWallpaper] = useState(board.layout.wallpaper)
   const [alarm, setAlarm] = useState(false)
   const [notice, setNotice] = useState('')
+  const [code, setCode] = useState('')
   const [scale, setScale] = useState(0)
 
   // Sans design, la première retouche part du style Lira et garde les couleurs du constructeur.
@@ -76,6 +78,44 @@ export default function DesignStudio({ lib, board, name, close, save }) {
     } catch {
       setNotice(t('Image PNG, JPEG ou WebP · 5 Mo maximum'))
     }
+  }
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(lib.designCode(design))
+      setNotice(t('Code copié. Un autre joueur peut le coller dans son atelier.'))
+    } catch {
+      setNotice(t('Copie impossible. Exporte plutôt le fichier.'))
+    }
+  }
+  function download() {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([lib.designFile(design, wallpaper)], { type: 'application/json' }))
+    link.download = 'Lira-Deck-Design-' + design.style + '.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+  }
+  // Un design reçu s’affiche dans l’aperçu. Il n’est gardé qu’avec « Enregistrer ».
+  async function receive(read) {
+    try {
+      const received = lib.readDesign(await read())
+      // L’image est redessinée ici : rien du fichier reçu n’est gardé tel quel.
+      const image = received.image && (await readPhoto(await (await fetch(received.image)).blob()))
+      if (image) setWallpaper(image)
+      setDesign(received.design)
+      setCode('')
+      setNotice(t('Design importé. Regarde l’aperçu, puis enregistre-le pour le garder.'))
+    } catch (error) {
+      setNotice(
+        error.reason === 'newer'
+          ? t('Ce design vient d’une version plus récente. Mets Lira Deck à jour.')
+          : t('Ce code ou ce fichier n’est pas un design valide. Rien n’a changé.')
+      )
+    }
+  }
+  function receiveFile(event) {
+    const [file] = event.target.files
+    event.target.value = ''
+    if (file) receive(() => (file.size > 4 * 1024 * 1024 ? '' : file.text()))
   }
   const query = new URLSearchParams({ apercu: 1, slot: board.slot, index: board.index, id: board.id, page: board.page })
   return (
@@ -114,6 +154,35 @@ export default function DesignStudio({ lib, board, name, close, save }) {
       </div>
       <div className="designPanel">
         <div className="designSettings">
+          <fieldset className="designShare">
+            <legend>{t('Partager')}</legend>
+            <div>
+              <button type="button" className="persona-btn" disabled={!design} onClick={copyCode}>
+                {t('Copier le code')}
+              </button>
+              <button type="button" className="persona-btn" disabled={!design} onClick={download}>
+                {t('Exporter le fichier')}
+              </button>
+            </div>
+            {!design && <small>{t('Choisis un style ou fais une retouche pour partager ton design.')}</small>}
+            {design?.ground === 'image' && <small>{t('Ton image part seulement avec le fichier, pas avec le code.')}</small>}
+            <input
+              type="text"
+              value={code}
+              aria-label={t('Coller un code reçu')}
+              placeholder={t('Coller un code reçu')}
+              spellCheck={false}
+              onChange={(e) => {
+                const text = e.target.value
+                setCode(text)
+                if (text.trim()) receive(() => text)
+              }}
+            />
+            <button type="button" className="designPhoto" onClick={() => filePicker.current.click()}>
+              {t('Importer un fichier')}
+            </button>
+            <input ref={filePicker} type="file" hidden accept=".json,application/json" onChange={receiveFile} />
+          </fieldset>
           <fieldset>
             <legend>{t('Couleurs')}</legend>
             <label className="designAuto">

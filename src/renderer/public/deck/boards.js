@@ -140,3 +140,4 @@ export function removeBoard({ slot, id }) {
 export { designStyles, designChoices, designRanges, designColors, startDesign } from './design.js'
 export { fleet, shipName } from './fleet.js'
 export { catalogMap } from './catalog-view.js'
+export { designCode, designFile, readDesign } from './design-share.js'
