@@ -182,6 +182,7 @@ export default function App() {
             onVoice={setVoiceOn}
             onVoiceSettings={() => openSettings('voice')}
             onMicSettings={() => openSettings('mic')}
+            onWindowsMic={() => saveSettings({ stt: { provider: 'windows' } }, { merge: true })}
             onCockpit={() => setView('fuel')}
           />
         </div>

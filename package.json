@@ -14,8 +14,8 @@
     "start": "electron-vite preview",
     "icons": "node scripts/make-icons.mjs",
     "package": "electron-vite build && electron-builder",
-    "package:win": "electron-vite build && electron-builder --win",
-    "release": "electron-vite build && electron-builder --win --publish always",
+    "package:win": "node scripts/build-ear.mjs && electron-vite build && electron-builder --win",
+    "release": "node scripts/build-ear.mjs && electron-vite build && electron-builder --win --publish always",
     "release:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1"
   },
   "build": {
@@ -37,6 +37,12 @@
       }
     ],
     "win": {
+      "extraResources": [
+        {
+          "from": "native/bin/LiraEcoute.exe",
+          "to": "LiraEcoute.exe"
+        }
+      ],
       "icon": "build/icon.ico",
       "target": "nsis"
     },

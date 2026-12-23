@@ -5,7 +5,7 @@ import { useT } from '../lib/i18n.js'
 import { micButton } from '../lib/micButton.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { dictionary, phraseKey, spokenAction, chatPhrase, wakeKey } from '../../../shared/deckVoice.js'
-import { displayIntent, reportIntent, flightReport, questions } from '../../../shared/flightReports.js'
+import { displayIntent, reportIntent, flightReport, questions, questionPhrases } from '../../../shared/flightReports.js'
 import { startRecording, micBusy, blobToFloat32Mono16k, beep } from '../lib/mic.js'
 import { dictate, micLabel, micReady, noService } from '../lib/dictation.js'
 import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
@@ -52,7 +52,8 @@ export default function DeckVoice({
   locked,
   buttons,
   onDetails,
-  onMicSettings
+  onMicSettings,
+  onWindowsMic
 }) {
   const t = useT()
   const { stt } = settings
@@ -354,7 +355,7 @@ export default function DeckVoice({
           setMessage(t('Voix trop faible ou durée incorrecte. Aucun envoi.'))
           return
         }
-        const text = await dictate(audio, stt, { deck: true }).catch((error) => {
+        const text = await dictate(audio, stt, { deck: true, phrases: job.phrases, wake }).catch((error) => {
           if (current.current === job) setMessage(error.message || t('Transcription impossible.'))
           return null
         })
@@ -393,7 +394,11 @@ export default function DeckVoice({
     const next = {
       source: edge === 'down' ? source : null,
       live: enabled,
-      words: dictionary(enabled ? eligible : rows)
+      words: dictionary(enabled ? eligible : rows),
+      phrases: [
+        ...(enabled ? eligible : rows).flatMap((row) => [row.phrase, ...(row.aliases || [])]),
+        ...(copilot && settings.language !== 'en' ? questionPhrases : [])
+      ]
     }
     speaker.current?.stop()
     setDiagnosis(null)
@@ -466,6 +471,7 @@ export default function DeckVoice({
         buttons={buttons}
         onDetails={onDetails}
         onMicSettings={onMicSettings}
+        onWindowsMic={onWindowsMic}
       />
     )
   return (

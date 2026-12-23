@@ -6,6 +6,8 @@ import { existsSync } from 'fs'
 import { getSettings, setSettings, patchSettings } from './store.js'
 import { shipReader } from './tts.js'
 import { transcribeCloud } from './stt-cloud.js'
+import { createEar, heardOptions } from './stt-windows.js'
+import { onWindows } from '../shared/stt.js'
 import { setupAutoUpdate, checkForUpdatesManual } from './updater.js'
 
 // En dev, isole les données dans un dossier distinct (`…-dev`) pour ne jamais
@@ -154,6 +156,20 @@ ipcMain.handle('app:version', () => app.getVersion())
 
 ipcMain.handle('update:check', () => checkForUpdatesManual())
 
+// Moteur vocal de Windows, livré à côté de l’application.
+const ear = createEar(
+  app.isPackaged ? join(process.resourcesPath, 'LiraEcoute.exe') : join(app.getAppPath(), 'native/bin/LiraEcoute.exe')
+)
+ipcMain.handle('stt:windowsCheck', async () => {
+  try {
+    await ear.check(getSettings().language)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err.message }
+  }
+})
+ipcMain.handle('stt:windowsLanguages', () => shell.openExternal('ms-settings:regionlanguage'))
+
 // Transcription via un moteur cloud (Groq/OpenAI/OpenRouter/custom). Reçoit un
 // WAV (ArrayBuffer) ; renvoie le texte. La clé reste côté main (jamais exposée).
 ipcMain.handle('stt:transcribeCloud', async (_e, wavBuffer, options) => {
@@ -161,6 +177,8 @@ ipcMain.handle('stt:transcribeCloud', async (_e, wavBuffer, options) => {
     const settings = getSettings()
     if (options?.provider !== settings.stt.provider)
       return { ok: false, error: 'Le service de transcription vient de changer. Réessaie.' }
+    if (onWindows(settings.stt))
+      return { ok: true, text: await ear.hear(Buffer.from(wavBuffer), heardOptions(settings, options)) }
     return { ok: true, text: await transcribeCloud(wavBuffer, settings, options.deck === true) }
   } catch (err) {
     return { ok: false, error: err.message || String(err) }
@@ -193,6 +211,7 @@ app.whenReady().then(() => {
 })
 
 app.on('will-quit', () => {
+  ear.stop()
   micListener?.dispose()
   if (globalKeyHeartbeat) clearInterval(globalKeyHeartbeat)
   globalShortcut.unregisterAll()

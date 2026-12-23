@@ -151,6 +151,8 @@ const api = {
       ipcRenderer.on('stt:globalStatus', fn)
       return () => ipcRenderer.removeListener('stt:globalStatus', fn)
     },
+    windowsCheck: () => ipcRenderer.invoke('stt:windowsCheck'),
+    windowsLanguages: () => ipcRenderer.invoke('stt:windowsLanguages'),
     transcribeCloud: (wavBuffer, options) => ipcRenderer.invoke('stt:transcribeCloud', wavBuffer, options)
   },
   update: {

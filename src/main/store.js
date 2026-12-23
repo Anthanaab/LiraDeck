@@ -95,7 +95,7 @@ const DEFAULT_SETTINGS = {
     windowsRate: 1
   },
   stt: {
-    provider: '', // groq | openai | openrouter | custom ; vide = micro à configurer
+    provider: 'windows', // windows (sur ce PC) | groq | openai | openrouter | custom ; vide = à choisir
     language: 'french', // nom anglais minuscule, ou '' pour détection auto
     cloudModel: '', // modèle de transcription ; vide = défaut selon le provider
     groqKey: '', // clé API Groq (Whisper turbo, rapide + niveau gratuit)

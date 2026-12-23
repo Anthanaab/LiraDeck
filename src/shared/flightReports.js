@@ -37,6 +37,8 @@ for (const [i, name] of ['un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept',
   for (const n of [name, String(i + 1)])
     for (const device of ['l écran', 'le cockpit'])
       displayWords.set('affiche l ingénierie sur ' + device + ' ' + n, i + 1)
+// Phrases des questions, pour le moteur qui n’entend que ce qu’on lui annonce.
+export const questionPhrases = [...words.keys(), ...displayWords.keys()].filter((line) => !/\d/u.test(line))
 export function displayIntent(wake, text) {
   return spokenAction(displayWords, wake, text)
 }

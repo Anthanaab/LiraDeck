@@ -74,7 +74,7 @@ test('Aucun texte français du cockpit n’échappe à la traduction', () => {
     'renderer/src/lib/speech.js',
     ...services.map((name) => 'main/starcitizen/' + name + '.js'),
     'shared/copilot.js', 'shared/debrief.js', 'shared/deckVoice.js', 'shared/flightAlerts.js', 'shared/shipVoice.js',
-    'shared/fuel.js', 'main/stt-cloud.js', 'main/tts.js'
+    'shared/fuel.js', 'main/stt-cloud.js', 'main/stt-windows.js', 'main/tts.js'
   ]
   const missing = []
   for (const path of files)

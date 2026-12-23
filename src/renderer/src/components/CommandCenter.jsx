@@ -27,7 +27,7 @@ const normal = (value) => value.trim().toLocaleLowerCase('fr').normalize('NFD').
 // Le même module est servi par Vite et chargé depuis les fichiers locaux du Deck.
 const loadDeck = () => import(/* @vite-ignore */ new URL('deck/profiles.js', document.baseURI).href)
 
-export default function CommandCenter({ settings, visible, entry, onVoice, onCockpit, onVoiceSettings, onMicSettings }) {
+export default function CommandCenter({ settings, visible, entry, onVoice, onCockpit, onVoiceSettings, onMicSettings, onWindowsMic }) {
   const t = useT()
   const [tab, setTab] = useState('all')
   const [slot, setSlot] = useState(readDeckSlot)
@@ -180,6 +180,7 @@ export default function CommandCenter({ settings, visible, entry, onVoice, onCoc
             buttons={buttons}
             onDetails={(id) => changeTab('voice', id)}
             onMicSettings={onMicSettings}
+            onWindowsMic={onWindowsMic}
           />
         </div>
       </div>

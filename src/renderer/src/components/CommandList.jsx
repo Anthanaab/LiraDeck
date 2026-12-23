@@ -26,7 +26,8 @@ export default function CommandList({
   rename,
   buttons,
   onDetails,
-  onMicSettings
+  onMicSettings,
+  onWindowsMic
 }) {
   const t = useT()
   const { stt, language } = settings
@@ -77,6 +78,11 @@ export default function CommandList({
               : micLabel(stt, t) + ' · ' + (stt.globalKey || t('aucune touche micro choisie'))}
           </small>
         </div>
+        {!micReady(stt) && (
+          <button className="secondary" onClick={onWindowsMic}>
+            {t('Utiliser Windows, gratuit et sur ce PC')}
+          </button>
+        )}
         <button className="phrase-link" onClick={onMicSettings}>
           {t('Régler le micro')} →
         </button>

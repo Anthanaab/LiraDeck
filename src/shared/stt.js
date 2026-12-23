@@ -1,4 +1,6 @@
-// Services de transcription en ligne. Lira ne transcrit plus la voix sur ce PC.
+// Windows reconnaît les phrases sur ce PC. Les autres sont des services en ligne,
+// seuls capables d’écrire une phrase libre.
+export const onWindows = (stt) => stt?.provider === 'windows'
 export const sttServices = {
   groq: 'Groq',
   openai: 'OpenAI',
@@ -6,7 +8,7 @@ export const sttServices = {
   custom: 'ton serveur personnalisé'
 }
 
-export const micReady = (stt) => Object.hasOwn(sttServices, stt?.provider || '')
+export const micReady = (stt) => onWindows(stt) || Object.hasOwn(sttServices, stt?.provider || '')
 
 // Retire les réglages de l’ancien Whisper local (jusqu’à la 0.1.67). Aucun service
 // n’est choisi à la place du joueur : sa voix partirait en ligne sans son accord.

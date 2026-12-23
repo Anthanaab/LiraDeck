@@ -1,6 +1,8 @@
 node_modules/
 out/
 dist/
+native/bin/
+__pycache__/
 *.log
 .DS_Store
 .vite/

@@ -40,6 +40,9 @@ jobs:
       - run: node --test
       - run: npm run package:win -- --publish never --x64
       - run: node scripts/check-release.mjs
+      - name: Moteur vocal de Windows
+        timeout-minutes: 2
+        run: node scripts/check-ear.mjs
       # Parcours complet sur la compilation empaquetée. Un échec empêche la publication.
       - name: Parcours complet · standard et navigateurs tactiles
         timeout-minutes: 8

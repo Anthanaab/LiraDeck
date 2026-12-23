@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { dictate, micLabel, micReady, noService } from '../lib/dictation.js'
+import { dictate, micLabel, micReady, noService, onWindows } from '../lib/dictation.js'
 import { startRecording, micBusy, blobToFloat32Mono16k } from '../lib/mic.js'
 import { stopSpeech } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
@@ -109,6 +109,11 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
     >
       <h3 className="text-xl font-semibold">{title}</h3>
       <p className="text-sm text-slate-300">{hint} {t('Aucun envoi au jeu.')}</p>
+      {onWindows(stt) ? (
+        <p className="text-xs text-slate-300">
+          {t('Écris la phrase ci-dessous. Windows reconnaît tes commandes, mais ne prend pas de dictée libre.')}
+        </p>
+      ) : (
       <div className="voice-capture">
         <button
           type="button"
@@ -120,10 +125,11 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
         </button>
         <span className="text-xs text-slate-300">{micLabel(stt, t)} · {t('10 s max.')}</span>
       </div>
+      )}
       <input
         className="input w-full"
         aria-label={t('Texte à vérifier')}
-        placeholder={t('Dicte ou écris ta phrase')}
+        placeholder={onWindows(stt) ? t('Écris ta phrase') : t('Dicte ou écris ta phrase')}
         maxLength={120}
         value={text}
         disabled={!!phase}

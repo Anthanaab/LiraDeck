@@ -5,7 +5,8 @@ import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
 import { micSample, samples as shipSamples, shipVoices } from '../../../shared/shipVoice.js'
 import { blobToFloat32Mono16k, dataUrlToBlob, startRecording, beep } from '../lib/mic.js'
-import { dictate, micReady, noService } from '../lib/dictation.js'
+import { readyActions, readyPhrases } from '../../../shared/readyCommands.js'
+import { dictate, micReady, onWindows, noService } from '../lib/dictation.js'
 
 // Convertit un e.code (touche physique) en token d'accélérateur Electron valide.
 // Indépendant des modificateurs : Digit1 -> "1", KeyA -> "A", F2 -> "F2"…
@@ -123,6 +124,28 @@ export default function Settings({ settings, onSave, initial='general' }) {
 
   useEffect(() => window.api.stt.onGlobalStatus(setGlobalStatus), [])
 
+  // Le module vocal de Windows dépend de la langue de l’application.
+  const [windowsEar, setWindowsEar] = useState(null)
+  const usesWindows = onWindows(draft.stt)
+  async function checkWindowsEar() {
+    setWindowsEar(null)
+    setWindowsEar(await window.api.stt.windowsCheck())
+  }
+  useEffect(() => {
+    setWindowsEar(null)
+    if (!usesWindows) return
+    let current = true
+    // Laisse le temps au réglage de langue d’être enregistré.
+    const timer = setTimeout(async () => {
+      const result = await window.api.stt.windowsCheck()
+      if (current) setWindowsEar(result)
+    }, 800)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [usesWindows, draft.language])
+
   async function checkUpdates() {
     setUpdateStatus(t('Vérification…'))
     const res = await window.api.update.check()
@@ -212,7 +235,9 @@ export default function Settings({ settings, onSave, initial='general' }) {
       const blob = await recorder.stop()
       const audio = await blobToFloat32Mono16k(blob)
       setSttTest((s) => ({ ...s, status: t('Transcription…') }))
-      const text = await dictate(audio, draft.stt)
+      const text = await dictate(audio, draft.stt, {
+        phrases: readyActions.flatMap((action) => readyPhrases(action, draft.language))
+      })
       setSttTest({
         running: false,
         recording: false,
@@ -314,7 +339,7 @@ export default function Settings({ settings, onSave, initial='general' }) {
       </SettingsPage>
 
       {/* Micro / dictée (STT) */}
-      <SettingsPage tab="mic" title={t('Micro')} subtitle={t('Pour les commandes vocales et les questions au copilote. Un service en ligne transcrit ta voix.')}>
+      <SettingsPage tab="mic" title={t('Micro')} subtitle={t('Pour les commandes vocales et les questions au copilote.')}>
         <Field label={t('Mode du micro')}>
           <select className="input h-11" aria-label={t('Mode du micro')} value={draft.stt.hold ? 'hold' : 'toggle'} onChange={e => set('stt.hold', e.target.value === 'hold')}>
             <option value="toggle">{t('Bascule · appuyer pour démarrer puis pour terminer')}</option>
@@ -360,14 +385,39 @@ export default function Settings({ settings, onSave, initial='general' }) {
             className="input"
           >
             <option value="">{t('Choisir un service…')}</option>
-            <option value="groq">{t('Groq — Whisper turbo (rapide, niveau gratuit) ⭐')}</option>
+            <option value="windows">{t('Windows · gratuit, sur ce PC, sans compte ⭐')}</option>
+            <option value="groq">{t('Groq — Whisper turbo (en ligne, rapide, niveau gratuit)')}</option>
             <option value="openai">{t('OpenAI — Whisper (payant)')}</option>
             <option value="openrouter">{t('OpenRouter — via un modèle audio (ex. Gemini)')}</option>
             <option value="custom">{t('Personnalisé (compatible API OpenAI)')}</option>
           </select>
           <p className="mt-1 text-xs text-lira-muted">
-            {t('Ce choix s’applique aux commandes vocales, au copilote et aux essais. Chaque prise audio est envoyée au service choisi.')}
+            {onWindows(draft.stt)
+              ? t('Ta voix reste sur ce PC. Windows reconnaît tes phrases de « Boutons et voix », pas une dictée libre.')
+              : t('Ce choix s’applique aux commandes vocales, au copilote et aux essais. Chaque prise audio est envoyée au service choisi.')}
           </p>
+          {onWindows(draft.stt) && windowsEar && (
+            <div className="mt-2 text-xs">
+              <p role="status" className={windowsEar.ok ? 'text-emerald-400' : 'text-amber-300'}>
+                {windowsEar.ok ? t('✓ Moteur vocal de Windows prêt') : t.message(windowsEar.error)}
+              </p>
+              {!windowsEar.ok && (
+                <>
+                  <p className="mt-1 text-lira-muted">
+                    {t('Dans Windows, ouvre les options de ta langue, ajoute « Reconnaissance vocale », puis vérifie de nouveau.')}
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <button type="button" className="persona-btn" onClick={() => window.api.stt.windowsLanguages()}>
+                      {t('Ouvrir les langues de Windows')}
+                    </button>
+                    <button type="button" className="persona-btn" onClick={checkWindowsEar}>
+                      {t('Vérifier de nouveau')}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </Field>
 
         {draft.stt.provider === 'groq' && (
@@ -479,6 +529,7 @@ export default function Settings({ settings, onSave, initial='general' }) {
           </>
         )}
 
+        {!onWindows(draft.stt) && (
         <Field label={t('Langue parlée')}>
           <select value={draft.stt.language} onChange={(e) => set('stt.language', e.target.value)} className="input">
             <option value="">{t('Détection automatique')}</option>
@@ -490,6 +541,7 @@ export default function Settings({ settings, onSave, initial='general' }) {
             <option value="portuguese">Português</option>
           </select>
         </Field>
+        )}
 
         <label className="flex items-center gap-3">
           <input
@@ -521,6 +573,7 @@ export default function Settings({ settings, onSave, initial='general' }) {
                 {t('🎤 Parler')}
               </button>
             )}
+            {!onWindows(draft.stt) && (
             <button
               type="button"
               onClick={testSynthetic}
@@ -530,6 +583,7 @@ export default function Settings({ settings, onSave, initial='general' }) {
             >
               {t('Test sans micro')}
             </button>
+            )}
           </div>
           {sttTest.status && <p className="mt-2 text-xs text-lira-muted">{sttTest.status}</p>}
           {sttTest.result && (
@@ -540,7 +594,9 @@ export default function Settings({ settings, onSave, initial='general' }) {
           )}
           {sttTest.error && <p className="mt-2 text-xs text-red-400">{t.message(sttTest.error)}</p>}
           <p className="mt-1 text-xs text-lira-muted">
-            {t('Clique « Parler », dis ta phrase, puis « Arrêter » : tu testes la précision réelle de ton micro avec le service choisi.')}
+            {onWindows(draft.stt)
+              ? t('Clique « Parler », dis par exemple « Allume les phares », puis « Arrêter ».')
+              : t('Clique « Parler », dis ta phrase, puis « Arrêter » : tu testes la précision réelle de ton micro avec le service choisi.')}
           </p>
         </Field>
       </SettingsPage>
