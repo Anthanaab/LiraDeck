@@ -6,6 +6,7 @@ import {
   lastProfilePage,
   sceneProfileIndex,
   profileStore,
+  standardBook,
   selectionAfterSave,
   targets,
   colors,
@@ -48,11 +49,11 @@ test('La bibliothèque commune reste propre au cockpit, indépendamment du poste
 test('Migration des deux modes, collisions de noms et anciens rappels sur les deux écrans', (t) => {
   const store = storage(t)
   const deck = profileStore(2)
-  const game = deck.bookFor()
+  const game = standardBook()
   game.auto = false
   game.entries[0].model = 'Vulture'
   game.entries[0].layout.pages[0][0].gameAction = 'v_test'
-  const demo = deck.bookFor()
+  const demo = standardBook()
   const original = demo.entries[0]
   original.name = 'standard'
   original.origin = 'Métier · Minage'
@@ -106,7 +107,7 @@ test('Migration des deux modes, collisions de noms et anciens rappels sur les de
 test('Un seul ancien profil de simulation suffit, sans Standard supplémentaire ni doublon au rechargement', (t) => {
   const store = storage(t)
   const deck = profileStore(3)
-  const original = deck.bookFor()
+  const original = standardBook()
   original.entries[0].name = 'Chasseur'
   original.entries[0].last = 3
   store.set('lira-deck-demo-v1-layout2-3-profiles', JSON.stringify(original))
@@ -116,7 +117,7 @@ test('Un seul ancien profil de simulation suffit, sans Standard supplémentaire 
   assert.equal(migrated.entries[0].last, 3)
   store.set(deck.bookKey, JSON.stringify(migrated))
   assert.deepEqual(deck.bookFor(), migrated)
-  assert.equal(profileStore(1).bookFor().entries[0].name, 'Standard')
+  assert.equal(profileStore(1).bookFor().entries[0].name, 'Tableau de vol')
 })
 
 test('Les anciennes dispositions sans bibliothèque migrent avec la dernière page du bon cockpit', (t) => {
@@ -137,8 +138,8 @@ test('Les anciennes dispositions sans bibliothèque migrent avec la dernière pa
 test('Un suffixe déjà pris et des identifiants sans compteur restent distincts', (t) => {
   const store = storage(t)
   const deck = profileStore(1)
-  const game = deck.bookFor()
-  const demo = deck.bookFor()
+  const game = standardBook()
+  const demo = standardBook()
   game.entries.push({ ...structuredClone(game.entries[0]), localId: 250, name: 'Standard · Simulation' })
   delete game.nextLocalId
   delete demo.nextLocalId
@@ -162,9 +163,9 @@ test('Une ancienne bibliothèque endommagée ne provoque aucune sauvegarde de re
   assert.equal(store.get('lira-deck-game-v1-layout2-1-profiles'), raw)
 })
 
-test('Les anciens écrans sans profil sauvegardé retrouvent Standard dans les deux modes', (t) => {
+test('Un ancien Standard reste reconnu dans les deux modes', (t) => {
   storage(t)
-  const book = profileStore(1).bookFor()
+  const book = standardBook()
   const entry = book.entries[0]
   for (const live of [false, true]) assert.equal(sceneProfileIndex(book, { live, profile: entry.localId }), 0)
   assert.equal(lastProfilePage(entry), 0)
@@ -238,7 +239,7 @@ test('Le même bouton reste suivi entre fenêtres, même avec des noms identique
 
 test('Un bouton remplacé ou supprimé, une page vide et un profil absent ont un repli valide', (t) => {
   storage(t)
-  const previous = profileStore(3).bookFor()
+  const previous = standardBook()
   const next = structuredClone(previous)
   const { layout } = next.entries[0]
   const pos = { index: 0, page: 3, selected: 5 }

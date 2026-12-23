@@ -47,7 +47,8 @@ import { commandWheel, demoActions } from './wheel.js'
 import { recorder, demoRecorder, engineering, limits, visualLimits } from './engineering.js'
 import { trajectory } from './trajectory.js'
 import { silhouette } from './ships.js'
-import { flightSlope, conflicts, targets, explain, matchProfile } from './workshop.js'
+import { recentlyOpened } from './boards.js'
+import { flightSlope, conflicts, targets, explain, matchProfile, shipsOf, linkShips } from './workshop.js'
 import { instruments, flightFrame, fuelScale } from './flight.js'
 import { themes, themeChoice, identify } from './themes.js'
 import { directions, sectors, redistribute, targetPath } from './shields.js'
@@ -130,7 +131,8 @@ for (const key of Object.keys(localStorage)) {
   }
 }
 let library = bookFor()
-let pickedInDemo = false
+// Un tableau ouvert depuis « Mes tableaux » prime aussi sur ce premier rappel.
+let pickedInDemo = recentlyOpened(slot)
 const readOnlyWarning = 'Profil illisible · sauvegarde désactivée pour protéger tes données'
 let storageWarning = library.readOnly ? readOnlyWarning : ''
 const profile = () => library.entries[library.active]
@@ -470,7 +472,7 @@ function personalCards() {
       const source = (entry.origin || (entry.imported ? 'Importé' : 'Personnel'))
         .replace(/^Métier · /, 'Métier ')
         .replace(/^Vaisseau · /, 'Base ')
-      const ship = entry.model || entry.autoShip
+      const ship = shipsOf(entry).join(', ')
       const hint =
         (current.active === i ? '✓ Actif' : 'Utiliser') +
         ' · ' +
@@ -535,12 +537,13 @@ function previews() {
 function fleet() {
   applyTheme()
   const entry = profile()
+  const ships = shipsOf(entry).join(', ')
   if (!live)
     document.querySelector('.shipname').textContent = hullForProfile()
       ? entry.name.split(' · ')[0]
       : 'ARV–07  /  ALTAÏR'
   $('choose').replaceChildren(
-    ...library.entries.map((p, i) => ownOption(p.name + (p.model ? ' · ' + p.model : ''), i))
+    ...library.entries.map((p, i) => ownOption([p.name, ...shipsOf(p)].join(' · '), i))
   )
   $('choose').selectedIndex = library.active
   $('choose').parentElement.hidden = library.entries.length < 7
@@ -551,27 +554,25 @@ function fleet() {
   if (telemetry?.device) $('shipInfo').textContent += ' · Écran ' + telemetry.device
   $('deleteProfile').disabled = library.entries.length === 1
   $('autoProfiles').checked = library.auto !== false
-  $('linkModel').hidden = !live && !entry.model && !entry.autoShip
+  $('linkModel').hidden = !live && !ships
   if ($('fleet').open) personalCards()
   $('outgoingName').textContent = 'Profil à exporter · ' + entry.name
   $('profileTitle').textContent = 'COCKPIT ' + slot + '  /  ' + (live ? 'JEU LOCAL' : 'SIMULATION')
-  $('linkModel').disabled = !telemetry?.model && !entry.model && !entry.autoShip
+  $('linkModel').disabled = !telemetry?.model && !ships
   $('linkModel').textContent =
-    entry.model || entry.autoShip ? 'Dissocier ce vaisseau' : 'Associer au vaisseau actuel'
-  if (entry.model || entry.autoShip)
+    ships ? 'Dissocier ce vaisseau' : 'Associer au vaisseau actuel'
+  if (ships)
     $('shipInfo').textContent +=
-      (library.auto === false ? ' · Rappel désactivé · ' : ' · Rappel pour ') +
-      (entry.model || entry.autoShip)
+      (library.auto === false ? ' · Rappel désactivé · ' : ' · Rappel pour ') + ships
   if (studio) {
     $('shipInfo').textContent =
       (studioContext.model || (studioContext.connected ? 'Connecté au jeu' : 'Démonstration')) +
       ' · ' +
       entry.name
     $('profileTitle').textContent = 'COCKPIT ' + slot + '  /  BIBLIOTHÈQUE'
-    $('linkModel').hidden = !studioContext.model && !entry.model && !entry.autoShip
+    $('linkModel').hidden = !studioContext.model && !ships
     $('linkModel').disabled = $('linkModel').hidden
-    if (entry.model || entry.autoShip)
-      $('shipInfo').textContent += ' · associé à ' + (entry.model || entry.autoShip)
+    if (ships) $('shipInfo').textContent += ' · associé à ' + ships
   }
   $('profiles').textContent = managed ? 'Studio ↗' : 'Profils · ' + entry.name
 }
@@ -589,7 +590,7 @@ function previewImport(name, layout, origin = 'Importé', ship, catalogId) {
   $('linkNewLabel').hidden = !ship
   $('linkNew').checked = false
   $('linkNewText').textContent =
-    ship && library.entries.some((p) => p.autoShip === ship)
+    ship && library.entries.some((p) => shipsOf(p).includes(ship))
       ? 'Remplacer le profil associé à ' + ship
       : 'Rappeler cette copie pour ce modèle de vaisseau'
 
@@ -708,10 +709,8 @@ function addProfile(name, layout, origin = 'Personnel', { autoShip, last = 0, ca
   // conserve les profils tels qu’ils ont été enregistrés, même après renommage.
   const base = studio && localStorage.getItem(bookKey) === initialBook ? bookFor() : previous
   const entries = base.entries.map((entry) => {
-    if (!autoShip || entry.autoShip !== autoShip) return entry
-    const copy = { ...entry }
-    delete copy.autoShip
-    return copy
+    // Les autres tableaux restent ceux de `previous` tant que rien n’est enregistré.
+    return { ...entry }
   })
   entries.push({
     name: uniqueName(name, entries),
@@ -719,9 +718,9 @@ function addProfile(name, layout, origin = 'Personnel', { autoShip, last = 0, ca
     last,
     origin,
     catalogId,
-    autoShip,
     imported: origin === 'Importé'
   })
+  if (autoShip) linkShips(entries, entries.at(-1), [autoShip])
   library = { ...base, entries, active: entries.length - 1 }
   if (!persist()) {
     library = previous
@@ -752,13 +751,8 @@ $('autoProfiles').onchange = () => {
 $('linkModel').onclick = () => {
   const entry = profile()
   const model = studio ? studioContext.model : live && telemetry?.model
-  if (entry.model || entry.autoShip) {
-    delete entry.model
-    delete entry.autoShip
-  } else if (model) {
-    for (const p of library.entries) if (p.model === model) delete p.model
-    entry.model = model
-  }
+  if (shipsOf(entry).length) linkShips(library.entries, entry, [])
+  else if (model) linkShips(library.entries, entry, [model])
   persist()
   fleet()
 }
@@ -1429,7 +1423,7 @@ function gauge(h) {
 
 // Plan original en symétrie axiale. Le dessin est décoratif.
 function hullForProfile() {
-  return silhouette(live ? telemetry?.model : profile().autoShip, live ? telemetry?.name : profile().name)
+  return silhouette(live ? telemetry?.model : shipsOf(profile())[0], live ? telemetry?.name : profile().name)
 }
 function airframe() {
   const shape = hullForProfile()
@@ -4105,7 +4099,7 @@ if (!window.liraProjection && !new URLSearchParams(location.search).has('overlay
 // only the portable layout crosses windows; no binding, file or API credential.
 let initialBook, previewTimer, lastPreview, expire, identifyTimer, engineeringTimer
 function state(notice = '', preview = null) {
-  window.parent.postMessage({ type: 'studio-state', notice, draft: preview }, '*')
+  window.parent.postMessage({ type: 'studio-state', notice, draft: preview, shown: library.active }, '*')
 }
 function queuePreview() {
   if (!studio || previewTimer) return
@@ -4138,11 +4132,14 @@ function queuePreview() {
     }
   }, 70)
 }
+// Tableau demandé depuis « Mes tableaux », qui n’est pas forcément celui affiché.
+let requestedBoard = 0
 let initialActive
 function openStudio() {
   library = bookFor()
   initialBook = localStorage.getItem(bookKey)
-  initialActive = library.active
+  const wanted = library.entries.findIndex((entry) => entry.localId === requestedBoard)
+  initialActive = wanted < 0 ? library.active : wanted
   editProfile(initialActive)
 }
 function editProfile(index) {
@@ -4173,6 +4170,7 @@ function completeStudio(save) {
     profile().last = page
     if (!persist()) return state('Impossible d’enregistrer. Vérifie le stockage.', lastPreview)
   }
+  if (save) requestedBoard = 0
   if (save) checkpoint(revisionKey(), backup, previousPage).catch(historyError)
   else saveDraft(revisionKey(), null).catch(historyError)
   endPreview(save ? 'saved' : 'cancel')
@@ -4471,6 +4469,11 @@ if (studio) {
     if (data.command === 'save') completeStudio(true)
     if (data.command === 'cancel') completeStudio(false)
     if (data.command === 'discard') endPreview()
+    if (data.command === 'board') {
+      requestedBoard = data.id
+      openStudio()
+      state()
+    }
     if (data.command === 'profile' && Number.isInteger(data.index)) editProfile(data.index)
     if (data.command === 'identify') bus.postMessage({ type: 'identify', slot })
   })

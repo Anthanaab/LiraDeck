@@ -42,7 +42,7 @@ Ce sont deux applications gratuites et indépendantes. Tu peux installer l’une
 Télécharge `LiraDeck-Setup-x.y.z.exe` dans la [dernière version](https://github.com/Anthanaab/LiraDeck/releases/latest) et lance l’installateur. Les mises à jour se font ensuite depuis l’application.
 
 1. Dans **Cockpit**, clique sur **Ouvrir Lira Deck 1**. Hors connexion, la fenêtre affiche des données de démonstration.
-2. Clique sur **Nouveau tableau** pour installer le tableau de vol. Ta disposition précédente reste dans **Mes cockpits**.
+2. Le tableau de vol s’affiche. La page **Tableaux** permet d’en créer d’autres et de les associer à tes vaisseaux.
 3. Ouvre **Studio** pour choisir un autre modèle ou modifier la page. **Tester** essaie tes changements sans rien envoyer au jeu.
 
 Lira Deck était auparavant le cockpit de LiraOS.

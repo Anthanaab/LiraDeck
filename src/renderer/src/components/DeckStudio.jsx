@@ -104,6 +104,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
       dialog.current.querySelector('.rigControls').open = true
   }, [request, screens.length])
   const [draft, setDraft] = useState(null)
+  const [shown, setShown] = useState(-1) // tableau ouvert dans l’éditeur
   const [notice, setNotice] = useState('')
   const [monitors, setMonitors] = useState([])
   const [night, setNight] = useState(() => !!localStorage.getItem('lira-studio-night'))
@@ -111,6 +112,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
   const clipboard = useRef(null)
   const [version, setVersion] = useState(0)
   const current = screens[slot - 1]
+  useEffect(() => setShown(-1), [slot, version])
   const previewing = !!draft || mode !== 'edit'
   useEffect(() => {
     if (!previewing) return
@@ -183,6 +185,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
       }
       if (data?.type !== 'studio-state') return
       setDraft(data.draft || null)
+      setShown(data.shown)
       setNotice(data.notice || '')
       if (!data.draft) reload()
     }
@@ -358,7 +361,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
           <div className="studioControls">
             <select
               aria-label={t('Profil du cockpit')}
-              value={draft?.active ?? current.book.active}
+              value={draft?.active ?? (current.book.entries[shown] ? shown : current.book.active)}
               onChange={(e) => {
                 if (!draft || confirm(t('Remplacer le brouillon par ce profil ?')))
                   send('profile', { index: Number(e.target.value) })
@@ -517,6 +520,8 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
             ref={frame}
             onLoad={() => {
               loadContext()
+              // Demandé depuis « Mes tableaux » : ouvrir ce tableau, même s’il n’est pas affiché.
+              if (target?.board && target.slot === slot) send('board', { id: target.board })
               if (target?.slot === slot && Number.isInteger(target.index)) send('select', target)
               if (clipboard.current) send('pasteReady', { value: clipboard.current })
             }}

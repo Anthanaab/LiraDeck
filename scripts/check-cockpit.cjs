@@ -126,6 +126,13 @@ server.addService(
     const click = (name) => p.getByRole('button', { name, exact: true }).click()
     assert.equal(await p.getByRole('button', { name: /Groupes/ }).count(), 0)
     await p.locator('.deck-banner').waitFor()
+    // Ce parcours porte sur les anciens cockpits « Standard ». Un écran neuf s’ouvre
+    // sur le tableau de vol, vérifié dans check-tableau.cjs.
+    await p.evaluate(async () => {
+      const { standardBook } = await import(new URL('deck/profiles.js', document.baseURI).href)
+      for (let slot = 1; slot <= 8; slot++)
+        localStorage.setItem('lira-deck-shared-v1-layout2-' + slot + '-profiles', JSON.stringify(standardBook()))
+    })
     const stt = await p.evaluate(async () => (await window.api.settings.get()).stt)
     assert.equal(stt.provider, '')
     assert(!('model' in stt))

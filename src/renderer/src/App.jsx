@@ -2,9 +2,10 @@ import { listenToRigs } from './lib/rigs.js'
 import { useFlightAlerts } from './components/FlightAlerts.jsx'
 import Fuel from './components/Fuel.jsx'
 import { useEffect, useState } from 'react'
+import Boards from './components/Boards.jsx'
 import CommandCenter from './components/CommandCenter.jsx'
 import Settings from './components/Settings.jsx'
-import { IconFuel, LogoMark, IconBolt, IconSliders } from './components/Icons.jsx'
+import { IconFuel, LogoMark, IconBolt, IconGallery, IconSliders } from './components/Icons.jsx'
 import { applySettingsPatch } from '../../shared/settingsPatch.js'
 import { I18nProvider, translate, useT } from './lib/i18n.js'
 import ReactMarkdown from 'react-markdown'
@@ -156,13 +157,22 @@ export default function App() {
           <LogoMark /><b className="rail-brand">LIRA<span>DECK</span></b>
         </div>
         <NavButton active={view === 'fuel'} onClick={() => setView('fuel')} label="Cockpit" Icon={IconFuel} />
+        <NavButton active={view === 'boards'} onClick={() => setView('boards')} label={t('Tableaux')} Icon={IconGallery} />
         <NavButton active={view === 'commands'} onClick={() => showCommands()} label={t('Commandes')} Icon={IconBolt} badge={voiceOn && t('Voix')} />
         <NavButton active={view === 'settings'} onClick={() => openSettings()} label={t('Réglages')} Icon={IconSliders} />
         {version && <div className="mt-auto pt-2 text-[9px] text-lira-muted">v{version}</div>}
       </nav>
 
       <main className="flex-1 overflow-hidden">
-        {view === 'fuel' && <Fuel studioRequest={studioRequest} consumed={requestStudio} alerts={alerts} onCommands={showCommands} />}
+        {view === 'fuel' && <Fuel studioRequest={studioRequest} consumed={requestStudio} onBack={setView} alerts={alerts} onCommands={showCommands} />}
+        {view === 'boards' && (
+          <Boards
+            onEdit={(board) => {
+              requestStudio({ slot: board.slot, board: board.id, back: 'boards' })
+              setView('fuel')
+            }}
+          />
+        )}
         {/* Toujours présent : la voix du jeu et le copilote restent à l'écoute sur les autres pages. */}
         <div hidden={view !== 'commands'} className="h-full">
           <CommandCenter

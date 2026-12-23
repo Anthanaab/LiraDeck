@@ -2,6 +2,18 @@
 
 [Premiers pas](../README.md) · [Notice et partage réseau](cockpit-local.md)
 
+## Mes tableaux
+
+La page **Tableaux** montre tout ce que tu peux afficher. Un tableau est ce que tu vois sur un écran.
+
+- **Nouveau tableau** : pars d’un modèle, choisis son nom, sa couleur, son écran et les vaisseaux avec lesquels l’utiliser.
+- **Ouvrir** affiche le tableau sur son écran.
+- **Modifier** l’ouvre dans le Studio.
+- **Options** change son nom, sa couleur et ses vaisseaux, ou le supprime.
+- **Copier** crée une copie indépendante, sur le même écran ou sur un autre.
+
+Un tableau associé à un vaisseau s’affiche tout seul quand tu prends ses commandes. Un vaisseau n’appelle qu’un tableau par écran. Les profils créés avec une version précédente sont dans la même liste, sans conversion.
+
 ## Lira Deck Studio
 
 Ouvre **Cockpit → Éditeur de cockpits · Studio** dans la fenêtre principale ou **Studio ↗** dans une fenêtre de pilotage. Les huit miniatures restent visibles même si la fenêtre est basse. Une image montre le poste ouvert et un schéma représente sa disposition en l’absence d’image. Le numéro identifie le cockpit Lira et peut différer du numéro de l’écran dans Windows.
@@ -43,7 +55,7 @@ Pour revenir à ton ancienne disposition, sélectionne sa carte dans **Mes cockp
 
 ### Tableau de vol
 
-**Nouveau tableau**, en haut du cockpit, installe une copie sur ce poste. Tes profils restent dans **Mes cockpits**. Il se trouve aussi dans **Métiers → Tableau de vol**.
+Un écran neuf s’ouvre directement sur ce tableau. Si tu utilisais déjà Lira Deck, **Nouveau tableau**, en haut du cockpit, en installe une copie. Tes profils restent dans la page **Tableaux**.
 
 - Dix voyants en haut : vert pour nominal, ambre pour à surveiller, rouge pour le danger. Un voyant vide signifie que le jeu n’envoie pas la donnée.
 - Au centre l’hologramme. À gauche la vitesse et les mesures. À droite le saut quantique et les réserves. En bas l’armement, le contrat suivi, le journal et les commandes.
@@ -434,6 +446,8 @@ Les seuils vocaux sont indépendants des alertes visuelles. Par défaut, le carb
 3. Coche **Activer les annonces de vol**.
 
 Les textes fournis utilisent la voix du vaisseau. Windows lit ceux que tu écris toi-même. **Rétablir les annonces par défaut** remet tous les textes et les seuils d’origine.
+
+Une seule fenêtre parle sur le PC hôte, même avec plusieurs écrans. L’ouverture du micro ou une autre réponse vocale interrompt la lecture. Les annonces manquées ne sont pas rejouées. Aucun événement ne déclenche de commande ni d’appel à un service.
 
 ## Alimentation, voyants et alertes
 

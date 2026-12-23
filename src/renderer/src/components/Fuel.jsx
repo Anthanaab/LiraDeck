@@ -82,7 +82,7 @@ const api = window.api.starCitizen
 const btn = 'persona-btn disabled:opacity-40 aria-pressed:text-lira-accent'
 const modes = ['En vol', 'Approche', 'Réservoirs vides', 'Sans réservoir quantique', 'À pied', 'EVA', 'Figer le flux']
 
-export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
+export default function Fuel({ onCommands, alerts, studioRequest, consumed, onBack }) {
   const t = useT()
   const [data, setData] = useState({ status: 'Déconnecté' })
   const [slot, setSlot] = useState(readDeckSlot)
@@ -239,7 +239,10 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
           </button>
           </div>
         </div>
-        {studio && <DeckStudio data={data} request={studio} onSlot={chooseSlot} close={()=>setStudio(null)} clients={lan?.clients||[]} />}
+        {studio && <DeckStudio data={data} request={studio} onSlot={chooseSlot} close={() => {
+          setStudio(null)
+          if (studio.back) onBack(studio.back)
+        }} clients={lan?.clients||[]} />}
         <nav className="work-tabs" aria-label="Cockpit">
           <button aria-pressed={!screensTab} onClick={() => setScreensTab(false)}>
             {t('Poste de pilotage')}

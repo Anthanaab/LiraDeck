@@ -1,5 +1,6 @@
 import { pilotReadings } from './pilot.js'
-import { tableauReadings } from './tableau.js'
+import { tableauReadings, tableauLayout } from './tableau.js'
+import { portable } from './systems.js'
 import { uniqueName } from './cockpit.js'
 import { validBox, prepareLayout, localLayout } from './layout.js'
 export { targets } from './workshop.js'
@@ -263,14 +264,25 @@ function checkedBook(saved) {
   return identifyControls(saved)
 }
 
-function standard(layout = upgrade(fresh()), last = 0) {
+function standard(layout, last = 0) {
   return identifyControls({ localActions: 1, active: 0, entries: [{ name: 'Standard', layout, last }] })
+}
+export const standardBook = () => standard(upgrade(fresh()))
+// Un écran jamais utilisé s’ouvre sur le tableau de vol.
+function firstBoard() {
+  const name = 'Tableau de vol'
+  const layout = portable(tableauLayout(), symbols, colors)
+  return identifyControls({
+    localActions: 1,
+    active: 0,
+    entries: [{ name, layout, last: 0, origin: name, catalogId: 'career/' + name }]
+  })
 }
 
 // Fusion déterministe, y compris si le centre de commandes ou la projection
 // ouvre le stockage en premier. La première sauvegarde fige la migration.
 function mergeBooks(game, demo) {
-  if (!game && !demo) return standard()
+  if (!game && !demo) return firstBoard()
   if (game) game.migrated = true
   else demo.migrated = true
   if (!demo) return game
@@ -351,7 +363,7 @@ export function profileStore(slot) {
     } catch (error) {
       // Ne jamais écraser une bibliothèque illisible par les valeurs par défaut.
       if (strict) throw error
-      return { ...(game ?? standard()), readOnly: true }
+      return { ...(game ?? firstBoard()), readOnly: true }
     }
   }
 

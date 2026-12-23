@@ -58,15 +58,39 @@ export const presets = [
   ['Drake Caterpillar', 'drake', 'Transport', /\bcaterpillar$/, [20, 8]],
   ['Crusader C2 Hercules', 'crusader', 'Transport', /\b(c2 hercules|hercules c2|crus c2)$/, [10, 0]]
 ]
+// Vaisseaux d’un tableau. `model` et `autoShip` viennent des versions qui n’en
+// acceptaient qu’un seul : ils sont lus, puis remplacés au premier changement.
+export function shipsOf(entry) {
+  return [...new Set([entry?.model, entry?.autoShip, ...(Array.isArray(entry?.ships) ? entry.ships : [])])].filter(
+    (name) => typeof name === 'string' && name
+  )
+}
+// Un vaisseau n’appelle qu’un tableau par écran : le dernier choisi le garde.
+export function linkShips(entries, entry, names) {
+  function write(item, ships) {
+    delete item.model
+    delete item.autoShip
+    if (ships.length) item.ships = ships
+    else delete item.ships
+  }
+  for (const other of entries) {
+    const kept = shipsOf(other).filter((name) => !names.includes(name))
+    if (other !== entry && kept.length !== shipsOf(other).length) write(other, kept)
+  }
+  write(entry, [...new Set(names)])
+}
 export function matchProfile(entries, model) {
   if (!model) return -1
-  const exact = entries.findIndex((p) => p.model === model)
+  const exact = entries.findIndex((p) => shipsOf(p).includes(model))
   if (exact >= 0) return exact
-  const normalized = model
+  const name = presetName(model)
+  return name ? entries.findIndex((p) => shipsOf(p).includes(name)) : -1
+}
+// Nom courant d’un modèle transmis par le jeu, s’il est connu.
+export function presetName(model) {
+  const normalized = String(model || '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
-  return entries.findIndex((p) =>
-    presets.some(([name, , , pattern]) => p.autoShip === name && pattern.test(normalized))
-  )
+  return presets.find(([, , , pattern]) => pattern.test(normalized))?.[0] || ''
 }

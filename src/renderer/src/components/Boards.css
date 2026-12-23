@@ -1,0 +1,235 @@
+.boardIntro {
+  max-width: 62ch;
+  margin-top: 6px;
+  color: var(--studio-muted);
+}
+.boardMain {
+  padding: 11px 20px;
+  border-radius: 10px;
+  font-weight: 650;
+  color: #06222b;
+  background: var(--studio-cyan);
+}
+.boardMain:hover {
+  background: #93eefb;
+}
+.boardMain:disabled {
+  opacity: 0.45;
+}
+.boardNotice {
+  margin-top: 16px;
+  color: #ffc98a;
+}
+.boardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 18px;
+  margin-top: 26px;
+}
+.boardGrid > article {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--studio-border);
+  border-radius: 14px;
+  background: var(--studio-surface);
+}
+.boardGrid > article[data-live='true'] {
+  border-color: var(--studio-cyan);
+}
+.boardGrid > article > div:last-child {
+  padding: 14px 18px 16px;
+}
+.boardGrid h2 {
+  font-size: 17px;
+  font-weight: 650;
+}
+.boardGrid p {
+  margin-top: 3px;
+  color: var(--studio-muted);
+}
+.boardGrid p b {
+  color: var(--studio-cyan);
+  font-weight: 500;
+}
+.boardShot {
+  width: 100%;
+  aspect-ratio: 1.78;
+  object-fit: contain;
+  background: #050a11;
+}
+.boardGrid .catalogMap {
+  aspect-ratio: 1.78;
+  border-radius: 0;
+}
+.boardActions,
+.boardCopy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  margin-top: 12px;
+}
+.boardActions button,
+.boardCopy button {
+  min-height: 28px;
+  color: var(--studio-cyan);
+  font-weight: 550;
+}
+.boardActions button:hover,
+.boardCopy button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.boardCopy .input {
+  width: auto;
+}
+.boardDialog {
+  position: fixed;
+  margin: auto;
+  width: min(94vw, 760px);
+  max-height: 92vh;
+  overflow: auto;
+  padding: clamp(16px, 3vw, 28px);
+  color: #e2effc;
+  background: #0c1928;
+  border: 1px solid #33586d;
+  border-radius: 18px;
+  font-size: 14px;
+}
+.boardDialog::backdrop {
+  background: rgb(2 8 15 / 78%);
+}
+.boardDialog form {
+  display: grid;
+  gap: 20px;
+}
+.boardDialog h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.boardDialog legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.boardDialog p,
+.boardDialog small {
+  color: var(--studio-muted);
+}
+.boardModels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.boardModels label {
+  position: relative;
+  padding: 6px;
+  border: 1px solid var(--studio-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.boardModels label > span {
+  display: block;
+  padding: 7px 4px 2px;
+}
+.boardModels input {
+  position: absolute;
+  opacity: 0;
+}
+.boardModels label:has(:checked) {
+  border-color: var(--studio-cyan);
+  background: #102f40;
+}
+.boardModels label:has(:focus-visible) {
+  outline: 2px solid var(--studio-cyan);
+  outline-offset: 2px;
+}
+.boardFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+.boardFields label {
+  display: grid;
+  gap: 6px;
+}
+.boardShips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 4px 14px;
+  margin-top: 10px;
+}
+.boardShips label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 5px 0;
+}
+.boardShips input {
+  margin-top: 4px;
+}
+.boardShips small {
+  display: block;
+}
+.boardDialog footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+.boardRemove {
+  margin-right: auto;
+  color: #ff9d92;
+}
+/* Même dessin que la bibliothèque du Studio (public/deck/catalog.css). */
+.catalogMap {
+  width: 100%;
+  display: block;
+  position: relative;
+  aspect-ratio: 2.45;
+  overflow: hidden;
+  color: var(--ink);
+  isolation: isolate;
+  background: var(--ground);
+  border: 4px solid var(--ground);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 24%, transparent);
+}
+.catalogMap > span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ground);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 32%, transparent);
+  background: color-mix(in srgb, var(--ink) 6%, var(--ground));
+  border-radius: 3px;
+  overflow: hidden;
+}
+.catalogMap svg {
+  display: block;
+  position: absolute;
+  width: 95%;
+  height: 95%;
+}
+.catalogMap .miniScreen {
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--ink) 11%, var(--ground)), var(--ground));
+}
+.catalogMap .miniScreen svg {
+  height: 85%;
+}
+.catalogMap .miniScreen::after {
+  content: '';
+  position: absolute;
+  bottom: 4%;
+  width: 52%;
+  height: 2px;
+  background: linear-gradient(
+    to right,
+    var(--ink) 28%,
+    transparent 28% 36%,
+    var(--ink) 36% 64%,
+    transparent 64% 72%,
+    var(--ink) 72%
+  );
+  opacity: 0.6;
+}

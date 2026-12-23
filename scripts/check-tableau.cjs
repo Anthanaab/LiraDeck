@@ -184,7 +184,7 @@ server.addService(
       await deck.waitForTimeout(400)
       await deck.screenshot({ path: path.join(process.env.LIRA_SHOTS, name + '.png') })
     }
-    await deck.locator('#newBoard').click()
+    // Un écran neuf s’ouvre directement sur le tableau de vol.
     await deck.locator('#board[data-tableau] .tabLamps').waitFor()
     assert.equal(await deck.locator('#newBoard').isVisible(), false)
     // L’essai de l’alerte reste hors jeu et s’arrête seul.
@@ -225,6 +225,49 @@ server.addService(
     // Le contrat et le lieu ne sortent pas de la fenêtre du Deck.
     const shared = await p.evaluate(async () => JSON.stringify(await window.api.starCitizen.snapshot()))
     assert.doesNotMatch(shared, /Livraison test|Hurston/)
+    // Mes tableaux : créer, ouvrir, copier, supprimer et modifier, écran allumé.
+    const page = async (name) => {
+      if (!process.env.LIRA_SHOTS) return
+      await p.waitForTimeout(400)
+      await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, name + '.png') })
+    }
+    p.on('pageerror', (e) => failures.push(e.message))
+    await click('Tableaux')
+    await page('mes-tableaux')
+    const cards = p.locator('.boardGrid > article')
+    const card = (name) => p.getByRole('article', { name, exact: true })
+    await card('Tableau de vol').getByText('· Affiché').waitFor()
+    assert.equal(await cards.count(), 1)
+    await click('Nouveau tableau')
+    const dialog = p.locator('.boardDialog')
+    await dialog.getByText('Combat', { exact: true }).click()
+    await dialog.getByLabel('Nom').fill('Chasse')
+    await dialog.locator('.boardShips label').filter({ hasText: 'En vol' }).click()
+    await page('nouveau-tableau')
+    await dialog.getByRole('button', { name: 'Créer' }).click()
+    await card('Chasse').getByText('· Affiché').waitFor()
+    await deck.locator('#pages button').filter({ hasText: 'Combat' }).waitFor()
+    await page('mes-tableaux')
+    await card('Tableau de vol').getByRole('button', { name: 'Ouvrir' }).click()
+    await deck.locator('#board[data-tableau]').waitFor()
+    await card('Chasse').getByRole('button', { name: 'Copier' }).click()
+    await p.getByLabel('Copier sur').selectOption({ label: 'Ajouter un écran' })
+    await card('Chasse').getByRole('button', { name: 'Copier' }).click()
+    await card('Chasse · copie').getByText('Écran 2').waitFor()
+    assert.equal(await cards.count(), 3)
+    await card('Chasse · copie').getByRole('button', { name: 'Options' }).click()
+    p.once('dialog', (d) => d.accept())
+    await dialog.getByRole('button', { name: 'Supprimer' }).click()
+    await card('Chasse · copie').waitFor({ state: 'detached' })
+    await card('Chasse').getByRole('button', { name: 'Modifier' }).click()
+    const studio = p.locator('.studioShell')
+    await studio.frameLocator('iframe').locator('body.studio.editing').waitFor()
+    await p.waitForFunction(() =>
+      document.querySelector('.studioControls select')?.selectedOptions[0]?.text === 'Chasse'
+    )
+    await studio.getByRole('button', { name: 'Fermer', exact: true }).click()
+    await p.getByRole('heading', { name: 'Mes tableaux' }).waitFor()
+    assert.deepEqual(taps, ['v_lights'])
     assert.deepEqual(failures, [])
     console.log(
       'Tableau de vol · données du jeu, alerte missile, une seule action par appui, écran à pied OK'
