@@ -32,11 +32,19 @@ const sizes = {
   43: [3, 3, 2, 3],
   41: [3, 3, 2, 2],
   29: [3, 3, 2, 2],
+  5: [3, 3, 2, 2],
+  6: [3, 3, 2, 2],
   [commands]: [6, 2, 3, 2]
 }
-export const mainModules = Object.keys(sizes)
-  .filter((id) => id !== commands)
-  .map(Number)
+// Liste d’ajout, par thème. Un écran absent d’ici serait introuvable : un test le vérifie.
+export const moduleGroups = {
+  'Énergie et carburant': [5, 4, 40, 0, 1, 23, 8],
+  Vol: [30, 22, 35, 36, 38, 34, 3, 31, 43, 10, 11],
+  'Vaisseau et boucliers': [19, 6, 33, 2, 24, 7, 15, 20, 21],
+  Combat: [27],
+  'Voyage et atterrissage': [26, 39, 28, 37, 14, 42],
+  Outils: [29, 9, 12, 13, 41]
+}
 export const isModule = (source) => ![strip, wheel, 16, 17, 18].includes(source)
 const sizeOf = (id) => {
   const [w, h, minW, minH] = sizes[id] ?? [3, 3, 2, 2]
@@ -48,7 +56,7 @@ export function originalViews() {
   const base = { 19: box(3, 0, 6, 6), 30: box(0, 0, 3, 3), [commands]: box(3, 6, 9, 2) }
   return structuredClone({
     vol: { ...base, 40: box(0, 3, 3, 3), 35: box(0, 6, 3, 2), 28: box(9, 0, 3, 3), 39: box(9, 3, 3, 3) },
-    combat: { ...base, 34: box(0, 3, 3, 3), 35: box(0, 6, 3, 2), 33: box(9, 0, 3, 3), 27: box(9, 3, 3, 3) },
+    combat: { ...base, 5: box(0, 3, 3, 3), 35: box(0, 6, 3, 2), 33: box(9, 0, 3, 3), 27: box(9, 3, 3, 3) },
     saut: { ...base, 40: box(0, 3, 3, 3), 36: box(0, 6, 3, 2), 26: box(9, 0, 3, 4), 28: box(9, 4, 3, 2) },
     approche: { ...base, 38: box(0, 3, 3, 3), 35: box(0, 6, 3, 2), 37: box(9, 0, 3, 4), 39: box(9, 4, 3, 2) }
   })

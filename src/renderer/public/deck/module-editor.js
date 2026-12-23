@@ -1,11 +1,11 @@
+import { icon } from './profiles.js'
 import {
   addModule,
   cellBox,
   cellsMoved,
   commands,
   flightViews,
-  mainModules,
-  isModule,
+  moduleGroups,
   moveModule,
   pinModule,
   removeModule,
@@ -256,21 +256,21 @@ export function moduleEditor({ board, bar, readings, host }) {
     add.setAttribute('aria-expanded', String(!palette.hidden))
     palette.replaceChildren()
     if (palette.hidden) return
-    const absent = (source) => !cells[source]
     const group = (title, ids) => {
       if (!ids.length) return
       const box = document.createElement('div')
       const label = document.createElement('small')
       label.textContent = title
       box.append(label)
-      for (const id of ids) button(box, nameOf(id), () => put(String(id)))
+      for (const id of ids) {
+        const el = button(box, '', () => put(String(id)))
+        el.innerHTML = icon(id === commands ? 'system' : readings[id][1])
+        el.append(nameOf(id))
+      }
       palette.append(box)
     }
-    group('Modules', [...(cells[commands] ? [] : [commands]), ...mainModules.filter(absent)])
-    group(
-      'Autres écrans',
-      [...readings.keys()].filter((source) => isModule(source) && !mainModules.includes(source) && absent(source))
-    )
+    if (!cells[commands]) group('Touches', [commands])
+    for (const [title, ids] of Object.entries(moduleGroups)) group(title, ids.filter((id) => !cells[id]))
   }
   return { draw, say }
 }

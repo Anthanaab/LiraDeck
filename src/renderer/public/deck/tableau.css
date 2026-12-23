@@ -5,6 +5,8 @@
   --tab-warm: #ffb752;
   --tab-bad: #ff5a68;
   --tab-ok: #6df0b8;
+  --tab-py: clamp(5px, 1.2vh, 13px);
+  --tab-px: clamp(8px, 1vw, 17px);
 }
 html[data-theme] body:has(#board[data-tableau]) {
   background: radial-gradient(ellipse at 50% 45%, #0d2536, #050b13 72%);
@@ -63,7 +65,7 @@ html[data-theme]
   align-items: stretch;
   justify-content: flex-start;
   gap: 4px;
-  padding: clamp(5px, min(4cqh, 1.2vh), 13px) clamp(8px, 1vw, 17px);
+  padding: var(--tab-py) var(--tab-px);
 }
 html[data-theme]
   #board[data-tableau][data-bezel="pilot"]
@@ -84,9 +86,13 @@ html[data-theme]
   padding: 0;
   text-align: left;
   color: var(--tab-mute);
-  font-size: clamp(10px, min(5cqw, 10cqh), 15px);
+  font-size: clamp(11px, min(8cqw, 1.7vh), 16px);
   letter-spacing: 0.08em;
   line-height: 1.25;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   &:before {
     display: none;
   }
@@ -128,12 +134,12 @@ html[data-theme] #board[data-tableau] .instrument .mfdMenu {
   padding: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
-  gap: clamp(1px, 1.5cqh, 7px);
+  justify-content: safe center;
+  gap: clamp(3px, 4cqh, 20px);
   overflow: hidden;
   color: #eafaff;
   text-align: left;
-  font: 600 clamp(10px, min(5.4cqw, 10.5cqh), 18px) / 1.2 var(--pilot-type);
+  font: 600 clamp(11px, min(5.4cqw, 10.5cqh), 19px) / 1.2 var(--pilot-type);
 }
 .tabPanel :is(b, strong) {
   font-weight: 600;
@@ -146,18 +152,20 @@ html[data-theme] #board[data-tableau] .instrument .mfdMenu {
   font-family: inherit;
   text-transform: none;
   color: var(--tab-mute);
-  font-size: 0.85em;
+  font-size: max(11px, 0.85em);
+  letter-spacing: 0;
 }
 #board .tabState {
   position: absolute;
-  top: clamp(5px, min(4cqh, 1.2vh), 13px);
-  right: clamp(8px, 1vw, 17px);
-  max-width: 52%;
+  top: var(--tab-py);
+  right: var(--tab-px);
+  max-width: 50%;
   overflow: hidden;
   color: var(--cyan);
   font: inherit;
-  font-size: clamp(9px, min(4.8cqw, 9cqh), 15px);
-  letter-spacing: 0.06em;
+  font-size: clamp(11px, min(8cqw, 1.7vh), 16px);
+  letter-spacing: 0.01em;
+  line-height: 1.25;
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
@@ -165,16 +173,19 @@ html[data-theme] #board[data-tableau] .instrument .mfdMenu {
 .tabPanel .warm {
   color: var(--tab-warm) !important;
 }
-#board .tabTitle {
+html[data-theme] #board .instrument.engineering .tabPanel .tabTitle {
   overflow: hidden;
-  color: #eafaff;
+  color: var(--txt, #eafaff);
+  display: -webkit-box;
+  flex: none;
   font-size: 1.35em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 #board .tabBig {
   color: #eafaff;
-  font-size: min(18cqw, 30cqh);
+  font-size: min(18cqw, 28cqh, 84cqw / var(--span, 3));
   line-height: 1;
   white-space: nowrap;
 }
@@ -184,7 +195,7 @@ html[data-theme] #board[data-tableau] .instrument .mfdMenu {
 }
 #board .instrument .tabBig small {
   margin-left: 0.4em;
-  font-size: 0.42em;
+  font-size: max(11px, 0.42em);
 }
 .tabBar {
   flex: none;
@@ -221,7 +232,7 @@ html[data-theme] #board[data-tableau] .instrument .mfdMenu {
 .tabLine span {
   overflow: hidden;
   color: var(--tab-mute);
-  font-size: 0.86em;
+  font-size: max(11px, 0.86em);
   text-overflow: ellipsis;
 }
 #board .tabLine b {
@@ -232,7 +243,9 @@ html[data-theme] #board[data-tableau] .instrument .mfdMenu {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 18px;
-  /* Laisse la place du bouton ⋯. */
+}
+/* Laisse la place du bouton ⋯. */
+.instrument:has(> .mfdMenu) .tabPair {
   padding-right: 26px;
 }
 .tabList {
@@ -240,6 +253,7 @@ html[data-theme] #board[data-tableau] .instrument .mfdMenu {
   min-height: 0;
   overflow: hidden auto;
   scrollbar-width: none;
+  mask: linear-gradient(#000 calc(100% - 12px), transparent);
 }
 .tabRow,
 .tabEvent {
@@ -249,7 +263,7 @@ html[data-theme] #board[data-tableau] .instrument .mfdMenu {
   margin-top: 0.42em;
 }
 .tabRow {
-  grid-template-columns: 9px 1fr auto;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
 }
 .tabRow:before {
   content: "";
@@ -292,7 +306,7 @@ html[data-theme]
   display: grid;
   grid-template: 1fr 1fr / 1fr 1fr;
   gap: 0;
-  font-size: clamp(10px, min(5cqw, 5.8cqh), 17px);
+  font-size: clamp(11px, min(5cqw, 5.8cqh), 17px);
 }
 .tabCell {
   display: flex;
@@ -460,6 +474,12 @@ body:not(.focused):has(#board[data-modules]) #missileCall {
   .tabFaces ~ :is(.tabLine, .tabBar) {
     display: none;
   }
+  #board .instrument .tabPanel .tabTitle {
+    -webkit-line-clamp: 1;
+  }
+  .tabGoal {
+    -webkit-line-clamp: 1 !important;
+  }
 }
 
 /* Modules à un chiffre */
@@ -497,8 +517,7 @@ html[data-theme] #board[data-tableau] .instrument:has(> .tabPanel[data-heat="bad
 }
 @container (width < 210px) {
   .tabFaces {
-    grid-template-columns: 1fr;
-    gap: 2px;
+    gap: 2px 8px;
   }
   #board .tabFaces .tabLine {
     padding: 0;
@@ -613,7 +632,8 @@ html[data-theme] header #viewChip {
     z-index: 210;
     top: 100%;
     left: 0;
-    flex-direction: column;
+    flex-flow: column nowrap;
+    align-items: stretch;
     width: min(100%, 860px);
     max-height: 56vh;
     background: #0b1824;
@@ -624,6 +644,7 @@ html[data-theme] header #viewChip {
     border-radius: 8px;
     & > div {
       display: flex;
+      flex: none;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
@@ -1014,4 +1035,523 @@ body.underMissile:before {
 }
 #board [data-heat="bad"] > .tabTitle {
   color: var(--tab-bad);
+}
+
+/* Cartes issues des anciens écrans (cards.js) */
+.tabPanel :is(.tabLine, .tabBar, .tabBig) {
+  flex: none;
+}
+#board .tabPanel button:not(.tabWheel, .tabTest) {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tabGauge {
+  display: grid;
+  gap: clamp(2px, 2cqh, 8px);
+}
+.tabPanel.tabRows {
+  justify-content: space-evenly !important;
+}
+.tabRows .tabLine {
+  padding-bottom: clamp(0px, 2cqh, 8px);
+  border-bottom: 1px solid var(--tab-line);
+  &:last-child {
+    border: 0;
+  }
+}
+#board .tabTitle[data-on="true"] {
+  color: var(--cyan);
+}
+.tabDialCard .tabDial {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+}
+#board .tabPanel :is(.tabDial, .tabGround, .tabCurve, .tabSlope) svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  color: var(--cyan);
+  overflow: visible;
+}
+.tabDial text {
+  fill: var(--txt, #eafaff);
+  font: 600 38px var(--pilot-type);
+  text-anchor: middle;
+}
+#board .tabDial .tabUnit {
+  fill: var(--tab-mute);
+  font-size: 15px;
+}
+#board .tabRing text {
+  font-size: 40px;
+}
+#board .tabRing .tabFace {
+  font-size: 23px;
+}
+.tabTrack {
+  stroke: color-mix(in srgb, var(--cyan) 22%, transparent);
+}
+.tabMarks {
+  opacity: 0.55;
+}
+#board .tabDial [data-heat="warm"],
+#board .tabDial svg[data-heat="warm"] {
+  color: var(--tab-warm);
+}
+#board .tabDial [data-heat="bad"],
+#board .tabDial svg[data-heat="bad"] {
+  color: var(--tab-bad);
+}
+.tabRing [data-heat]:not([data-heat=""]) text {
+  fill: currentColor;
+}
+.tabDetail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(3px, 3cqh, 14px);
+  min-width: 0;
+}
+@container (aspect-ratio > 1.55) {
+  #board .tabPanel.tabDialCard {
+    flex-direction: row;
+    gap: 5cqw;
+  }
+  .tabDialCard .tabDial {
+    flex: 0 1 46%;
+  }
+  .tabDialCard .tabDetail {
+    flex: 1 1 0;
+  }
+}
+/* Libellé au-dessus de sa valeur quand la colonne est étroite. */
+@container (aspect-ratio > 1.55) and (width < 480px) {
+  .tabDialCard .tabDetail .tabLine {
+    flex-direction: column;
+    gap: 0;
+  }
+  .tabDialCard .tabDetail .tabLamps {
+    display: none;
+  }
+}
+:is(.tabGround, .tabCurve, .tabSlope) {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 34cqh;
+  overflow: hidden;
+}
+.tabGround svg path,
+.tabCurve svg * {
+  vector-effect: non-scaling-stroke;
+}
+@container (height < 200px) {
+  :is(.tabGround, .tabCurve, .tabSlope) {
+    display: none;
+  }
+}
+
+.tabLamps {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(2px, 1.6cqh, 8px) clamp(4px, 1.6cqw, 10px);
+  font-size: clamp(11px, min(4.2cqw, 8cqh), 16px);
+}
+.tabLamps.tabFill {
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+}
+#board .tabLamps [data-circuit] {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--txt, #eafaff);
+  background: none;
+  font-size: inherit !important;
+  white-space: nowrap;
+  &:before {
+    content: "";
+    position: static;
+    flex: none;
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    background: var(--tab-ok);
+  }
+  &:not([data-state="true"]) {
+    color: var(--tab-mute);
+  }
+  &[data-state="false"]:before {
+    background: var(--tab-warm);
+  }
+  &[data-state="undefined"]:before,
+  &[data-state="null"]:before {
+    background: var(--tab-mute);
+  }
+}
+#board .tabLamps.tabFill [data-circuit] {
+  padding: 0 0.6em;
+  border: 1px solid var(--tab-line);
+  background: color-mix(in srgb, var(--cyan) 5%, transparent);
+}
+
+.tabPower ~ .tabLamps {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@container (width < 400px) {
+  .tabPower ~ .tabLamps {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@container (aspect-ratio > 1.55) {
+  #board .instrument .tabPanel.tabSplit {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2cqh 6cqw;
+    align-content: center;
+    align-items: center;
+  }
+  .tabSplit .tabGauge {
+    grid-column: 1;
+  }
+  .tabSplit .tabLamps {
+    grid-area: 1 / 2 / 4 / 3;
+    grid-template-columns: 1fr;
+    gap: 0;
+    line-height: 1.15;
+  }
+}
+.tabPower {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template: 1fr / repeat(4, minmax(0, 1fr));
+  gap: clamp(4px, 2cqw, 12px);
+}
+#board .tabPower button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1px, 2cqh, 8px);
+  overflow: hidden;
+  padding: 3px;
+  border: 1px solid var(--tab-line);
+  border-radius: 8px;
+  color: var(--tab-mute);
+  background: none;
+  opacity: 1;
+  &:after {
+    content: "";
+    position: absolute;
+    inset: auto 18% 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: currentColor;
+    opacity: 0.35;
+  }
+  & svg {
+    flex: none;
+    width: clamp(16px, min(11cqw, 20cqh), 54px);
+    height: auto;
+    margin: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+  }
+  & b {
+    white-space: nowrap;
+    color: var(--txt, #eafaff);
+    font-size: clamp(11px, min(4.4cqw, 9cqh), 18px);
+  }
+  & small {
+    font-size: clamp(11px, min(3.6cqw, 7.5cqh), 14px);
+  }
+  &[data-state="true"] {
+    color: var(--cyan);
+    border-color: color-mix(in srgb, var(--cyan) 60%, transparent);
+    background: color-mix(in srgb, var(--cyan) 13%, transparent);
+    &:after {
+      opacity: 1;
+    }
+  }
+  &[data-armed] {
+    color: var(--tab-warm);
+    border-color: var(--tab-warm);
+    & small {
+      color: var(--tab-warm);
+    }
+  }
+}
+@container (aspect-ratio < 1.5) and (height >= 190px) {
+  .tabPower {
+    grid-template: 1fr 1fr / 1fr 1fr;
+  }
+}
+@container (height < 190px) {
+  .tabPower ~ .tabLamps {
+    display: none;
+  }
+}
+@container (width < 260px) {
+  .tabPower {
+    grid-template: 1fr 1fr / 1fr 1fr;
+  }
+}
+@container (width < 260px) and (height < 190px) {
+  #board .tabPower button svg {
+    display: none;
+  }
+}
+/* Sur la plus petite carte, l’état laisse la place au nom, sauf pour demander la confirmation. */
+@container (width < 260px) and (height < 130px) {
+  #board .tabPower button:not([data-armed]) small,
+  #board .tabPower button[data-armed] b {
+    display: none;
+  }
+}
+@container (width < 260px) {
+  .tabLamps.tabFill {
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 6px;
+  }
+  #board .tabLamps.tabFill [data-circuit] {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}
+@container (width < 215px) {
+  #board .tabState {
+    display: none;
+  }
+}
+@container (height < 165px) {
+  .tabRing .tabFace {
+    display: none;
+  }
+  #board .tabRing .tabTotal {
+    font-size: 58px;
+  }
+  .tabUnit {
+    font-size: 20px !important;
+  }
+}
+
+/* Certains fonds de dessin des anciens écrans passent derrière les icônes. */
+html[data-theme] #board .instrument .tabPanel svg {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+/* Vaisseau, checklist, ingénierie et boîte noire gardent leur dessin, avec les textes du tableau. */
+html[data-theme] #board[data-tableau][data-bezel="pilot"] .instrument.radar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: var(--tab-py) var(--tab-px);
+  & .readings {
+    position: static;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+  }
+  & .readings > span {
+    display: none;
+  }
+  & .readings > svg {
+    position: static;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+  }
+  & svg text,
+  & svg g {
+    font-family: var(--pilot-type);
+  }
+}
+html[data-theme] #board[data-tableau] .instrument .readout.procedure {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 2px;
+  padding: 0;
+  & > * {
+    flex: 0 1 auto;
+    min-height: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0.1em 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--tab-mute);
+    background: none;
+    text-align: left;
+    font: 600 clamp(11px, min(5.2cqw, 8.4cqh), 18px) / 1.15 var(--pilot-type);
+  }
+  & > [data-ok="true"] {
+    color: var(--tab-ok);
+  }
+  & > :first-child {
+    color: var(--cyan);
+  }
+  & > button {
+    color: var(--txt, #eafaff);
+  }
+}
+html[data-theme] #board[data-tableau][data-bezel="pilot"] .instrument:has(.tabState:not(:empty)) > .panelName {
+  max-width: 100%;
+}
+html[data-theme] #board[data-tableau] .telemetryPlot :is(span, b, small, button, .trendFooter) {
+  font-family: var(--pilot-type);
+  font-size: clamp(11px, min(3.6cqw, 6.5cqh), 15px);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Liste d’ajout des modules, rangée par thème */
+#modBar .modPalette button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  & svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+  }
+}
+
+/* Paliers d’allègement (fitAll dans tableau.js) */
+html[data-theme] #board .instrument .tabPanel[data-tight] {
+  gap: 2px;
+  & .tabBar {
+    height: 6px !important;
+  }
+  & .tabGauge {
+    gap: 1px;
+  }
+  & .tabTitle {
+    -webkit-line-clamp: 1;
+  }
+  & .tabGoal {
+    -webkit-line-clamp: 1;
+  }
+  & .tabFaces {
+    gap: 1px 10px;
+  }
+  & .tabFaces .tabLine {
+    padding: 0;
+    border: 0;
+  }
+  & .tabFaces .tabLine b {
+    font-size: 1em;
+  }
+  &.tabRows .tabLine {
+    padding: 0;
+    border: 0;
+  }
+}
+html[data-theme] #board .instrument .tabPanel:is([data-tight="2"], [data-tight="3"], [data-tight="4"]) {
+  line-height: 1.08;
+  & :is(.tabGoal, .tabLamps:not(.tabFill), [data-extra]) {
+    display: none;
+  }
+  & .tabBig {
+    font-size: min(16cqw, 22cqh, 84cqw / var(--span, 3));
+  }
+}
+html[data-theme] #board .instrument .tabPanel:is([data-tight="3"], [data-tight="4"]) {
+  font-size: 11px;
+  & :is(.tabLine ~ .tabBar, .tabBig ~ .tabBar) {
+    display: none;
+  }
+}
+html[data-theme] #board .instrument .tabPanel[data-tight="4"] {
+  & > .tabLine:last-of-type {
+    display: none;
+  }
+}
+@container (height < 175px) {
+  #board[data-tableau] .instrument.radar .readings svg :is([data-face] rect, .ratio, .total, g[font-size="12"], g[font-size="13"]) {
+    display: none;
+  }
+  #board[data-tableau] .instrument.radar .readings svg :is(.speed, .heading) {
+    font-size: 40px;
+  }
+}
+
+.tabShort {
+  display: none;
+}
+@container (width < 260px) {
+  .tabLong:has(+ .tabShort) {
+    display: none;
+  }
+  .tabShort {
+    display: inline;
+  }
+  .tabRow small {
+    display: none;
+  }
+  .tabLamps,
+  .tabPower ~ .tabLamps {
+    grid-template-columns: 1fr 1fr;
+  }
+  #board .tabCell {
+    padding-inline: 0 6px;
+    &:nth-child(even) {
+      padding-inline: 6px 0;
+    }
+  }
+}
+@container (width < 215px) {
+  .tabCell .tabLine span {
+    display: none;
+  }
+}
+html[data-theme] #board .instrument .tabPanel.tabSplit:is([data-tight="2"], [data-tight="3"], [data-tight="4"]) {
+  grid-template-columns: 1fr;
+}
+@container (height < 165px) and (aspect-ratio <= 1.55) {
+  .tabHull {
+    display: none;
+  }
+}
+
+.tabLine[hidden] {
+  display: none;
+}
+.tabPanel .tabGoal {
+  flex: none;
+}
+.tabLine span {
+  min-width: 2.5em;
+}
+.tabLine b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

@@ -84,6 +84,8 @@ Un écran neuf s’ouvre directement sur ce tableau. Si tu utilisais déjà Lira
 - Au centre l’hologramme, en bas les commandes, autour les modules utiles au moment.
 - **Vues automatiques** : le tableau passe de **Vol normal** à **Combat**, **Saut quantique** ou **Approche** selon les données du jeu. Le bouton en haut à droite indique la vue affichée. Touche-le pour **Bloquer une vue** ou **Suivre le vol** à nouveau. Seul l’affichage change, aucune action n’est envoyée.
 - **Modifier la disposition**, dans le même menu : glisse un module pour le déplacer, tire son coin pour l’agrandir, retire-le ou choisis **Ajouter un module**. Chaque vue a sa disposition. Un module épinglé garde la même place dans toutes les vues. **Annuler** revient d’un pas, **Disposition d’origine** remet la vue affichée et **Tout remettre à zéro** remet les quatre. Les commandes sont suspendues jusqu’à **Terminé**.
+- **Ajouter un module** range tous les écrans par thème : énergie et carburant, vol, vaisseau et boucliers, combat, voyage et atterrissage, outils.
+- **Énergie** : quatre touches, **Général**, **Moteurs**, **Boucliers** et **Armes**, montrent l’état de chaque circuit et l’allument ou le coupent. Couper **Général** ou **Moteurs** demande un second appui sur **Confirmer**. Sans action autorisée, la carte affiche **Lecture seule**. Le jeu transmet seulement la marche et l’arrêt : la répartition de l’énergie entre les circuits n’est ni lisible ni réglable depuis Lira.
 - **Modules à ajouter** : **Serveur** (images par seconde, latence, pertes, nom du serveur), **Recherche et loi** (CrimeStat, juridiction, zone d’armistice) et **Aides au vol**. Le module Serveur demande l’option **Game Telemetry Debug Info** du jeu. Serveur, loi et recherche restent sur le PC de jeu et ne partent jamais vers un écran réseau.
 - **Risque de décrochage** et **Boost critique** s’ajoutent à la ligne d’état et au journal. Leurs annonces vocales se règlent dans **Vols → Annonces de vol**.
 - **Appui maintenu** : pour une action que le jeu laisse maintenir, comme un ping radar chargé, le Studio propose une **Durée d’appui** sous l’action du bouton. Le jeu relâche lui-même la touche. Un écran réseau et la voix envoient toujours un appui bref.
@@ -408,7 +410,7 @@ Pour essayer l’effet hors jeu, choisis le nombre de faces sur l’hologramme d
   Laisse le capot finir son mouvement. Si tu changes de page, quittes la fenêtre ou si la mesure
   devient périmée, il se referme. Une molette ou un capot se manipule sur le PC hôte.
   Sur un écran réseau autorisé, seuls les leviers et les poussoirs affectés peuvent agir sur le jeu.
-- Les MFD **Énergie** et **Alimentation** sont en lecture seule en jeu.
+- Hors du tableau de vol, les MFD **Énergie** et **Alimentation** sont en lecture seule en jeu.
   Les répartitions et les commutateurs de circuit sont disponibles en simulation.
 - Dans **Studio → Écran → Régler → Mode nuit, sons et immersion**, règle la luminosité de 20 à 100 %
   par emplacement de cockpit local. Le bouton Jour / nuit rappelle tes deux niveaux, initialement 100 et 35 %.

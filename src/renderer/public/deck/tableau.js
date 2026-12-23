@@ -1,6 +1,7 @@
 import { pilotLayout } from './pilot.js'
 import { sectors } from './shields.js'
 import { originalModules, showModules } from './modules.js'
+import { bar, cardPanels, decimal, figure, finite, heat, line, node, percent, put, shortFaces, trendText, whole } from './cards.js'
 
 // Les identifiants suivent ceux du poste pilote et sont enregistrés dans les profils.
 export const tableauReadings = [
@@ -183,10 +184,6 @@ export const demoJournal = [
   ['21:02', 'À bord']
 ].map(([time, label]) => ({ time, label }))
 
-const finite = Number.isFinite
-const whole = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
-const decimal = (value, digits = 1) => value.toFixed(digits).replace('.', ',')
-
 export function distanceText(metres) {
   if (!finite(metres) || metres < 0) return '—'
   for (const [size, unit] of [
@@ -262,32 +259,6 @@ export function flightJournal(clock = () => new Date()) {
     }
   }
 }
-
-const node = (tag, name, parent) => {
-  const el = document.createElement(tag)
-  if (name) el.className = name
-  parent?.append(el)
-  return el
-}
-// N’écrire que les changements évite de relancer la traduction à chaque trame.
-const put = (el, text) => {
-  if ((globalThis.liraEnglish?.source(el) ?? el.textContent) !== text) el.textContent = text
-}
-function bar(parent, tint) {
-  const track = node('div', 'tabBar', parent)
-  if (tint) track.dataset.tint = tint
-  const fill = node('i', '', track)
-  return (value) => {
-    track.classList.toggle('unknown', !finite(value))
-    fill.style.transform = 'scaleX(' + (finite(value) ? Math.min(1, Math.max(0, value)) : 0) + ')'
-  }
-}
-function line(parent, label) {
-  const row = node('div', 'tabLine', parent)
-  node('span', '', row).textContent = label
-  return node('b', '', row)
-}
-const percent = (v) => (finite(v) ? Math.round(v * 100) + ' %' : '—')
 
 // Une seule ligne : l’état général, puis seulement ce qui demande attention.
 function alertStrip(root, { onTest, flags }) {
@@ -366,6 +337,7 @@ function quantumPanel(root) {
   const level = bar(root, 'warm')
   const distance = line(root, 'Distance restante')
   const aligned = line(root, 'Alignement')
+  aligned.parentNode.dataset.extra = ''
   // Le jeu ne donne que la distance restante : le début du saut sert de repère.
   let start = null
   return (data) => {
@@ -470,14 +442,12 @@ function journalPanel(root, { journal }) {
 
 function speedPanel(root) {
   const mode = node('em', 'tabState', root)
-  const speed = node('div', 'tabBig', root)
-  const value = node('b', '', speed)
-  node('small', '', speed).textContent = 'm/s'
+  const show = figure(root, 'm/s')
   const boost = line(root, 'Boost')
   const level = bar(root)
   return (data) => {
     put(mode, data?.systems?.master ?? '')
-    put(value, finite(data?.speed) ? whole.format(data.speed) : '—')
+    show(finite(data?.speed) ? whole.format(data.speed) : '—')
     put(boost, percent(data?.boost))
     level(data?.boost)
     root.lastChild.dataset.tint = data?.systems?.boost?.critical ? 'bad' : ''
@@ -526,19 +496,6 @@ function wheelPanel(root, { onWheel, icon }) {
 }
 
 const metres = (v) => (finite(v) ? whole.format(v) : '—')
-const trendText = (rate) => (!finite(rate) ? '' : rate > 0.5 ? 'Montée' : rate < -0.5 ? 'Descente' : 'Stable')
-const heat = (v) => (!finite(v) ? '' : v <= 0.25 ? 'bad' : v <= 0.5 ? 'warm' : '')
-// Un seul chiffre, lisible de loin.
-function figure(root, unit) {
-  const big = node('div', 'tabBig', root)
-  const value = node('b', '', big)
-  const suffix = node('small', '', big)
-  suffix.textContent = unit
-  return (text, note = unit) => {
-    put(value, text)
-    put(suffix, note)
-  }
-}
 function shieldPanel(root) {
   const total = node('em', 'tabState', root)
   const faces = node('div', 'tabFaces', root)
@@ -558,7 +515,7 @@ function shieldPanel(root) {
       faces.replaceChildren()
       const names = sectors(count)
       if (!names.length) node('span', 'tabEmpty', faces).textContent = 'Sans donnée'
-      for (const { name } of names) line(faces, count === 1 ? 'Bulle' : name)
+      for (const { name, index } of names) line(faces, name, count > 1 ? shortFaces[index] : '')
     }
     sectors(count).forEach(({ index }, i) => {
       const row = faces.children[i]
@@ -588,9 +545,14 @@ function altitudePanel(root) {
   }
 }
 function headingPanel(root) {
-  const show = figure(root, '°')
-  return (data) =>
-    show(finite(data?.heading) ? String(Math.round(((data.heading % 360) + 360) % 360) % 360).padStart(3, '0') : '—')
+  const show = figure(root, '')
+  return (data) => {
+    const heading = finite(data?.heading) ? Math.round(((data.heading % 360) + 360) % 360) % 360 : null
+    show(
+      heading === null ? '—' : String(heading).padStart(3, '0') + '°',
+      heading === null ? '' : ['Nord', 'Nord-est', 'Est', 'Sud-est', 'Sud', 'Sud-ouest', 'Ouest', 'Nord-ouest'][Math.round(heading / 45) % 8]
+    )
+  }
 }
 function groundPanel(root) {
   const trend = node('em', 'tabState', root)
@@ -660,6 +622,8 @@ function serverPanel(root) {
     put(shard, server?.shard || '')
     show(finite(server?.fps) ? whole.format(server.fps) : '—')
     root.querySelector('.tabBig').dataset.heat = !finite(server?.fps) ? '' : server.fps < 10 ? 'bad' : server.fps < 20 ? 'warm' : ''
+    // Sans ces mesures, la place revient à l’explication.
+    for (const value of [ping, loss]) value.parentNode.hidden = !server
     put(ping, finite(server?.ping) ? whole.format(server.ping) + ' ms' : '—')
     put(loss, finite(server?.loss) ? decimal(server.loss) + ' %' : '—')
     // Le jeu n’envoie ces mesures que si cette option est active.
@@ -739,7 +703,26 @@ const panels = {
   42: lawPanel,
   43: assistPanel
 }
+// Une carte trop petite pour son contenu l’allège par paliers (data-tight dans tableau.css)
+// au lieu de le couper. Vaut pour toute taille, police ou langue.
+const fitting = new Set()
+const sizes = globalThis.ResizeObserver
+  ? new ResizeObserver((entries) => {
+      if (!fitting.size) requestAnimationFrame(fitAll)
+      for (const { target } of entries) fitting.add(target.closest('.tabPanel'))
+    })
+  : null
+function fitAll() {
+  for (const root of fitting) {
+    if (!root?.isConnected) continue
+    delete root.dataset.tight
+    for (let level = 1; level <= 4 && root.scrollHeight > root.clientHeight + 1; level++) root.dataset.tight = level
+  }
+  fitting.clear()
+}
 export function tableauInstrument(root, source, options) {
   root.classList.add('tabPanel')
-  return panels[source](root, options)
+  const update = (panels[source] ?? cardPanels[source])(root, options)
+  for (const el of [root, ...root.children]) sizes?.observe(el)
+  return update
 }

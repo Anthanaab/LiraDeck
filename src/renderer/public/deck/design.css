@@ -29,6 +29,8 @@ html[data-design] {
   & {
     --px: clamp(8px, 1vw, 17px);
     --py: 12px;
+    --tab-px: var(--px);
+    --tab-py: var(--py);
     --w: 1px;
     --cut: 18px;
     --edge: color-mix(in srgb, var(--cyan) var(--edge-a), transparent);
@@ -339,11 +341,14 @@ html[data-design] {
     color: var(--cyan);
   }
   /* Les instruments dessinés en clair gardent un écran sombre dans une cabine claire. */
-  &[data-ink="dark"] #board .instrument:not(.ornament, :has(.tabPanel, .pilotHolo)) {
+  &[data-ink="dark"] #board .instrument:not(.ornament, :has(.tabPanel, .pilotHolo, .procedure)) {
     --cyan: var(--accent-panel);
     --pilot-soft: color-mix(in srgb, var(--accent-panel) 55%, white);
     --txt: #eafaff;
     --tab-mute: #93adbb !important;
+    --tab-ok: #6df0b8 !important;
+    --tab-warm: #ffb752 !important;
+    --tab-bad: #ff5a68 !important;
     --fill: #101c27;
     --on: #050b10;
     color: #eafaff;

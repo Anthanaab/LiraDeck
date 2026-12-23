@@ -1,4 +1,5 @@
 import { silhouettes } from './attitude.js'
+import { cardPanels } from './cards.js'
 import { characterHud } from './character.js'
 import {
   shortcuts,
@@ -1979,9 +1980,17 @@ function readout(tile, h) {
   const pct = (v) => (Number.isFinite(v) ? Math.round(v * 100) + ' %' : '—')
   const unit = (v, u) => (Number.isFinite(v) ? Math.round(v) + u : '—')
   const panel = tile.querySelector('.readout')
-  if (h.source >= 25) {
+  if (h.source >= 25 || isCard(h.source)) {
     panel.update ??= tableauInstrument(panel, h.source, {
       icon,
+      demo: !live,
+      hull: airframe,
+      fuel: () => (live ? samples : demoSamples),
+      clock: () =>
+        live
+          ? { moving: telemetry?.movingMs, total: telemetry?.sessionMs }
+          : { moving: performance.now(), total: performance.now() },
+      power: editing || draft || window.liraProjection ? null : powerSwitch,
       journal: () => (live ? journal.entries : demoJournal),
       flags: () => shownFlags,
       onWheel: editing || draft || window.liraProjection ? null : openWheel,
@@ -2163,6 +2172,25 @@ function readout(tile, h) {
     ]
       .map(([k, v]) => '<div class="flightRow">' + k + '<b>' + v + '</b></div>')
       .join('')
+  }
+}
+// Dans un tableau de vol, les anciens écrans prennent la forme des modules (cards.js).
+const isCard = (source) => config.details[page].bezel === 'tableau' && Object.hasOwn(cardPanels, source)
+// Mêmes contrôles que la roue : catalogue du jeu, accord en cours et appui réel.
+const powerSwitch = {
+  get demo() {
+    return !live
+  },
+  can: (action) => !arranging && (!live || !!binding({ gameAction: action })),
+  toggle(key) {
+    demoPower[key] = !demoPower[key]
+    refreshInstruments()
+  },
+  press(key, action, button) {
+    if (arranging) return
+    soundEffect('key')
+    if (live) press({ gameAction: action }, button)
+    else powerSwitch.toggle(key)
   }
 }
 function extraPanel(tile, h) {
@@ -2450,7 +2478,8 @@ function refreshInstruments() {
     if (tile.hidden || (focusIndex !== null && focusIndex !== Number(tile.dataset.screen))) continue
     const h = screens[Number(tile.dataset.screen)]
     if (ornament(h.source)) continue
-    if (h.source === 4) updatePower(tile, h)
+    if (isCard(h.source)) readout(tile, h)
+    else if (h.source === 4) updatePower(tile, h)
     else if (h.source === 5) updateEnergy(tile, h)
     else if (h.source === 6) updateRadar(tile)
     else if (h.source >= 7) readout(tile, h)
@@ -2918,11 +2947,16 @@ function paintHud(reuse = false) {
         caption.translate = !h.caption
         tile.append(caption)
       }
-    } else if (h.source === 4) powerPanel(tile, h)
+    } else if (isCard(h.source)) extraPanel(tile, h)
+    else if (h.source === 4) powerPanel(tile, h)
     else if (h.source === 5) energyPanel(tile, h)
     else if (h.source === 6) {
       tile.classList.add('radar')
-      tile.innerHTML = '<div class="readings">' + radar(h) + '</div>'
+      tile.innerHTML =
+        (detail.bezel === 'tableau' ? '<div class="panelName">' + readings[6][0] + '</div>' : '') +
+        '<div class="readings">' +
+        radar(h) +
+        '</div>'
       updateRadar(tile)
       shieldTargets(tile)
     } else if (h.source >= 7) extraPanel(tile, h)

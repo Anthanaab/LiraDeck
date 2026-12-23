@@ -6,17 +6,8 @@ import { appearance } from './studio.js'
 import { checkedDesign } from './design.js'
 import { themeChoice } from './themes.js'
 import { validBox, grids, maxCards } from './layout.js'
-export const powerNames = {
-  reactors: 'Réacteurs',
-  engines: 'Moteurs',
-  weapons: 'Armes',
-  coolers: 'Refroidissement',
-  support: 'Survie',
-  gravity: 'Gravité',
-  sensors: 'Capteurs',
-  generators: 'Gén. boucliers',
-  emitters: 'Émetteurs'
-}
+import { powerNames } from './measures.js'
+export { autonomy, clockText, consumption, powerNames } from './measures.js'
 export const indicatorNames = {
   gear: 'Train',
   lights: 'Phares',
@@ -311,31 +302,6 @@ export function fuelHistory() {
   }
 }
 // Points de réservoir par minute, sur les cinq dernières secondes disponibles.
-export function consumption(series) {
-  const last = series.at(-1)
-  if (!last) return null
-  const first = series.find((s) => last.t - s.t <= 5000)
-  const elapsed = last.t - first.t
-  if (elapsed < 1000 || first.value < last.value) return null
-  return ((first.value - last.value) * 6000000) / elapsed
-}
-export function clockText(ms) {
-  if (!Number.isFinite(ms) || ms < 0) return '—'
-  const seconds = Math.floor(ms / 1000)
-  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
-    .map((n) => String(n).padStart(2, '0'))
-    .join(':')
-}
-export function autonomy(series) {
-  if (series.length < 2) return null
-  const first = series[0],
-    last = series.at(-1),
-    dt = (last.t - first.t) / 60000,
-    used = first.value - last.value
-  if (last.value === 0) return 0
-  if (dt < 0.5 || used < 0.0001) return null
-  return Math.round((last.value * dt) / used)
-}
 export function crewLayout(role, base) {
   const layout = structuredClone(base)
   const first = layout.details[0]

@@ -52,6 +52,8 @@ const fragments = new Set([
   '· Rappel pour',
   'actions disponibles. Règle les boutons dans le Studio.',
   'Simulation · réserve',
+  'coupé',
+  'coupés',
   'TEST · AUCUN ENVOI /',
   // Identifiants internes, réglages de simulation réservés à Lira.
   'sans',
