@@ -738,6 +738,20 @@ function installCopy(name, layout, origin, options) {
   active?.scrollIntoView({ block: 'nearest' })
   active?.focus({ preventScroll: true })
 }
+// Un double-clic peut changer la page sous la souris. Son second clic ne doit pas toucher
+// ce qui vient d’apparaître, par exemple un autre cockpit après « Installer ».
+let pressed = null
+$('fleet').addEventListener(
+  'click',
+  (event) => {
+    const button = event.target.closest('button')
+    if (event.detail > 1 && button !== pressed) {
+      event.preventDefault()
+      event.stopPropagation()
+    } else pressed = button
+  },
+  true
+)
 function openLibrary() {
   $('withImages').checked = false
   tab('personal')

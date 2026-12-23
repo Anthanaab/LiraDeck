@@ -341,8 +341,11 @@ server.addService(
       await openLibrary(studio, 'Constructeurs')
       await install.waitFor()
       const before = await book(1)
+      // À cette taille, une autre carte apparaît sous le second clic. Il ne doit pas l’activer.
+      await resize(1024, 560)
       await install.dblclick()
       await frame.locator('#fleetNotice').filter({ hasText: 'actif sur le cockpit 1' }).waitFor()
+      await resize(1024, 768)
       await decks[1].locator('#pages button').filter({ hasText: 'Console' }).waitFor()
       const installed = await book(1)
       assert.deepEqual(installed.entries.slice(0, -1), before.entries)
