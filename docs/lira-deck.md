@@ -143,6 +143,14 @@ Les voyants seuls restent en lecture seule. Configure les molettes et les sélec
 
 ## Commander le jeu à la voix
 
+### Le plus simple : Boutons et voix
+
+**Commandes → Boutons et voix** montre une ligne par commande, avec sa phrase et son bouton. Les phrases courantes sont déjà prêtes. Clique une fois sur **Activer la voix** : elle se réactive ensuite à chaque connexion, dès que les commandes du jeu sont actives. Chaque ordre demande toujours un appui sur le micro. **Désactiver la voix** retire cet accord.
+
+Les formulations proches sont acceptées, par exemple « Allumer mes phares » pour « Allume les phares ». Une négation, une condition ou une phrase plus longue n’envoie rien. Certaines actions du jeu sont des bascules : « Éteins les phares » les allume s’ils sont déjà éteints.
+
+### Réglages détaillés
+
 Ouvre **Commandes → Voix du jeu** ou **Cockpit → Phrases vocales**. Les associations existantes sont conservées dans le profil commun. Choisis le **Poste vocal** que tu pilotes. Le profil de ce cockpit remplace les actions que tu personnalises. Le profil du modèle exact sur ce poste est prioritaire. Les autres actions restent héritées. Si tu supprimes une personnalisation, la version héritée revient.
 
 Pour préparer un vaisseau hors jeu, sélectionne **Ce cockpit et ce vaisseau** et saisis son identifiant de modèle exact. En jeu, le modèle détecté est proposé dans la liste. Une action de bascule inverse l’état actuel. Vérifie le sens de chaque action.

@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { SharedStyles } from './settingsUI.jsx'
 import { effective } from '../../../shared/copilot.js'
 import { readProfiles, readSlot, readDeckSlot, deckSlotKey } from '../lib/copilot.js'
 import DeckVoice from './DeckVoice.jsx'
 import { IconBolt, IconFuel } from './Icons.jsx'
 import { useT } from '../lib/i18n.js'
+import useDeckButtons from './useDeckButtons.js'
 
 const api = window.api.starCitizen
 const tabs = [
+  ['all', 'Boutons et voix', IconBolt],
   ['buttons', 'Boutons du cockpit', IconFuel],
   ['voice', 'Voix du jeu', IconBolt]
 ]
@@ -25,9 +27,9 @@ const normal = (value) => value.trim().toLocaleLowerCase('fr').normalize('NFD').
 // Le même module est servi par Vite et chargé depuis les fichiers locaux du Deck.
 const loadDeck = () => import(/* @vite-ignore */ new URL('deck/profiles.js', document.baseURI).href)
 
-export default function CommandCenter({ settings, visible, entry, onVoice, onCockpit, onVoiceSettings }) {
+export default function CommandCenter({ settings, visible, entry, onVoice, onCockpit, onVoiceSettings, onMicSettings }) {
   const t = useT()
-  const [tab, setTab] = useState('buttons')
+  const [tab, setTab] = useState('all')
   const [slot, setSlot] = useState(readDeckSlot)
   // `opened` change pour rouvrir l'éditeur de phrases sur une action ou un poste.
   const [phrase, setPhrase] = useState({ opened: 0 })
@@ -56,6 +58,8 @@ export default function CommandCenter({ settings, visible, entry, onVoice, onCoc
     }
   }, [visible])
   useEffect(() => onVoice(!!state.voiceActive), [state.voiceActive])
+  const editingDeck = !!state.editingSlots?.includes(slot)
+  const buttons = useDeckButtons({ deck, slot, controls: state.controls, locked: editingDeck, active: visible && tab === 'all' })
   const connected = !state.simulation && state.status === 'Flux actif'
   const controls = state.controls
   async function authorize() {
@@ -131,11 +135,14 @@ export default function CommandCenter({ settings, visible, entry, onVoice, onCoc
           </div>
         </div>
         <nav className="work-tabs" aria-label={t('Type de commande')}>
-          {tabs.map(([key, label, Icon]) => (
-            <button key={key} aria-pressed={tab === key} onClick={() => changeTab(key)}>
-              <Icon />
-              {t(label)}
-            </button>
+          {tabs.map(([key, label, Icon], i) => (
+            <Fragment key={key}>
+              {i === 1 && <small>{t('Réglages détaillés')}</small>}
+              <button aria-pressed={tab === key} className={i ? 'advanced' : ''} onClick={() => changeTab(key)}>
+                <Icon />
+                {t(label)}
+              </button>
+            </Fragment>
           ))}
         </nav>
         {notice && (
@@ -143,7 +150,7 @@ export default function CommandCenter({ settings, visible, entry, onVoice, onCoc
             {t.message(notice)}
           </p>
         )}
-        {deck && visible && (
+        {deck && visible && tab !== 'all' && (
           <div hidden={tab !== 'buttons'}>
             <Assignments
               visible={tab === 'buttons'}
@@ -159,7 +166,7 @@ export default function CommandCenter({ settings, visible, entry, onVoice, onCoc
             />
           </div>
         )}
-        <div hidden={tab !== 'voice'}>
+        <div hidden={tab === 'buttons'}>
           <DeckVoice
             key={phrase.opened}
             settings={settings}
@@ -168,6 +175,11 @@ export default function CommandCenter({ settings, visible, entry, onVoice, onCoc
             model={state.model}
             controls={controls}
             active={state.voiceActive}
+            simple={tab === 'all'}
+            locked={!!state.editingSlots?.length}
+            buttons={buttons}
+            onDetails={(id) => changeTab('voice', id)}
+            onMicSettings={onMicSettings}
           />
         </div>
       </div>

@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createVoice } from '../src/main/starcitizen/voice.js'
-import { dictionary, phraseKey } from '../src/shared/deckVoice.js'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createVoice, voiceConsent } from '../src/main/starcitizen/voice.js'
+import { dictionary, looseKey, phraseKey, spokenAction } from '../src/shared/deckVoice.js'
+import { readyActions, readyPhrases, suggestedAction, withReady } from '../src/shared/readyCommands.js'
 import { createControls } from '../src/main/starcitizen/actions.js'
 const action = 'v_lights'
 const text = 'Allume les phares'
@@ -189,4 +193,57 @@ test('Prise du Deck · mot d’appel et politesse facultatifs, une seule command
   )
   controls.lock()
   assert.equal(voice.begin(), null)
+})
+
+test('Phrases prêtes · aucune ambiguïté, formulations proches acceptées, ordres douteux refusés', () => {
+  for (const language of ['fr', 'en']) {
+    const owners = new Map()
+    for (const name of readyActions) {
+      assert(readyPhrases(name, language).length, name)
+      for (const phrase of readyPhrases(name, language)) {
+        const key = looseKey(phrase)
+        assert(!owners.has(key) || owners.get(key) === name, phrase)
+        owners.set(key, name)
+      }
+    }
+  }
+  const words = dictionary(withReady([], null, 'fr'))
+  for (const [said, wanted] of [
+    ['Allume mes phares', 'v_lights'],
+    ['Lira, allumez les phares s’il te plaît', 'v_lights'],
+    ['Phares.', 'v_lights'],
+    ['Peux-tu ouvrir les portes ?', 'v_toggle_all_doors'],
+    ['Sort le train', 'v_toggle_landing_system'],
+    ['Mode manoeuvre', 'v_master_mode_set_scm'],
+    ['N’allume pas les phares', null],
+    ['Lira, ne coupe pas les moteurs', null],
+    ['Allume les phares et coupe les moteurs', null],
+    ['Allume les phares demain', null],
+    ['Pourquoi allume les phares', null],
+    ['Allume', null],
+    ['Le vaisseau', null]
+  ])
+    assert.equal(spokenAction(words, 'Lira', said), wanted, said)
+  const english = dictionary(withReady([], null, 'en'))
+  assert.equal(spokenAction(english, 'Lira', 'Turn my lights on please'), 'v_lights')
+  assert.equal(spokenAction(english, 'Lira', 'Don’t open the doors'), null)
+})
+test('Phrases prêtes · la liste du jeu, le choix du joueur et ses retraits passent avant', () => {
+  const own = [{ action: 'v_autre', phrase: 'Phares', aliases: [] }]
+  const ready = withReady(own, ['v_lights', 'v_vtol_toggle'], 'fr', ['v_vtol_toggle'])
+  assert.deepEqual(ready.map((r) => r.action), ['v_autre', 'v_lights'])
+  assert(!ready[1].aliases.includes('Phares'))
+  assert.equal(spokenAction(dictionary(ready), 'Lira', 'Phares'), 'v_autre')
+  assert.equal(suggestedAction('Phares'), 'v_lights')
+  // Un bouton qui couperait les boucliers ou l’énergie n’est jamais relié d’office.
+  for (const label of ['Boucliers', 'Énergie', 'Puissance', 'Armement', 'Cible', ''])
+    assert.equal(suggestedAction(label), null)
+})
+test('Accord de réactivation · conservé, retirable, refusé par défaut', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'lira-')), 'voix.json')
+  assert.equal(voiceConsent(file).get(), false)
+  assert.equal(voiceConsent(file).set(true), true)
+  assert.equal(voiceConsent(file).get(), true)
+  voiceConsent(file).set(false)
+  assert.equal(voiceConsent(file).get(), false)
 })

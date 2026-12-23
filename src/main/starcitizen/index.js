@@ -1,5 +1,5 @@
 import { scenes, screenView } from './scenes.js'
-import { createVoice } from './voice.js'
+import { createVoice, voiceConsent } from './voice.js'
 import { createProjection } from './projection.js'
 import { addresses, createLan } from './lan.js'
 import { phraseVault } from './phrase.js'
@@ -19,6 +19,7 @@ export function attachCockpit(owner) {
   const session = createSession(undefined, undefined, undefined, log)
   const vault = phraseVault(app.getPath('userData'), safeStorage)
   const decks = new Map()
+  const consent = voiceConsent(join(app.getPath('userData'), 'lira-voice.json'))
   let mic = false
   function comms() {
     const voiceActive = voice.active()
@@ -385,7 +386,8 @@ export function attachCockpit(owner) {
           .map(([slot]) => slot)
       }
     },
-    voiceArm: ({ rows, wake } = {}) => voice.arm(rows, wake),
+    voiceArm: ({ rows, wake, auto } = {}) => (!auto || consent.get()) && voice.arm(rows, wake),
+    voiceAuto: (value) => (typeof value === 'boolean' ? consent.set(value) : consent.get()),
     voiceBegin: voice.begin,
     voiceFinish: voice.finish,
     voiceSubmit: voice.submit,

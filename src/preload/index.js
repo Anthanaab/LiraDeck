@@ -64,7 +64,9 @@ const api = {
     studioEdit: slot => ipcRenderer.invoke('sc:studioEdit', slot),
     micStatus: active => ipcRenderer.invoke('sc:micStatus', active),
     voiceState: () => ipcRenderer.invoke('sc:voiceState'),
-    voiceArm: (rows, wake) => voiceGesture('arm') ? ipcRenderer.invoke('sc:voiceArm', { rows, wake }) : Promise.resolve(false),
+    // Sans clic, l’activation n’aboutit que si le joueur l’a choisie une fois pour toutes.
+    voiceArm: (rows, wake) => ipcRenderer.invoke('sc:voiceArm', { rows, wake, auto: !voiceGesture('arm') }),
+    voiceAuto: (value) => value === true && !voiceGesture('arm') ? Promise.resolve(false) : ipcRenderer.invoke('sc:voiceAuto', value),
     voiceBegin: () => voiceGesture('record') ? ipcRenderer.invoke('sc:voiceBegin') : Promise.resolve(null),
     voiceFinish: id => voiceGesture('record') ? ipcRenderer.invoke('sc:voiceFinish', id) : Promise.resolve(false),
     voiceSubmit: (id, text) => ipcRenderer.invoke('sc:voiceSubmit', { id, text }),

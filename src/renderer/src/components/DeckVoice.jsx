@@ -1,4 +1,6 @@
 import VoiceEntry from './VoiceEntry.jsx'
+import CommandList from './CommandList.jsx'
+import { withReady } from '../../../shared/readyCommands.js'
 import { useT } from '../lib/i18n.js'
 import { micButton } from '../lib/micButton.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -19,6 +21,8 @@ import {
   personaVoice,
   phrasesOnly,
   readWake,
+  readReady,
+  saveReady,
   wakeStorage
 } from '../lib/copilot.js'
 const api = window.api.starCitizen
@@ -38,7 +42,19 @@ function draftOf(row) {
     refused: row.refused.join('\n')
   }
 }
-export default function DeckVoice({ settings, model, controls, active, initialAction, initialSlot }) {
+export default function DeckVoice({
+  settings,
+  model,
+  controls,
+  active,
+  initialAction,
+  initialSlot,
+  simple,
+  locked,
+  buttons,
+  onDetails,
+  onMicSettings
+}) {
   const t = useT()
   const { stt } = settings
   const [profiles, setProfiles] = useState(readProfiles)
@@ -67,7 +83,15 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
   const targetModel = scope === 'ship' ? ship.trim() : ''
   const own = localRows(profiles, targetSlot, targetModel)
   const selectedModel = targetModel || model || ''
-  const rows = useMemo(() => effective(profiles, slot, selectedModel), [profiles, slot, selectedModel])
+  const [ready, setReady] = useState(readReady)
+  const [auto, setAuto] = useState(false)
+  const offered = controls ? controls.actions.map((a) => a.name).join(' ') : null
+  const personal = useMemo(() => effective(profiles, slot, selectedModel), [profiles, slot, selectedModel])
+  const all = useMemo(
+    () => withReady(personal, offered === null ? null : offered.split(' '), settings.language, ready.off),
+    [personal, offered, settings.language, ready]
+  )
+  const rows = ready.on ? all : personal
   const words = useMemo(() => dictionary(rows), [rows])
   const display = useMemo(
     () => (scope === 'common' ? own : effective(profiles, slot, targetModel)),
@@ -91,6 +115,9 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
   const busy = !!phase
   const editing = Object.values(draft).some(Boolean)
   const enabled = armed && !!active && !training
+  const eligibleKey = JSON.stringify(phrasesOnly(eligible))
+  const armedFor = useRef('')
+  const [retry, setRetry] = useState(0)
 
   function cancel() {
     const job = current.current
@@ -176,9 +203,10 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
     wasActive.current = !!active
   }, [active])
 
-  async function arm() {
+  async function arm(quiet = false) {
     const attempt = ++approval.current
-    setPhase('Vérification de la session…')
+    armedFor.current = eligibleKey
+    if (quiet !== true) setPhase('Vérification de la session…')
     const ok = await api.voiceArm(phrasesOnly(eligible), wake).catch(() => false)
     if (approval.current !== attempt) return
     if (ok) {
@@ -186,10 +214,63 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
       if (audioEnabled) speaker.current = prepareReplies(eligible, voice)
       setArmed(true)
     }
+    if (quiet === true) {
+      // Le Deck ou la connexion n’est pas encore prêt : nouvel essai un peu plus tard.
+      if (!ok) setTimeout(() => approval.current === attempt && setRetry((n) => n + 1), 3000)
+      return
+    }
     setPhase('')
     setMessage(
       ok ? t('Autorisation accordée pour cette session.') : t('Vérifie les commandes et quitte l’édition du Deck.')
     )
+  }
+  // Réactivation après une connexion, une édition du cockpit ou une phrase modifiée.
+  useEffect(() => {
+    void api.voiceAuto().then(setAuto)
+  }, [])
+  useEffect(() => {
+    if (!auto || !controls || locked || training || busy || wrongShip || !eligible.length) return
+    if (!armed || armedFor.current !== eligibleKey) void arm(true)
+  }, [auto, !!controls, locked, training, busy, wrongShip, armed, eligibleKey, retry])
+  async function turnOn() {
+    setReady(saveReady({ ...ready, on: true }))
+    setAuto(await api.voiceAuto(true))
+    setMessage('')
+  }
+  async function turnOff() {
+    setAuto(await api.voiceAuto(false))
+    disable()
+  }
+  // Une phrase saisie dans la liste remplace la première. Les autres formulations restent.
+  function rename(row, text) {
+    const phrase = text.trim()
+    const key = phraseKey(phrase)
+    if (!chatPhrase(phrase, wake) || !/\p{L}/u.test(key)) return t('Utilise des lettres et des espaces.')
+    const other = spokenAction(dictionary(all.filter((r) => r.action !== row.action)), wake, phrase)
+    if (other) return t('Déjà utilisé pour {action}.', { action: other })
+    const { action, aliases = [], accepted = [], refused = [] } = row
+    const next = {
+      action,
+      phrase,
+      aliases: aliases.filter((line) => phraseKey(line) !== key),
+      accepted,
+      refused
+    }
+    try {
+      // Modifier la phrase là où elle est déjà rangée, sinon dans les phrases communes.
+      const place = [[slot, selectedModel], [slot, ''], [0, '']].find(([s, m]) =>
+        localRows(profiles, s, m).some((r) => r.action === action)
+      ) || [0, '']
+      const result = replaceProfile(profiles, ...place, [
+        ...localRows(profiles, ...place).filter((r) => r.action !== action),
+        next
+      ])
+      localStorage.setItem(profileKey, JSON.stringify(result))
+      setProfiles(result)
+      return ''
+    } catch {
+      return t('Stockage local indisponible.')
+    }
   }
   function reset() {
     setMessage('')
@@ -364,6 +445,30 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
   }, [enabled, training, copilot])
 
   const match = spokenAction(words, wake, preview)
+  if (simple)
+    return (
+      <CommandList
+        settings={settings}
+        rows={all}
+        on={auto && ready.on}
+        live={enabled}
+        connected={!!controls}
+        catalog={catalog}
+        phase={phase}
+        message={message}
+        heard={diagnosis}
+        toggle={toggle}
+        cancel={cancel}
+        turnOn={turnOn}
+        turnOff={turnOff}
+        off={ready.off}
+        setOff={(off) => setReady(saveReady({ ...ready, off }))}
+        rename={rename}
+        buttons={buttons}
+        onDetails={onDetails}
+        onMicSettings={onMicSettings}
+      />
+    )
   return (
     <section className="voice-editor space-y-3">
       <div className="hub-section">
@@ -758,7 +863,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
           <div className="flex flex-wrap items-center gap-2">
             {!training &&
               (enabled ? (
-                <button className={btn} onClick={disable}>
+                <button className={btn} onClick={turnOff}>
                   {t('Désactiver la voix du jeu')}
                 </button>
               ) : (

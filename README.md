@@ -51,7 +51,7 @@ Lira Deck était auparavant le cockpit de LiraOS.
 
 1. Dans le jeu, règle **Local Services Access** sur **Local Only** et active **Game Telemetry**.
 2. Dans **Cockpit → Poste de pilotage**, saisis la **Game Telemetry Passphrase** et clique sur **Connecter au jeu**. N’utilise jamais le mot de passe de ton compte.
-3. Pour utiliser les boutons, active aussi **Game Telemetry Actions** dans le jeu, puis associe une action à chaque bouton dans le Studio ou dans **Commandes → Boutons du cockpit**. Pour rester en lecture seule, laisse cette option désactivée.
+3. Pour utiliser les boutons, active aussi **Game Telemetry Actions** dans le jeu, puis associe une action à chaque bouton dans **Commandes → Boutons et voix**. La même page propose des phrases prêtes à dire. Pour rester en lecture seule, laisse cette option désactivée.
 
 Un tiret indique une donnée que le jeu n’envoie pas. Les commandes passent uniquement par l’interface officielle du jeu, jamais par des frappes clavier. [Vérifier la connexion](docs/lira-deck.md#vérifier-la-connexion)
 

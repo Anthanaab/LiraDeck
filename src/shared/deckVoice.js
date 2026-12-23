@@ -179,11 +179,85 @@ export function chatIntent(words, wake, text, optionalWake = false) {
   return null
 }
 
+// Mots sans effet sur le sens d’une commande. Une négation n’y figure jamais.
+const filler = new Set(
+  (
+    'le la les l un une des du de d mon ma mes ton ta tes nos notre moi ' +
+    'stp svp merci please the a an my our your of to ' +
+    'maintenant now peux pourrais tu veux turn switch'
+  ).split(' ')
+)
+const polite = /\b(?:s il (?:te|vous) pla[iî]t|est ce que|can you|could you|thank you)\b/gu
+// Formes d’un même verbe, réunies à la main. Deux verbes différents ne se rapprochent jamais.
+const verbs = new Map(
+  Object.entries({
+    allume: 'allumer allumez rallume rallumer',
+    eteins: 'eteindre eteignez eteint',
+    active: 'activer activez reactive',
+    desactive: 'desactiver desactivez',
+    coupe: 'couper coupez',
+    alimente: 'alimenter alimentez',
+    ouvre: 'ouvrir ouvrez',
+    ferme: 'fermer fermez',
+    sors: 'sortir sortez sort',
+    rentre: 'rentrer rentrez',
+    deploie: 'deployer deployez',
+    replie: 'replier repliez',
+    lance: 'lancer lancez',
+    verrouille: 'verrouiller verrouillez',
+    deverrouille: 'deverrouiller deverrouillez',
+    passe: 'passer passez'
+  }).flatMap(([verb, forms]) => [verb, ...forms.split(' ')].map((form) => [form, verb]))
+)
+
+// Réduit une phrase à ses mots utiles : « Allumer mes phares » et « Allume les phares » se valent.
+export function looseKey(text) {
+  const key = phraseKey(typeof text === 'string' ? text.replace(/[,;:]/gu, ' ') : text)
+  if (!key) return ''
+  const words = key
+    .replace(polite, ' ')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/œ/gu, 'oe')
+    .split(' ')
+    .filter(Boolean)
+  const useful = words.filter((word) => !filler.has(word))
+  // « Le vaisseau » seul ne doit pas devenir une phrase vide.
+  return (useful.length ? useful : words)
+    .map((word) => verbs.get(word) ?? (word.length > 3 ? word.replace(/[sx]$/u, '') : word))
+    .join(' ')
+}
+
+// Rien n’est deviné si deux actions se ressemblent une fois réduites.
+function looseAction(words, text) {
+  const key = looseKey(text)
+  if (!key) return null
+  let found = null
+  for (const [phrase, action] of words) {
+    if (looseKey(phrase) !== key) continue
+    if (found && found !== action) return null
+    found = action
+  }
+  return found
+}
+
 // Une prise du Deck ne contient que la commande. Le mot d’appel et une formule de
 // politesse sont acceptés autour, jamais une autre phrase.
 export function spokenAction(words, wake, text) {
   const exact = words.get(phraseKey(text))
   if (exact) return exact
   const intent = chatIntent(words, wake, text, true)
-  return (!intent?.remainder && intent?.action) || null
+  if (intent?.action && !intent.remainder) return intent.action
+  // Une négation, une condition ou une mention reste dans la clé et empêche la correspondance.
+  return looseAction(words, withoutWake(wake, text))
+}
+
+function withoutWake(wake, text) {
+  const word = wakeKey(wake)
+  if (!word || typeof text !== 'string') return text
+  const tokens = text.trim().split(/\s+/u)
+  const bare = (value) => value.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '')
+  if (tokens.length > 1 && bare(tokens[0]) === word) tokens.shift()
+  else if (tokens.length > 1 && bare(tokens.at(-1)) === word) tokens.pop()
+  return tokens.join(' ')
 }

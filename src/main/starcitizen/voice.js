@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { dictionary, spokenAction } from '../../shared/deckVoice.js'
 
 // L'autorisation est liée à l'objet de session, même si le prochain catalogue est identique.
@@ -56,4 +57,23 @@ export function createVoice(access, now = () => performance.now(), report) {
     if (take?.id === id) take = null
   }
   return { active, arm, begin, finish, submit, disable, cancel }
+}
+
+// Accord donné une fois pour réactiver la voix à chaque connexion. Chaque commande
+// demande toujours une prise de parole du joueur.
+export function voiceConsent(file) {
+  let given = false
+  try {
+    given = JSON.parse(readFileSync(file, 'utf8'))?.auto === true
+  } catch {}
+  return {
+    get: () => given,
+    set(value) {
+      given = value
+      try {
+        writeFileSync(file, JSON.stringify({ auto: value }))
+      } catch {}
+      return given
+    }
+  }
 }

@@ -29,6 +29,20 @@ export function readProfiles() {
     return []
   }
 }
+// Phrases proposées d’office : acceptées une fois, puis retirées une à une au besoin.
+const readyKey = 'lira-voice-ready'
+export function readReady() {
+  try {
+    const { on, off } = JSON.parse(localStorage.getItem(readyKey))
+    return { on: on === true, off: Array.isArray(off) ? off.filter((x) => typeof x === 'string') : [] }
+  } catch {
+    return { on: false, off: [] }
+  }
+}
+export function saveReady(value) {
+  localStorage.setItem(readyKey, JSON.stringify(value))
+  return value
+}
 export function wakeStorage(persona) {
   return 'lira-voice-wake-' + persona
 }

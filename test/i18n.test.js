@@ -59,11 +59,11 @@ const allowed = new Set([
   'en cours d’édition ou de chargement', 'Écran', 'indisponible ou ambigu', '». Choisis une autre phrase.',
   'Ingénieur', 'pour cent.', 'Le bouclier', 'Français', 'Português', 'gsk_…'
 ])
-const spoken = /^(?:pourquoi comment|ne n non|exemple phrase) /
+const spoken = /^(?:le la les l un|pourquoi comment|ne n non|exemple phrase) /
 
 test('Aucun texte français du cockpit n’échappe à la traduction', () => {
   const screens = [
-    'App', 'components/Fuel', 'components/CommandCenter', 'components/DeckStudio', 'components/DeckVoice',
+    'App', 'components/Fuel', 'components/CommandCenter', 'components/DeckStudio', 'components/DeckVoice', 'components/CommandList',
     'components/FlightAlerts', 'components/FlightJournal', 'components/RigControls', 'components/VoiceEntry',
     'components/WindowsVoice', 'components/Settings'
   ].map((name) => 'renderer/src/' + name + '.jsx')
@@ -71,6 +71,7 @@ test('Aucun texte français du cockpit n’échappe à la traduction', () => {
   const files = [
     ...screens,
     'renderer/src/components/useFlightPersona.js',
+    'renderer/src/components/useDeckButtons.js',
     'renderer/src/lib/dictation.js',
     'renderer/src/lib/speech.js',
     ...services.map((name) => 'main/starcitizen/' + name + '.js'),

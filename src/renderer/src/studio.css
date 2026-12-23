@@ -1019,3 +1019,118 @@ dialog.voice-entry::backdrop {
   border-top: 1px solid #263d4f;
   padding-top: 12px;
 }
+
+/* Boutons et voix : une ligne par commande. */
+.work-tabs button.advanced {
+  color: #7f95a8;
+  font-weight: 400;
+}
+.work-tabs small {
+  margin-left: auto;
+  font-size: 12px;
+  color: #7f95a8;
+  white-space: nowrap;
+}
+.voice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--studio-border);
+  border-radius: 12px;
+  background: #0f1d28;
+}
+.voice-bar[data-on='true'] {
+  border-color: var(--studio-cyan);
+}
+.voice-bar-state {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.voice-bar-state strong,
+.voice-bar-state small {
+  display: block;
+}
+.voice-bar-state small,
+.command-row small {
+  color: #9eb3c8;
+  font-size: 12px;
+}
+.voice-heard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  min-height: 20px;
+  margin: 10px 0;
+  color: var(--studio-cyan);
+}
+.command-fill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.command-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin: 14px 0 6px;
+}
+.command-tools .search-control {
+  flex: 1 1 220px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--studio-border);
+  border-radius: 9px;
+  background: #0b1620;
+}
+.command-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(200px, 1.7fr) minmax(150px, 1fr);
+  gap: 14px;
+  align-items: center;
+  min-height: 56px;
+  padding: 7px 4px;
+  border-top: 1px solid var(--studio-border);
+}
+.command-row > span:nth-child(2) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.command-head {
+  min-height: 34px;
+  border-top: 0;
+  color: #9eb3c8;
+  font-size: 12px;
+}
+.command-row[data-off='true'] b,
+.command-row[data-off='true'] .command-phrase {
+  opacity: 0.6;
+}
+.command-row b,
+.command-row small {
+  display: block;
+}
+.command-phrase {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.command-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+}
+.command-form .input {
+  flex: 1 1 100%;
+}
+.command-form [role='alert'] {
+  flex-basis: 100%;
+  color: #fcd34d;
+}

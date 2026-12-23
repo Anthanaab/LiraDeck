@@ -25,7 +25,7 @@ export default function App() {
     setSettingsSection(section)
     setView('settings')
   }
-  function showCommands(tab='buttons',slot){
+  function showCommands(tab='all',slot){
     setEntry({tab,slot})
     setView('commands')
   }
@@ -171,6 +171,7 @@ export default function App() {
             settings={settings}
             onVoice={setVoiceOn}
             onVoiceSettings={() => openSettings('voice')}
+            onMicSettings={() => openSettings('mic')}
             onCockpit={() => setView('fuel')}
           />
         </div>

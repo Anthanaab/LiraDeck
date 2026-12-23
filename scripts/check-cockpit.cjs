@@ -900,6 +900,7 @@ server.addService(
     }
     await chooseProvider('custom')
     await click('Commandes')
+    await click('Boutons du cockpit')
     const voice = p.getByRole('button', { name: 'Voix du jeu', exact: true })
     const cockpit = p.getByLabel('Cockpit à configurer')
     const binding = p.getByLabel('Action du jeu', { exact: true })
@@ -1985,7 +1986,7 @@ server.addService(
       await p.evaluate((s) => (window.spoken = s), text)
       await micToggle()
       await p.waitForFunction(() =>
-        [...document.querySelectorAll('.voice-editor [role=status]')].some((e) =>
+        [...document.querySelectorAll('.voice-editor [role=status], .voice-heard')].some((e) =>
           e.textContent.includes('Écoute en cours')
         )
       )
@@ -1995,7 +1996,7 @@ server.addService(
     const heard = (text) =>
       p.waitForFunction(
         (s) =>
-          [...document.querySelectorAll('.voice-editor [role=status]')].some((e) => e.textContent.includes(s)),
+          [...document.querySelectorAll('.voice-editor [role=status], .voice-heard')].some((e) => e.textContent.includes(s)),
         text
       )
     await click('Désactiver la voix du jeu')
@@ -2137,6 +2138,63 @@ server.addService(
     await active.waitFor()
     reply = null
     console.log('Micro · modèle et langue en ligne, essai, Deck, erreur et annulation')
+    // Page unique : une activation, une phrase retouchée, un bouton relié, reprise après verrouillage.
+    {
+      await click('Commandes')
+      await click('Boutons et voix')
+      const list = p.locator('.command-list')
+      const line = list.locator('.command-row').filter({ hasText: 'Test landing lights' })
+      await line.getByText('« ' + spoken + ' »').waitFor()
+      await list.getByRole('button', { name: 'Activer la voix', exact: true }).click()
+      await checkVoice(true)
+      await list.getByText('Tu peux parler', { exact: true }).waitFor()
+      await sayAnywhere('Nova, allumer mes phares')
+      await list.getByText(/Action acceptée/).waitFor()
+      assert.equal(taps, 6)
+      await sayAnywhere('N’allume pas les phares')
+      await list.getByText(/Phrase non reconnue/).waitFor()
+      assert.equal(taps, 6)
+      await line.getByRole('button', { name: /Modifier la phrase/ }).click()
+      await line.getByRole('textbox').fill('Éclaire la piste')
+      await line.getByRole('button', { name: 'Enregistrer' }).click()
+      await line.getByText('« Éclaire la piste »').waitFor()
+      await checkVoice(true)
+      await p.waitForTimeout(400)
+      await sayAnywhere('éclairer la piste')
+      await list.getByText(/Phrase non reconnue/).waitFor()
+      await sayAnywhere('Éclaire la piste')
+      await list.getByText(/Action acceptée/).waitFor()
+      assert.equal(taps, 7)
+      const link = line.getByRole('combobox')
+      const freeButton = await link.locator('option').nth(1).getAttribute('value')
+      await link.selectOption(freeButton)
+      await p.waitForFunction((name) => {
+        const book = JSON.parse(localStorage.getItem('lira-deck-shared-v1-layout2-1-profiles'))
+        return JSON.stringify(book.entries[book.active].layout.pages).includes(name)
+      }, lights)
+      if (process.env.LIRA_COMMANDS_SCREENSHOT)
+        await p.screenshot({ path: process.env.LIRA_COMMANDS_SCREENSHOT })
+      await link.selectOption('')
+      await p.waitForFunction((name) => {
+        const book = JSON.parse(localStorage.getItem('lira-deck-shared-v1-layout2-1-profiles'))
+        return !JSON.stringify(book.entries[book.active].layout.pages).includes(name)
+      }, lights)
+      await p.evaluate(() => window.api.starCitizen.lock())
+      await checkVoice(false)
+      await click('Cockpit')
+      await activate.click()
+      await active.waitFor()
+      // L’accord donné une fois suffit, sans nouveau clic.
+      await checkVoice(true)
+      await click('Commandes')
+      await list.getByRole('button', { name: 'Désactiver la voix', exact: true }).click()
+      await checkVoice(false)
+      await p.waitForTimeout(500)
+      await checkVoice(false)
+      assert.equal(taps, 7)
+      await click('Cockpit')
+      console.log('Boutons et voix · une activation, formulation proche, phrase et bouton modifiés, reprise automatique')
+    }
     taps = 0
     await click('Écrans et réseau')
     const panel = await open('Ouvrir les jauges ↗')
