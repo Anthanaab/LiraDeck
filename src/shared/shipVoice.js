@@ -1,5 +1,4 @@
-import { alertSettings } from './flightAlerts.js'
-import { shieldFaces, styles } from './flightPersona.js'
+import { alertSettings, shieldFaces } from './flightAlerts.js'
 import { standard } from './copilot.js'
 import { reportLines } from './flightReports.js'
 
@@ -42,7 +41,6 @@ export function splitLevel(text) {
 export function shipLines(t, language) {
   const texts = [
     ...Object.values(alertSettings()).flatMap((row) => row?.text ?? []),
-    ...Object.values(styles).flatMap(({ name, ...lines }) => Object.values(lines)),
     ...standard,
     ...Object.values(samples),
     micSample

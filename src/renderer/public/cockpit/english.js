@@ -192,7 +192,7 @@ export const TEXTS = {
   Dégâts: 'Damage',
   Réserves: 'Reserves',
   'Instruments de vol': 'Flight instruments',
-  'Lira · Instruments de vol': 'Lira · Flight instruments',
+  'Lira Deck · Instruments de vol': 'Lira Deck · Flight instruments',
   'LIRA / STAR CITIZEN · NON AFFILIÉ À CIG OU RSI': 'LIRA / STAR CITIZEN · NOT AFFILIATED WITH CIG OR RSI',
   'Alt. mer': 'Sea alt.',
   'Altitude mer': 'Sea altitude',

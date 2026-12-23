@@ -107,10 +107,6 @@ const DEFAULT_SETTINGS = {
   }
 }
 
-// Lira est la seule voix de Lira Deck. Ses réglages (annonces, réponses, mot
-// d'appel) sont rangés sous cet identifiant, comme pour un personnage de LiraOS.
-const VOICE = { personas: [{ id: 'lira', name: 'Lira' }], activePersonaId: 'lira' }
-
 // Ne garde que les réglages connus de Lira Deck.
 function known(settings) {
   const pick = (defaults, value) =>
@@ -131,7 +127,7 @@ function known(settings) {
 }
 
 export function getSettings() {
-  return { ...transformSecrets(known(read('settings', {})), decryptStr), ...VOICE }
+  return transformSecrets(known(read('settings', {})), decryptStr)
 }
 
 function store(settings) {
@@ -139,7 +135,7 @@ function store(settings) {
   // Clone + chiffre les secrets uniquement pour l'écriture sur disque.
   if (!write('settings', transformSecrets(structuredClone(merged), encryptStr)))
     throw new Error('Enregistrement des réglages impossible sur ce PC.')
-  return { ...merged, ...VOICE } // renvoie le clair pour l'UI
+  return merged // renvoie le clair pour l'UI
 }
 
 export function setSettings(next) {

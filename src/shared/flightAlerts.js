@@ -1,5 +1,6 @@
 import { rechargeDetector } from '../renderer/public/deck/engineering.js'
-import { shieldFaces } from './flightPersona.js'
+
+export const shieldFaces = ['avant', 'arrière', 'gauche', 'droit', 'global']
 
 // Les événements restent sur le PC. Aucun accès aux commandes du jeu.
 export const alertTypes = {

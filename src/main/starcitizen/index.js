@@ -194,7 +194,7 @@ export function attachCockpit(owner) {
     panel = new BrowserWindow({
       show: !automatic,
       ...(other ? other.workArea : { width: 1050, height: 680 }),
-      title: preview ? 'Lira Deck' : 'Lira · Instruments de vol',
+      title: preview ? 'Lira Deck' : 'Lira Deck · Instruments de vol',
       backgroundColor: '#060e16',
       autoHideMenuBar: true,
       webPreferences: {

@@ -8,7 +8,7 @@ import { dictionary, phraseKey, spokenAction, chatPhrase, wakeKey } from '../../
 import { displayIntent, reportIntent, flightReport, questions } from '../../../shared/flightReports.js'
 import { startRecording, micBusy, blobToFloat32Mono16k, beep } from '../lib/mic.js'
 import { dictate, micLabel, micReady, noService } from '../lib/dictation.js'
-import { speak, stopSpeech } from '../lib/speech.js'
+import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
 import { localRows, effective, replaceProfile, imported, exported } from '../../../shared/copilot.js'
 import {
   audioPreference,
@@ -18,7 +18,6 @@ import {
   slotKey,
   readProfiles,
   readSlot,
-  personaVoice,
   phrasesOnly,
   readWake,
   readReady,
@@ -76,7 +75,7 @@ export default function DeckVoice({
   const [armed, setArmed] = useState(false)
   const approval = useRef(0)
   const [refusal, setRefusal] = useState(false)
-  const [audioEnabled, setAudioEnabled] = useState(() => audioPreference(settings.activePersonaId))
+  const [audioEnabled, setAudioEnabled] = useState(() => audioPreference())
   const [pendingImport, setPendingImport] = useState(null)
   const speaker = useRef(null)
   const targetSlot = scope === 'common' ? 0 : slot
@@ -98,11 +97,11 @@ export default function DeckVoice({
     [scope, own, profiles, slot, targetModel]
   )
   const { action, phrase } = draft
-  const [wake, setWake] = useState(() => readWake(settings.activePersonaId))
+  const [wake, setWake] = useState(() => readWake())
   const [copilot, setCopilot] = useState(() => localStorage.getItem(questionsKey) === 'true')
   const reading = useRef(null)
   const wrongShip = scope === 'ship' && (!targetModel || targetModel !== model)
-  const voice = personaVoice(settings)
+  const voice = voiceChoice(settings)
   const [showDiagnostics, setShowDiagnostics] = useState(true)
   const [preview, setPreview] = useState('')
   const [message, setMessage] = useState('')
@@ -758,11 +757,11 @@ export default function DeckVoice({
                 checked={audioEnabled}
                 disabled={busy}
                 onChange={(e) => {
-                  saveAudio(settings.activePersonaId, e.target.checked)
+                  saveAudio(e.target.checked)
                   setAudioEnabled(e.target.checked)
                 }}
               />{' '}
-              <strong>{t('Réponses vocales de Lira')}</strong> ·{' '}
+              <strong>{t('Réponses vocales')}</strong> ·{' '}
               {t('Les réponses sont lues sur ce PC.')}
             </label>
           )}
@@ -800,7 +799,7 @@ export default function DeckVoice({
                   onChange={(e) => {
                     setWake(e.target.value)
                     if (wakeKey(e.target.value))
-                      localStorage.setItem(wakeStorage(settings.activePersonaId), e.target.value)
+                      localStorage.setItem(wakeStorage, e.target.value)
                   }}
                 />
                 {!wakeKey(wake) && <span role="alert">{t('Choisis un seul mot, sans ponctuation.')}</span>}
@@ -824,7 +823,7 @@ export default function DeckVoice({
                   setTraining(!training)
                 }}
               >
-                {training ? t('Quitter l’entraînement') : t('Entraînement avec Lira')}
+                {training ? t('Quitter l’entraînement') : t('Entraînement sans envoi')}
               </button>
               {training && (
                 <>

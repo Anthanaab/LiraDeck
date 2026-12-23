@@ -32,19 +32,19 @@ test('Chaque voix livrée contient toutes les phrases, dans les deux langues', (
 
 test('Les pourcentages sont lus à l’unité près, un texte du joueur ne l’est jamais à moitié', () => {
   const size = (lines, language = 'fr') => read(lines, 'ordinateur', language)?.length
-  assert(size(['Train sorti.', '17 %.']) > size(['Train sorti.']))
+  assert(size(['Train rentré, bonne route.', '17 %.']) > size(['Train rentré, bonne route.']))
   assert.equal(size(['Bouclier gauche à 17 %.']), size(['Bouclier gauche 17 %']))
-  assert.equal(size(['Bouclier gauche à 17 %.', 'Train sorti.']), size(['Bouclier gauche à 17 %.']) + size(['Train sorti.']))
+  assert.equal(size(['Bouclier gauche à 17 %.', 'Train rentré, bonne route.']), size(['Bouclier gauche à 17 %.']) + size(['Train rentré, bonne route.']))
   for (let level = 0; level <= 100; level++) {
     for (const [language, t] of [['fr', makeT('fr')], ['en', makeT('en')]])
       for (const { text } of Object.values(alertSettings()).filter((row) => row.text?.includes('{niveau}')))
         assert(size([t(text).replace('{niveau}', level).replace('{face}', t('avant'))], language), text)
   }
-  assert.equal(read(['Train sorti.', 'Salut pilote.'], 'ordinateur', 'fr'), null)
-  assert.equal(read(['Salut pilote. Train sorti.'], 'ordinateur', 'fr'), null)
+  assert.equal(read(['Train rentré, bonne route.', 'Salut pilote.'], 'ordinateur', 'fr'), null)
+  assert.equal(read(['Salut pilote. Train rentré, bonne route.'], 'ordinateur', 'fr'), null)
   assert.equal(read(['Hydrogène à 101 %.'], 'ordinateur', 'fr'), null)
   assert.equal(read([], 'ordinateur', 'fr'), null)
-  assert.deepEqual(read(['Train sorti.'], '../../package', 'fr'), read(['Train sorti.'], 'ordinateur', 'fr'))
+  assert.deepEqual(read(['Train rentré, bonne route.'], '../../package', 'fr'), read(['Train rentré, bonne route.'], 'ordinateur', 'fr'))
 })
 
 test('Le copilote lit ses bilans avec la voix du vaisseau', () => {
@@ -96,7 +96,7 @@ const settings = (voice, language = 'fr') => ({ language, voice: { engine: 'ship
 test('La voix du vaisseau lit les phrases livrées, Windows lit les textes du joueur', async (t) => {
   const { lines, voices } = mockSpeech(t)
   const voice = voiceChoice(settings())
-  assert.match(await prepareSpeech('Train sorti.', voice), /^data:audio\/mpeg/)
+  assert.match(await prepareSpeech('Train rentré, bonne route.', voice), /^data:audio\/mpeg/)
   await assert.rejects(prepareSpeech('Salut pilote.', voice), /Windows indisponible/)
   voices.push({ localService: true, lang: 'fr-FR', name: 'Local FR' })
   assert.match(await speak('Salut pilote.', voice), /Local FR/)
@@ -118,7 +118,7 @@ test('Une lecture interrompue se termine sans erreur', async (t) => {
       this.onerror?.()
     }
   }
-  const reading = speak('Train sorti.', voiceChoice(settings()))
+  const reading = speak('Train rentré, bonne route.', voiceChoice(settings()))
   await new Promise((resolve) => setImmediate(resolve))
   stopSpeech()
   assert.equal(await reading, undefined)

@@ -417,7 +417,7 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
             <details className="connection-help">
               <summary>{t('Confidentialité et reconnexion')}</summary>
               <p>
-                {t('Lira contacte le jeu sur ce PC uniquement (127.0.0.1:2942). Sans mémorisation, la phrase reste en mémoire vive. L’option réseau partage une image sur les seuls écrans confirmés. En cas de coupure, Lira tente cinq reconnexions. Si l’activation automatique est cochée à la connexion, Lira redemande les actions disponibles au jeu. Un verrouillage manuel reste prioritaire. La voix et les commandes réseau nécessitent une nouvelle autorisation. Déconnecter annule les essais.')}
+                {t('Lira Deck contacte le jeu sur ce PC uniquement (127.0.0.1:2942). Sans mémorisation, la phrase reste en mémoire vive. L’option réseau partage une image sur les seuls écrans confirmés. En cas de coupure, Lira Deck tente cinq reconnexions. Si l’activation automatique est cochée à la connexion, Lira Deck redemande les actions disponibles au jeu. Un verrouillage manuel reste prioritaire. La voix et les commandes réseau nécessitent une nouvelle autorisation. Déconnecter annule les essais.')}
               </p>
               <p>
                 {t('Lira Deck est gratuit, non officiel et indépendant, sans affiliation à Cloud Imperium Games, Roberts Space Industries ou Star Citizen. Ni CIG ni RSI ne l’approuvent ou n’en assurent le support.')}
@@ -437,8 +437,8 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
             <div className="flex flex-wrap gap-4 text-xs tabular-nums text-slate-300">
               <span>{t('Fréquence · {hz} Hz', { hz: data.hz ?? '—' })}</span>
               <span>{t('Dernière trame · {frameAge} ms', { frameAge: data.frameAge })}</span>
-              <span title={t('Aller-retour entre l’interface et le processus local de Lira')}>
-                {t('Latence locale Lira · {roundTrip} ms', { roundTrip: data.roundTrip })}
+              <span title={t('Aller-retour entre l’interface et le processus local de Lira Deck')}>
+                {t('Latence locale · {roundTrip} ms', { roundTrip: data.roundTrip })}
               </span>
             </div>
           )}

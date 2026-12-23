@@ -4,7 +4,6 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { parse } from '@babel/parser'
 import { EN, translate, translateMessage, makeT } from '../src/renderer/src/lib/i18n.js'
 import { flightAlerts, alertSettings } from '../src/shared/flightAlerts.js'
-import { personaOptions, scriptFor, styles } from '../src/shared/flightPersona.js'
 
 const root = new URL('../src/', import.meta.url)
 const source = (path) => readFileSync(new URL(path, root), 'utf8')
@@ -70,12 +69,11 @@ test('Aucun texte français du cockpit n’échappe à la traduction', () => {
   const services = ['actions', 'flightLog', 'index', 'phrase', 'scenes', 'session', 'stream', 'voice']
   const files = [
     ...screens,
-    'renderer/src/components/useFlightPersona.js',
     'renderer/src/components/useDeckButtons.js',
     'renderer/src/lib/dictation.js',
     'renderer/src/lib/speech.js',
     ...services.map((name) => 'main/starcitizen/' + name + '.js'),
-    'shared/copilot.js', 'shared/debrief.js', 'shared/deckVoice.js', 'shared/flightAlerts.js', 'shared/flightPersona.js', 'shared/shipVoice.js',
+    'shared/copilot.js', 'shared/debrief.js', 'shared/deckVoice.js', 'shared/flightAlerts.js', 'shared/shipVoice.js',
     'shared/fuel.js', 'main/stt-cloud.js', 'main/tts.js'
   ]
   const missing = []
@@ -122,7 +120,4 @@ test('La face du bouclier est nommée dans la langue des annonces', () => {
     spokenBy({ shield: { on: true, limit: 25, text: 'Shield {face} at {niveau}%.' }, faces: { avant: 'front' } }),
     ['Shield front at 10%.']
   )
-  const options = personaOptions({ usePersona: true })
-  assert.equal(scriptFor(options)['shield-avant'], styles.friendly.shield.replace('{face}', 'avant'))
-  assert.match(scriptFor(options, makeT('en'))['shield-avant'], /front/)
 })

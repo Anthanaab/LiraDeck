@@ -39,7 +39,7 @@ export default function WindowsVoice({ value = '', onChange, language }) {
       </select>
       {(noDefault || absent || !voices.length) && (
         <p className="text-xs text-amber-300 mt-1" role="status">
-          {t('Voix indisponible. Choisis une voix locale ou ajoute une voix dans les paramètres de Windows, puis relance Lira.')}
+          {t('Voix indisponible. Choisis une voix locale ou ajoute une voix dans les paramètres de Windows, puis relance Lira Deck.')}
         </p>
       )}
     </div>

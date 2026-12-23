@@ -25,7 +25,7 @@ Les **Annonces de vol** facultatives sont distinctes des confirmations de comman
 
 Les quatre voix de vaisseau de **Réglages → Voix** sont des extraits enregistrés et livrés avec l’application. Aucun texte n’est envoyé à un service en ligne. Les textes que tu écris toi-même sont lus par une voix Windows signalée comme locale. Si aucune voix locale n’est installée, le résultat reste affiché sans être lu.
 
-Lira mémorise le ton et les phrases sur le PC, hors des exports. Les extraits Edge TTS préparés avec la version 0.1.0 sont effacés au démarrage.
+Lira Deck mémorise les textes des annonces sur le PC, hors des exports. Les extraits Edge TTS préparés avec la version 0.1.0 sont effacés au démarrage.
 
 La rubrique **Commandes → Voix du jeu** rassemble les profils et les essais hors jeu.
 

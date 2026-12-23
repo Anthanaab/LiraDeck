@@ -9,7 +9,6 @@ import {
   limits
 } from '../src/renderer/public/deck/engineering.js'
 import { flightAlerts, alertSettings } from '../src/shared/flightAlerts.js'
-import { personaOptions, scriptFor, styles } from '../src/shared/flightPersona.js'
 import { warnings, portable } from '../src/renderer/public/deck/systems.js'
 import {
   changeButtons,
@@ -125,16 +124,6 @@ test('Copilote · recharge globale durable, coupure, réarmement et aucune rép�
   assert.equal(check({ ...base, shield: 0 }, 1200), false)
   assert.equal(check({ ...base, shield: 0.5 }, 1300), false)
   assert.equal(check({ ...base, shield: null }, 2300), false)
-})
-
-test('Les styles préparent des textes fixes facultatifs et conservent les répliques personnalisées', () => {
-  for (const style of ['calm', 'technical', 'friendly', 'officer', 'brief']) {
-    const options = personaOptions({ style, variants: { recharge: ['Les niveaux remontent.'] } })
-    const script = scriptFor(options)
-    assert.equal(script.recharge, styles[style].recharge)
-    assert.equal(script['recharge-v1'], 'Les niveaux remontent.')
-    assert(!Object.values(script).some((text) => /[0-9%{}]/.test(text)))
-  }
 })
 
 test('Grille de 16 × 12 · 96 panneaux et 96 boutons sans chevauchement, sans perte au transfert', () => {

@@ -163,7 +163,7 @@ Pour préparer un vaisseau hors jeu, sélectionne **Ce cockpit et ce vaisseau** 
 
 ### Préparer et essayer son profil hors jeu
 
-- **Entraînement avec Lira** utilise la même voix et les mêmes formulations. Prononce une phrase avec ou sans le mot d’appel. Coche **Simuler un refus** pour entendre ce cas. Tu peux aussi saisir une formulation dans **Essai écrit sans envoi** puis écouter la réponse. Décoche **Réponses vocales de Lira** avant de démarrer si tu préfères garder seulement le retour visuel. L’entraînement ne demande aucune autorisation de commande et ne transmet rien au jeu.
+- **Entraînement sans envoi** utilise la même voix et les mêmes formulations. Prononce une phrase avec ou sans le mot d’appel. Coche **Simuler un refus** pour entendre ce cas. Tu peux aussi saisir une formulation dans **Essai écrit sans envoi** puis écouter la réponse. Décoche **Réponses vocales** avant de démarrer si tu préfères garder seulement le retour visuel. L’entraînement ne demande aucune autorisation de commande et ne transmet rien au jeu.
 - **Afficher le diagnostic local** montre la dernière transcription, l’action reconnue et le délai entre la fin de la prise et le résultat de la transcription. Le diagnostic est temporaire. Aucun historique de ces commandes n’est écrit.
 - **Exporter le profil** crée un JSON lisible contenant uniquement les associations propres au niveau choisi. Son contenu inclut les identifiants API, les phrases et les réponses. Les associations héritées, le mot déclencheur, les droits et la phrase de connexion en sont exclus. **Importer** montre un aperçu avant remplacement du niveau sélectionné. Vérifie les textes avant de confirmer. L’import ne donne aucune autorisation. Un profil actif peut utiliser jusqu’à 96 textes de réponse distincts.
 
@@ -406,7 +406,7 @@ La [bibliothèque de cockpits](#bibliothèque-de-cockpits) propose des modèles 
 
 Choisis **MFD ▾ → Trajectoire**. Le variomètre affiche la vitesse verticale en mètres par seconde. La flèche représente la pente du déplacement dans le plan vertical, calculée à partir de la vitesse totale et de la vitesse verticale. Par exemple, à 100 m/s avec une montée de 50 m/s, la pente atteint +30°. À l’arrêt ou si les données sont incohérentes, la flèche et l’angle disparaissent. Le flux ne donne ni roulis ni tangage. La variation de vitesse par seconde est estimée localement et reste visible si le panneau est assez grand.
 
-## Choisir la voix de Lira
+## Choisir la voix du vaisseau
 
 Dans **Réglages → Voix**, clique sur une voix pour la choisir et l’entendre. Le changement s’applique aux confirmations de commandes, au copilote et aux annonces de vol. Le choix du micro reste indépendant.
 
@@ -419,7 +419,7 @@ Les voix de vaisseau ne connaissent que les phrases fournies. Windows lit les te
 
 Dans la fenêtre principale, ouvre **Cockpit → Poste de pilotage → Annonces de vol**. **Essayer la voix** fonctionne jeu fermé. Pour les annonces en vol, coche **Activer les annonces de vol**. Les marqueurs `{niveau}` et `{face}` insèrent la valeur en pourcentage et la face mesurée. Une alerte sur la bulle commune indique un niveau global.
 
-Quand le jeu identifie un vaisseau, **Personnaliser pour** crée une copie des réglages communs pour ce modèle. **Revenir aux réglages communs** supprime cette copie après confirmation. Le choix de la voix et les répliques de Lira restent communs.
+Quand le jeu identifie un vaisseau, **Personnaliser pour** crée une copie des réglages communs pour ce modèle. **Revenir aux réglages communs** supprime cette copie après confirmation. Le choix de la voix reste commun.
 
 **Missile en approche** est activée d’office et interrompt une autre annonce en cours. Les annonces de saut quantique, d’entrée à bord, d’allumage des réacteurs, de rentrée du train, d’intégrité faible et de contact au sol sont facultatives. Modifie leurs textes sous **Alertes et vie à bord**. Pour la coque, règle le seuil et utilise `{niveau}` pour lire le pourcentage. Le micro est prioritaire. Aucun événement ne déclenche de commande de jeu.
 
@@ -427,15 +427,13 @@ Les seuils vocaux sont indépendants des alertes visuelles. Par défaut, le carb
 
 **Recharge des boucliers** est facultative. Lira surveille une hausse durable de la charge globale. Une redistribution entre faces à charge globale constante ne déclenche aucune annonce.
 
-### Personnaliser les répliques de Lira
+### Personnaliser une annonce
 
-1. Dans **Texte des annonces**, sélectionne **Répliques de Lira**. La voix vient de **Réglages → Voix**.
-2. Choisis **Complice**, **Officier de bord**, **Calme**, **Technique** ou **Concise**. Changer de style remplace les répliques principales et conserve tes variantes. Tu peux écrire ou dicter les textes sans demander à une IA de les inventer. Utilise `{face}` pour les boucliers ou écris une phrase commune à toutes les faces.
-3. Clique sur **Dicter / ajouter**, saisis ton texte ou dicte-le, puis clique sur **Remplacer la réplique** ou **Ajouter une variante**. Lira alterne jusqu’à six répliques par alerte, indépendamment des autres alertes. Tu peux modifier ou retirer une variante à tout moment. Les essais ne décalent pas l’ordre de lecture en vol.
-4. Clique sur **Écouter** pour essayer chaque réplique.
-5. Coche **Activer les annonces de vol**. Si tu coches **Ajouter le pourcentage exact**, Lira lit le niveau après la réplique. Le test utilise le seuil choisi comme exemple.
+1. Modifie son texte, ou clique sur **Dicter** puis **Remplacer l’annonce**. Utilise `{niveau}` pour le pourcentage et `{face}` pour le côté du bouclier.
+2. Clique sur **Écouter** pour l’essayer. Le test utilise le seuil choisi comme exemple.
+3. Coche **Activer les annonces de vol**.
 
-Une seule fenêtre parle sur le PC hôte, même avec plusieurs écrans. L’ouverture du micro ou une autre réponse vocale interrompt la lecture. Les annonces manquées ne sont pas rejouées. Aucun événement ne déclenche de commande ni d’appel à un service.
+Les textes fournis utilisent la voix du vaisseau. Windows lit ceux que tu écris toi-même. **Rétablir les annonces par défaut** remet tous les textes et les seuils d’origine.
 
 ## Alimentation, voyants et alertes
 

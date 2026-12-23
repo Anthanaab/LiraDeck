@@ -54,7 +54,7 @@ test('Import limité aux textes et identifiants, sans droits, scripts, touches o
   assert.throws(() => imported('{}'))
   assert.throws(() => imported(' '.repeat(512001)))
 })
-test('0.1.48 vers 0.1.49, profil commun et mots déclencheurs par personnage', () => {
+test('0.1.48 vers 0.1.49, profil commun et mot d’appel', () => {
   const store = new Map([
     ['lira-deck-voice-v1', JSON.stringify([gear])],
     ['lira-deck-chat-wake-v1', 'Nova']
@@ -64,10 +64,9 @@ test('0.1.48 vers 0.1.49, profil commun et mots déclencheurs par personnage', (
     value: { getItem: (k) => store.get(k) ?? null }
   })
   assert.equal(words(readProfiles()).get('sors le train'), gear.action)
-  assert.equal(readWake('A'), 'Nova')
-  store.set(wakeStorage('A'), 'Mira')
-  assert.equal(readWake('A'), 'Mira')
-  assert.equal(readWake('B'), 'Nova')
+  assert.equal(readWake(), 'Nova')
+  store.set(wakeStorage, 'Mira')
+  assert.equal(readWake(), 'Mira')
 })
 test('Réponses alternées et refus explicite uniquement, aucun succès présumé', () => {
   const state = new Map()

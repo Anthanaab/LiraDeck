@@ -705,11 +705,8 @@ server.addService(
 
     const migrated = await p.evaluate(() => window.api.settings.get())
     assert.equal(migrated.groups, undefined)
-    assert.deepEqual(
-      migrated.personas.map((persona) => persona.id),
-      ['lira']
-    )
-    assert.equal(migrated.activePersonaId, 'lira')
+    assert.equal(migrated.personas, undefined)
+    assert.equal(migrated.activePersonaId, undefined)
     assert.equal(migrated.commands, undefined)
     assert.equal(migrated.voice.engine, 'ship')
     const mic = 'Control+Shift+F8'
@@ -809,27 +806,16 @@ server.addService(
     await click('Cockpit')
     const settingsAlerts = p.locator('.flight-announcements')
     await settingsAlerts.locator('summary').click()
-    await settingsAlerts.getByLabel('Texte des annonces').selectOption('persona')
+    const hydrogenText = settingsAlerts.getByLabel('Annonce · Hydrogène', { exact: true })
+    const usual = await hydrogenText.inputValue()
     await settingsAlerts.getByRole('button', { name: 'Personnaliser · Hydrogène' }).click()
     const voiceEditor = p.getByRole('dialog')
     await voiceEditor.getByLabel('Texte à vérifier').fill('On fait le plein ?')
-    await voiceEditor.getByRole('button', { name: 'Ajouter une variante' }).click()
-    await settingsAlerts.getByRole('button', { name: 'Écouter la variante 1 · Hydrogène' }).click()
+    await voiceEditor.getByRole('button', { name: 'Remplacer l’annonce' }).click()
+    await settingsAlerts.getByRole('button', { name: 'Écouter · Hydrogène' }).click()
     await p.waitForFunction(() => window.heard.length === 3)
     assert.deepEqual(await p.evaluate(() => window.heard[2]), ['Locale', 'On fait le plein ?', 0.95])
-    await settingsAlerts.getByLabel('Style de Lira').selectOption('calm')
-    const recharge = settingsAlerts.getByLabel('Recharge des boucliers', { exact: true })
-    assert.equal(await recharge.isChecked(), false)
-    await recharge.check()
-    await settingsAlerts.getByRole('button', { name: 'Écouter · Recharge des boucliers' }).click()
-    await p.waitForFunction(() => window.heard.length === 4)
-    assert.deepEqual(await p.evaluate(() => window.heard[3]), [
-      'Locale',
-      'Les boucliers se rechargent.',
-      0.95
-    ])
-    await recharge.uncheck()
-    await settingsAlerts.getByLabel('Texte des annonces').selectOption('local')
+    await hydrogenText.fill(usual)
     await click('Réglages')
     await p.getByText('Voix', { exact: true }).first().click()
     assert.equal(await choice.inputValue(), 'Locale')
@@ -1021,7 +1007,7 @@ server.addService(
       await voice.click()
     }
     await mode('hold')
-    await click('Entraînement avec Lira')
+    await click('Entraînement sans envoi')
     await p.getByLabel('Essai écrit sans envoi').fill(variant + ', Lira !')
     await click('Écouter la réponse à l’essai écrit')
     await p.getByText(/Essai écrit · /).waitFor()
@@ -1395,12 +1381,10 @@ server.addService(
     // Une réplique écrite par le joueur est lue par Windows, sans préparation.
     const announcements = p.locator('.flight-announcements')
     const openAlerts = () => announcements.locator('summary').click()
-    const narrator = announcements.getByLabel('Texte des annonces')
     await openAlerts()
-    await narrator.selectOption('persona')
-    await announcements.getByLabel('Style de Lira').selectOption('officer')
     const line = 'Une escale, Commandant ?'
-    await announcements.getByLabel('Réplique · Carburant quantique').fill(line)
+    const quantumText = announcements.getByLabel('Annonce · Carburant quantique', { exact: true })
+    await quantumText.fill(line)
     if (process.env.LIRA_ALERTS_SCREENSHOT)
       await announcements.screenshot({ path: process.env.LIRA_ALERTS_SCREENSHOT })
     await p.evaluate(() => {
@@ -1422,12 +1406,9 @@ server.addService(
     await click('Réglages')
     await click('Cockpit')
     await openAlerts()
-    assert.equal(await narrator.inputValue(), 'persona')
-    assert.equal(await announcements.getByLabel('Réplique · Carburant quantique').inputValue(), line)
-    await narrator.selectOption('local')
-    console.log(
-      'Persona · styles séparés, réplique du joueur lue par Windows, coupure avant micro'
-    )
+    assert.equal(await quantumText.inputValue(), line)
+    assert.equal(await announcements.getByText(/Répliques de|Style de/).count(), 0)
+    console.log('Annonces · texte du joueur lu par Windows, coupure avant micro')
     await p.evaluate(() => {
       delete navigator.mediaDevices.getUserMedia
       delete window.speechSynthesis
@@ -1879,14 +1860,7 @@ server.addService(
     assert.deepEqual(await p.evaluate(() => window.lines), [])
     await p.getByLabel('Activer les annonces de vol').uncheck()
     assert.deepEqual(await p.evaluate(() => window.timeline), ['vaisseau', 'pause'])
-    await narrator.selectOption('persona')
-    await announcements.getByLabel('Ajouter le pourcentage exact', { exact: false }).check()
-    await p.getByLabel('Activer les annonces de vol').check()
-    await p.waitForFunction(() => window.lines.length > 0)
-    assert.deepEqual(await p.evaluate(() => window.lines), [['Locale', line + ' 0 %.']])
-    await p.getByLabel('Activer les annonces de vol').uncheck()
     console.log('Annonce en vol · voix du vaisseau pour les textes livrés, Windows pour ceux du joueur')
-    await narrator.selectOption('local')
     await p.evaluate(() => {
       window.Audio = window.oldAudio
       delete window.speechSynthesis
@@ -2477,7 +2451,7 @@ server.addService(
     await d.getByText('Action acceptée', { exact: true }).waitFor()
     assert.equal(taps, 2)
     await mode('hold')
-    await p.getByLabel('Réponses vocales de Lira').uncheck()
+    await p.getByLabel('Réponses vocales').uncheck()
     const beforeHold = await app.evaluate(() => globalThis.clips.length)
     await click('Activer la voix du jeu (1)')
     await p.evaluate((v) => {

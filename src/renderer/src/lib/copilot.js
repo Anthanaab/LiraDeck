@@ -1,5 +1,5 @@
 import { cleanRows, chooseLine, standard, effective } from '../../../shared/copilot.js'
-import { prepareSpeech, playPrepared, stopSpeech, voiceChoice } from './speech.js'
+import { prepareSpeech, playPrepared, stopSpeech } from './speech.js'
 
 export const profileKey = 'lira-voice-profiles-v2'
 export const slotKey = 'lira-voice-slot'
@@ -43,22 +43,16 @@ export function saveReady(value) {
   localStorage.setItem(readyKey, JSON.stringify(value))
   return value
 }
-export function wakeStorage(persona) {
-  return 'lira-voice-wake-' + persona
+export const wakeStorage = 'lira-voice-wake-lira'
+export function readWake() {
+  return localStorage.getItem(wakeStorage) || localStorage.getItem('lira-deck-chat-wake-v1') || 'Lira'
 }
-export function readWake(persona) {
-  return (
-    localStorage.getItem(wakeStorage(persona)) || localStorage.getItem('lira-deck-chat-wake-v1') || 'Lira'
-  )
+const audioKey = 'lira-voice-audio-lira'
+export function audioPreference() {
+  return localStorage.getItem(audioKey) !== 'off'
 }
-export function audioPreference(persona) {
-  return localStorage.getItem('lira-voice-audio-' + persona) !== 'off'
-}
-export function saveAudio(persona, enabled) {
-  localStorage.setItem('lira-voice-audio-' + persona, enabled ? 'on' : 'off')
-}
-export function personaVoice(settings) {
-  return voiceChoice(settings)
+export function saveAudio(enabled) {
+  localStorage.setItem(audioKey, enabled ? 'on' : 'off')
 }
 export function phrasesOnly(rows) {
   return rows.map(({ phrase, aliases, action }) => ({ phrase, aliases, action }))

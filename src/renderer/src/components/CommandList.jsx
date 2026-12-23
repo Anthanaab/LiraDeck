@@ -73,7 +73,7 @@ export default function CommandList({
           </strong>
           <small>
             {!micReady(stt)
-              ? t('Choisis d’abord comment Lira reconnaît ta voix.')
+              ? t('Choisis d’abord comment Lira Deck reconnaît ta voix.')
               : micLabel(stt, t) + ' · ' + (stt.globalKey || t('aucune touche micro choisie'))}
           </small>
         </div>

@@ -34,7 +34,7 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
 
   async function begin() {
     if (job.current) return
-    if (micBusy()) return show(t('Le micro est déjà utilisé par Lira.'))
+    if (micBusy()) return show(t('Le micro est déjà utilisé par Lira Deck.'))
     if (!micReady(stt)) return show(t(noService))
     const current = {}
     job.current = current

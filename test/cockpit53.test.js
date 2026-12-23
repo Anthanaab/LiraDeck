@@ -1,9 +1,4 @@
-import {
-  personaOptions,
-  scriptFor,
-  clipKey,
-  pickClip
-} from '../src/shared/flightPersona.js'
+import { keepOwnLines } from '../src/shared/oldAlertLines.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { alertSettings, flightAlerts } from '../src/shared/flightAlerts.js'
@@ -161,28 +156,6 @@ test('Silhouettes originales adaptées au modèle, repli sur le dessin génériq
   assert.equal(silhouette('inconnu'), null)
 })
 
-test('Répliques du persona · textes fixes pour toutes les faces, jamais la mesure', () => {
-  assert.equal(personaOptions().usePersona, false)
-  const opts = personaOptions({ style: 'officer', lines: { hydrogen: 'Ravitaillement, commandant ?' } })
-  const script = scriptFor(opts)
-  assert.equal(Object.keys(script).length, 10)
-  assert(!Object.values(script).some((text) => /\d|%/.test(text)))
-  const notices = flightAlerts()(
-    { status: 'Flux actif', faceCount: 4, faces: [1, 0.11, 1, 1], hydrogen: 0.07 },
-    alertSettings({ enabled: true }),
-    500
-  )
-  assert.deepEqual(
-    notices.map((e) => e.level),
-    [7, 11]
-  )
-  assert.deepEqual(
-    notices.map((e) => script[clipKey(e.key, e.face)]),
-    [opts.lines.hydrogen, 'Alerte, bouclier arrière sous le seuil de sécurité.']
-  )
-  assert.equal(scriptFor(personaOptions({ lines: { hydrogen: '{niveau}' } })), null)
-})
-
 test('Missile et saut quantique · une annonce au changement d’état, sans répétition', () => {
   const read = flightAlerts()
   const options = alertSettings({ enabled: true, jump: { on: true } })
@@ -204,28 +177,23 @@ test('Missile et saut quantique · une annonce au changement d’état, sans ré
   assert.equal(alertSettings().jump.on, false)
 })
 
-test('Les variantes tournent par alerte, les essais restent indépendants et les anciennes répliques restent valides', () => {
-  const legacy = personaOptions({ lines: { gear: 'Train verrouillé.' } })
-  assert.deepEqual(legacy.variants.gear, [])
-  assert.equal(legacy.lines.gear, 'Train verrouillé.')
-  const opts = personaOptions({
-    ...legacy,
-    variants: { shield: ['Attention à la face {face}.'], gear: ['Train ouvert.', 'Atterrissage en vue.'] }
-  })
-  const script = scriptFor(opts)
-  const pos = new Map()
-  const gear = { key: 'gear' }
-  const shield = { key: 'shield', face: 'avant' }
-  assert.equal(Object.keys(script).length, 17)
-  assert.equal(script[pickClip(opts, pos, gear)], 'Train verrouillé.')
-  assert.equal(script[pickClip(opts, pos, shield)], opts.lines.shield.replace('{face}', 'avant'))
-  assert.equal(script[pickClip(opts, pos, gear, 2)], 'Atterrissage en vue.')
-  assert.equal(script[pickClip(opts, pos, gear)], 'Train ouvert.')
-  assert.equal(script[pickClip(opts, pos, { ...shield, face: 'arrière' })], 'Attention à la face arrière.')
-  assert.equal(script[pickClip(opts, pos, gear)], 'Atterrissage en vue.')
-  assert.equal(script[pickClip(opts, pos, gear)], 'Train verrouillé.')
-  for (const text of ['{niveau}', ' ', 'TRAIN VERROUILLÉ.']) {
-    assert.equal(scriptFor(personaOptions({ ...legacy, variants: { gear: [text] } })), null)
+test('Ancien profil Lira · retiré, seuls les textes écrits par le joueur sont repris', () => {
+  const defaults = alertSettings()
+  const values = alertSettings({ enabled: true, hydrogen: { on: false, limit: 40 }, gear: { text: 'Mon train.' } })
+  const saved = {
+    usePersona: true,
+    style: 'officer',
+    lines: {
+      hydrogen: 'Commandant, la réserve d’hydrogène est faible.',
+      quantum: 'Une escale, Commandant ?',
+      gear: 'Train verrouillé.',
+      autre: 'ignoré'
+    }
   }
-  assert.equal(personaOptions({ variants: { gear: Array(8).fill('a') } }).variants.gear.length, 5)
+  const kept = keepOwnLines(values, defaults, saved)
+  assert.deepEqual(kept.hydrogen, values.hydrogen)
+  assert.equal(kept.quantum.text, 'Une escale, Commandant ?')
+  assert.equal(kept.gear.text, 'Mon train.')
+  assert.equal(kept.autre, undefined)
+  assert.equal(keepOwnLines(values, defaults, { ...saved, usePersona: false }), values)
 })

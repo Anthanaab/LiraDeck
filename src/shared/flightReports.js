@@ -1,5 +1,5 @@
 import { spokenAction } from './deckVoice.js'
-import { shieldFaces } from './flightPersona.js'
+import { shieldFaces } from './flightAlerts.js'
 
 export const questions = {
   status: [
