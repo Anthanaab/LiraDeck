@@ -57,9 +57,11 @@ Pour revenir à ton ancienne disposition, sélectionne sa carte dans **Mes cockp
 
 Un écran neuf s’ouvre directement sur ce tableau. Si tu utilisais déjà Lira Deck, **Nouveau tableau**, en haut du cockpit, en installe une copie. Tes profils restent dans la page **Tableaux**.
 
-- Dix voyants en haut : vert pour nominal, ambre pour à surveiller, rouge pour le danger. Un voyant vide signifie que le jeu n’envoie pas la donnée.
-- Au centre l’hologramme. À gauche la vitesse et les mesures. À droite le saut quantique et les réserves. En bas l’armement, le contrat suivi, le journal et les commandes.
-- **Alerte missile** : bandeau et bord rouges sur toutes les pages. Hors jeu, touche le voyant **MISSILE** pour l’essayer. L’alerte ne déclenche aucune action.
+- En haut, une ligne d’état. Elle reste verte quand tout va bien et n’affiche que les problèmes : ambre pour à surveiller, rouge pour le danger.
+- Au centre l’hologramme, en bas les commandes, autour les modules utiles au moment.
+- **Vues automatiques** : le tableau passe de **Vol normal** à **Combat**, **Saut quantique** ou **Approche** selon les données du jeu. Le bouton en haut à droite indique la vue affichée. Touche-le pour **Bloquer une vue** ou **Suivre le vol** à nouveau. Seul l’affichage change, aucune action n’est envoyée.
+- **Modifier la disposition**, dans le même menu : glisse un module pour le déplacer, tire son coin pour l’agrandir, retire-le ou choisis **Ajouter un module**. Chaque vue a sa disposition. Un module épinglé garde la même place dans toutes les vues. **Annuler** revient d’un pas, **Disposition d’origine** remet la vue affichée et **Tout remettre à zéro** remet les quatre. Les commandes sont suspendues jusqu’à **Terminé**.
+- **Alerte missile** : la ligne d’état et le bord de l’écran passent au rouge. Hors jeu, **Essayer l’alerte missile** la montre. L’alerte ne déclenche aucune action.
 - **Roue** : choisis une catégorie, puis une action. Un appui envoie une seule demande. Touche encore la catégorie pour la page suivante. Elle ne contient que les actions autorisées par le jeu et fonctionne aux commandes d’un vaisseau.
 - Le bouton **⋯** d’un écran change son contenu.
 - À pied, une barre affiche le lieu et le contrat suivi.

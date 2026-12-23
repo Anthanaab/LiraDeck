@@ -43,6 +43,8 @@ import {
   tableauInstrument,
   tableauLayout
 } from './tableau.js'
+import { adoptScreens, commands as commandModule, flightViews, flightWatch, resetView, showModules } from './modules.js'
+import { moduleEditor } from './module-editor.js'
 import { commandWheel, demoActions } from './wheel.js'
 import { recorder, demoRecorder, engineering, limits, visualLimits } from './engineering.js'
 import { trajectory } from './trajectory.js'
@@ -131,6 +133,9 @@ for (const key of Object.keys(localStorage)) {
   }
 }
 let library = bookFor()
+// Rangement des modules sur place, sans passer par le Studio.
+let arranging = false
+let arrangeBase
 // Un tableau ouvert depuis « Mes tableaux » prime aussi sur ce premier rappel.
 let pickedInDemo = recentlyOpened(slot)
 const readOnlyWarning = 'Profil illisible · sauvegarde désactivée pour protéger tes données'
@@ -142,6 +147,10 @@ function persist() {
     $('fleetNotice').textContent = 'Ce profil a changé. Ferme et rouvre les profils pour le recharger.'
     return false
   }
+  if (arranging && localStorage.getItem(bookKey) !== arrangeBase) {
+    moduleTools.say('Ce tableau a changé sur un autre écran. Clique sur « Terminé » pour le recharger.')
+    return false
+  }
   if (!live) pickedInDemo = true
   if (library.readOnly) {
     $('fleetNotice').textContent = $('feedback').textContent = storageWarning
@@ -149,6 +158,7 @@ function persist() {
   }
   try {
     localStorage.setItem(bookKey, JSON.stringify(identifyControls(library)))
+    if (arranging) arrangeBase = localStorage.getItem(bookKey)
     if (studio && $('fleet').open) {
       initialBook = localStorage.getItem(bookKey)
       bus.postMessage({ type: 'saved', slot })
@@ -1138,7 +1148,7 @@ function voiceFeedback() {
   $('feedback').textContent = 'Micro · ' + event.result
 }
 async function press(item, button) {
-  if (!live || editing || window.liraProjection || !alertData()) return false
+  if (!live || editing || arranging || window.liraProjection || !alertData()) return false
   const action = binding(item)
   if (!action || pending || !controls()?.ticket) return false
   const ticket = controls().ticket
@@ -1252,7 +1262,7 @@ async function poll(origin) {
       (data.studioBusy || data.status !== 'Flux actif' || previous?.model !== data.model)
     )
       $('commands').close()
-    if (pendingModel && !draft && !editing && !$('fleet').open && !$('panelMenu').open) {
+    if (pendingModel && !draft && !editing && !arranging && !$('fleet').open && !$('panelMenu').open) {
       const index = matchProfile(library.entries, pendingModel)
       pendingModel = null
       if (index >= 0 && index !== library.active) switchProfile(index)
@@ -1709,6 +1719,7 @@ function pilotLights() {
   })
 }
 let alertsShown = true
+let shownFlags = []
 function updateStatus() {
   voiceFeedback()
   damage()
@@ -1745,8 +1756,10 @@ function updateStatus() {
     }
   }
   previousFlags = live ? flags : []
+  shownFlags = flags
   $('alerts').textContent = flags.length ? '⚠ ' + flags.join(' · ') : ''
-  $('alerts').hidden = !flags.length
+  // Le tableau à modules a déjà sa ligne d’alerte.
+  $('alerts').hidden = !flags.length || !!config.details[page].modules
   if (!live) {
     if (pilotFrame(config.details[page])) pilotLights()
     config.pages[page].forEach((item, i) => {
@@ -1802,7 +1815,7 @@ const wheel = commandWheel({
   }
 })
 function openWheel() {
-  if (editing || draft || (live && telemetry?.studioBusy)) return
+  if (editing || arranging || draft || (live && telemetry?.studioBusy)) return
   if (live && !controls()) return openCommands()
   soundEffect('key')
   wheel.show()
@@ -1852,6 +1865,7 @@ function readout(tile, h) {
     panel.update ??= tableauInstrument(panel, h.source, {
       icon,
       journal: () => (live ? journal.entries : demoJournal),
+      flags: () => shownFlags,
       onWheel: editing || draft || window.liraProjection ? null : openWheel,
       onTest: live || editing || window.liraProjection ? null : testMissile
     })
@@ -2326,6 +2340,7 @@ function refreshInstruments() {
     else updateGauge(tile, h)
   }
   updateStatus()
+  followFlight()
 }
 function compose() {
   if (!editing || document.querySelector('dialog[open]')) return
@@ -2400,6 +2415,7 @@ function chooseScreen(index, adding = false) {
       if (tile) instrumentLight(tile, h)
       if (!preview) {
         soundEffect('dial')
+        if (detail.modules) adoptScreens(detail)
         persist()
       }
     })
@@ -2628,6 +2644,8 @@ function positionTile(tile, i) {
   place(tile, boxes[i])
   if (!editing) return
   tile.classList.toggle('selected', selected === i)
+  // Les modules se déplacent avec leur propre éditeur.
+  if (detail.modules) return
   const grip = document.createElement('span')
   grip.className = 'grip'
   grip.title = 'Redimensionner'
@@ -2737,15 +2755,26 @@ const railSize = new ResizeObserver((entries) => {
   } of entries)
     target.classList.toggle('withRail', w >= 170 && h >= 245)
 })
-function paintHud() {
+function paintHud(reuse = false) {
   railSize.disconnect()
-  $('hud').replaceChildren()
   const detail = config.details[page]
+  // Un changement de vue garde les instruments communs, dont l’hologramme.
+  const kept = new Map(reuse ? [...$('hud').children].map((tile) => [tile.dataset.look, tile]) : [])
+  $('hud').replaceChildren()
   const screens = screenList(detail)
   const order = detail.screens ? screens.keys() : [0, 2, 1, ...screens.slice(3).map((_, j) => 3 + j)]
   for (const i of order) {
     const h = screens[i]
+    const look = JSON.stringify(h)
+    const same = kept.get(look)
+    if (same) {
+      same.dataset.screen = i
+      positionTile(same, count() + i)
+      $('hud').append(same)
+      continue
+    }
     const tile = document.createElement(editing ? 'button' : 'div')
+    tile.dataset.look = look
     tile.dataset.screen = i
     tile.dataset.source = h.source
     instrumentLight(tile, h)
@@ -2809,12 +2838,12 @@ function paintHud() {
           readings[h.source][0]
       )
       menu.onclick = () => chooseScreen(i)
-      if (h.source !== 25 && h.source !== 32) tile.append(menu)
+      if (!detail.modules && h.source !== 25 && h.source !== 32) tile.append(menu)
     }
     positionTile(tile, count() + i)
     if (editing)
       tile.onclick = (e) => {
-        if (!e.detail) selectItem(count() + i)
+        if (!e.detail) selectItem(count() + Number(tile.dataset.screen))
       }
     $('hud').append(tile)
   }
@@ -2831,6 +2860,7 @@ function paint() {
   // Le tableau garde les commandes du poste pilote. Seul son habillage change.
   $('board').dataset.bezel = bezel === 'tableau' ? 'pilot' : bezel
   $('board').toggleAttribute('data-tableau', bezel === 'tableau')
+  $('board').toggleAttribute('data-modules', !!config.details[page].modules)
   $('board').classList.toggle('illustrated', !!config.wallpaper)
   $('board').style.backgroundImage = config.wallpaper
     ? 'linear-gradient(#05090c55,#05090c55),url("' + config.wallpaper + '")'
@@ -3440,7 +3470,13 @@ $('cluster').onchange = () => {
   highlightCluster()
 }
 $('bezel').onchange = () => {
-  config.details[page].bezel = $('bezel').value
+  const detail = config.details[page]
+  detail.bezel = $('bezel').value
+  // Hors du tableau, la page garde ses places et redevient une page libre.
+  if (detail.modules && detail.bezel !== 'tableau') {
+    delete detail.modules
+    return render()
+  }
   paint()
   highlightCluster()
 }
@@ -3494,6 +3530,11 @@ function inspector() {
     $(id).title = $(id).disabled ? 'Déverrouille toutes les positions pour réorganiser la page' : ''
   }
   $('deletePad').disabled = empty || locked
+  // Une page à modules se range avec sa propre barre.
+  $('geometry').hidden = $('snap').hidden = $('visibility').hidden = $('positionLock').hidden = !!detail.modules
+  for (const id of ['applyGrid', 'gridSize', 'compactGrid', 'wide', 'portrait', 'cluster'])
+    $(id).disabled ||= !!detail.modules
+  $('applyGrid').disabled = $('gridSize').disabled = $('compactGrid').disabled = !!detail.modules
   $('gridSize').value = String(detail.grid || 0)
   $('compactGrid').checked = detail.compact === true
   $('snap').textContent = detail.grid ? 'Aimantation' : 'Grille 2 %'
@@ -3845,6 +3886,11 @@ function render() {
   window.liraEnglish?.keep(ownNames())
   if ($('screens').open && $('screens').boundPage !== config.details[page]) $('screens').close()
   if ($('panelMenu').open) $('panelMenu').close()
+  const { modules } = config.details[page]
+  if (modules) {
+    adoptScreens(config.details[page])
+    showModules(config.details[page], count(), wantedView())
+  } else arranging = false
   document.body.classList.toggle('editing', editing)
   document.querySelector('aside').hidden = !editing
   $('edit').setAttribute('aria-pressed', editing)
@@ -3878,6 +3924,7 @@ function render() {
   } else if ($('pages').parentElement !== $('board').parentElement) $('board').after($('pages'))
   tabs()
   paint()
+  drawViews()
   showFocus()
   if (editing) {
     inspector()
@@ -3993,6 +4040,10 @@ $('cancel').onclick = () => finish(false)
 $('pilot').onclick = $('save').onclick = () => finish(true)
 $('reset').onclick = () => {
   const detail = config.details[page]
+  if (detail.modules) {
+    applyModules(resetView(detail.modules, detail.modules.view))
+    return render()
+  }
   setGrid(detail, count(), 0)
   detail.boxes =
     detail.screens || detail.extra?.length ? gridLayout(count(), detail.boxes.length) : pack(count())
@@ -4071,13 +4122,13 @@ function panelActions(index) {
       () => $('pastePad').click(),
       !clipboardPad.hud && count() >= maxCards
     )
-  if (item) {
+  if (item && !detail.modules) {
     add(locked ? 'Déverrouiller la position' : 'Verrouiller la position', locked ? 'unlock' : 'lock', () =>
       $('positionLock').click()
     )
     add(hidden ? 'Afficher' : 'Masquer', 'eye', () => $('visibility').click())
-    add('Supprimer', 'trash', deleteSelected, locked, true)
   }
+  if (item) add('Supprimer', 'trash', deleteSelected, locked, true)
   return {
     title: !item ? detail.name : screen ? item.caption || readings[item.source][0] : item.label || 'Sans nom',
     kind: !item
@@ -4152,7 +4203,12 @@ function editProfile(index) {
   config = profile().layout
   // Materialize the legacy center before taking the snapshot: rendering it lazily
   // must not mark an untouched editor dirty.
-  config.details.forEach(screenList)
+  config.details.forEach((detail, i) => {
+    screenList(detail)
+    if (!detail.modules) return
+    adoptScreens(detail)
+    showModules(detail, config.pages[i].length)
+  })
   tools.clear()
   editing = false
   beginEditing(0)
@@ -4226,6 +4282,164 @@ function resetFocus() {
   if (!window.liraProjection) render()
 }
 $('closeFocus').onclick = resetFocus
+// Vues qui suivent le vol. Seul l’affichage change, jamais une commande.
+const watchFlight = flightWatch()
+let touching = false
+function wantedView() {
+  const { modules } = config.details[page]
+  if (editing || draft || arranging) return modules.view
+  if (modules.lock) return modules.lock
+  if (live) return watchFlight(alertData())
+  return missileTest || demoHit ? 'combat' : demoApproach() ? 'approche' : 'vol'
+}
+let settling
+function applyModules(modules) {
+  const detail = config.details[page]
+  const before = detail.boxes.slice(0, count())
+  detail.modules = modules
+  showModules(detail, count())
+  // Une commande qui vient de changer de place n’est pas touchée par erreur.
+  if (JSON.stringify(before) !== JSON.stringify(detail.boxes.slice(0, count()))) {
+    $('pads').classList.add('settling')
+    clearTimeout(settling)
+    settling = setTimeout(() => $('pads').classList.remove('settling'), 500)
+  }
+  ;[...$('pads').children].forEach((pad, i) => positionTile(pad, i))
+  paintHud(true)
+  updateStatus()
+  drawViews()
+}
+function followFlight() {
+  const { modules } = config.details[page]
+  if (!modules || editing || arranging || draft || touching || focusIndex !== null || engineeringMode) return
+  const view = wantedView()
+  if (view !== modules.view) applyModules({ ...modules, view })
+}
+document.addEventListener('pointerdown', () => (touching = true), true)
+for (const type of ['pointerup', 'pointercancel', 'blur'])
+  window.addEventListener(type, () => (touching = false), true)
+
+const moduleTools = moduleEditor({
+  board: $('board'),
+  bar: $('modBar'),
+  readings,
+  host: {
+    saves: !studio,
+    active: () => !!config.details[page].modules && (editing || arranging),
+    modules() {
+      // Reprend une couleur ou un écran changé entre-temps.
+      adoptScreens(config.details[page])
+      return config.details[page].modules
+    },
+    apply(modules, save) {
+      applyModules(modules)
+      if (!save) return
+      if (studio) {
+        selected = Math.min(selected, elements().length - 1)
+        inspector()
+        trackEdit()
+      } else persist()
+    },
+    change(source) {
+      const index = screenList(config.details[page]).findIndex((h) => h.source === source)
+      if (index >= 0) chooseScreen(index)
+    },
+    // Dans le Studio, un simple appui choisit la touche ou l’écran à régler.
+    pick(id, event) {
+      if (!editing) return
+      const pad = document
+        .elementsFromPoint(event.clientX, event.clientY)
+        .find((el) => el.closest('#pads .pad'))
+        ?.closest('.pad')
+      const screen = screenList(config.details[page]).findIndex((h) => String(h.source) === id)
+      if (pad) selectItem([...$('pads').children].indexOf(pad))
+      else if (id !== commandModule && screen >= 0) selectItem(count() + screen)
+    },
+    done: stopArranging
+  }
+})
+function startArranging() {
+  if (studio || editing || draft || arranging || library.readOnly || !config.details[page].modules) return
+  closeFocus()
+  wheel.close()
+  disarm()
+  arranging = true
+  arrangeBase = localStorage.getItem(bookKey)
+  window.liraDeck?.edit(true)
+  render()
+  moduleTools.say('Glisse un module pour le déplacer, tire son coin pour l’agrandir.')
+}
+function stopArranging() {
+  if (!arranging) return
+  arranging = false
+  window.liraDeck?.edit(false)
+  if (localStorage.getItem(bookKey) !== arrangeBase) {
+    library = bookFor()
+    config = profile().layout
+    page = lastProfilePage(profile())
+    return render()
+  }
+  bus.postMessage({ type: 'saved', slot })
+  render()
+  $('feedback').textContent = 'Disposition enregistrée'
+}
+const viewMenu = $('viewMenu')
+function drawViews() {
+  const { modules } = config.details[page]
+  const shown = !!modules && !editing && !arranging && !draft && !window.liraProjection
+  $('viewChip').hidden = !shown
+  document.body.classList.toggle('arranging', arranging)
+  $('pads').inert = arranging
+  moduleTools.draw()
+  if (!shown) {
+    if (viewMenu.matches(':popover-open')) viewMenu.hidePopover()
+    return
+  }
+  $('viewChip').firstChild.textContent = modules.lock ? 'Vue bloquée' : 'Auto'
+  $('viewChip').lastChild.textContent = flightViews[modules.view]
+  $('viewChip').title = 'Choisir la vue ou déplacer les modules'
+}
+function chooseView(lock) {
+  const { modules } = config.details[page]
+  modules.lock = lock
+  viewMenu.hidePopover()
+  persist()
+  applyModules({ ...modules, view: wantedView() })
+}
+$('viewChip').onclick = () => {
+  if (viewMenu.matches(':popover-open')) return viewMenu.hidePopover()
+  const { lock } = config.details[page].modules
+  viewMenu.replaceChildren()
+  const entry = (text, run, checked) => {
+    const item = document.createElement('button')
+    item.setAttribute('role', checked == null ? 'menuitem' : 'menuitemradio')
+    if (checked != null) item.setAttribute('aria-checked', String(checked))
+    item.textContent = text
+    item.onclick = run
+    viewMenu.append(item)
+  }
+  const title = (text) => {
+    const label = document.createElement('small')
+    label.textContent = text
+    viewMenu.append(label)
+  }
+  entry('Suivre le vol', () => chooseView(null), !lock)
+  title('Bloquer une vue')
+  for (const [name, text] of Object.entries(flightViews)) entry(text, () => chooseView(name), lock === name)
+  if (!library.readOnly) {
+    title('Disposition')
+    entry('Modifier la disposition', () => {
+      viewMenu.hidePopover()
+      startArranging()
+    })
+  }
+  viewMenu.showPopover()
+  const at = $('viewChip').getBoundingClientRect()
+  viewMenu.style.top = at.bottom + 6 + 'px'
+  viewMenu.style.left = Math.max(8, Math.min(at.left, innerWidth - viewMenu.offsetWidth - 8)) + 'px'
+  viewMenu.querySelector('button').focus()
+}
+viewMenu.ontoggle = (event) => $('viewChip').setAttribute('aria-expanded', String(event.newState === 'open'))
 let tapStart, lastTap
 $('board').addEventListener(
   'pointerdown',
@@ -4300,7 +4514,7 @@ function displayMessage({ data: m }) {
     $('screens').close()
     $('panelMenu').close()
   }
-  if (editing || document.querySelector('dialog[open]')) return
+  if (editing || arranging || document.querySelector('dialog[open]')) return
   if (m.type === 'saved' || m.type === 'cancel') {
     if (m.type === 'cancel' && !draft) return
     closeFocus()

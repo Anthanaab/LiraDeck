@@ -32,6 +32,7 @@
       <span class="shipname">ARV–07 &nbsp; / &nbsp; ALTAÏR</span>
       <button class="sim" id="commandStatus" disabled>Simulation</button>
       <span id="place" translate="no" hidden></span>
+      <button id="viewChip" hidden aria-haspopup="menu" aria-expanded="false" aria-controls="viewMenu"><span></span><b></b></button>
       <button id="newBoard" hidden title="Installer le nouveau tableau sur ce cockpit. Tes profils restent en place.">Nouveau tableau</button>
       <button id="profiles">Profils</button>
       <button id="immersive" title="Mode immersif">Immersion</button>
@@ -40,6 +41,7 @@
       <button id="quickNight" aria-label="Mode nuit">☾</button>
       <button id="full" aria-label="Plein écran" title="Plein écran"></button>
     </header>
+    <div id="viewMenu" role="menu" popover></div>
     <dialog id="panelMenu" aria-labelledby="panelTitle">
       <div>
         <div><small></small><strong id="panelTitle"></strong></div>
@@ -236,6 +238,7 @@
           <button id="leave">☰ Menu</button><button id="resumeDemo" hidden>Rallumer les MFD simulés</button><span id="alerts" role="status"></span> <span id="heading"></span
           ><i></i><small id="feedback" aria-live="polite"></small>
         </div>
+        <div id="modBar" hidden></div>
         <div id="board">
           <section id="hud"></section>
           <div id="pads"></div>

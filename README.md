@@ -4,7 +4,7 @@
 
 [**Télécharger pour Windows**](https://github.com/Anthanaab/LiraDeck/releases/latest) · [Guide complet](docs/lira-deck.md) · [Notice et confidentialité](docs/cockpit-local.md) · [Signaler un problème](https://github.com/Anthanaab/LiraDeck/issues)
 
-![Tableau de vol avec vitesse, hologramme, saut quantique, réserves et armement, données simulées](docs/lira-deck-tableau.png)
+![Tableau de vol avec vitesse, carburant, altitude, hologramme, contrat suivi et lieu, données simulées](docs/lira-deck-tableau.png)
 
 *Tableau de vol avec des données simulées.*
 
@@ -25,7 +25,7 @@ Ce sont deux applications gratuites et indépendantes. Tu peux installer l’une
 
 ## Ce que fait Lira Deck
 
-- **Tableau de vol** : vitesse, énergie, boucliers, armement, saut quantique, réserves et contrat suivi sur un seul écran, avec une alerte missile.
+- **Tableau de vol** : un écran qui s’adapte au vol, au combat, au saut quantique et à l’approche, avec des modules que tu places et agrandis comme tu veux, et une alerte missile.
 - **Hologramme 3D** : la silhouette du vaisseau montre l’état des boucliers et les impacts. L’inclinaison et la position des dégâts sont estimées.
 - **À pied et en EVA** : pouls, santé, oxygène, hydratation et environnement remplacent automatiquement les instruments du vaisseau.
 - **Studio** : pars d’un des 16 postes de constructeurs ou d’un métier comme Combat, Minage ou Transport, puis déplace, remplace et redimensionne chaque instrument.

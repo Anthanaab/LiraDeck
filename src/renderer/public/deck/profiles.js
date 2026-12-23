@@ -1,5 +1,5 @@
 import { pilotReadings } from './pilot.js'
-import { tableauReadings, tableauLayout } from './tableau.js'
+import { tableauReadings, tableauLayout, adoptModules } from './tableau.js'
 import { portable } from './systems.js'
 import { uniqueName } from './cockpit.js'
 import { validBox, prepareLayout, localLayout } from './layout.js'
@@ -261,6 +261,7 @@ function checkedBook(saved) {
     )
   )
     throw Error('Profil illisible')
+  for (const { layout } of saved.entries) adoptModules(layout)
   return identifyControls(saved)
 }
 

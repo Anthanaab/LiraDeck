@@ -37,7 +37,15 @@ const legends = [
   'JOURNAL',
   'VIT.',
   'MES.',
-  'ROUE'
+  'ROUE',
+  'BOUCL.',
+  'FORCE G',
+  'ALT.',
+  'CAP',
+  'SOL',
+  'VERT.',
+  'LIEU',
+  'CARB.'
 ]
 export const isInstrument = (id) => Number.isInteger(id) && !!legends[id]
 export function shortcuts(item, index) {

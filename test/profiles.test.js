@@ -219,18 +219,18 @@ test('Le même bouton reste suivi entre fenêtres, même avec des noms identique
   const previous = deck.bookFor({ strict: true })
   const next = deck.bookFor()
   assert.equal(store.get(deck.bookKey), raw)
-  const selection = { index: 1, page: 2, selected: 3 }
+  const selection = { index: 1, page: 1, selected: 3 }
   assert.deepEqual(selectionAfterSave(previous, next, selection), { ...selection, matched: true })
   next.entries.shift()
   const { layout } = next.entries[0]
   layout.details.shift()
   layout.pages.shift()
-  layout.details[1].name = 'Nouvelle page'
-  layout.pages[1].shift()
-  layout.pages[1].forEach((b) => (b.label = 'Commande'))
+  layout.details[0].name = 'Nouvelle page'
+  layout.pages[0].shift()
+  layout.pages[0].forEach((b) => (b.label = 'Commande'))
   assert.deepEqual(selectionAfterSave(previous, next, selection), {
     index: 0,
-    page: 1,
+    page: 0,
     selected: 2,
     matched: true
   })

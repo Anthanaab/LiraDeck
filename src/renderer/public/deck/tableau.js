@@ -1,4 +1,6 @@
 import { pilotLayout } from './pilot.js'
+import { sectors } from './shields.js'
+import { originalModules, showModules } from './modules.js'
 
 // Les identifiants suivent ceux du poste pilote et sont enregistrés dans les profils.
 export const tableauReadings = [
@@ -9,7 +11,15 @@ export const tableauReadings = [
   ['Journal de vol', 'clock'],
   ['Vitesse et boost', 'vtol'],
   ['Mesures de vol', 'nav'],
-  ['Roue de commandes', 'orbit']
+  ['Roue de commandes', 'orbit'],
+  ['État des boucliers', 'shield'],
+  ['Force G', 'pilot'],
+  ['Altitude', 'nav'],
+  ['Cap', 'nav'],
+  ['Hauteur du sol', 'gear'],
+  ['Vitesse verticale', 'vtol'],
+  ['Lieu', 'nav'],
+  ['Carburant', 'fuel']
 ]
 
 // Le tableau reprend les mécanismes du poste pilote avec un habillage plus dense.
@@ -48,27 +58,45 @@ export function tableauLayout(theme = 'auto') {
   })
   const flight = layout.details[0]
   layout.pages[0] = layout.pages[0].filter((b) => b.symbol !== 'lock')
-  flight.screens = [25, 30, 31, 19, 26, 23, 27, 28, 29, 32].map(screen)
-  const key = (i) => ({
-    x: 77 + (i % 3) * 7.8,
-    y: i < 3 ? 77.2 : 89,
-    w: 7.4,
-    h: 11
-  })
-  flight.boxes = [
-    ...layout.pages[0].map((_, i) => key(i)),
-    strip,
-    { x: 0, y: 9.6, w: 21, h: 26.6 },
-    { x: 0, y: 37.4, w: 21, h: 38.6 },
-    { x: 22, y: 9.6, w: 54, h: 66.4 },
-    { x: 77, y: 9.6, w: 23, h: 36.4 },
-    { x: 77, y: 47.2, w: 23, h: 28.8 },
-    { x: 0, y: 77.2, w: 21, h: 22.8 },
-    { x: 22, y: 77.2, w: 26.5, h: 22.8 },
-    { x: 49.5, y: 77.2, w: 26.5, h: 22.8 },
-    key(5)
-  ]
+  flight.modules = originalModules()
+  showModules(flight, layout.pages[0].length)
+  // La vue « Approche » de la première page remplace l’ancienne page du même nom.
+  layout.pages.splice(1, 1)
+  layout.details.splice(1, 1)
   return layout
+}
+
+// Première page du tableau avant les modules. Laissée telle quelle par le joueur, elle
+// prend la nouvelle disposition ; une page retouchée ne change pas.
+const formerSources = [25, 30, 31, 19, 26, 23, 27, 28, 29, 32]
+const formerBoxes = [
+  [0, 0, 100, 8.4],
+  [0, 9.6, 21, 26.6],
+  [0, 37.4, 21, 38.6],
+  [22, 9.6, 54, 66.4],
+  [77, 9.6, 23, 36.4],
+  [77, 47.2, 23, 28.8],
+  [0, 77.2, 21, 22.8],
+  [22, 77.2, 26.5, 22.8],
+  [49.5, 77.2, 26.5, 22.8],
+  [92.6, 89, 7.4, 11]
+]
+export function adoptModules(layout) {
+  const detail = layout.details[0]
+  const count = layout.pages[0].length
+  if (detail.bezel !== 'tableau' || detail.modules || count !== 5) return
+  const same = (box, [x, y, w, h]) =>
+    !box.locked && [box.x - x, box.y - y, box.w - w, box.h - h].every((gap) => Math.abs(gap) < 0.01)
+  const key = (i) => [77 + (i % 3) * 7.8, i < 3 ? 77.2 : 89, 7.4, 11]
+  if (
+    detail.hidden?.length ||
+    detail.screens?.length !== formerSources.length ||
+    !detail.screens.every((h, i) => h.source === formerSources[i] && !h.tint && !h.caption && !h.silhouette) ||
+    !detail.boxes.every((box, i) => same(box, i < count ? key(i) : formerBoxes[i - count]))
+  )
+    return
+  detail.modules = originalModules()
+  showModules(detail, count)
 }
 
 export const signalNames = {
@@ -240,40 +268,66 @@ function line(parent, label) {
 }
 const percent = (v) => (finite(v) ? Math.round(v * 100) + ' %' : '—')
 
-function lampStrip(root, { onTest }) {
-  root.classList.add('tabLamps')
+// Une seule ligne : l’état général, puis seulement ce qui demande attention.
+function alertStrip(root, { onTest, flags }) {
+  root.classList.add('tabAlert')
   const state = node('strong', '', root)
-  const lamps = Object.entries(signalNames).map(([key, [short, full]]) => {
-    const testing = key === 'missile' && onTest
-    const lamp = node(testing ? 'button' : 'span', 'tabLamp', root)
-    node('i', '', lamp)
-    node('em', '', lamp).textContent = short
-    lamp.title = testing ? 'Essayer l’alerte missile' : full
-    if (testing) lamp.onclick = onTest
-    return [key, lamp]
-  })
+  state.setAttribute('role', 'alert')
+  const list = node('div', 'tabIssues', root)
+  const stock = node('span', 'tabStock', root)
+  if (onTest) {
+    const test = node('button', 'tabTest', root)
+    test.textContent = 'Essayer l’alerte missile'
+    test.onclick = onTest
+  }
+  let drawn
   return (data) => {
     const signals = data?.systems?.signals
-    for (const [key, lamp] of lamps) lamp.dataset.state = signals?.[key] ?? 'unknown'
     const values = Object.values(signals ?? {})
-    const level =
-      alarmed(signals?.missile) || alarmed(signals?.hit)
-        ? 'major'
-        : values.find((v) => v === 'major') ||
-          values.find((v) => v === 'minor') ||
-          (values.some(Boolean) ? 'ok' : 'unknown')
-    state.dataset.state = level
+    const missile = alarmed(signals?.missile)
+    const fire = missile || alarmed(signals?.hit)
+    const extra = (flags?.() ?? []).filter((flag) => flag !== 'Missile en approche')
+    const issues = [
+      ...Object.entries(signalNames)
+        .filter(([key]) => key !== 'missile' && alarmed(signals?.[key]))
+        .map(([key, [, full]]) => ({ text: full, state: signals[key] })),
+      ...extra.map((text) => ({ text, state: 'minor' }))
+    ].filter(({ text }, i, all) => all.findIndex((other) => other.text === text) === i)
+    const level = fire || values.includes('major')
+      ? 'major'
+      : issues.length
+        ? 'minor'
+        : values.some(Boolean)
+          ? 'ok'
+          : 'unknown'
+    root.dataset.state = level
     put(
       state,
-      alarmed(signals?.missile) || alarmed(signals?.hit)
-        ? 'SOUS LE FEU'
-        : {
-            major: 'ALERTE',
-            minor: 'À SURVEILLER',
-            ok: 'SYSTÈMES NOMINAUX',
-            unknown: 'SANS DONNÉE'
-          }[level]
+      missile
+        ? 'Missile en approche'
+        : fire
+          ? 'Sous le feu'
+          : {
+              major: 'Alerte',
+              minor: 'À surveiller',
+              ok: 'Systèmes nominaux',
+              unknown: 'Sans donnée'
+            }[level]
     )
+    const arms = fire ? data?.systems?.arms : null
+    put(
+      stock,
+      finite(arms?.decoys) && finite(arms?.noise) ? arms.decoys + ' leurres · ' + arms.noise + ' bruits' : ''
+    )
+    const key = JSON.stringify(issues)
+    if (key === drawn) return
+    drawn = key
+    list.replaceChildren()
+    for (const issue of issues) {
+      const chip = node('span', '', list)
+      chip.dataset.state = issue.state
+      chip.textContent = issue.text
+    }
   }
 }
 
@@ -449,15 +503,146 @@ function wheelPanel(root, { onWheel, icon }) {
   return () => {}
 }
 
+const metres = (v) => (finite(v) ? whole.format(v) : '—')
+const trendText = (rate) => (!finite(rate) ? '' : rate > 0.5 ? 'Montée' : rate < -0.5 ? 'Descente' : 'Stable')
+const heat = (v) => (!finite(v) ? '' : v <= 0.25 ? 'bad' : v <= 0.5 ? 'warm' : '')
+// Un seul chiffre, lisible de loin.
+function figure(root, unit) {
+  const big = node('div', 'tabBig', root)
+  const value = node('b', '', big)
+  const suffix = node('small', '', big)
+  suffix.textContent = unit
+  return (text, note = unit) => {
+    put(value, text)
+    put(suffix, note)
+  }
+}
+function shieldPanel(root) {
+  const total = node('em', 'tabState', root)
+  const faces = node('div', 'tabFaces', root)
+  const hull = line(root, 'Coque')
+  const level = bar(root)
+  let drawn = -1
+  return (data) => {
+    const count = data?.faceCount ?? 0
+    const values = data?.faces ?? []
+    const global = data?.shield ?? (count === 1 ? values[0] : null)
+    put(total, percent(global))
+    const weakest = Math.min(...values.filter(finite), finite(global) ? global : 1)
+    total.dataset.heat = heat(global)
+    root.dataset.heat = weakest <= 0.25 ? 'bad' : ''
+    if (count !== drawn) {
+      drawn = count
+      faces.replaceChildren()
+      const names = sectors(count)
+      if (!names.length) node('span', 'tabEmpty', faces).textContent = 'Sans donnée'
+      for (const { name } of names) line(faces, count === 1 ? 'Bulle' : name)
+    }
+    sectors(count).forEach(({ index }, i) => {
+      const row = faces.children[i]
+      row.dataset.heat = heat(values[index])
+      put(row.lastChild, percent(values[index]))
+    })
+    put(hull, percent(data?.health))
+    root.lastChild.dataset.tint = heat(data?.health)
+    level(data?.health)
+  }
+}
+function forcePanel(root) {
+  const show = figure(root, 'G')
+  const peak = line(root, 'Pic')
+  return (data) => {
+    const g = data?.systems?.gforce
+    show(finite(g?.value) ? decimal(g.value) : '—')
+    put(peak, finite(g?.peak) ? decimal(g.peak) : '—')
+  }
+}
+function altitudePanel(root) {
+  const show = figure(root, 'm')
+  return (data) => {
+    const high = data?.altitude
+    if (finite(high) && Math.abs(high) >= 1e5) show(whole.format(high / 1000), 'km')
+    else show(metres(high))
+  }
+}
+function headingPanel(root) {
+  const show = figure(root, '°')
+  return (data) =>
+    show(finite(data?.heading) ? String(Math.round(((data.heading % 360) + 360) % 360) % 360).padStart(3, '0') : '—')
+}
+function groundPanel(root) {
+  const trend = node('em', 'tabState', root)
+  const show = figure(root, 'm')
+  const level = bar(root)
+  const gear = line(root, 'Train')
+  return (data) => {
+    const height = data?.approach?.radar ?? data?.radarAltitude
+    show(finite(height) ? metres(height) : '—', finite(height) ? 'm' : 'Hors portée')
+    level(finite(height) ? height / 300 : null)
+    put(trend, trendText(data?.verticalSpeed))
+    const down = data?.indicators?.gear
+    put(gear, down === true ? 'Sorti' : down === false ? 'Rentré' : '—')
+  }
+}
+function climbPanel(root) {
+  const trend = node('em', 'tabState', root)
+  const show = figure(root, 'm/s')
+  return (data) => {
+    const rate = data?.verticalSpeed
+    show(finite(rate) ? (rate > 0 ? '+' : '') + decimal(rate).replace('-', '−') : '—')
+    put(trend, trendText(rate))
+  }
+}
+function placePanel(root) {
+  const title = node('strong', 'tabTitle', root)
+  const destination = line(root, 'Destination')
+  const zone = line(root, 'Zone d’armistice')
+  return (data) => {
+    const mission = data?.mission
+    title.setAttribute('translate', mission?.place ? 'no' : 'yes')
+    destination.setAttribute('translate', mission?.destination ? 'no' : 'yes')
+    // Un écran réseau ne reçoit pas le lieu.
+    put(title, mission?.place || (data && mission === undefined ? 'Visible sur le PC de jeu' : 'Lieu inconnu'))
+    put(destination, mission?.destination || '—')
+    put(zone, mission?.armistice === true ? 'Oui' : mission?.armistice === false ? 'Non' : '—')
+  }
+}
+function fuelPanel(root) {
+  const tank = (label) => {
+    const value = line(root, label)
+    const level = bar(root)
+    const track = root.lastChild
+    return (v) => {
+      put(value, percent(v))
+      track.dataset.tint = finite(v) && v <= 0.15 ? 'bad' : finite(v) && v <= 0.4 ? 'warm' : ''
+      level(v)
+    }
+  }
+  const hydrogen = tank('Hydrogène')
+  const quantum = tank('Quantique')
+  return (data) => {
+    hydrogen(data?.hydrogen)
+    quantum(data?.quantum)
+  }
+}
+
 const panels = {
-  25: lampStrip,
+  25: alertStrip,
   26: quantumPanel,
   27: armsPanel,
   28: contractPanel,
   29: journalPanel,
   30: speedPanel,
   31: measuresPanel,
-  32: wheelPanel
+  32: wheelPanel,
+  33: shieldPanel,
+  34: forcePanel,
+  35: altitudePanel,
+  36: headingPanel,
+  37: groundPanel,
+  38: climbPanel,
+  39: placePanel,
+  40: fuelPanel
 }
 export function tableauInstrument(root, source, options) {
   root.classList.add('tabPanel')

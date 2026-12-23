@@ -52,7 +52,7 @@ function setup() {
   return { session, push: (fields) => push(frame(fields)) }
 }
 
-test('Tableau de vol · trois pages sans chevauchement, portables et sans affectation', () => {
+test('Tableau de vol · deux pages sans chevauchement, portables et sans affectation', () => {
   const layout = tableauLayout()
   assert.deepEqual(
     portable(portable(layout, symbols, colors), symbols, colors),

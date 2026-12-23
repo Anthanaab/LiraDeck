@@ -56,6 +56,8 @@ test('Copies locales autonomes et réexportables, sans permission ni chevaucheme
         if (!detail.screens) continue
         assert.equal(overlaps(detail).size, 0, name)
         assert.equal(new Set(detail.screens.map((s) => s.source)).size, detail.screens.length)
+        // Une page à modules n’a pas de raccourcis de panneau.
+        if (detail.modules) continue
         for (const screen of detail.screens) {
           assert(readings[screen.source])
           assert.equal(new Set(screen.mfdKeys).size, 3)

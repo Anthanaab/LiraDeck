@@ -1,6 +1,7 @@
 import { shortcuts } from './hardware.js'
 import { pilotReadings } from './pilot.js'
 import { tableauReadings } from './tableau.js'
+import { checkedModules, showModules } from './modules.js'
 import { appearance } from './studio.js'
 import { themeChoice } from './themes.js'
 import { validBox, grids, maxCards } from './layout.js'
@@ -45,6 +46,7 @@ export function warnings(data, thresholds = {}) {
   return messages
 }
 // Le fichier partagé ne contient ni commandes ni données de connexion.
+const knownSources = 22 + pilotReadings.length + tableauReadings.length
 export function portable(layout, symbols, colors) {
   const check = (ok) => {
     if (!ok) throw Error('Disposition invalide')
@@ -105,7 +107,7 @@ export function portable(layout, symbols, colors) {
       check(
         Number.isInteger(h.source) &&
           h.source >= 0 &&
-          h.source < 22 + pilotReadings.length + tableauReadings.length
+          h.source < knownSources
       )
       return {
         source: h.source,
@@ -134,6 +136,17 @@ export function portable(layout, symbols, colors) {
         }
     const hidden = d.hidden || []
     check(Array.isArray(hidden) && hidden.every((n) => Number.isInteger(n) && n >= 0 && n < d.boxes.length))
+    if (d.modules) {
+      // Les cases et les écrans se déduisent de la disposition de la vue.
+      check(d.bezel === 'tableau')
+      const detail = {
+        name: text(d.name, 24),
+        bezel: d.bezel,
+        modules: checkedModules(d.modules, knownSources, cleanHud)
+      }
+      showModules(detail, pages[i].length)
+      return detail
+    }
     return {
       name: text(d.name, 24),
       ...(Number.isInteger(d.grid) && grids[d.grid] ? { grid: d.grid, compact: d.compact === true } : {}),

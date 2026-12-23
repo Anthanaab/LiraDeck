@@ -29,7 +29,7 @@ export function spokenSeconds(wav, rate = 16000) {
 
 // Sans leurre, le moteur rapproche tout son d’une commande. Une confiance trop basse
 // ou une voix bien plus longue que la commande reconnue vaut « rien entendu ».
-export const minConfidence = 0.25
+export const minConfidence = 0.35
 export const minCover = 0.8
 export const trusted = (confidence, seconds, spoken) =>
   confidence >= minConfidence && seconds >= spoken * minCover

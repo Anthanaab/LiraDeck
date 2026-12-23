@@ -102,7 +102,7 @@ test('Façades · trois instruments par zone, choix conservés sans réactiver d
   assignShortcut(item, 1, 1, 19)
   assert.deepEqual(item.mfdKeys, [20, 19, 6])
   assignShortcut(item, 1, 2, 14)
-  for (const id of [null, '1', -1, 16, 17, 18, 33, {}, '@key:F4']) assignShortcut(item, 1, 2, id)
+  for (const id of [null, '1', -1, 16, 17, 18, 99, {}, '@key:F4']) assignShortcut(item, 1, 2, id)
   item.shortcuts = ['@key:F4']
   localLayout(layout)
   assert.equal(item.shortcuts, undefined)
