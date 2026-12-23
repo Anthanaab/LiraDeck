@@ -28,7 +28,7 @@ Chaque tableau garde son design. Une copie ou un export l’emporte avec lui. Su
 
 ## Lira Deck Studio
 
-Ouvre **Accueil → Modifier le tableau** dans la fenêtre principale ou **Studio ↗** dans une fenêtre de pilotage. Les huit postes sont numérotés en haut. Survole un numéro pour voir son aperçu : une image si le poste est ouvert, sinon un schéma de sa disposition. Un point signale un écran connecté. Le numéro identifie le cockpit Lira et peut différer du numéro de l’écran dans Windows.
+Ouvre **Accueil → Modifier le tableau** dans la fenêtre principale ou **Studio ↗** dans une fenêtre de pilotage. Les huit postes sont numérotés en haut. Survole un numéro pour voir son aperçu : une image de sa fenêtre si le poste est ouvert, sinon son rendu avec des valeurs de démonstration. Un point signale un écran connecté. Le numéro identifie le cockpit Lira et peut différer du numéro de l’écran dans Windows.
 
 ![Le Studio et ses huit postes en démonstration](lira-deck-studio.png)
 
@@ -36,7 +36,7 @@ Ouvre **Accueil → Modifier le tableau** dans la fenêtre principale ou **Studi
 - **Écran**, suivi du numéro du poste, réunit la lumière, la nuit, la cadence, **Identifier**, les écrans ouverts et les écrans réseau. **Régler** y ouvre les sons, les seuils et l’équipage.
 - **Mes vaisseaux** réunit les huit postes. Le raccourci **Mes configurations** sous **Écrans et réseau** ouvre le même panneau.
 - **Tester** ouvre une copie temporaire de ta page. Essaie les boutons, change de MFD ou de page puis choisis **Retour à l’éditeur**. Tu retrouves ton brouillon. Les essais ne transmettent aucune action. La voix du jeu et les actions réseau du poste peuvent nécessiter une nouvelle autorisation.
-- **Aperçu de l’Accueil et de Mes tableaux** : une vraie image de chaque tableau. Si le tableau est fermé, elle montre des valeurs de démonstration. Lira Deck ne la dessine que lorsque sa fenêtre est au premier plan, donc jamais pendant que tu joues.
+- **Aperçus** : l’Accueil, **Mes tableaux**, la **Bibliothèque** du Studio et le survol des postes montrent une vraie image de chaque cockpit. Si le tableau est fermé, elle montre des valeurs de démonstration. Lira Deck ne la dessine que lorsque sa fenêtre est au premier plan, donc jamais pendant que tu joues.
 - **Vaisseaux d’un tableau** : la liste suit Star Citizen Alpha 5.0 (décembre 2026) et se filtre avec **Chercher un vaisseau**. Un vaisseau plus récent s’ajoute dès que tu le pilotes. Son nom est gardé sur ce PC et reste proposé ensuite.
 - **Ouvrir** lance une fenêtre de pilotage. **Démonstration** indique les valeurs fictives hors connexion. Connecte Lira au jeu depuis **Accueil → Connexion au jeu**. Toutes les fenêtres locales suivent la connexion. Les mesures périmées disparaissent pendant une reconnexion. **Déconnecter** ramène la démonstration.
 
@@ -118,7 +118,7 @@ Dans **Écran**, **Lumière** et **Cadence** agissent immédiatement sur le cock
 
 **Mes vaisseaux** regroupe profils, pages, luminosités et cadences des huit postes avec les positions des fenêtres, leurs rôles et les réglages des navigateurs nommés. La disparition d’un profil ou d’une page bloque le rappel. **Nuit sur les huit postes** baisse toutes les luminosités. Désactive ce réglage pour retrouver les valeurs précédentes. Un rappel applique les luminosités de la configuration choisie.
 
-**Écran → Écrans** montre les miniatures disponibles pour le poste et les dimensions de chaque vue en pixels logiques. Clique sur les dimensions pour vérifier le rendu à ce format. Les indications de latence et d’images par seconde concernent les navigateurs connectés. Les postes fermés conservent un schéma de leur page. L’aperçu à l’échelle est une image fixe sans commande.
+**Écran → Écrans** montre les miniatures disponibles pour le poste et les dimensions de chaque vue en pixels logiques. Clique sur les dimensions pour vérifier le rendu à ce format. Les indications de latence et d’images par seconde concernent les navigateurs connectés. Les postes fermés montrent une image de leur page avec des valeurs de démonstration. L’aperçu à l’échelle est une image fixe sans commande.
 
 Avec les effets activés, chaque thème dispose d’un démarrage visuel et les pages apparaissent progressivement. Le réglage système de réduction des animations est respecté. Dans **Style et son du bouton**, choisis un timbre et un volume ou **Muet**. **Écouter** joue un échantillon local. Les sons en pilotage dépendent du réglage général des sons mécaniques du Deck sur PC.
 

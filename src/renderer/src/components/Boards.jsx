@@ -1,57 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import DesignStudio from './DesignStudio.jsx'
 import './Boards.css'
+import { Preview } from './BoardImage.jsx'
 import { useT } from '../lib/i18n.js'
 
 const api = window.api.starCitizen
 const library = import(/* @vite-ignore */ new URL('deck/boards.js', document.baseURI).href)
-
-// Images déjà faites, gardées tant que le tableau ne change pas.
-const shots = new Map()
-function shoot(key, request) {
-  if (!shots.has(key)) {
-    const shot = api.boardShot(request).catch(() => null)
-    shots.set(key, shot)
-    shot.then((image) => !image && shots.delete(key))
-    if (shots.size > 60) shots.delete(shots.keys().next().value)
-  }
-  return shots.get(key)
-}
-
-// Vraie image du tableau : sa fenêtre si elle est ouverte (`image`), sinon un rendu à part.
-// Ce rendu n’est demandé que si Lira Deck est au premier plan, donc jamais pendant une partie.
-// Le dessin de la disposition ne sert que si l’image est impossible.
-export function Preview({ lib, layout, page = 0, image, request, visible = true }) {
-  const holder = useRef(null)
-  const [shot, setShot] = useState()
-  const accent = request.slot ? localStorage.getItem('lira-display-' + request.slot + '-accent') : ''
-  const key = JSON.stringify([request, page, accent, layout])
-  const wanted = visible && !image
-  useEffect(() => {
-    if (!wanted) return
-    let alive = true
-    async function load() {
-      if (!document.hasFocus()) return
-      window.removeEventListener('focus', load)
-      const next = await shoot(key, { ...request, page })
-      if (alive) setShot(next)
-    }
-    window.addEventListener('focus', load)
-    load()
-    return () => {
-      alive = false
-      window.removeEventListener('focus', load)
-    }
-  }, [key, wanted])
-  const drawn = !image && shot === null
-  useEffect(() => {
-    if (drawn) holder.current.replaceChildren(lib.catalogMap(layout, page))
-  }, [lib, key, drawn])
-  if (drawn) return <div ref={holder} />
-  const src = image || shot
-  return src ? <img className="boardShot" alt="" src={src} /> : <div className="boardShot" />
-}
-export const shotOf = ({ slot, index, id }) => ({ slot, index, id })
 
 // Recherche sans accent, tiret ni majuscule.
 const plain = (text) =>
@@ -128,7 +82,7 @@ function BoardDialog({ lib, board, boards, opened, model, close, run }) {
                     checked={choice === item.catalogId}
                     onChange={() => choose(item.catalogId)}
                   />
-                  <Preview lib={lib} layout={item.layout} request={{ model: item.catalogId }} />
+                  <Preview layout={item.layout} />
                   <span>{t.deckName(item.name)}</span>
                 </label>
               ))}
@@ -360,11 +314,10 @@ export default function Boards({ onEdit }) {
             return (
               <article key={key} data-live={!!live} aria-label={name}>
                 <Preview
-                  lib={lib}
                   layout={board.layout}
                   page={board.page}
                   image={live?.image}
-                  request={shotOf(board)}
+                  slot={board.slot}
                 />
                 <div>
                   <h2>{name}</h2>

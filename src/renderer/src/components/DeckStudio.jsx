@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './DeckStudio.css'
 
+import { Preview, shoot } from './BoardImage.jsx'
 import { RigControls } from './RigControls.jsx'
 import { rigLibrary } from '../lib/rigs.js'
 import { useT } from '../lib/i18n.js'
@@ -23,26 +24,7 @@ function PostPreview({ screen, preview, monitor }) {
         {screen.slot} · {t.deckName(entry.name)}
       </b>
       <div className="studioPeekView">
-        {monitor?.image ? (
-          <img alt="" src={monitor.image} />
-        ) : (
-          detail.boxes.map(
-            (box, i) =>
-              !detail.hidden?.includes(i) && (
-                <i
-                  key={i}
-                  style={{
-                    left: box.x + '%',
-                    top: box.y + '%',
-                    width: box.w + '%',
-                    height: box.h + '%',
-                    zIndex: box.z || 0
-                  }}
-                  className={i < layout.pages[index].length ? 'key' : ''}
-                />
-              )
-          )
-        )}
+        <Preview layout={layout} page={index} slot={screen.slot} image={monitor?.image} />
       </div>
       <small>{t.deckName(detail.name) || 'Page ' + (index + 1)}</small>
       <small className="studioStatus" data-state={monitor?.status || 'Déconnecté'}>
@@ -171,6 +153,14 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
         setMode(data.mode)
         setNotice(data.notice || '')
         reload()
+        return
+      }
+      // Images des cartes de la bibliothèque : la page intégrée n’a pas accès à l’application.
+      if (data?.type === 'studio-picture') {
+        const { id, layout, page, slot } = data
+        shoot({ layout, page, slot }).then((image) => {
+          if (alive) source.postMessage({ type: 'studio', command: 'picture', id, image }, '*')
+        })
         return
       }
       if (data?.type === 'studio-category') {

@@ -26,6 +26,8 @@ html[data-theme] .studio #fleet {
   margin: 0;
 }
 .studio #fleet #incomingPages {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 440px));
+  max-height: 58dvh;
   gap: 12px;
 }
 .studio #fleet #models > p {
@@ -56,7 +58,7 @@ html[data-theme] .studio #fleet {
   width: 100%;
 }
 #fleet :is(#minis, #savedProfiles) {
-  grid-template-columns: repeat(auto-fill, minmax(min(236px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 12px;
   scrollbar-color: #37576b #07101b;
   padding: 2px 6px 4px 2px;
@@ -144,6 +146,32 @@ html[data-theme] .studio #fleet {
   outline: 2px solid #76e9f8;
   outline-offset: -2px;
 }
+.boardPicture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #050a11;
+}
+.boardPicture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.boardPicture[data-picture] {
+  animation: picture-waiting 1.4s ease-in-out infinite alternate;
+}
+@keyframes picture-waiting {
+  to {
+    background: #10222f;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boardPicture[data-picture] {
+    animation: none;
+  }
+}
 .catalogMap {
   width: 100%;
   display: block;
@@ -210,4 +238,8 @@ html[data-theme] .studio #fleet {
   border-color: #24404e;
   cursor: default;
   opacity: 1;
+}
+/* Image d’un cockpit : son contenu seul, sans le numéro du poste. */
+body.picture main > .section {
+  display: none;
 }

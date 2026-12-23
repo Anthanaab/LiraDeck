@@ -105,7 +105,7 @@ export default function Fuel({ page, onFlights, onCommands, alerts, studioReques
   const home = page === 'fuel' && !screensTab
   const flights = page === 'flights'
   useEffect(() => setScreensTab(false), [page])
-  const { lib, boards, deck } = useBoards(home && !studio)
+  const { boards, deck } = useBoards(home && !studio)
   const board = boards.find((b) => b.slot === slot)
   const [tools, setTools] = useState(() => localStorage.getItem(toolsKey) === 'on')
   const [screens, setScreens] = useState([])
@@ -329,7 +329,7 @@ export default function Fuel({ page, onFlights, onCommands, alerts, studioReques
         }} clients={lan?.clients||[]} />}
         <div className="homeGrid" hidden={!home}>
           <div>
-            <BoardPreview lib={lib} board={board} visible={home && !studio} />
+            <BoardPreview board={board} visible={home && !studio} />
             <div className="homeActions">
               <button type="button" className="boardMain" onClick={() => api.openDeck(slot)}>
                 {t('Ouvrir le tableau')}

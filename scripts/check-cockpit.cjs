@@ -309,9 +309,17 @@ server.addService(
       assert.equal(await cards.count(), 16)
       const original = await book(1)
       const other = await book(2)
+      // Les cartes visibles montrent le vrai rendu de chaque cockpit.
+      await p.evaluate(() => {
+        document.hasFocus = () => true
+        window.dispatchEvent(new Event('focus'))
+      })
+      await cards.first().locator('.boardPicture img').waitFor()
+      await cards.nth(4).locator('.boardPicture img').waitFor()
       await shot('constructeurs')
       await frame.getByRole('button', { name: 'Aperçu de Drake · Console' }).click()
       assert.equal(await frame.locator('#incomingPages figure').count(), 4)
+      await frame.locator('#incomingPages figure').first().locator('.boardPicture img').waitFor()
       await shot('apercu')
       await frame.locator('#discard').click()
       assert.deepEqual(await book(1), original)
@@ -594,7 +602,7 @@ server.addService(
       await studio.locator('.studioPosts button[aria-pressed=true]').filter({ hasText: '2' }).waitFor()
       assert.equal(await studio.locator('.studioPosts button:visible').count(), 8)
       await studio.locator('.studioPosts button').first().hover()
-      await studio.locator('.studioPeekView > :is(i, img)').first().waitFor()
+      await studio.locator('.studioPeekView > *').first().waitFor()
       await openLibrary(studio, 'Mes cockpits')
       await frame.locator('#fleet[open]').waitFor()
       await frame.locator('#clone').click()

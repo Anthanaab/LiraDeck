@@ -4,25 +4,28 @@ import { join } from 'node:path'
 const width = 1280
 const height = 720
 
-// Les aperçus demandés par la fenêtre principale : un tableau enregistré ou un modèle.
-export function shotQuery(request) {
-  const { slot, index, page, id, model } = request || {}
-  if (typeof model === 'string' && model && model.length <= 120) return { apercu: '1', model }
-  const whole = (n, max) => Number.isInteger(n) && n >= 0 && n < max
-  if (!whole(slot - 1, 8) || !whole(index, 200) || !whole(page, 24)) return null
-  if (id !== undefined && !whole(id, Number.MAX_SAFE_INTEGER)) return null
-  const wanted = { slot, index, page, ...(id === undefined ? {} : { id }) }
-  return { apercu: '1', ...Object.fromEntries(Object.entries(wanted).map(([k, v]) => [k, String(v)])) }
+// Une disposition enregistrée, un modèle ou un brouillon, tel que la fenêtre principale l’affiche.
+export function shotRequest(request) {
+  const { layout, page, accent = '' } = request || {}
+  const { pages, details } = layout || {}
+  if (!Array.isArray(pages) || !Array.isArray(details) || pages.length > 24 || details.length !== pages.length) return null
+  if (!Number.isInteger(page) || !pages[page] || !details[page]) return null
+  if (accent !== '' && !/^#[a-f0-9]{6}$/i.test(accent)) return null
+  const text = [layout, page, accent].map((value) => JSON.stringify(value)).join()
+  return text.length <= 16 * 1024 * 1024 ? text : null
 }
 
 // Image d’un tableau fermé, dessinée par le vrai Deck dans une fenêtre cachée : valeurs de
 // démonstration, aucun pont vers l’application, donc ni télémétrie, ni commande, ni réglage.
-// Une seule fenêtre à la fois, fermée dès que la file est vide.
+// Une seule fenêtre, gardée quelques secondes pour enchaîner les images, puis fermée.
 export function createBoardShots(directory, cockpitContents) {
   let window,
+    ready,
+    idle,
     waiting = 0,
     queue = Promise.resolve()
   function close() {
+    clearTimeout(idle)
     if (window && !window.isDestroyed()) window.destroy()
     window = null
   }
@@ -49,13 +52,14 @@ export function createBoardShots(directory, cockpitContents) {
     window.webContents.setFrameRate(20)
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     window.webContents.on('will-navigate', (event) => event.preventDefault())
+    ready = window.loadFile(join(directory, '../deck/index.html'), { query: { apercu: '1', image: '1' } })
+    ready.catch(() => {})
     return window
   }
-  async function draw(query) {
-    const target = open()
-    const contents = target.webContents
-    await target.loadFile(join(directory, '../deck/index.html'), { query })
-    if (!(await contents.executeJavaScript('window.liraShot'))) return null
+  async function draw(text) {
+    const contents = open().webContents
+    await ready
+    await contents.executeJavaScript('window.liraDraw(' + text + ')')
     const image = await new Promise((resolve) => {
       contents.once('paint', (_event, _dirty, painted) => resolve(painted))
       contents.invalidate()
@@ -65,22 +69,23 @@ export function createBoardShots(directory, cockpitContents) {
     return 'data:image/jpeg;base64,' + small.toJPEG(82).toString('base64')
   }
   function take(request) {
-    const query = shotQuery(request)
-    if (!query || waiting >= 80) return null
+    const text = shotRequest(request)
+    if (!text || waiting >= 200) return null
     waiting++
+    clearTimeout(idle)
     const shot = queue.then(async () => {
       let timer
       try {
         const late = new Promise((_, reject) => {
           timer = setTimeout(() => reject(Error('Aperçu trop long')), 8000)
         })
-        return await Promise.race([draw(query), late])
+        return await Promise.race([draw(text), late])
       } catch {
         close()
         return null
       } finally {
         clearTimeout(timer)
-        if (!--waiting) close()
+        if (!--waiting) idle = setTimeout(close, 4000)
       }
     })
     queue = shot

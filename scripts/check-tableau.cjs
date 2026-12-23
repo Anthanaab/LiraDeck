@@ -182,12 +182,15 @@ server.addService(
     const kept = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()))
     const before = await kept()
     const ask = (request) => p.evaluate((value) => window.api.starCitizen.boardShot(value), request)
-    const [first, second] = await Promise.all([0, 1].map((n) => ask({ slot: 1, index: 0, page: n })))
+    const { layout } = await p.evaluate(async () =>
+      (await import(new URL('deck/boards.js', document.baseURI).href)).listBoards([])[0]
+    )
+    const [first, second] = await Promise.all([0, 1].map((page) => ask({ layout, page })))
     assert.match(first, /^data:image\/jpeg;base64,/)
     assert.match(second, /^data:image\/jpeg;base64,/)
     assert.notEqual(first, second)
-    assert.match(await ask({ model: 'career/Combat' }), /^data:image\/jpeg/)
-    for (const wrong of [null, {}, { model: 'x/y' }, { slot: 9, index: 0, page: 0 }, { slot: 1, index: 0, page: 0, id: 'a' }])
+    assert.notEqual(await ask({ layout, page: 0, accent: '#ff3355' }), first)
+    for (const wrong of [null, {}, { layout: {}, page: 0 }, { layout, page: 9 }, { layout, page: 0, accent: 'x' }])
       assert.equal(await ask(wrong), null)
     assert.equal(await kept(), before)
     // Aucune image n’est demandée tant que la fenêtre n’est pas au premier plan.

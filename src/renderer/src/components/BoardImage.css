@@ -1,0 +1,20 @@
+.boardShot {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.78;
+  object-fit: contain;
+  background: #050a11;
+}
+.boardShot[data-waiting] {
+  animation: board-waiting 1.4s ease-in-out infinite alternate;
+}
+@keyframes board-waiting {
+  to {
+    background: #10222f;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boardShot[data-waiting] {
+    animation: none;
+  }
+}

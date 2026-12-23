@@ -52,12 +52,6 @@
   color: var(--studio-cyan);
   font-weight: 500;
 }
-.boardShot {
-  width: 100%;
-  aspect-ratio: 1.78;
-  object-fit: contain;
-  background: #050a11;
-}
 .boardGrid .catalogMap {
   aspect-ratio: 1.78;
   border-radius: 0;

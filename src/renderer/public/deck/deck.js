@@ -486,14 +486,69 @@ function ownOption(text, value) {
   option.translate = false
   return option
 }
-function profileCard(name, layout, hint, open, index = 0) {
+// Cartes de la bibliothèque. Le Studio fournit la vraie image des cartes visibles.
+// Hors du Studio, ou si l’image est impossible, le dessin de la disposition la remplace.
+const pictures = new Map()
+const awaited = new Map()
+let pictureId = 0
+const visiblePictures =
+  studio &&
+  new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue
+      visiblePictures.unobserve(target)
+      const { request } = awaited.get(Number(target.dataset.picture)) || {}
+      if (request) window.parent.postMessage(request, '*')
+    }
+  })
+function boardPicture(layout, page = 0, own = false) {
+  if (!studio) return catalogMap(layout, page)
+  const key = JSON.stringify([page, own && customAccent, layout])
+  const holder = document.createElement('span')
+  holder.className = 'boardPicture'
+  if (pictures.has(key)) {
+    showPicture(holder, pictures.get(key))
+    return holder
+  }
+  const id = ++pictureId
+  holder.dataset.picture = id
+  const request = { type: 'studio-picture', id, layout, page, ...(own ? { slot } : {}) }
+  awaited.set(id, { holder, key, request })
+  visiblePictures.observe(holder)
+  return holder
+}
+function showPicture(holder, image) {
+  const img = document.createElement('img')
+  img.alt = ''
+  img.src = image
+  delete holder.dataset.picture
+  holder.replaceChildren(img)
+}
+function receivePicture({ id, image }) {
+  const { holder, key, request } = awaited.get(id) || {}
+  if (!holder) return
+  awaited.delete(id)
+  if (!image) return holder.replaceWith(catalogMap(request.layout, request.page))
+  pictures.set(key, image)
+  if (pictures.size > 80) pictures.delete(pictures.keys().next().value)
+  showPicture(holder, image)
+}
+// Les cartes remplacées avant leur image ne sont plus attendues.
+function forgetPictures() {
+  for (const [id, { holder }] of awaited) {
+    if (holder.isConnected) continue
+    visiblePictures.unobserve(holder)
+    awaited.delete(id)
+  }
+}
+function profileCard(name, layout, hint, open, index = 0, own = false) {
   const button = document.createElement('button')
   const title = document.createElement('strong')
   title.textContent = name
   title.translate = false
   const caption = document.createElement('small')
   caption.textContent = hint
-  button.append(title, catalogMap(layout, index), caption)
+  button.append(title, boardPicture(layout, index, own), caption)
   button.onclick = open
   return button
 }
@@ -517,12 +572,14 @@ function personalCards() {
         entry.layout,
         hint,
         () => switchProfile(i),
-        lastProfilePage(entry)
+        lastProfilePage(entry),
+        true
       )
       button.setAttribute('aria-pressed', current.active === i)
       return button
     })
   )
+  forgetPictures()
 }
 function previews() {
   const type = $('modelType').value
@@ -564,6 +621,7 @@ function previews() {
     card.append(preview, footer)
     grid.append(card)
   }
+  forgetPictures()
   filterShips()
 }
 function fleet() {
@@ -635,7 +693,7 @@ function previewImport(name, layout, origin = 'Importé', ship, catalogId) {
       instruments.textContent = screenList(detail)
         .map((h) => readings[h.source][0])
         .join(' · ')
-      item.append(catalogMap(layout, i), title, instruments)
+      item.append(boardPicture(layout, i), title, instruments)
       return item
     })
   )
@@ -4645,6 +4703,7 @@ if (studio) {
       } else if (changed && editing && !$('fields').contains(document.activeElement)) inspector()
       return
     }
+    if (data.command === 'picture') return receivePicture(data)
     if (data.command === 'shared' && $('fleet').open) {
       if (!data.value) $('fleetNotice').textContent = 'Aucune copie pour ce rôle dans le Studio.'
       else
@@ -4753,9 +4812,26 @@ if (studio) {
   openStudio()
 } else if (still) {
   document.body.classList.add('projection', 'immersed')
-  const model = query.get('model')
-  if (model) config = catalog(model.split('/')[0]).find((item) => item.catalogId === model)?.layout
-  else {
+  // Fenêtre cachée de boardShots.js : chaque disposition reçue remplace la précédente.
+  if (query.has('image')) {
+    document.body.classList.add('picture')
+    let first = true
+    window.liraDraw = async (layout, index, accent) => {
+      config = layout
+      page = index
+      customAccent = accent
+      draft = { layout, page }
+      render()
+      // Polices, images et vaisseau en place avant la capture.
+      const sources = [config.wallpaper, ...[...document.images].map((img) => img.src)].filter(Boolean)
+      await Promise.all(
+        sources.map((src) => Object.assign(new Image(), { src }).decode().catch(() => {}))
+      )
+      await document.fonts.ready
+      await new Promise((done) => setTimeout(done, first ? 700 : 250))
+      first = false
+    }
+  } else {
     const found = library.entries.findIndex((entry) => String(entry.localId) === query.get('id'))
     const entry = library.entries[found < 0 ? Number(query.get('index')) : found]
     config = entry && portable(entry.layout, symbols, colors)
@@ -4774,10 +4850,6 @@ if (studio) {
     missileTest = data.alarm === true
     render()
   })
-  // Polices, images et silhouette du vaisseau en place avant la capture.
-  window.liraShot = document.fonts.ready
-    .then(() => new Promise((done) => setTimeout(done, 700)))
-    .then(() => !!config)
 } else if (window.liraProjection) {
   document.body.classList.add('projection', 'immersed')
   $('sounds').checked = false
