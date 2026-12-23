@@ -1,0 +1,219 @@
+.designStudio {
+  position: fixed;
+  margin: auto;
+  width: min(96vw, 1680px);
+  height: 94vh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  color: #e2effc;
+  background: #0c1928;
+  border: 1px solid #33586d;
+  border-radius: 18px;
+  font-size: 14px;
+}
+.designStudio[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+}
+.designStudio::backdrop {
+  background: rgb(2 8 15 / 78%);
+}
+.designView {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 18px 20px;
+  overflow: auto;
+}
+.designView > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.designView h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.designView > header .persona-btn[aria-pressed='true'] {
+  color: #fff;
+  border-color: #c4283b;
+  background: #c4283b;
+}
+/* L’aperçu garde le format 16:9 et laisse voir les styles sous lui. */
+.designStage {
+  position: relative;
+  flex: none;
+  align-self: center;
+  width: min(100%, calc((94vh - 250px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #050a11;
+}
+.designStage iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 720px;
+  border: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.designStyles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.designStyles button {
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.designStyles button:hover {
+  border-color: var(--studio-border);
+}
+.designStyles button[aria-pressed='true'] {
+  border-color: var(--studio-cyan);
+  background: #102f40;
+}
+.designStyles img {
+  width: 100%;
+  border-radius: 6px;
+}
+.designStyles b {
+  padding: 6px 4px 0;
+  font-weight: 600;
+}
+.designStyles small {
+  padding: 0 4px 3px;
+  line-height: 1.35;
+  color: var(--studio-muted);
+}
+.designPanel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--studio-border);
+  background: #0a1522;
+}
+.designSettings {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-height: 0;
+  padding: 18px;
+  overflow: auto;
+}
+.designSettings legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.designAuto {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+.designColors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.designColors input {
+  display: block;
+  width: 100%;
+  height: 38px;
+  margin-top: 4px;
+  padding: 3px;
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+.designColors input:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.designChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.designChoices label {
+  position: relative;
+  cursor: pointer;
+}
+.designChoices input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.designChoices span {
+  display: block;
+  padding: 6px 10px;
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+}
+.designChoices input:checked + span {
+  color: #06222b;
+  border-color: var(--studio-cyan);
+  background: var(--studio-cyan);
+}
+.designChoices input:focus-visible + span,
+.designStyles button:focus-visible {
+  outline: 2px solid var(--studio-cyan);
+  outline-offset: 2px;
+}
+.designPhoto {
+  margin-top: 8px;
+  color: var(--studio-cyan);
+  font-weight: 550;
+}
+.designRange {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: center;
+  min-height: 32px;
+}
+.designRange input {
+  width: 100%;
+  accent-color: var(--studio-cyan);
+}
+.designPanel footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--studio-border);
+}
+.designPanel footer p {
+  width: 100%;
+  color: #ffc98a;
+}
+.designReset {
+  width: 100%;
+  min-height: 30px;
+  color: var(--studio-cyan);
+  font-weight: 550;
+}
+@media (max-width: 1000px) {
+  .designStudio[open] {
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+  .designStyles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

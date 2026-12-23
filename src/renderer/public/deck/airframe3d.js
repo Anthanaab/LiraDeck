@@ -751,7 +751,7 @@ export function projectShip(yaw, elevation, variant = 0, bank = 0, pitch = 0, su
 // Conserver le bleu de la silhouette pour Lira. Les autres teintes suivent le
 // constructeur et l’intégrité, sans modifier la projection ni les boucliers.
 let swatch
-function palette(color) {
+function palette(color, chosen) {
   if (!swatch) {
     const c = document.createElement('canvas')
     c.width = c.height = 1
@@ -761,7 +761,7 @@ function palette(color) {
   swatch.fillRect(0, 0, 1, 1)
   const rgb = Array.from(swatch.getImageData(0, 0, 1, 1).data.slice(0, 3))
   const [r, g, b] = rgb
-  if (b > r + 55 && b >= g && g > r) return null
+  if (!chosen && b > r + 55 && b >= g && g > r) return null
   const low = Math.min(...rgb),
     range = Math.max(...rgb) - low
   return rgb.map((c) => (range < 44 ? 0.5 : ((c - low) / range) ** (r > g && g > b ? 1.5 : 1)))
@@ -840,15 +840,18 @@ export function shipDisplay(group) {
     // Le Studio prépare les cartes hors du document. La teinte héritée
     // n'est disponible qu'une fois le panneau inséré et mesuré.
     if (!surface || !group.isConnected) return
+    const chosen = document.documentElement.style.getPropertyValue('--ship')
     const key =
       group.style.color +
+      '|' +
+      chosen +
       '|' +
       document.documentElement.style.getPropertyValue('--cyan') +
       '|' +
       document.documentElement.dataset.theme
     if (key === colorKey) return
     colorKey = key
-    tint = palette(getComputedStyle(group).color)
+    tint = palette(getComputedStyle(group).color, !!chosen)
     group.classList.toggle('holoBlue', !tint)
     if (refresh) paint()
   }

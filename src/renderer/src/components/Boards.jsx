@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import DesignStudio from './DesignStudio.jsx'
 import './Boards.css'
 import { useT } from '../lib/i18n.js'
 
@@ -145,17 +146,19 @@ function BoardDialog({ lib, board, boards, opened, model, close, run }) {
               onChange={(e) => setName(e.target.value)}
             />
           </label>
-          <label>
-            {t('Couleur')}
-            <select className="input" value={theme} onChange={(e) => setTheme(e.target.value)}>
-              <option value="auto">{t('Selon le vaisseau')}</option>
-              {lib.colorChoices.map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {(!board?.design || board.design.auto) && (
+            <label>
+              {t('Couleur')}
+              <select className="input" value={theme} onChange={(e) => setTheme(e.target.value)}>
+                <option value="auto">{t('Selon le vaisseau')}</option>
+                {lib.colorChoices.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {!board && (
             <label>
               {t('Écran')}
@@ -255,6 +258,7 @@ export default function Boards({ onEdit }) {
   // null, { board } pour les options, {} pour un nouveau tableau.
   const [dialog, setDialog] = useState(null)
   const [copying, setCopying] = useState(null)
+  const [designing, setDesigning] = useState(null)
   const opened = monitors.filter((m) => !m.remote).map((m) => m.slot)
   const screens = opened.join()
   function refresh() {
@@ -305,6 +309,21 @@ export default function Boards({ onEdit }) {
     }
     setDialog(null)
     setCopying(null)
+    refresh()
+  }
+  // Un refus laisse l’atelier ouvert avec ses retouches.
+  async function saveDesign(board, look) {
+    try {
+      const { editingSlots } = await api.voiceState()
+      if (editingSlots?.includes(board.slot))
+        return t('Termine la modification ouverte sur l’écran {slot}, puis recommence.', { slot: board.slot })
+      lib.designBoard(board, look)
+    } catch (error) {
+      console.error(error)
+      return t('Enregistrement impossible.')
+    }
+    setNotice('')
+    setDesigning(null)
     refresh()
   }
   function open(board) {
@@ -375,6 +394,7 @@ export default function Boards({ onEdit }) {
                     <div className="boardActions">
                       <button onClick={() => open(board)}>{t('Ouvrir')}</button>
                       <button onClick={() => onEdit(board)}>{t('Modifier')}</button>
+                      <button onClick={() => setDesigning(board)}>{t('Design')}</button>
                       <button onClick={() => setDialog({ board })}>{t('Options')}</button>
                       <button onClick={() => setCopying(key)}>{t('Copier')}</button>
                     </div>
@@ -385,6 +405,16 @@ export default function Boards({ onEdit }) {
           })}
         </div>
       </div>
+      {designing && (
+        <DesignStudio
+          key={designing.slot + ':' + designing.id}
+          lib={lib}
+          board={designing}
+          name={t.deckName(designing.name)}
+          close={() => setDesigning(null)}
+          save={(look) => saveDesign(designing, look)}
+        />
+      )}
       {dialog && (
         <BoardDialog
           key={dialog.board?.id || 'new'}

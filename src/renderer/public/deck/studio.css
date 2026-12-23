@@ -114,6 +114,9 @@ html[data-theme] #board .pad[style*='--blocked']:disabled:not([role='status']) :
   padding: 12px;
   scrollbar-width: thin;
 }
+.studio #workspace main:has(> #modBar:not([hidden])) {
+  grid-template-rows: auto auto minmax(180px, 1fr) auto;
+}
 .studio #board {
   min-width: 0;
 }

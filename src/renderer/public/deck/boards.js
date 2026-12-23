@@ -3,6 +3,7 @@ import { catalog } from './catalog.js'
 import { uniqueName } from './cockpit.js'
 import { studioChannel } from './studio.js'
 import { themes, themeChoice } from './themes.js'
+import { checkedDesign } from './design.js'
 import { linkShips, sameShip, shipsOf } from './workshop.js'
 
 // « Mes tableaux » présente en une seule liste les profils des huit cockpits.
@@ -33,6 +34,7 @@ export function listBoards(opened) {
       active: index === book.active,
       ships: [...new Set(shipsOf(entry).map(sameShip))],
       theme: themeChoice(entry.layout.theme),
+      design: checkedDesign(entry.layout.design),
       layout: entry.layout,
       page: Number.isInteger(entry.last) && entry.layout.pages[entry.last] ? entry.last : 0,
       only: book.entries.length === 1,
@@ -83,6 +85,16 @@ export function editBoard({ slot, id }, { name, theme, ships }) {
     linkShips(book.entries, entry, ships)
   })
 }
+// Sans design, le tableau reprend l’apparence de son constructeur.
+export function designBoard({ slot, id }, { design, wallpaper }) {
+  change(slot, (book) => {
+    const { layout } = book.entries[find(book, id)]
+    const checked = checkedDesign(design)
+    if (checked) layout.design = checked
+    else delete layout.design
+    if (wallpaper) layout.wallpaper = wallpaper
+  })
+}
 // `fresh` : écran ajouté avec ce tableau, sans garder en plus celui proposé par défaut.
 function add(slot, entry, { ships = [], fresh = false } = {}) {
   return change(slot, (book) => {
@@ -125,5 +137,6 @@ export function removeBoard({ slot, id }) {
     else if (next.active > index) next.active--
   })
 }
+export { designStyles, designChoices, designRanges, designColors, startDesign } from './design.js'
 export { fleet, shipName } from './fleet.js'
 export { catalogMap } from './catalog-view.js'

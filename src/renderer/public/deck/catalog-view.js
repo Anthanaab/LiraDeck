@@ -1,5 +1,6 @@
 import { allScreens } from './cockpit.js'
 import { paths, readings } from './profiles.js'
+import { checkedDesign, readable } from './design.js'
 import { themes, themeChoice } from './themes.js'
 
 // Un dessin statique par page. Pas de flux de jeu ni de rendu 3D dans la grille.
@@ -31,7 +32,12 @@ export function catalogMap(layout, index = 0) {
   const map = document.createElement('span')
   map.className = 'catalogMap'
   map.setAttribute('aria-hidden', 'true')
-  const [, accent, secondary, base] = themes[themeChoice(layout.theme)] || themes.lira
+  let [, accent, secondary, base] = themes[themeChoice(layout.theme)] || themes.lira
+  const design = checkedDesign(layout.design)
+  if (design) {
+    base = design.back
+    accent = secondary = readable(design.auto ? accent : design.accent, base)
+  }
   map.style.setProperty('--ink', accent)
   map.style.setProperty('--glint', secondary)
   map.style.setProperty('--ground', base)

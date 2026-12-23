@@ -55,6 +55,7 @@ const fragments = new Set([
   'TEST · AUCUN ENVOI /',
   // Identifiants internes, réglages de simulation réservés à Lira.
   'sans',
+  'aucun',
   'Réservoirs vides',
   'Sans réservoir quantique',
   'Figer le flux'

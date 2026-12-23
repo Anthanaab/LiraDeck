@@ -1,0 +1,628 @@
+/* Design choisi dans l’atelier (design.js). Rien ici ne s’applique à un tableau sans design. */
+@font-face {
+  font-family: Barlow;
+  font-weight: 600;
+  src: url(./fonts/barlow-condensed-latin-600-normal.woff2);
+}
+@font-face {
+  font-family: ShareTech;
+  font-weight: 400;
+  src: url(./fonts/share-tech-mono-latin-400-normal.woff2);
+}
+@font-face {
+  font-family: Exo;
+  font-style: italic;
+  font-weight: 700;
+  src: url(./fonts/exo-2-latin-700-italic.woff2);
+}
+@font-face {
+  font-family: Manrope;
+  font-weight: 600;
+  src: url(./fonts/manrope-latin-600-normal.woff2);
+}
+@font-face {
+  font-family: Jost;
+  font-weight: 400;
+  src: url(./fonts/jost-latin-400-normal.woff2);
+}
+html[data-design] {
+  & {
+    --px: clamp(8px, 1vw, 17px);
+    --py: 12px;
+    --w: 1px;
+    --cut: 18px;
+    --edge: color-mix(in srgb, var(--cyan) var(--edge-a), transparent);
+    --fill: color-mix(in srgb, var(--tone) var(--fill-a), transparent);
+    --tab-line: var(--edge) !important;
+    --tab-mute: color-mix(in srgb, var(--txt) 62%, var(--ground)) !important;
+  }
+  &[data-ink="dark"] {
+    --txt: #10202c;
+    --tone: #fff;
+    --on: #fff;
+    --tab-warm: #a34d00 !important;
+    --tab-ok: #0b7a4b !important;
+    --tab-bad: #c3202f !important;
+  }
+  &[data-ink="light"] {
+    --txt: #eafaff;
+    --tone: #fff;
+    --on: #050b10;
+  }
+  #board .instrument:has(.tabPanel),
+  & #board .instrument :is(.tabTitle, .tabBig, .tabBig b, .tabLine b),
+  & #board .tabPanel {
+    color: var(--txt);
+  }
+  #board .tabPanel .tabBig b {
+    color: var(--big, var(--txt));
+  }
+  & body:not(.studio) :is(.section, .section :not(#alerts)) {
+    color: var(--tab-mute) !important;
+  }
+  #board .pilotHolo {
+    color: var(--cyan);
+  }
+  #board .holoModel {
+    --hud-lit: var(--ship);
+  }
+  #board .pilotHolo .holoStats small,
+  & #board .pilotHolo .holoControls > span {
+    color: var(--tab-mute) !important;
+  }
+  #board .pilotHolo .holoControls button {
+    color: var(--cyan) !important;
+    background: var(--fill) !important;
+    border-color: var(--edge) !important;
+  }
+  #board .pilotHolo text {
+    text-shadow: none !important;
+    paint-order: stroke;
+    stroke: var(--ground) !important;
+    stroke-width: 3px !important;
+  }
+
+  /* Fonds */
+  &[data-ground="uni"] {
+    --scene: var(--ground);
+  }
+  &[data-ground="halo"] {
+    --scene: radial-gradient(
+      ellipse at 50% 45%,
+      color-mix(in srgb, var(--cyan) 16%, var(--ground)),
+      var(--ground) 72%
+    );
+  }
+  &[data-ground="grille"] {
+    --scene:
+      radial-gradient(ellipse at 50% 45%, transparent 30%, var(--ground) 95%),
+      repeating-linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--cyan) 17%, transparent) 0 1px,
+        transparent 1px 50px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--cyan) 17%, transparent) 0 1px,
+        transparent 1px 50px
+      ),
+      var(--ground);
+  }
+  &[data-ground="etoiles"] {
+    --scene:
+      var(--stars),
+      radial-gradient(
+        ellipse 70% 60% at 75% 20%,
+        color-mix(in srgb, var(--cyan) 22%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        ellipse 60% 60% at 15% 90%,
+        color-mix(in srgb, var(--ship) 18%, transparent),
+        transparent
+      ),
+      var(--ground);
+  }
+  &[data-ground="metal"] {
+    --scene:
+      repeating-linear-gradient(
+        90deg,
+        #ffffff07 0 1px,
+        transparent 1px 3px,
+        #0000000d 3px 4px,
+        transparent 4px 7px
+      ),
+      linear-gradient(
+        165deg,
+        color-mix(in srgb, var(--ground), #fff 13%),
+        var(--ground) 45%,
+        color-mix(in srgb, var(--ground), #000 35%)
+      );
+  }
+  &[data-ground="carbone"] {
+    --scene:
+      repeating-linear-gradient(45deg, #ffffff0b 0 4px, transparent 4px 8px),
+      repeating-linear-gradient(-45deg, #0004 0 4px, transparent 4px 8px),
+      linear-gradient(180deg, color-mix(in srgb, var(--ground), #fff 7%), var(--ground));
+  }
+  &[data-ground="lignes"] {
+    --scene:
+      repeating-linear-gradient(0deg, #0006 0 2px, transparent 2px 4px),
+      radial-gradient(
+        ellipse at 50% 45%,
+        color-mix(in srgb, var(--cyan) 15%, var(--ground)),
+        var(--ground) 80%
+      );
+  }
+  &[data-ground="image"] {
+    --scene:
+      linear-gradient(color-mix(in srgb, var(--ground) 60%, transparent) 0 0), var(--photo) center/cover,
+      var(--ground);
+  }
+  & body:not(.studio),
+  & body.studio #board {
+    background: var(--scene) !important;
+  }
+  & body:not(.studio) #board {
+    background: none !important;
+  }
+
+  /* Cadres : modules, ligne d’alerte et touches partagent la même forme. */
+  #board .instrument:not(.ornament, :has(.pilotHolo, .tabAlert, .tabWheel)),
+  #board .tabAlert,
+  #board .pad.pilotControl,
+  #board .tabWheel {
+    position: absolute;
+    border: var(--w) solid var(--edge) !important;
+    border-radius: var(--r) !important;
+    background: var(--fill) !important;
+    box-shadow: var(--glow) !important;
+    clip-path: none !important;
+  }
+  #board .instrument .tabPanel.tabAlert,
+  & #board .tabWheel {
+    position: relative !important;
+  }
+  & #board .instrument:not(.ornament):before {
+    display: none !important;
+  }
+  & {
+    --r: 10px;
+    --glow:
+      0 0 calc(var(--halo) * 0.4px) color-mix(in srgb, var(--cyan) calc(var(--halo) * 0.7%), transparent),
+      inset 0 0 calc(var(--halo) * 0.5px)
+        color-mix(in srgb, var(--cyan) calc(var(--halo) * 0.35%), transparent);
+  }
+  &[data-frame="arrondi"] {
+    --r: 12px;
+  }
+  &[data-frame="bulle"] {
+    --r: 30px;
+    --px: 26px;
+    --py: 18px;
+  }
+  &:is([data-frame="droit"], [data-frame="equerres"]) {
+    --r: 0px;
+  }
+  &[data-frame="aucun"] #board :is(.instrument:not(:has(.pilotHolo, .tabAlert, .tabWheel)), .tabAlert) {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  &[data-frame="aucun"] #board .instrument:not(:has(.pilotHolo, .tabAlert, .tabWheel)) {
+    border-top: var(--w) solid var(--edge) !important;
+  }
+  &[data-frame="aucun"] {
+    --r: 0px;
+  }
+  &[data-frame="aucun"] #board .tabAlert:not([data-state="major"]) {
+    background: none !important;
+  }
+  &:is([data-frame="coupe"], [data-frame="biais"], [data-frame="equerres"])
+    #board
+    :is(
+      .instrument:not(:has(.pilotHolo, .tabAlert, .tabWheel)),
+      .tabAlert,
+      .pad.pilotControl,
+      .tabWheel
+    ):after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    inset: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    background: var(--edge) !important;
+    pointer-events: none;
+  }
+  &:is([data-frame="coupe"], [data-frame="biais"])
+    #board
+    :is(.instrument:not(:has(.pilotHolo, .tabAlert, .tabWheel)), .tabAlert, .pad.pilotControl, .tabWheel) {
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  &[data-frame="coupe"]
+    #board
+    :is(.instrument:not(:has(.pilotHolo, .tabAlert, .tabWheel)), .tabAlert, .pad.pilotControl, .tabWheel) {
+    --c: var(--cut);
+    clip-path: polygon(
+      var(--c) 0,
+      100% 0,
+      100% calc(100% - var(--c)),
+      calc(100% - var(--c)) 100%,
+      0 100%,
+      0 var(--c)
+    ) !important;
+    &:after {
+      clip-path: polygon(
+        evenodd,
+        var(--c) 0,
+        100% 0,
+        100% calc(100% - var(--c)),
+        calc(100% - var(--c)) 100%,
+        0 100%,
+        0 var(--c),
+        var(--c) 0,
+        calc(var(--c) + 0.4 * var(--w)) var(--w),
+        calc(100% - var(--w)) var(--w),
+        calc(100% - var(--w)) calc(100% - var(--c) - 0.4 * var(--w)),
+        calc(100% - var(--c) - 0.4 * var(--w)) calc(100% - var(--w)),
+        var(--w) calc(100% - var(--w)),
+        var(--w) calc(var(--c) + 0.4 * var(--w)),
+        calc(var(--c) + 0.4 * var(--w)) var(--w)
+      ) !important;
+    }
+  }
+  &[data-frame="biais"] {
+    --px: 30px;
+  }
+  &[data-frame="biais"]
+    #board
+    :is(.instrument:not(:has(.pilotHolo, .tabAlert, .tabWheel)), .tabAlert, .pad.pilotControl, .tabWheel) {
+    --c: 22px;
+    clip-path: polygon(var(--c) 0, 100% 0, calc(100% - var(--c)) 100%, 0 100%) !important;
+    &:after {
+      clip-path: polygon(
+        evenodd,
+        var(--c) 0,
+        100% 0,
+        calc(100% - var(--c)) 100%,
+        0 100%,
+        var(--c) 0,
+        calc(var(--c) + var(--w)) var(--w),
+        calc(var(--w) * 1.3) calc(100% - var(--w)),
+        calc(100% - var(--c) - var(--w)) calc(100% - var(--w)),
+        calc(100% - var(--w) * 1.3) var(--w),
+        calc(var(--c) + var(--w)) var(--w)
+      ) !important;
+    }
+  }
+  &[data-frame="equerres"]
+    #board
+    :is(.instrument:not(:has(.pilotHolo, .tabAlert, .tabWheel)), .tabAlert, .pad.pilotControl, .tabWheel) {
+    border-color: color-mix(in srgb, var(--edge) 35%, transparent) !important;
+    &:after {
+      --l: 18px;
+      --b: 2px;
+      background:
+        linear-gradient(var(--cyan) 0 0) 0 0 / var(--l) var(--b),
+        linear-gradient(var(--cyan) 0 0) 0 0 / var(--b) var(--l),
+        linear-gradient(var(--cyan) 0 0) 100% 0 / var(--l) var(--b),
+        linear-gradient(var(--cyan) 0 0) 100% 0 / var(--b) var(--l),
+        linear-gradient(var(--cyan) 0 0) 0 100% / var(--l) var(--b),
+        linear-gradient(var(--cyan) 0 0) 0 100% / var(--b) var(--l),
+        linear-gradient(var(--cyan) 0 0) 100% 100% / var(--l) var(--b),
+        linear-gradient(var(--cyan) 0 0) 100% 100% / var(--b) var(--l) !important;
+      background-repeat: no-repeat !important;
+    }
+  }
+
+  /* Autres tableaux : poste pilote, métiers et base standard. */
+  #board:not([data-tableau]) {
+    --hud-lit: var(--cyan);
+    --gap: 10px;
+  }
+  &[data-frame="aucun"] #board {
+    --gap: 0px;
+  }
+  #board .instrument:has(.pilotHolo) {
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  #board .instrument.blue:not(.engineering) {
+    color: var(--cyan);
+  }
+  /* Les instruments dessinés en clair gardent un écran sombre dans une cabine claire. */
+  &[data-ink="dark"] #board .instrument:not(.ornament, :has(.tabPanel, .pilotHolo)) {
+    --cyan: var(--accent-panel);
+    --pilot-soft: color-mix(in srgb, var(--accent-panel) 55%, white);
+    --txt: #eafaff;
+    --tab-mute: #93adbb !important;
+    --fill: #101c27;
+    --on: #050b10;
+    color: #eafaff;
+  }
+
+  /* Barre du haut et rangement des modules sur fond clair. */
+  &[data-ink="dark"] {
+    & body:not(.studio) header :is(button:not(#commandStatus), .brand, #place),
+    & body:not(.studio) #modBar button:not(.modDone) {
+      color: var(--txt) !important;
+      border-color: color-mix(in srgb, var(--txt) 30%, transparent) !important;
+    }
+    & header .brand b,
+    & header #pages button[aria-pressed="true"],
+    & body:not(.studio) #modBar button:is([aria-pressed="true"], [aria-expanded="true"]) {
+      color: var(--cyan) !important;
+    }
+    & header #commandStatus {
+      color: var(--tab-warm) !important;
+    }
+    & #modBar .modPalette button {
+      color: #eafaff !important;
+      border-color: #ffffff30 !important;
+    }
+    & .modGrip {
+      border-color: var(--cyan);
+    }
+    & .modFrame:not(.picked, .pinned) {
+      border-color: #10202c66;
+    }
+  }
+  & #modBar button.modDone {
+    color: var(--on) !important;
+  }
+
+  /* Titres */
+  &
+    #board[data-tableau][data-bezel="pilot"]
+    .instrument.engineering:not(.focusTile):not(:has(.pilotHolo)):not(:has(.tabWheel, .tabAlert)) {
+    padding: var(--py) var(--px) !important;
+  }
+  & #board[data-tableau][data-bezel="pilot"] .instrument:not(.ornament) > .panelName {
+    color: var(--tab-mute) !important;
+  }
+  #board .tabState {
+    top: var(--py) !important;
+    right: var(--px) !important;
+  }
+  &[data-title="bandeau"] #board[data-tableau][data-bezel="pilot"] .instrument:not(.ornament) > .panelName {
+    align-self: stretch !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: calc(-1 * var(--py)) calc(-1 * var(--px)) 4px !important;
+    padding: 7px var(--px) !important;
+    background: var(--cyan) !important;
+    color: var(--on) !important;
+  }
+  &[data-title="bandeau"] #board .tabState {
+    top: 7px !important;
+    color: var(--on) !important;
+  }
+  &[data-title="etiquette"] #board[data-tableau][data-bezel="pilot"] .instrument:not(.ornament) > .panelName {
+    align-self: flex-start !important;
+    width: auto !important;
+    padding: 3px 10px !important;
+    border-radius: min(var(--r), 12px);
+    background: color-mix(in srgb, var(--cyan) 20%, transparent) !important;
+    color: var(--cyan) !important;
+  }
+  &[data-title="majuscules"]
+    #board[data-tableau][data-bezel="pilot"]
+    .instrument:not(.ornament)
+    > .panelName {
+    text-transform: uppercase !important;
+    letter-spacing: 0.16em !important;
+    color: var(--cyan) !important;
+    font-size: 13px !important;
+  }
+
+  /* Jauges */
+  :is(.tabBar, .pilotTrack) {
+    background: color-mix(in srgb, var(--txt) 13%, transparent) !important;
+  }
+  &:not([data-gauge="segments"]) :is(.tabBar, .pilotTrack) {
+    mask: none !important;
+  }
+  &[data-gauge="pleine"] :is(.tabBar, .pilotTrack) {
+    height: 12px !important;
+    border-radius: min(var(--r), 6px);
+  }
+  &[data-gauge="fine"] :is(.tabBar, .pilotTrack) {
+    height: 3px !important;
+  }
+  &[data-gauge="points"] :is(.tabBar, .pilotTrack) {
+    height: 12px !important;
+    mask: radial-gradient(circle, #000 4.5px, transparent 5px) 0 0/17px 12px !important;
+  }
+  &[data-gauge="hachures"] :is(.tabBar, .pilotTrack) {
+    height: 16px !important;
+    mask: repeating-linear-gradient(115deg, #000 0 9px, transparent 9px 13px) !important;
+  }
+
+  /* Touches */
+  #board .pad.pilotControl:before,
+  & #board .pad.pilotControl:after {
+    display: none !important;
+  }
+  #board .pad.pilotControl,
+  & #board .tabWheel {
+    --k: var(--txt);
+    color: var(--k) !important;
+    opacity: 1 !important;
+  }
+  #board .pad.pilotControl :is(.icon, .keyname, em) {
+    color: var(--k) !important;
+    filter: none !important;
+    text-shadow: none !important;
+  }
+  #board .pad.pilotControl .icon {
+    stroke: var(--k) !important;
+  }
+  & #board .pad.pilotControl.on {
+    --k: var(--cyan);
+    border-color: var(--cyan) !important;
+    background: color-mix(in srgb, var(--cyan) 16%, transparent) !important;
+  }
+  &[data-keys="pleine"] #board .pad.pilotControl.on {
+    --k: var(--on);
+    background: var(--cyan) !important;
+  }
+  &[data-keys="physique"] #board :is(.pad.pilotControl, .tabWheel) {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--ground), #fff 27%),
+      color-mix(in srgb, var(--ground), #fff 11%) 55%,
+      color-mix(in srgb, var(--ground), #fff 5%)
+    ) !important;
+    box-shadow:
+      inset 0 2px 0 #fff4,
+      inset 0 -7px 0 #0007,
+      0 5px 9px #0009 !important;
+  }
+  &[data-keys="physique"] #board :is(.pad.pilotControl, .tabWheel):before {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    inset: 16px 30% auto !important;
+    width: auto !important;
+    height: 7px !important;
+    border: 0 !important;
+    border-radius: 4px !important;
+    background: #0009 !important;
+    box-shadow: inset 0 1px 2px #000 !important;
+    opacity: 1 !important;
+  }
+  &[data-keys="physique"] #board .pad.pilotControl.on:before {
+    background: var(--cyan) !important;
+    box-shadow: 0 0 14px var(--cyan) !important;
+  }
+  &[data-keys="ronde"] #board :is(.pad.pilotControl, .tabWheel) {
+    background: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    clip-path: none !important;
+    gap: min(12px, 5cqh) !important;
+  }
+  &[data-keys="ronde"] #board :is(.pad.pilotControl, .tabWheel):after {
+    display: none !important;
+  }
+  &[data-keys="ronde"] #board :is(.pad.pilotControl .icon, .tabWheel svg) {
+    box-sizing: border-box !important;
+    --round: min(92px, 58cqh, 62cqw);
+    flex: none !important;
+    width: var(--round) !important;
+    height: var(--round) !important;
+    padding: calc(var(--round) * 0.26) !important;
+    border-radius: 50%;
+    background: var(--fill);
+    border: var(--w) solid var(--edge);
+  }
+  &[data-keys="ronde"] #board .pad.pilotControl.on .icon {
+    background: var(--cyan);
+    color: var(--on) !important;
+    stroke: var(--on) !important;
+  }
+
+  &:not([data-keys="ronde"]) #board .tabWheel svg {
+    border: 0 !important;
+  }
+  #board .tabWheel svg {
+    max-height: none !important;
+    flex: none !important;
+    background: none !important;
+    filter: none !important;
+    border-image: none !important;
+    box-shadow: none !important;
+  }
+  &[data-ink="dark"] #board .pilotBearing {
+    color: var(--tab-mute) !important;
+  }
+  &[data-ink="dark"] #board .pilotBearing b {
+    color: var(--cyan) !important;
+    background: none !important;
+  }
+  &[data-ink="dark"] #board .holoFaces g[data-face="2"] * {
+    color: #a34d00 !important;
+  }
+  &[data-ink="dark"] #board .holoFaces g[data-face="2"] text {
+    fill: #a34d00 !important;
+  }
+  &[data-ink="dark"] #board .holoFaces g[data-face="2"] path {
+    stroke: #a34d00 !important;
+  }
+  &[data-ink="dark"] #board .pilotHolo .holoStats * {
+    color: var(--cyan) !important;
+    opacity: 1 !important;
+  }
+  &[data-ink="dark"] #board .instrument:has(.pilotHolo) * {
+    text-shadow: none !important;
+  }
+  /* Alerte : toujours rouge et lisible, quel que soit le style. */
+  #board .instrument .tabPanel.tabAlert {
+    padding: 0 var(--px) !important;
+  }
+  #board .instrument .tabPanel.tabAlert[data-state="major"] {
+    background: #c4283b !important;
+    border-color: #ff5a68 !important;
+    --edge: #ff8a94;
+  }
+  #board .tabAlert[data-state="major"] :is(strong, span) {
+    color: #fff !important;
+  }
+  /* Menus et panneaux sombres posés par-dessus : leurs couleurs ne suivent pas le fond. */
+  & body.studio,
+  & :is(#viewMenu, #wheel, #characterHud, .modPalette, .modActions, aside, dialog) {
+    --cyan: var(--accent-panel);
+    --tab-line: color-mix(in srgb, var(--accent-panel) 24%, transparent) !important;
+    --tab-mute: #93adbb !important;
+    --tab-warm: #ffb752 !important;
+    --tab-ok: #6df0b8 !important;
+    --tab-bad: #ff5a68 !important;
+  }
+  & body.studio #board {
+    --cyan: var(--accent);
+    --tab-line: var(--edge) !important;
+    --tab-mute: color-mix(in srgb, var(--txt) 62%, var(--ground)) !important;
+  }
+  &[data-ink="dark"] body.studio #board {
+    --tab-warm: #a34d00 !important;
+    --tab-ok: #0b7a4b !important;
+    --tab-bad: #c3202f !important;
+  }
+  /* Police */
+  &[data-font="condensee"] {
+    --pilot-type: Barlow, sans-serif;
+  }
+  &[data-font="mono"] {
+    --pilot-type: ShareTech, monospace;
+  }
+  &[data-font="course"] {
+    --pilot-type: Exo, sans-serif;
+  }
+  &[data-font="ronde"] {
+    --pilot-type: Manrope, sans-serif;
+  }
+  &[data-font="legere"] {
+    --pilot-type: Jost, sans-serif;
+  }
+  &[data-font="legere"] #board * {
+    font-weight: 400 !important;
+  }
+  &[data-font="condensee"] #board .tabPanel:not(.tabAlert) {
+    font-size: clamp(12px, min(6.6cqw, 12.5cqh), 22px);
+  }
+  &[data-font="condensee"] #board .instrument > .panelName {
+    font-size: clamp(11px, min(6cqw, 12cqh), 18px) !important;
+    text-transform: uppercase !important;
+  }
+  &[data-font="condensee"] #board .keyname {
+    font-size: clamp(10px, min(14cqw, 21cqh), 21px) !important;
+  }
+}

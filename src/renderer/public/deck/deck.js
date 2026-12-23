@@ -62,6 +62,7 @@ import {
 } from './workshop.js'
 import { instruments, flightFrame, fuelScale } from './flight.js'
 import { themes, themeChoice, identify } from './themes.js'
+import { checkedDesign, paintDesign } from './design.js'
 import { directions, sectors, redistribute, targetPath } from './shields.js'
 import {
   crewLayout,
@@ -195,14 +196,19 @@ function switchProfile(index) {
   render()
   return saved
 }
+let brand = 'lira'
 function applyTheme() {
   const setting = themeChoice(config.theme)
   const key = setting === 'auto' ? identify(studio ? studioContext : live ? telemetry : null) : setting
   const [name, accent, secondary, base, style] = themes[key]
   const root = document.documentElement
-  root.dataset.theme = key
-  root.dataset.finish = style
-  root.style.setProperty('--cyan', customAccent || accent)
+  brand = key
+  const design = checkedDesign(config.design)
+  // Avec un design, les formes propres au constructeur s’effacent. Ses sons restent.
+  const main = paintDesign(root, design, { themeAccent: customAccent || accent, wallpaper: config.wallpaper })
+  root.dataset.theme = design ? 'lira' : key
+  root.dataset.finish = design ? 'classic' : style
+  root.style.setProperty('--cyan', main || customAccent || accent)
   $('accent').value = customAccent || accent
   root.style.setProperty('--secondary', secondary)
   root.style.setProperty('--base', base)
@@ -296,7 +302,7 @@ function chime(flags) {
     const at = sound.currentTime + i * 0.42
     const tone = sound.createOscillator(),
       gain = sound.createGain()
-    const { ratio, wave } = timbre(document.documentElement.dataset.theme)
+    const { ratio, wave } = timbre(brand)
     tone.type = wave
     tone.frequency.value = (frequencies[flag] || 500) * ratio
     tone.frequency.setValueAtTime(tone.frequency.value, at)
@@ -2111,7 +2117,6 @@ function soundEffect(kind, item = {}, preview = false) {
   try {
     const ctx = (effectsAudio ??= new AudioContext())
     if (ctx.state === 'suspended') ctx.resume()
-    const brand = document.documentElement.dataset.theme
     const tone = timbre(brand).ratio
     if ((!item.sound || item.sound === 'relay') && kind !== 'boot')
       clack(ctx, kind, brand, volume * (preview ? 1 : strength()))
@@ -2662,6 +2667,9 @@ function place(tile, box) {
   tile.style.zIndex = Number.isInteger(box.z) && box.z > 0 && box.z <= 192 ? String(box.z) : ''
   for (const [prop, value] of Object.entries({ left: box.x, top: box.y, width: box.w, height: box.h }))
     tile.style[prop] = value + '%'
+  // Les écrans du poste pilote se touchent : un design les écarte pour poser ses cadres.
+  if (config.design && config.details[page].bezel === 'pilot')
+    for (const side of ['width', 'height']) tile.style[side] = 'calc(' + tile.style[side] + ' - var(--gap, 0px))'
 }
 function elements() {
   return config.pages[page].concat(screenList(config.details[page]))
@@ -2897,13 +2905,14 @@ window.addEventListener('blur', disarm)
 document.addEventListener('visibilitychange', disarm)
 function paint() {
   const bezel = config.details[page].bezel || 'standard'
+  const wallpaper = !config.design && config.wallpaper
   // Le tableau garde les commandes du poste pilote. Seul son habillage change.
   $('board').dataset.bezel = bezel === 'tableau' ? 'pilot' : bezel
   $('board').toggleAttribute('data-tableau', bezel === 'tableau')
   $('board').toggleAttribute('data-modules', !!config.details[page].modules)
-  $('board').classList.toggle('illustrated', !!config.wallpaper)
-  $('board').style.backgroundImage = config.wallpaper
-    ? 'linear-gradient(#05090c55,#05090c55),url("' + config.wallpaper + '")'
+  $('board').classList.toggle('illustrated', !!wallpaper)
+  $('board').style.backgroundImage = wallpaper
+    ? 'linear-gradient(#05090c55,#05090c55),url("' + wallpaper + '")'
     : ''
   $('board').classList.toggle('aligned', config.snap !== false)
   const cols = config.details[page].grid
@@ -4750,12 +4759,21 @@ if (studio) {
     const found = library.entries.findIndex((entry) => String(entry.localId) === query.get('id'))
     const entry = library.entries[found < 0 ? Number(query.get('index')) : found]
     config = entry && portable(entry.layout, symbols, colors)
+    if (entry?.layout.wallpaper) config.wallpaper = entry.layout.wallpaper
   }
   page = config?.pages[Number(query.get('page'))] ? Number(query.get('page')) : 0
   if (config) {
     draft = { layout: config, page }
     render()
   }
+  // L’atelier de design montre chaque retouche dans cet aperçu, sans rien enregistrer.
+  window.addEventListener('message', ({ source, data }) => {
+    if (!config || source !== window.parent || source === window || data?.type !== 'design') return
+    config.design = checkedDesign(data.design)
+    config.wallpaper = data.wallpaper
+    missileTest = data.alarm === true
+    render()
+  })
   // Polices, images et silhouette du vaisseau en place avant la capture.
   window.liraShot = document.fonts.ready
     .then(() => new Promise((done) => setTimeout(done, 700)))

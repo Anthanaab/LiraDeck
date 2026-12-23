@@ -62,7 +62,7 @@ const spoken = /^(?:le la les l un|pourquoi comment|ne n non|exemple phrase) /
 
 test('Aucun texte français du cockpit n’échappe à la traduction', () => {
   const screens = [
-    'App', 'components/Fuel', 'components/CommandCenter', 'components/DeckStudio', 'components/DeckVoice', 'components/CommandList',
+    'App', 'components/Fuel', 'components/CommandCenter', 'components/DeckStudio', 'components/DeckVoice', 'components/DesignStudio', 'components/CommandList',
     'components/FlightAlerts', 'components/FlightJournal', 'components/RigControls', 'components/VoiceEntry',
     'components/WindowsVoice', 'components/Settings'
   ].map((name) => 'renderer/src/' + name + '.jsx')

@@ -9,10 +9,22 @@ La page **Tableaux** montre tout ce que tu peux afficher. Un tableau est ce que 
 - **Nouveau tableau** : pars d’un modèle, choisis son nom, sa couleur, son écran et les vaisseaux avec lesquels l’utiliser.
 - **Ouvrir** affiche le tableau sur son écran.
 - **Modifier** l’ouvre dans le Studio.
+- **Design** ouvre l’atelier de design, décrit plus bas.
 - **Options** change son nom, sa couleur et ses vaisseaux, ou le supprime.
 - **Copier** crée une copie indépendante, sur le même écran ou sur un autre.
 
 Un tableau associé à un vaisseau s’affiche tout seul quand tu prends ses commandes. Un vaisseau n’appelle qu’un tableau par écran. Les profils créés avec une version précédente sont dans la même liste, sans conversion.
+
+### Atelier de design
+
+Ouvre **Tableaux → Design** sur un tableau. L’aperçu montre ce tableau avec des valeurs d’exemple et suit chaque réglage. Rien ne change avant **Enregistrer**.
+
+- **Six styles tout prêts** : Lira, Épuré, Atelier, Radar, Course et Cabine claire. **Lira** rend au tableau son apparence d’origine.
+- **Retouches** : couleurs, fond, cadres, titres, jauges, touches, police, remplissage, contour, épaisseur et lueur. **Suivre le constructeur du vaisseau** garde la couleur du vaisseau piloté. **Annuler mes retouches** revient au style choisi.
+- **Ton image** : PNG, JPEG ou WebP, 5 Mo maximum. Elle reste sur ce PC. Un écran réseau affiche le fond **Halo** à la place.
+- **Voir une alerte missile** vérifie que l’alerte ressort. Elle reste rouge dans tous les styles, et une couleur trop proche du fond est ajustée pour rester lisible.
+
+Chaque tableau garde son design. Une copie ou un export l’emporte avec lui. Sur les tableaux de métier, les titres gardent leur forme et les leviers, molettes et capots restent en place. Avec un fond clair, les instruments les plus détaillés gardent un écran sombre.
 
 ## Lira Deck Studio
 

@@ -3,6 +3,7 @@ import { pilotReadings } from './pilot.js'
 import { tableauReadings } from './tableau.js'
 import { checkedModules, showModules } from './modules.js'
 import { appearance } from './studio.js'
+import { checkedDesign } from './design.js'
 import { themeChoice } from './themes.js'
 import { validBox, grids, maxCards } from './layout.js'
 export const powerNames = {
@@ -165,7 +166,14 @@ export function portable(layout, symbols, colors) {
       }))
     }
   })
-  return { pages, details, theme: themeChoice(layout.theme), snap: layout.snap !== false }
+  const design = checkedDesign(layout.design)
+  return {
+    pages,
+    details,
+    theme: themeChoice(layout.theme),
+    ...(design ? { design } : {}),
+    snap: layout.snap !== false
+  }
 }
 
 export const mechanisms = {
