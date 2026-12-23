@@ -28,19 +28,20 @@ Chaque tableau garde son design. Une copie ou un export l’emporte avec lui. Su
 
 ## Lira Deck Studio
 
-Ouvre **Accueil → Modifier le tableau** dans la fenêtre principale ou **Studio ↗** dans une fenêtre de pilotage. Les huit miniatures restent visibles même si la fenêtre est basse. Une image montre le poste ouvert et un schéma représente sa disposition en l’absence d’image. Le numéro identifie le cockpit Lira et peut différer du numéro de l’écran dans Windows.
+Ouvre **Accueil → Modifier le tableau** dans la fenêtre principale ou **Studio ↗** dans une fenêtre de pilotage. Les huit postes sont numérotés en haut. Survole un numéro pour voir son aperçu : une image si le poste est ouvert, sinon un schéma de sa disposition. Un point signale un écran connecté. Le numéro identifie le cockpit Lira et peut différer du numéro de l’écran dans Windows.
 
 ![Le Studio et ses huit postes en démonstration](lira-deck-studio.png)
 
-- **Mes cockpits**, **Constructeurs**, **Métiers**, **Écran et rôle** et **Transférer** concernent le cockpit sélectionné. Les réglages de ces panneaux sont enregistrés immédiatement. Enregistre ou annule la disposition en cours avant de les ouvrir.
+- **Bibliothèque** réunit **Mes cockpits**, **Constructeurs**, **Métiers** et **Transférer** pour le cockpit sélectionné. Les réglages de ces panneaux sont enregistrés immédiatement. Enregistre ou annule la disposition en cours avant de les ouvrir. **Éditer** ramène au tableau.
+- **Écran**, suivi du numéro du poste, réunit la lumière, la nuit, la cadence, **Identifier**, les écrans ouverts et les écrans réseau. **Régler** y ouvre les sons, les seuils et l’équipage.
 - **Mes vaisseaux** réunit les huit postes. Le raccourci **Mes configurations** sous **Écrans et réseau** ouvre le même panneau.
 - **Tester** ouvre une copie temporaire de ta page. Essaie les boutons, change de MFD ou de page puis choisis **Retour à l’éditeur**. Tu retrouves ton brouillon. Les essais ne transmettent aucune action. La voix du jeu et les actions réseau du poste peuvent nécessiter une nouvelle autorisation.
 - **Aperçu de l’Accueil et de Mes tableaux** : une vraie image de chaque tableau. Si le tableau est fermé, elle montre des valeurs de démonstration. Lira Deck ne la dessine que lorsque sa fenêtre est au premier plan, donc jamais pendant que tu joues.
 - **Vaisseaux d’un tableau** : la liste suit Star Citizen Alpha 5.0 (décembre 2026) et se filtre avec **Chercher un vaisseau**. Un vaisseau plus récent s’ajoute dès que tu le pilotes. Son nom est gardé sur ce PC et reste proposé ensuite.
-- **Ouvrir le cockpit** lance une fenêtre de pilotage. **Démonstration** indique les valeurs fictives hors connexion. Connecte Lira au jeu depuis **Accueil → Connexion au jeu**. Toutes les fenêtres locales suivent la connexion. Les mesures périmées disparaissent pendant une reconnexion. **Déconnecter** ramène la démonstration.
+- **Ouvrir** lance une fenêtre de pilotage. **Démonstration** indique les valeurs fictives hors connexion. Connecte Lira au jeu depuis **Accueil → Connexion au jeu**. Toutes les fenêtres locales suivent la connexion. Les mesures périmées disparaissent pendant une reconnexion. **Déconnecter** ramène la démonstration.
 
 
-1. Sélectionne une miniature, puis **Identifier** pour afficher le numéro sur les vues déjà ouvertes. Choisis le profil dans la liste et la page en bas de l’éditeur. Pour créer un profil, utilise **Mes cockpits** dans le Studio.
+1. Sélectionne un numéro de poste, puis **Écran → Identifier** pour afficher le numéro sur les vues déjà ouvertes. Choisis le profil dans la liste et la page en bas de l’éditeur. Pour créer un profil, utilise **Mes cockpits** dans le Studio.
 2. Ouvre **Composants et images**. Glisse un bouton ou un instrument sur la page, ou dépose un instrument sur un MFD pour le remplacer. Ouvre **Style et son du bouton** pour choisir sa forme, doser le halo et rendre le fond transparent. Les trois couleurs différencient repos, activité et indisponibilité. Pour reprendre ces réglages, nomme le style, clique sur **Mémoriser**, puis sur **Appliquer** sur une autre touche. Le style ne change pas les affectations.
 3. Dans **Disposition**, active **Sélection multiple** ou maintiens **Ctrl** en cliquant. **Rectangle** ou **Maj + glisser** sélectionne les cartes touchées. **Grouper** crée un groupe permanent. Un clic droit permet notamment de grouper ou dissocier. Pour transférer une carte, clique sur **Copier**, sélectionne un autre poste dans le Studio et clique sur **Coller**. Le transfert entre postes exclut les commandes et images privées. Déplace la sélection ou tire une poignée pour la redimensionner. La grille attire les bords et les centres proches. Aligne les bords, égalise les espaces ou modifie les plans. **Dégager** cherche des emplacements libres en préservant les cartes verrouillées. Si la place manque, réduis les cartes ou utilise une autre page. La loupe de l’éditeur va de 100 à 200 % et ne change jamais la taille du cockpit projeté.
 4. L’éditeur utilise des instruments simulés. Les écrans locaux en pilotage et les navigateurs approuvés affichant ce cockpit prévisualisent la disposition avec leurs propres mesures. Les textes du brouillon deviennent visibles sur les écrans associés. Les images personnelles, les raccourcis et les affectations restent sur le PC hôte.
@@ -85,7 +86,7 @@ Un écran neuf s’ouvre directement sur ce tableau. Si tu utilisais déjà Lira
 
 ### Poste pilote
 
-1. Sélectionne le cockpit dans le Studio. Ouvre **Métiers → Poste pilote** pour prévisualiser les trois pages. **Installer la copie** active une copie sur ce poste uniquement. Tu peux reprendre ton ancien profil dans **Mes cockpits**.
+1. Sélectionne le cockpit dans le Studio. Ouvre **Bibliothèque → Métiers → Poste pilote** pour prévisualiser les trois pages. **Installer la copie** active une copie sur ce poste uniquement. Tu peux reprendre ton ancien profil dans **Mes cockpits**.
 2. Choisis **Mes cockpits → Thème du cockpit** pour changer le style Drake ou suivre automatiquement le constructeur. Les commandes actives s’éclairent et le voyant indique l’état reçu. Un tiret indique une valeur inconnue. **À définir** indique une action à affecter, même quand son voyant est allumé.
 3. Dans l’éditeur, clique sur **Composer**, puis choisis la zone et son nouvel instrument. Le symbole ⇄ signale un échange avec une autre zone visible. Chaque zone garde sa taille, sa teinte et sa luminosité. Pour afficher deux fois la même source, utilise **Donnée affichée** sur l’élément sélectionné. **Enregistrer** applique le brouillon. En pilotage local, le menu **MFD** mémorise le changement immédiatement.
 4. Configure les actions dans le Studio. **Copier l’action vers…** propose les autres pages du poste dont le même bouton occupe exactement la même place, utilise le même mécanisme simple ou protégé et reste libre. La copie est facultative et ne remplace aucune affectation. Les boutons restent indépendants et modifiables. Changer de page ou de source ne transmet aucune commande.
@@ -113,11 +114,11 @@ La police Chakra Petch est incluse localement sous licence SIL Open Font License
 
 ### Piloter plusieurs écrans
 
-**Lumière** et **Hz** agissent immédiatement sur le cockpit sélectionné. Une cadence basse limite les rafraîchissements sur un PC chargé. **Hz auto** laisse le Deck lire les instruments à 10 Hz sur le PC et adapte la projection aux navigateurs, jusqu’à 16 images par seconde. La fréquence des mesures du jeu et la qualité du réseau peuvent être inférieures.
+Dans **Écran**, **Lumière** et **Cadence** agissent immédiatement sur le cockpit sélectionné. Une cadence basse limite les rafraîchissements sur un PC chargé. **Hz auto** laisse le Deck lire les instruments à 10 Hz sur le PC et adapte la projection aux navigateurs, jusqu’à 16 images par seconde. La fréquence des mesures du jeu et la qualité du réseau peuvent être inférieures.
 
-**Mes vaisseaux** regroupe profils, pages, luminosités et cadences des huit postes avec les positions des fenêtres, leurs rôles et les réglages des navigateurs nommés. La disparition d’un profil ou d’une page bloque le rappel. **Nuit · tous** baisse la luminosité des huit postes. **Rétablir le jour** retrouve les valeurs précédentes. Un rappel applique les luminosités de la configuration choisie.
+**Mes vaisseaux** regroupe profils, pages, luminosités et cadences des huit postes avec les positions des fenêtres, leurs rôles et les réglages des navigateurs nommés. La disparition d’un profil ou d’une page bloque le rappel. **Nuit sur les huit postes** baisse toutes les luminosités. Désactive ce réglage pour retrouver les valeurs précédentes. Un rappel applique les luminosités de la configuration choisie.
 
-**Écrans** montre les miniatures disponibles pour le poste et les dimensions de chaque vue en pixels logiques. Clique sur les dimensions pour vérifier le rendu à ce format. Les indications de latence et d’images par seconde concernent les navigateurs connectés. Les postes fermés conservent un schéma de leur page. L’aperçu à l’échelle est une image fixe sans commande.
+**Écran → Écrans** montre les miniatures disponibles pour le poste et les dimensions de chaque vue en pixels logiques. Clique sur les dimensions pour vérifier le rendu à ce format. Les indications de latence et d’images par seconde concernent les navigateurs connectés. Les postes fermés conservent un schéma de leur page. L’aperçu à l’échelle est une image fixe sans commande.
 
 Avec les effets activés, chaque thème dispose d’un démarrage visuel et les pages apparaissent progressivement. Le réglage système de réduction des animations est respecté. Dans **Style et son du bouton**, choisis un timbre et un volume ou **Muet**. **Écouter** joue un échantillon local. Les sons en pilotage dépendent du réglage général des sons mécaniques du Deck sur PC.
 
@@ -280,7 +281,7 @@ Sélectionne le bouclier global, la vitesse, l’altitude mer, la consommation c
 
 ## Ingénierie et relecture
 
-Pour essayer les trois panneaux ensemble, ouvre **Studio → Métiers → Exemples → Ingénierie · Suivi de vol** et choisis **Installer la copie**. En simulation, touche **Impact** sous le vaisseau, puis explore les courbes à droite.
+Pour essayer les trois panneaux ensemble, ouvre **Studio → Bibliothèque → Métiers → Exemples → Ingénierie · Suivi de vol** et choisis **Installer la copie**. En simulation, touche **Impact** sous le vaisseau, puis explore les courbes à droite.
 
 - **MFD ▾ → Ingénierie** affiche la coque, les boucliers, l’hydrogène et le carburant quantique. Les courbes vont de 0 à 100 % et défilent sur une minute. Un tiret indique une valeur inconnue. Zéro reste une mesure.
 - **%/min** indique la baisse du niveau en points de réservoir par minute, sur les cinq dernières secondes disponibles. L’autonomie **≈** suppose que la consommation récente se poursuit. Il faut au moins 30 secondes continues et une consommation mesurable. Un plein ou une valeur manquante réinitialise l’estimation de ce réservoir. Un saut quantique ponctuel ne permet pas de prédire une distance.
@@ -290,7 +291,7 @@ Pour essayer les trois panneaux ensemble, ouvre **Studio → Métiers → Exempl
 
 ## Équipage et mode ingénieur
 
-Dans **Studio → Écran et rôle → Équipage et profils du PC**, sélectionne Pilote, Copilote ou Ingénieur,
+Dans **Studio → Écran → Régler → Équipage et profils du PC**, sélectionne Pilote, Copilote ou Ingénieur,
 puis **Créer le poste de ce rôle**. Les rôles proposent des dispositions et ne donnent
 aucun droit de commande. Le poste Ingénieur regroupe les courbes d’Ingénierie, les neuf circuits,
 la gestion d’énergie et six voyants indépendants. Les données absentes sont marquées —.
@@ -331,7 +332,7 @@ Dans le cockpit sur le PC hôte, fais un **clic droit** ou un **appui long** pui
 - **Verrouiller la position** protège la taille et la position d’un bouton ou d’un HUD. Un groupe qui en contient un reste fixe. Déverrouille toutes les positions pour réorganiser la page. Les repères montrent les bords et les centres alignés lorsque **Grille 2 %** est active.
 - **Copier**, **Coller** et **Dupliquer** fonctionnent aussi avec Ctrl+C, Ctrl+V et Ctrl+D hors des champs de saisie. Pour le HUD, choisis explicitement le MFD de destination. Tu peux aussi choisir **Ajouter sans remplacer** pour créer un emplacement. Les copies entre pages restent dans le même mode de jeu.
 - **Disposition et cadres → Aperçu par résolution** montre une copie statique du panneau sans commandes actives. Choisis l’un des cinq formats, du portrait à l’ultralarge.
-- Dans **Studio → Écran et rôle → Mode nuit, sons et immersion**, règle l’intensité des effets et des sons mécaniques. La veille facultative des MFD suit le signal de coupure des réacteurs. Les commandes et menus restent accessibles. Le mode d’édition lève la veille.
+- Dans **Studio → Écran → Régler → Mode nuit, sons et immersion**, règle l’intensité des effets et des sons mécaniques. La veille facultative des MFD suit le signal de coupure des réacteurs. Les commandes et menus restent accessibles. Le mode d’édition lève la veille.
 
 - Dans **Studio → Composants et images**, glisse un instrument sur un MFD pour le remplacer. Un appui remplace le MFD sélectionné. Si un bouton est sélectionné, le Deck remplace le MFD central sur une page classique ou ajoute un panneau sur une page dont tu as retiré un MFD d’origine.
 - Dans **Disposition et cadres**, choisis **Portrait** ou **Ultralarge** pour réorganiser la page, puis ajoute des équerres ou un double filet. Le choix du format de projection réseau est indépendant.
@@ -348,9 +349,9 @@ JPEG et WebP jusqu’à 5 Mo sont réduites et enregistrées sur l’appareil. L
 et voyants acceptent une icône personnelle. Les flèches Annuler et Rétablir conservent
 jusqu’à 24 modifications pendant l’édition.
 
-Dans **Studio → Écran et rôle → Mode nuit, sons et immersion**, règle **Accent de cet écran** et la luminosité pour chaque numéro de cockpit. **Suivre le thème** rétablit la couleur du constructeur. L’éditeur de boutons propose 30 icônes, dont le micro, la balise, le sas et l’intercom.
+Dans **Studio → Écran → Régler → Mode nuit, sons et immersion**, règle **Accent de cet écran** et la luminosité pour chaque numéro de cockpit. **Suivre le thème** rétablit la couleur du constructeur. L’éditeur de boutons propose 30 icônes, dont le micro, la balise, le sas et l’intercom.
 
-Dans **Studio → Écran et rôle → Mode nuit, sons et immersion**, active les sons mécaniques et les effets
+Dans **Studio → Écran → Régler → Mode nuit, sons et immersion**, active les sons mécaniques et les effets
 visuels. Les transitions d’allumage suivent le style du constructeur. Les dégâts provoquent
 un assombrissement bref au seuil de coque choisi (75 % par défaut), puis à 30 % d’intégrité. Le réglage système de réduction
 des animations est respecté. Depuis une fenêtre Deck de Lira, active le HUD transparent
@@ -401,7 +402,7 @@ Pour essayer l’effet hors jeu, choisis le nombre de faces sur l’hologramme d
   Sur un écran réseau autorisé, seuls les leviers et les poussoirs affectés peuvent agir sur le jeu.
 - Les MFD **Énergie** et **Alimentation** sont en lecture seule en jeu.
   Les répartitions et les commutateurs de circuit sont disponibles en simulation.
-- Dans **Studio → Écran et rôle → Mode nuit, sons et immersion**, règle la luminosité de 20 à 100 %
+- Dans **Studio → Écran → Régler → Mode nuit, sons et immersion**, règle la luminosité de 20 à 100 %
   par emplacement de cockpit local. Le bouton Jour / nuit rappelle tes deux niveaux, initialement 100 et 35 %.
   Les sons sont facultatifs par écran. Les clics mécaniques et les alertes suivent le constructeur choisi.
   Pour écouter un bouton, sélectionne-le dans le Studio et utilise **Son du bouton → Écouter**.
@@ -411,7 +412,7 @@ Pour essayer l’effet hors jeu, choisis le nombre de faces sur l’hologramme d
 
 ## Thèmes par constructeur
 
-Dans **Studio → Mes cockpits**, laisse le thème en automatique pour utiliser le constructeur du vaisseau,
+Dans **Studio → Bibliothèque → Mes cockpits**, laisse le thème en automatique pour utiliser le constructeur du vaisseau,
 puis son modèle ou son nom si nécessaire. Si aucun des 16 constructeurs ne correspond,
 le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
@@ -475,7 +476,7 @@ Une seule fenêtre parle sur le PC hôte, même avec plusieurs écrans. L’ouve
 
 ## Alimentation, voyants et alertes
 
-Dans **Studio → Écran et rôle → Seuils visuels de cet écran**, règle les niveaux de chacune des quatre jauges de 1 à 95 %. Ces réglages s’appliquent au bandeau, aux bips et à Ingénierie. Les seuils de la voix et du journal de vol sont indépendants.
+Dans **Studio → Écran → Régler → Seuils visuels de cet écran**, règle les niveaux de chacune des quatre jauges de 1 à 95 %. Ces réglages s’appliquent au bandeau, aux bips et à Ingénierie. Les seuils de la voix et du journal de vol sont indépendants.
 
 Un impact éclaire les quatre bords de l’écran. Le bord clair indique la face probable quand elle est connue. Les impacts rapprochés prolongent la lueur sans répéter les flashs en rafale. Le contour pulse en orange dès qu’un bouclier passe sous le seuil et devient rouge si la coque atteint 30 % ou moins. Dans **Mode nuit, sons et immersion**, règle l’intensité, désactive le contour ou coupe les animations. Lira respecte la réduction des animations du système. Le bouton **☾** du Deck bascule entre deux luminosités mémorisées par numéro de cockpit. Le seuil entre nuit et jour se situe à 45 %. Dans le navigateur déporté, utilise **Jour / nuit** dans les options, puis **Terminer**. Ses réglages restent propres au navigateur.
 

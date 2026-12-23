@@ -1,12 +1,10 @@
-## Lira Deck 0.2.1 · ton cockpit, ton style
+## Lira Deck 0.2.2 · un Studio rangé et plus de commandes vocales
 
-Tes tableaux gardent leur apparence tant que tu ne choisis pas un autre style.
-
-- **Atelier de design** : dans **Tableaux**, le bouton **Design** ouvre un atelier avec un aperçu en direct.
-- **Six styles prêts à l’emploi** : Lira, Épuré, Atelier, Radar, Course et Cabine claire.
-- **Tout se règle** : couleurs, fond, cadres, titres, jauges, touches et police. Tu peux aussi mettre ta propre image en fond ou suivre la couleur du constructeur de ton vaisseau.
-- **Toujours lisible** : les couleurs s’ajustent pour garder les textes nets, et l’alerte missile reste rouge dans tous les styles.
-- **Correction** : le tableau de vol s’affiche de nouveau dans **Modifier le tableau**.
+- **Studio plus clair** : le haut de l’écran passe de quatre lignes à deux, et ton tableau gagne en place. Les huit postes sont des numéros, avec un aperçu au survol.
+- **Tout est regroupé** : **Bibliothèque** réunit tes cockpits, les constructeurs, les métiers et le transfert. Le bouton **Écran** réunit la lumière, la nuit, la cadence, les écrans ouverts, les sons et l’équipage. Aucune fonction n’a disparu.
+- **55 commandes vocales de plus** : dans **Boutons et voix**, **Ajouter des commandes** ouvre une liste rangée par thème, comme demander l’atterrissage, lancer le saut quantique ou passer en minage. Chacune a déjà sa phrase, que tu peux modifier.
+- **Adaptée à ta partie** : une fois connecté, la liste ne garde que les commandes proposées par le jeu. Tes commandes actuelles ne changent pas.
+- **Correction** : sur l’accueil, le bouton **Garder mes vols** ne colle plus au lien voisin.
 
 Le partage réseau et la voix comme entrée de jeu sont expérimentaux et restent à confirmer auprès de CIG.
 

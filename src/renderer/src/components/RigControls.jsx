@@ -140,7 +140,6 @@ export function RigControls({ model, draft, notice, reload, screens, onToggle })
   }
   return (
     <details
-      name="deck-options"
       className="rigControls"
       onToggle={(event) => onToggle(event.currentTarget.open)}
     >

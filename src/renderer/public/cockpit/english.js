@@ -864,8 +864,8 @@ export const TEXTS = {
   'Sans sérif': 'Sans serif',
   Condensée: 'Condensed',
   'Donnée affichée': 'Displayed data',
-  'Charge, carburants et autonomie estimée après 30 s de mesures. Les seuils se règlent dans Profils → Écran et rôle.':
-    'Charge, fuel and estimated endurance after 30 s of measurements. Thresholds are set in Profiles → Screen and role.',
+  'Charge, carburants et autonomie estimée après 30 s de mesures. Les seuils se règlent dans Studio → Écran → Régler.':
+    'Charge, fuel and estimated endurance after 30 s of measurements. Thresholds are set in Studio → Screen → Adjust.',
   'Relecture de la dernière minute en mémoire. En pilotage, fais glisser le curseur pour remonter le temps.':
     'Replay of the last minute in memory. While flying, drag the slider to go back in time.',
   'Silhouette 3D': '3D silhouette',

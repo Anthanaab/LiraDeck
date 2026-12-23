@@ -7,46 +7,48 @@ import { rigLibrary } from '../lib/rigs.js'
 import { useT } from '../lib/i18n.js'
 const slots = Array.from({ length: 8 }, (_, i) => i + 1)
 
-function Mini({ screen, active, onClick, preview, monitor }) {
-  const t = useT()
-  const { slot, page } = screen
+function shownPage({ screen, preview }) {
   const entry = screen.book.entries[preview?.active] || screen.entry
   const layout = preview?.layout || entry.layout
-  const index = preview?.page ?? page
-  const d = layout.details[index]
+  const index = preview?.page ?? screen.page
+  return { entry, layout, index, detail: layout.details[index] }
+}
+// Aperçu affiché sous le numéro survolé.
+function PostPreview({ screen, preview, monitor }) {
+  const t = useT()
+  const { entry, layout, index, detail } = shownPage({ screen, preview })
   return (
-    <button aria-pressed={active} onClick={onClick} title={t.deckName(entry.name) + ' · ' + t.deckName(d.name)}>
-      <span>0{slot}</span>
-      <b>{t.deckName(entry.name)}</b>
-      <i aria-hidden="true">
+    <div className="studioPeek" aria-hidden="true">
+      <b>
+        {screen.slot} · {t.deckName(entry.name)}
+      </b>
+      <div className="studioPeekView">
         {monitor?.image ? (
           <img alt="" src={monitor.image} />
         ) : (
-          <>
-            {d.boxes.map(
-              (box, i) =>
-                !d.hidden?.includes(i) && (
-                  <i
-                    key={i}
-                    style={{
-                      left: box.x + '%',
-                      top: box.y + '%',
-                      width: box.w + '%',
-                      height: box.h + '%',
-                      zIndex: box.z || 0
-                    }}
-                    className={i < layout.pages[index].length ? 'key' : ''}
-                  />
-                )
-            )}
-          </>
+          detail.boxes.map(
+            (box, i) =>
+              !detail.hidden?.includes(i) && (
+                <i
+                  key={i}
+                  style={{
+                    left: box.x + '%',
+                    top: box.y + '%',
+                    width: box.w + '%',
+                    height: box.h + '%',
+                    zIndex: box.z || 0
+                  }}
+                  className={i < layout.pages[index].length ? 'key' : ''}
+                />
+              )
+          )
         )}
-      </i>
-      <small>{t.deckName(d.name) || 'Page ' + (index + 1)}</small>
+      </div>
+      <small>{t.deckName(detail.name) || 'Page ' + (index + 1)}</small>
       <small className="studioStatus" data-state={monitor?.status || 'Déconnecté'}>
         {t.message(monitor?.status || 'Déconnecté')}
       </small>
-    </button>
+    </div>
   )
 }
 export function DeckStudio({ request, onSlot, close, clients, data }) {
@@ -59,18 +61,20 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
   const [mode, setMode] = useState('edit')
   const [category, setCategory] = useState('personal')
   const [ships, setShips] = useState(false)
+  const [panel, setPanel] = useState(false) // réglages de l’écran
+  const [peek, setPeek] = useState(0)
+  const resume = useRef(null) // catégorie à rouvrir après un changement de poste
   function closeShips() {
     dialog.current.querySelector('.rigControls').open = false
   }
+  function openLibrary(tab) {
+    closeShips()
+    setPanel(false)
+    send('library', { tab })
+  }
   function libraryButton(tab, label) {
     return (
-      <button
-        aria-pressed={!ships && mode === 'profiles' && category === tab}
-        onClick={() => {
-          closeShips()
-          send('library', { tab })
-        }}
-      >
+      <button aria-pressed={category === tab} onClick={() => openLibrary(tab)}>
         {t(label)}
       </button>
     )
@@ -202,6 +206,18 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
       window.removeEventListener('storage', changed)
     }
   }, [])
+  // Un clic à côté ferme les réglages de l’écran, y compris dans l’éditeur (iframe).
+  useEffect(() => {
+    if (!panel) return
+    const outside = (e) => !e.target.closest?.('.studioScreen') && setPanel(false)
+    const blurred = () => document.activeElement === frame.current && setPanel(false)
+    document.addEventListener('pointerdown', outside)
+    window.addEventListener('blur', blurred)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      window.removeEventListener('blur', blurred)
+    }
+  }, [panel])
   function send(command, payload = {}) {
     frame.current?.contentWindow.postMessage({ type: 'studio', command, ...payload }, '*')
   }
@@ -259,6 +275,24 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
           : t('Écran mis à jour.')
     )
   }
+  const editing = mode === 'edit' && !ships
+  const libraryOpen = mode === 'profiles' && !ships
+  const monitorOf = (n) =>
+    monitors.find((m) => m.slot === n && m.image) || monitors.find((m) => m.slot === n)
+  const status = (
+    <output role="status">
+      {t.message(notice) ||
+        (ships
+          ? t('Configurations multi-écrans')
+          : mode === 'profiles'
+            ? t('Cockpit {slot} · réglages enregistrés immédiatement', { slot })
+            : mode === 'test'
+              ? t('Test local · aucun envoi au jeu')
+              : draft
+                ? t('Aperçu en direct · commandes suspendues')
+                : '')}
+    </output>
+  )
   return createPortal(
     <dialog
       className="studioShell"
@@ -267,7 +301,8 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault()
-        if (ships) closeShips()
+        if (panel) setPanel(false)
+        else if (ships) closeShips()
         else if (mode !== 'edit') send('back')
         else leave(close)
       }}
@@ -276,250 +311,308 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
         <strong>
           DECK <span>STUDIO</span>
         </strong>
-        <span className="studioSource" data-live={inGame && mode !== 'test'}>
-          {mode === 'test'
-            ? t('Démonstration')
-            : inGame
-              ? t('Connecté au jeu') + (liveModel ? ' · ' + liveModel : '')
-              : t('Démonstration')}
-        </span>
-        <output role="status">
-          {t.message(notice) ||
-            (ships && t('Configurations multi-écrans')) ||
-            (mode === 'profiles'
-              ? t('Cockpit {slot} · réglages enregistrés immédiatement', { slot })
-              : mode === 'test'
-                ? t('Test local · aucun envoi au jeu')
-                : draft
-                  ? t('Aperçu en direct · commandes suspendues')
-                  : t('Cockpit {slot} · valeurs d’exemple', { slot }))}
-        </output>
-        {ships ? (
+        {mode !== 'test' && (
           <>
-            <button className="studioApply" onClick={closeShips}>
+            <div className="studioPosts" role="group" aria-label={t('Postes')} onMouseLeave={() => setPeek(0)}>
+              {screens.map((s) => {
+                const name = t.deckName(shownPage({ screen: s, preview: s.slot === slot ? draft : null }).entry.name)
+                return (
+                  <button
+                    key={s.slot}
+                    aria-pressed={s.slot === slot}
+                    aria-label={t('Cockpit {slot} · {name}', { slot: s.slot, name })}
+                    data-state={monitorOf(s.slot)?.status}
+                    onMouseEnter={() => setPeek(s.slot)}
+                    onFocus={(e) => e.currentTarget.matches(':focus-visible') && setPeek(s.slot)}
+                    onBlur={() => setPeek(0)}
+                    onClick={() => {
+                      setPeek(0)
+                      if (slot === s.slot) return
+                      const tab = libraryOpen ? category : null
+                      leave(() => {
+                        resume.current = tab
+                        setSlot(s.slot)
+                      })
+                    }}
+                  >
+                    {s.slot}
+                  </button>
+                )
+              })}
+              {screens[peek - 1] && (
+                <PostPreview
+                  screen={screens[peek - 1]}
+                  monitor={monitorOf(peek)}
+                  preview={peek === slot ? draft : null}
+                />
+              )}
+            </div>
+            {current && (
+              <select
+                aria-label={t('Profil du cockpit')}
+                disabled={!editing}
+                value={draft?.active ?? (current.book.entries[shown] ? shown : current.book.active)}
+                onChange={(e) => {
+                  if (!draft || confirm(t('Remplacer le brouillon par ce profil ?')))
+                    send('profile', { index: Number(e.target.value) })
+                }}
+              >
+                {current.book.entries.map((entry, i) => (
+                  <option key={i} value={i}>
+                    {t.deckName(entry.name)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </>
+        )}
+        <span className="studioSource" data-live={inGame && mode !== 'test'}>
+          {inGame && mode !== 'test'
+            ? t('Connecté au jeu') + (liveModel ? ' · ' + liveModel : '')
+            : t('Démonstration')}
+        </span>
+        {mode === 'test' ? (
+          <>
+            {status}
+            <button className="studioApply" onClick={() => send('back')}>
               {t('Retour à l’éditeur')}
             </button>
-            <button onClick={() => leave(close)}>{t('Fermer')}</button>
           </>
-        ) : mode === 'edit' ? (
+        ) : (
           <>
-            <button onClick={() => send('compose')}>{t('Composer')}</button>
-            <button onClick={() => send('test')}>{t('Tester')}</button>
-            <button disabled={!draft} onClick={() => send('cancel')}>
+            <button disabled={!draft || !editing} onClick={() => send('cancel')}>
               {t('Annuler')}
             </button>
-            <button className="studioApply" disabled={!draft} onClick={() => send('save')}>
+            <button className="studioApply" disabled={!draft || !editing} onClick={() => send('save')}>
               {t('Enregistrer')}
             </button>
             <button onClick={() => leave(close)}>{t('Fermer')}</button>
           </>
-        ) : (
-          <button className="studioApply" onClick={() => send('back')}>
-            {t('Retour à l’éditeur')}
-          </button>
         )}
-      </div>
-      <div className="studioFleet">
-        {screens.map((s) => (
-          <Mini
-            key={s.slot}
-            screen={s}
-            active={s.slot === slot}
-            monitor={
-              monitors.find((m) => m.slot === s.slot && m.image) || monitors.find((m) => m.slot === s.slot)
-            }
-            preview={s.slot === slot ? draft : null}
-            onClick={() => {
-              if (slot !== s.slot) leave(() => setSlot(s.slot))
-            }}
-          />
-        ))}
       </div>
       {current && (
         <>
           <div className="studioTools">
-            {libraryButton('personal', 'Mes cockpits')}
-            {libraryButton('brands', 'Constructeurs')}
-            {libraryButton('models', 'Métiers')}
-            <RigControls
-              model={liveModel}
-              screens={screens}
-              draft={draft || mode !== 'edit'}
-              notice={setNotice}
-              reload={reload}
-              onToggle={(open) => {
-                setShips(open)
-                if (open && mode === 'profiles') send('back')
-              }}
-            />
-            {libraryButton('display', 'Écran et rôle')}
-            {libraryButton('transfer', 'Transférer')}
-            <button className="launchDeck" onClick={() => window.api.starCitizen.openDeck(slot)}>
-              {t('Ouvrir le cockpit {slot}', { slot })} ↗
-            </button>
-          </div>
-          <div className="studioControls">
-            <select
-              aria-label={t('Profil du cockpit')}
-              value={draft?.active ?? (current.book.entries[shown] ? shown : current.book.active)}
-              onChange={(e) => {
-                if (!draft || confirm(t('Remplacer le brouillon par ce profil ?')))
-                  send('profile', { index: Number(e.target.value) })
-              }}
-            >
-              {current.book.entries.map((entry, i) => (
-                <option key={i} value={i}>
-                  {t.deckName(entry.name)}
-                </option>
-              ))}
-            </select>
-            <button onClick={() => send('identify')}>{t('Identifier {slot}', { slot })}</button>
-            <label>
-              {t('Lumière')}{' '}
-              <input
-                type="range"
-                min="20"
-                max="100"
-                value={current.brightness}
-                onChange={(e) => display('', e.target.value)}
+            <div className="studioTabs">
+              <button
+                aria-pressed={editing}
+                onClick={() => {
+                  closeShips()
+                  if (mode === 'profiles') send('back')
+                }}
+              >
+                {t('Éditer')}
+              </button>
+              <button
+                aria-pressed={libraryOpen && category !== 'display'}
+                onClick={() => openLibrary(category === 'display' ? 'personal' : category)}
+              >
+                {t('Bibliothèque')}
+              </button>
+              <RigControls
+                model={liveModel}
+                screens={screens}
+                draft={draft || mode !== 'edit'}
+                notice={setNotice}
+                reload={reload}
+                onToggle={(open) => {
+                  setShips(open)
+                  if (open && mode === 'profiles') send('back')
+                }}
               />
-              {current.brightness} %
-            </label>
-            <select
-              aria-label={t('Cadence maximale du cockpit')}
-              value={current.hz}
-              onChange={(e) => display('-hz', e.target.value)}
-            >
-              <option value={0}>{t('Hz auto')}</option>
-              {[4, 8, 10, 16].map((hz) => (
-                <option key={hz} value={hz}>
-                  {hz} Hz
-                </option>
-              ))}
-            </select>
-            <button aria-pressed={night} onClick={toggleNight} title={t('Synchroniser les huit cockpits')}>
-              {night ? t('Rétablir le jour') : t('Nuit · tous')}
-            </button>
-
-            <details className="viewSizes" name="deck-options">
-              <summary>{t('Écrans · {count}', { count: station.length })}</summary>
-              <div>
-                <b>{t('Cockpit {slot} · aperçu à l’échelle', { slot })}</b>
-                {station.length === 0 && (
-                  <p>{t('Ouvre un Deck ou associe un navigateur pour obtenir sa résolution.')}</p>
-                )}
-                {localMonitor && (
-                  <button
-                    className="toggleHud"
-                    onClick={() => window.api.starCitizen.studioOverlay(slot, !localMonitor.overlay)}
+            </div>
+            {status}
+            {editing && (
+              <>
+                <button onClick={() => send('compose')}>{t('Composer')}</button>
+                <button onClick={() => send('test')}>{t('Tester')}</button>
+              </>
+            )}
+            <div className="studioScreen">
+              <button
+                aria-expanded={panel}
+                aria-pressed={libraryOpen && category === 'display'}
+                onClick={() => setPanel(!panel)}
+              >
+                {t('Écran {slot}', { slot })} ▾
+              </button>
+              <div className="studioPanel" hidden={!panel}>
+                <label>
+                  <span>{t('Lumière')}</span>
+                  <input
+                    type="range"
+                    min="20"
+                    max="100"
+                    value={current.brightness}
+                    onChange={(e) => display('', e.target.value)}
+                  />
+                  <span>{current.brightness} %</span>
+                </label>
+                <label>
+                  <span>{t('Nuit sur les huit postes')}</span>
+                  <input type="checkbox" role="switch" checked={night} onChange={toggleNight} />
+                </label>
+                <label>
+                  <span>{t('Cadence')}</span>
+                  <select
+                    aria-label={t('Cadence maximale du cockpit')}
+                    value={current.hz}
+                    onChange={(e) => display('-hz', e.target.value)}
                   >
-                    {localMonitor.overlay ? t('Masquer le HUD transparent') : t('Afficher le HUD transparent')}
-                  </button>
-                )}
-                {station.map((m, i) => (
-                  <section key={i}>
-                    {m.image && <img src={m.image} alt={t('Vue de {name}', { name: t.message(m.name) })} />}
-                    <span>
-                      {t.message(m.name)} · {t.message(m.status)}{' '}
-                      {m.remote ? ' · ' + (m.latency ?? '—') + ' ms · ' + t('{rate} i/s', { rate: m.rate ?? '—' }) : ''}
-                    </span>
+                    <option value={0}>{t('Hz auto')}</option>
+                    {[4, 8, 10, 16].map((hz) => (
+                      <option key={hz} value={hz}>
+                        {hz} Hz
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="studioLine">
+                  <span>{t('Afficher son numéro en grand')}</span>
+                  <button onClick={() => send('identify')}>{t('Identifier {slot}', { slot })}</button>
+                </div>
+                <div className="studioLine">
+                  <span>{t('Sons, seuils et équipage')}</span>
+                  <button onClick={() => openLibrary('display')}>{t('Régler')}</button>
+                </div>
+                <details className="viewSizes" name="screen-lists">
+                  <summary>{t('Écrans · {count}', { count: station.length })}</summary>
+                  <div>
+                    <b>{t('Cockpit {slot} · aperçu à l’échelle', { slot })}</b>
+                    {station.length === 0 && (
+                      <p>{t('Ouvre un Deck ou associe un navigateur pour obtenir sa résolution.')}</p>
+                    )}
+                    {localMonitor && (
+                      <button
+                        className="toggleHud"
+                        onClick={() => window.api.starCitizen.studioOverlay(slot, !localMonitor.overlay)}
+                      >
+                        {localMonitor.overlay ? t('Masquer le HUD transparent') : t('Afficher le HUD transparent')}
+                      </button>
+                    )}
+                    {station.map((m, i) => (
+                      <section key={i}>
+                        {m.image && <img src={m.image} alt={t('Vue de {name}', { name: t.message(m.name) })} />}
+                        <span>
+                          {t.message(m.name)} · {t.message(m.status)}{' '}
+                          {m.remote ? ' · ' + (m.latency ?? '—') + ' ms · ' + t('{rate} i/s', { rate: m.rate ?? '—' }) : ''}
+                        </span>
+                        <button
+                          disabled={!m.viewport}
+                          onClick={() => {
+                            setPanel(false)
+                            send('size', { viewport: m.viewport })
+                          }}
+                        >
+                          {m.viewport?.replace('x', ' × ') || t('En attente')}
+                        </button>
+                      </section>
+                    ))}
                     <button
-                      disabled={!m.viewport}
-                      onClick={(e) => {
-                        e.currentTarget.closest('details').open = false
-                        send('size', { viewport: m.viewport })
+                      onClick={() => {
+                        setPanel(false)
+                        send('size')
                       }}
                     >
-                      {m.viewport?.replace('x', ' × ') || t('En attente')}
+                      {t('Formats courants')}
                     </button>
-                  </section>
-                ))}
-                <button
-                  onClick={(e) => {
-                    e.currentTarget.closest('details').open = false
-                    send('size')
-                  }}
-                >
-                  {t('Formats courants')}
-                </button>
+                  </div>
+                </details>
+                {connected.length > 0 && (
+                  <details name="screen-lists" className="studioNetwork">
+                    <summary>{t('Réseau · {count}', { count: connected.length })}</summary>
+                    <div>
+                      <b>{t('Écrans approuvés')}</b>
+                      <p>
+                        {t('Changer de cockpit retire les droits de commande de cet écran. Une page imposée remplace le libre choix du navigateur.')}
+                      </p>
+                      {connected.map((c, i) => (
+                        <section key={c.id}>
+                          <b>{c.name || t('Écran {n}', { n: i + 1 })}</b>
+                          <small>
+                            {c.page == null ? t('En pause') : c.page ? 'Page ' + c.page : t('Jauges')} ·{' '}
+                            {c.latency ?? '—'} ms · {t('{rate} i/s', { rate: c.rate ?? '—' })} {c.limited ? '· ' + t('Éco') : ''}
+                          </small>
+                          <select
+                            data-sc-slot={c.id}
+                            aria-label={t('Poste réseau {n}', { n: i + 1 })}
+                            value={c.slot}
+                            onChange={(e) => assign(c, 'slot', Number(e.target.value))}
+                          >
+                            {slots.map((n) => (
+                              <option key={n} value={n}>
+                                Cockpit {n}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            disabled={!!draft}
+                            aria-label={t('Page réseau {n}', { n: i + 1 })}
+                            value={c.pin || 0}
+                            onChange={(e) => assign(c, 'page', Number(e.target.value))}
+                          >
+                            <option value="0">{t('Page libre')}</option>
+                            {screens[c.slot - 1].entry.layout.details.map((page, j) => (
+                              <option key={j} value={j + 1}>
+                                {j + 1} · {t.deckName(page.name)}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            aria-label={t('Cadence réseau {n}', { n: i + 1 })}
+                            value={c.fps}
+                            onChange={(e) => assign(c, 'fps', Number(e.target.value))}
+                          >
+                            {[8, 12, 16].map((n) => (
+                              <option key={n} value={n}>
+                                {t('{n} i/s max.', { n })}
+                              </option>
+                            ))}
+                          </select>
+                        </section>
+                      ))}
+                    </div>
+                  </details>
+                )}
+                <small>
+                  {peers.length
+                    ? peers
+                        .map(
+                          (c) =>
+                            (c.name || t('Réseau')) +
+                            ' · ' +
+                            (c.latency ?? '—') +
+                            ' ms · ' +
+                            t('{rate} i/s', { rate: c.rate ?? '—' }) +
+                            (c.limited ? ' · ' + t('Éco') : '')
+                        )
+                        .join(' / ')
+                    : t('Aucun écran réseau')}
+                </small>
               </div>
-            </details>
-            {connected.length > 0 && (
-              <details name="deck-options" className="studioNetwork">
-                <summary>{t('Réseau · {count}', { count: connected.length })}</summary>
-                <div>
-                  <b>{t('Écrans approuvés')}</b>
-                  <p>
-                    {t('Changer de cockpit retire les droits de commande de cet écran. Une page imposée remplace le libre choix du navigateur.')}
-                  </p>
-                  {connected.map((c, i) => (
-                    <section key={c.id}>
-                      <b>{c.name || t('Écran {n}', { n: i + 1 })}</b>
-                      <small>
-                        {c.page == null ? t('En pause') : c.page ? 'Page ' + c.page : t('Jauges')} ·{' '}
-                        {c.latency ?? '—'} ms · {t('{rate} i/s', { rate: c.rate ?? '—' })} {c.limited ? '· ' + t('Éco') : ''}
-                      </small>
-                      <select
-                        data-sc-slot={c.id}
-                        aria-label={t('Poste réseau {n}', { n: i + 1 })}
-                        value={c.slot}
-                        onChange={(e) => assign(c, 'slot', Number(e.target.value))}
-                      >
-                        {slots.map((n) => (
-                          <option key={n} value={n}>
-                            Cockpit {n}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        disabled={!!draft}
-                        aria-label={t('Page réseau {n}', { n: i + 1 })}
-                        value={c.pin || 0}
-                        onChange={(e) => assign(c, 'page', Number(e.target.value))}
-                      >
-                        <option value="0">{t('Page libre')}</option>
-                        {screens[c.slot - 1].entry.layout.details.map((page, j) => (
-                          <option key={j} value={j + 1}>
-                            {j + 1} · {t.deckName(page.name)}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        aria-label={t('Cadence réseau {n}', { n: i + 1 })}
-                        value={c.fps}
-                        onChange={(e) => assign(c, 'fps', Number(e.target.value))}
-                      >
-                        {[8, 12, 16].map((n) => (
-                          <option key={n} value={n}>
-                            {t('{n} i/s max.', { n })}
-                          </option>
-                        ))}
-                      </select>
-                    </section>
-                  ))}
-                </div>
-              </details>
-            )}
-            <small>
-              {peers.length
-                ? peers
-                    .map(
-                      (c) =>
-                        (c.name || t('Réseau')) +
-                        ' · ' +
-                        (c.latency ?? '—') +
-                        ' ms · ' +
-                        t('{rate} i/s', { rate: c.rate ?? '—' }) +
-                        (c.limited ? ' · ' + t('Éco') : '')
-                    )
-                    .join(' / ')
-                : t('Aucun écran réseau')}
-            </small>
+            </div>
+            <button
+              className="launchDeck"
+              aria-label={t('Ouvrir le cockpit {slot}', { slot })}
+              onClick={() => window.api.starCitizen.openDeck(slot)}
+            >
+              {t('Ouvrir')} ↗
+            </button>
           </div>
+          {libraryOpen && category !== 'display' && (
+            <div className="studioLibrary">
+              {libraryButton('personal', 'Mes cockpits')}
+              {libraryButton('brands', 'Constructeurs')}
+              {libraryButton('models', 'Métiers')}
+              {libraryButton('transfer', 'Transférer')}
+            </div>
+          )}
           <iframe
             ref={frame}
             onLoad={() => {
               loadContext()
+              if (resume.current) send('library', { tab: resume.current })
+              resume.current = null
               // Demandé depuis « Mes tableaux » : ouvrir ce tableau, même s’il n’est pas affiché.
               if (target?.board && target.slot === slot) send('board', { id: target.board })
               if (target?.slot === slot && Number.isInteger(target.index)) send('select', target)

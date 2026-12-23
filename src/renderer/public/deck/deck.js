@@ -3682,7 +3682,7 @@ function inspector() {
     if (item.source === 20 || item.source === 21) {
       $('fields').append(
         item.source === 20
-          ? 'Charge, carburants et autonomie estimée après 30 s de mesures. Les seuils se règlent dans Profils → Écran et rôle.'
+          ? 'Charge, carburants et autonomie estimée après 30 s de mesures. Les seuils se règlent dans Studio → Écran → Régler.'
           : 'Relecture de la dernière minute en mémoire. En pilotage, fais glisser le curseur pour remonter le temps.'
       )
       return

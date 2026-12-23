@@ -425,7 +425,7 @@ server.addService(
     const studio = p.locator('.studioShell')
     await studio.frameLocator('iframe').locator('body.studio.editing').waitFor()
     await p.waitForFunction(() =>
-      document.querySelector('.studioControls select')?.selectedOptions[0]?.text === 'Chasse'
+      document.querySelector('.studioTop select')?.selectedOptions[0]?.text === 'Chasse'
     )
     await studio.getByRole('button', { name: 'Fermer', exact: true }).click()
     await p.getByRole('heading', { name: 'Mes tableaux' }).waitFor()
