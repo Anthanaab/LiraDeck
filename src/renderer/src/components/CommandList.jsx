@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { actionName, readyPhrases, suggestedAction } from '../../../shared/readyCommands.js'
+import { actionName, moreActions, moreGroups, readyActions, readyPhrases, suggestedAction } from '../../../shared/readyCommands.js'
 import { micButton } from '../lib/micButton.js'
 import { micLabel, micReady } from '../lib/dictation.js'
 import { useT } from '../lib/i18n.js'
@@ -23,6 +23,8 @@ export default function CommandList({
   turnOff,
   off,
   setOff,
+  extra,
+  setExtra,
   rename,
   buttons,
   onDetails,
@@ -33,19 +35,19 @@ export default function CommandList({
   const { stt, language } = settings
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState(null)
-  const [everything, setEverything] = useState(false)
+  const [adding, setAdding] = useState(false)
   const lines = useMemo(() => {
     const spoken = new Map(rows.map((row) => [row.action, row]))
     const known = new Set([...spoken.keys(), ...buttons.list.map((b) => b.action).filter(Boolean)])
-    for (const action of off) if (!connected || catalog.has(action)) known.add(action)
-    if (everything) for (const action of catalog) known.add(action)
+    for (const action of [...readyActions, ...off]) if (!connected || catalog.has(action)) known.add(action)
+    for (const action of extra) known.add(action)
     return [...known].map((action) => ({
       action,
       name: actionName(action, language),
       row: spoken.get(action),
       links: buttons.list.filter((b) => b.action === action)
     }))
-  }, [rows, buttons.list, off, connected, everything, language, catalog.size])
+  }, [rows, buttons.list, off, extra, connected, language, catalog.size])
   const shown = lines.filter(({ action, name, row, links }) =>
     plain([name, action, row?.phrase, ...(row?.aliases || []), ...links.map((b) => t.deckName(b.label))].join(' ')).includes(
       plain(search.trim())
@@ -150,13 +152,24 @@ export default function CommandList({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        {connected && (
-          <label>
-            <input type="checkbox" checked={everything} onChange={(e) => setEverything(e.target.checked)} />{' '}
-            {t('Toutes les actions du jeu ({count})', { count: catalog.size })}
-          </label>
-        )}
+        <button
+          className="secondary"
+          aria-expanded={adding}
+          aria-controls="command-more"
+          onClick={() => setAdding(!adding)}
+        >
+          {adding ? t('Fermer la liste') : t('Ajouter des commandes')}
+        </button>
       </div>
+      {adding && (
+        <MoreCommands
+          known={new Set(lines.map((line) => line.action))}
+          catalog={catalog}
+          connected={connected}
+          language={language}
+          onAdd={(action) => setExtra([...extra, action])}
+        />
+      )}
       <div className="command-rows" role="table" aria-label={t('Boutons et voix')}>
         <div role="row" className="command-row command-head">
           <span role="columnheader">{t('Commande')}</span>
@@ -199,24 +212,39 @@ export default function CommandList({
                     <button
                       className="phrase-link"
                       aria-label={t('Retirer la phrase · {name}', { name })}
-                      onClick={() => setOff([...off, action])}
+                      onClick={() =>
+                        extra.includes(action) ? setExtra(extra.filter((x) => x !== action)) : setOff([...off, action])
+                      }
                     >
                       {t('Retirer')}
                     </button>
                   )}
                 </>
               ) : (
-                <button
-                  className="phrase-link"
-                  aria-label={t('Ajouter une phrase · {name}', { name })}
-                  onClick={() =>
-                    off.includes(action) && readyPhrases(action).length
-                      ? setOff(off.filter((x) => x !== action))
-                      : setEditing(action)
-                  }
-                >
-                  {t('Ajouter une phrase')}
-                </button>
+                <>
+                  <button
+                    className="phrase-link"
+                    aria-label={t('Ajouter une phrase · {name}', { name })}
+                    onClick={() =>
+                      off.includes(action) && readyPhrases(action).length
+                        ? setOff(off.filter((x) => x !== action))
+                        : moreActions.includes(action) && !extra.includes(action)
+                          ? setExtra([...extra, action])
+                          : setEditing(action)
+                    }
+                  >
+                    {t('Ajouter une phrase')}
+                  </button>
+                  {extra.includes(action) && (
+                    <button
+                      className="phrase-link"
+                      aria-label={t('Retirer la commande · {name}', { name })}
+                      onClick={() => setExtra(extra.filter((x) => x !== action))}
+                    >
+                      {t('Retirer')}
+                    </button>
+                  )}
+                </>
               )}
             </span>
             <span role="cell">
@@ -246,6 +274,67 @@ export default function CommandList({
           ? t('Cette liste vient du jeu. Tu peux dire la phrase un peu autrement, par exemple « Allumer mes phares ».')
           : t('Commandes courantes. La liste exacte arrivera du jeu quand tu seras connecté.')}
       </p>
+    </section>
+  )
+}
+
+// Commandes prêtes à ajouter, puis le reste du catalogue quand le jeu est connecté.
+function MoreCommands({ known, catalog, connected, language, onAdd }) {
+  const t = useT()
+  const [search, setSearch] = useState('')
+  const wanted = plain(search.trim())
+  const ready = new Set([...readyActions, ...moreActions])
+  const groups = [
+    ...moreGroups.map((group) => ({
+      name: t(group.name),
+      actions: group.actions.filter((action) => !connected || catalog.has(action))
+    })),
+    { name: t('Autres actions du jeu, sans phrase prête'), actions: [...catalog].filter((action) => !ready.has(action)) }
+  ]
+    .map(({ name, actions }) => ({
+      name,
+      items: actions
+        .filter((action) => !known.has(action))
+        .map((action) => ({ action, label: actionName(action, language), phrases: readyPhrases(action, language) }))
+        .filter(({ action, label, phrases }) => plain([label, action, ...phrases].join(' ')).includes(wanted))
+    }))
+    .filter((group) => group.items.length)
+  return (
+    <section id="command-more" className="command-more" aria-label={t('Commandes à ajouter')}>
+      <input
+        className="search-control"
+        type="search"
+        aria-label={t('Chercher une commande à ajouter')}
+        placeholder={t('Chercher une commande à ajouter…')}
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      <div className="command-more-list">
+        {groups.map(({ name, items }) => (
+          <div key={name} role="group" aria-label={name}>
+            <h3>{name}</h3>
+            <ul>
+              {items.map(({ action, label, phrases }) => (
+                <li key={action}>
+                  <span>
+                    <b title={action}>{label}</b>
+                    <small>{phrases.length ? '« ' + phrases[0] + ' »' : t('Phrase à écrire')}</small>
+                  </span>
+                  <button className="secondary" aria-label={t('Ajouter · {name}', { name: label })} onClick={() => onAdd(action)}>
+                    {t('Ajouter')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {!groups.length && <p className="work-hint">{t('Aucune commande à ajouter.')}</p>}
+      </div>
+      {!connected && (
+        <p className="work-hint">
+          {t('Une fois connecté, Lira Deck ne garde que les commandes proposées par le jeu et affiche ses autres actions.')}
+        </p>
+      )}
     </section>
   )
 }

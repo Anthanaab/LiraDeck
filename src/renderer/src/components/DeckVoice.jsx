@@ -88,7 +88,7 @@ export default function DeckVoice({
   const offered = controls ? controls.actions.map((a) => a.name).join(' ') : null
   const personal = useMemo(() => effective(profiles, slot, selectedModel), [profiles, slot, selectedModel])
   const all = useMemo(
-    () => withReady(personal, offered === null ? null : offered.split(' '), settings.language, ready.off),
+    () => withReady(personal, offered === null ? null : offered.split(' '), settings.language, ready.off, ready.extra),
     [personal, offered, settings.language, ready]
   )
   const rows = ready.on ? all : personal
@@ -467,6 +467,8 @@ export default function DeckVoice({
         turnOff={turnOff}
         off={ready.off}
         setOff={(off) => setReady(saveReady({ ...ready, off }))}
+        extra={ready.extra}
+        setExtra={(extra) => setReady(saveReady({ ...ready, extra }))}
         rename={rename}
         buttons={buttons}
         onDetails={onDetails}

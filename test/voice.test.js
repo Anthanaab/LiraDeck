@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createVoice, voiceConsent } from '../src/main/starcitizen/voice.js'
 import { dictionary, looseKey, phraseKey, spokenAction } from '../src/shared/deckVoice.js'
-import { readyActions, readyPhrases, suggestedAction, withReady } from '../src/shared/readyCommands.js'
+import { EN } from '../src/renderer/src/lib/i18n.js'
+import { actionName, moreActions, moreGroups, readyActions, readyPhrases, suggestedAction, withReady } from '../src/shared/readyCommands.js'
 import { createControls } from '../src/main/starcitizen/actions.js'
 const action = 'v_lights'
 const text = 'Allume les phares'
@@ -238,6 +239,41 @@ test('Phrases prêtes · la liste du jeu, le choix du joueur et ses retraits pas
   // Un bouton qui couperait les boucliers ou l’énergie n’est jamais relié d’office.
   for (const label of ['Boucliers', 'Énergie', 'Puissance', 'Armement', 'Cible', ''])
     assert.equal(suggestedAction(label), null)
+})
+test('Commandes ajoutées · les 22 de base restent, chaque ajout a un nom et une phrase sans ambiguïté', () => {
+  assert.equal(readyActions.length, 22)
+  assert.equal(new Set([...readyActions, ...moreActions]).size, readyActions.length + moreActions.length)
+  for (const language of ['fr', 'en']) {
+    assert.deepEqual(withReady([], null, language).map((r) => r.action), readyActions)
+    const owners = new Map()
+    const labels = new Set()
+    for (const name of [...readyActions, ...moreActions]) {
+      assert(!labels.has(actionName(name, language)), name)
+      labels.add(actionName(name, language))
+    }
+    for (const name of moreActions)
+      for (const phrase of readyPhrases(name, language)) {
+        assert(!owners.has(looseKey(phrase)), phrase)
+        owners.set(looseKey(phrase), name)
+      }
+    // Tout ajouter à la fois reste un dictionnaire valide.
+    const all = dictionary(withReady([], null, language, [], moreActions))
+    for (const name of moreActions)
+      for (const phrase of readyPhrases(name, language)) assert.equal(spokenAction(all, 'Lira', phrase), name, phrase)
+  }
+  for (const { name } of moreGroups) assert(Object.hasOwn(EN, name), name)
+  for (const name of ['v_self_destruct', 'v_eject', 'v_emergency_exit']) assert(!moreActions.includes(name))
+})
+test('Commandes ajoutées · l’action exacte passe avant la bascule, seulement si le jeu la propose', () => {
+  const extra = ['v_open_all_doors', 'emote_wave']
+  const said = (offered, line) =>
+    spokenAction(dictionary(withReady([], offered, 'fr', [], extra)), 'Lira', line)
+  const both = ['v_toggle_all_doors', 'v_open_all_doors', 'emote_wave']
+  assert.equal(said(both, 'Ouvre les portes'), 'v_open_all_doors')
+  assert.equal(said(both, 'Ferme les portes'), 'v_toggle_all_doors')
+  assert.equal(said(['v_toggle_all_doors'], 'Ouvre les portes'), 'v_toggle_all_doors')
+  const own = [{ action: 'v_autre', phrase: 'Ouvre les portes', aliases: [] }]
+  assert.deepEqual(withReady(own, both, 'fr', [], extra).map((r) => r.action), ['v_autre', 'v_toggle_all_doors'])
 })
 test('Accord de réactivation · conservé, retirable, refusé par défaut', () => {
   const file = join(mkdtempSync(join(tmpdir(), 'lira-')), 'voix.json')

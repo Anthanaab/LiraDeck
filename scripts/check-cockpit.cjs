@@ -737,6 +737,31 @@ server.addService(
       await click('Voix du jeu')
     }
     await checkVoice(false)
+    // Hors connexion : 22 commandes de base, une commande ajoutée puis retirée.
+    {
+      await click('Boutons et voix')
+      await click('Mes commandes')
+      const list = p.locator('.command-list')
+      const rows = list.locator('.command-row:not(.command-head)')
+      const start = await rows.count()
+      assert.equal(start, 22)
+      await click('Ajouter des commandes')
+      if (process.env.LIRA_MORE_SCREENSHOT) await p.screenshot({ path: process.env.LIRA_MORE_SCREENSHOT })
+      await list.getByLabel('Chercher une commande à ajouter').fill('ouvrir les portes')
+      await list.getByRole('button', { name: 'Ajouter · Ouvrir les portes' }).click()
+      await list.getByText('Aucune commande à ajouter.').waitFor()
+      await click('Fermer la liste')
+      assert.equal(await rows.count(), start + 1)
+      const added = rows.filter({ hasText: 'Ouvrir les portes' })
+      await added.getByText('« Ouvre les portes »').waitFor()
+      if (process.env.LIRA_MORE_SCREENSHOT) {
+        await added.scrollIntoViewIfNeeded()
+        await p.screenshot({ path: process.env.LIRA_MORE_SCREENSHOT.replace('.png', '-ajoutee.png') })
+      }
+      await added.getByRole('button', { name: /Retirer la phrase/ }).click()
+      assert.equal(await rows.count(), start)
+      console.log('Commandes · liste à ajouter, ajout et retrait, base inchangée')
+    }
     await openVoice()
     await click('Réglages de la voix →')
     await p.evaluate(() => {

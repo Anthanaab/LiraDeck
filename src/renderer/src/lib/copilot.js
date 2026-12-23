@@ -30,13 +30,15 @@ export function readProfiles() {
   }
 }
 // Phrases proposées d’office : acceptées une fois, puis retirées une à une au besoin.
+// `extra` garde les commandes ajoutées depuis la liste.
 const readyKey = 'lira-voice-ready'
 export function readReady() {
   try {
-    const { on, off } = JSON.parse(localStorage.getItem(readyKey))
-    return { on: on === true, off: Array.isArray(off) ? off.filter((x) => typeof x === 'string') : [] }
+    const { on, off, extra } = JSON.parse(localStorage.getItem(readyKey))
+    const names = (value) => (Array.isArray(value) ? value.filter((x) => typeof x === 'string') : [])
+    return { on: on === true, off: names(off), extra: names(extra) }
   } catch {
-    return { on: false, off: [] }
+    return { on: false, off: [], extra: [] }
   }
 }
 export function saveReady(value) {

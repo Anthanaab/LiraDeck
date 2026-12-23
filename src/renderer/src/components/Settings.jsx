@@ -6,6 +6,7 @@ import { useT } from '../lib/i18n.js'
 import { micSample, samples as shipSamples, shipVoices } from '../../../shared/shipVoice.js'
 import { blobToFloat32Mono16k, dataUrlToBlob, startRecording, beep } from '../lib/mic.js'
 import { readyActions, readyPhrases } from '../../../shared/readyCommands.js'
+import { readReady } from '../lib/copilot.js'
 import { dictate, micReady, onWindows, noService } from '../lib/dictation.js'
 
 // Convertit un e.code (touche physique) en token d'accélérateur Electron valide.
@@ -236,7 +237,7 @@ export default function Settings({ settings, onSave, initial='general' }) {
       const audio = await blobToFloat32Mono16k(blob)
       setSttTest((s) => ({ ...s, status: t('Transcription…') }))
       const text = await dictate(audio, draft.stt, {
-        phrases: readyActions.flatMap((action) => readyPhrases(action, draft.language))
+        phrases: [...readyActions, ...readReady().extra].flatMap((action) => readyPhrases(action, draft.language))
       })
       setSttTest({
         running: false,

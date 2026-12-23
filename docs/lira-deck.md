@@ -180,6 +180,13 @@ Les voyants seuls restent en lecture seule. Configure les molettes et les sélec
 
 Les formulations proches sont acceptées, par exemple « Allumer mes phares » pour « Allume les phares ». Une négation, une condition ou une phrase plus longue n’envoie rien. Certaines actions du jeu sont des bascules : « Éteins les phares » les allume s’ils sont déjà éteints.
 
+**Ajouter des commandes** ouvre une liste rangée par thème : vol, atterrissage et saut, énergie, portes et éclairage, modes et poste. Chaque commande a déjà son nom et sa phrase, que tu peux modifier. Les 22 commandes de base restent en place et **Retirer** enlève un ajout.
+
+- Une commande ajoutée fait exactement ce qu’elle dit. Avec **Ouvrir les portes**, « Ouvre les portes » n’est plus une bascule et ne les referme jamais.
+- Une fois connecté, la liste ne garde que les commandes proposées par le jeu. Ses autres actions, comme les emotes, apparaissent à la fin et attendent que tu écrives une phrase.
+- N’ajoute que ce que tu utilises : moins il y a de phrases proches, mieux le moteur vocal de Windows les distingue.
+- L’autodestruction, l’éjection et la sortie d’urgence n’ont pas de phrase prête.
+
 ### Réglages détaillés
 
 Ouvre **Boutons et voix → Voix du jeu** ou **Accueil → Phrases vocales**. Les associations existantes sont conservées dans le profil commun. Choisis le **Poste vocal** que tu pilotes. Le profil de ce cockpit remplace les actions que tu personnalises. Le profil du modèle exact sur ce poste est prioritaire. Les autres actions restent héritées. Si tu supprimes une personnalisation, la version héritée revient.

@@ -1137,3 +1137,55 @@ dialog.voice-entry::backdrop {
   flex-basis: 100%;
   color: #fcd34d;
 }
+
+/* Liste des commandes à ajouter, au-dessus des commandes déjà en place. */
+.command-more {
+  margin: 6px 0 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--studio-border);
+  border-radius: 12px;
+  background: #0f1d28;
+}
+.command-more .search-control {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--studio-border);
+  border-radius: 9px;
+  background: #0b1620;
+}
+.command-more-list {
+  max-height: 380px;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+.command-more h3 {
+  margin: 14px 0 4px;
+  color: #9eb3c8;
+  font-size: 13px;
+}
+.command-more ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 0 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.command-more li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 4px;
+  border-top: 1px solid var(--studio-border);
+}
+.command-more li b,
+.command-more li small {
+  display: block;
+}
+.command-more li small {
+  color: #9eb3c8;
+  font-size: 12px;
+}
