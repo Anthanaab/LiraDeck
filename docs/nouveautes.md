@@ -1,9 +1,9 @@
-## Lira Deck 0.2.3 · les vrais cockpits en image
+## Lira Deck 0.2.4 · partage tes designs
 
-- **De vraies images partout** : dans le Studio, **Mes cockpits**, les constructeurs, les métiers, les vaisseaux et les exemples montrent le vrai rendu de chaque cockpit à la place d’un dessin. Le détail d’un modèle montre toutes ses pages.
-- **Survol des postes** : passe sur un numéro en haut du Studio pour voir le vrai cockpit de cet écran, même s’il est fermé.
-- **Sans gêner le jeu** : les images d’un cockpit fermé utilisent des valeurs de démonstration et ne sont dessinées que lorsque la fenêtre de Lira Deck est au premier plan.
-- **Correction** : un double-clic sur **Installer** ne risque plus d’activer un autre cockpit.
+- **Copier le code** : dans **Tableaux → Design**, copie ton design sous la forme d’une ligne `LIRA1-…` à envoyer à un autre joueur. Il la colle dans son atelier et voit le résultat aussitôt.
+- **Exporter le fichier** : pour partager aussi ton image de fond, que le code ne contient pas.
+- **Sans risque pour tes tableaux** : un design reçu ne change que l’apparence, jamais les boutons ni les vaisseaux. Il n’est gardé qu’avec **Enregistrer**, et un code abîmé est refusé.
+- **Sans serveur en ligne** : le partage passe seulement par ton message ou ton fichier. Le nom du tableau n’y figure pas.
 
 Le partage réseau et la voix comme entrée de jeu sont expérimentaux et restent à confirmer auprès de CIG.
 
