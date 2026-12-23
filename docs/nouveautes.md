@@ -1,10 +1,9 @@
-## Lira Deck 0.2.2 · un Studio rangé et plus de commandes vocales
+## Lira Deck 0.2.3 · les vrais cockpits en image
 
-- **Studio plus clair** : le haut de l’écran passe de quatre lignes à deux, et ton tableau gagne en place. Les huit postes sont des numéros, avec un aperçu au survol.
-- **Tout est regroupé** : **Bibliothèque** réunit tes cockpits, les constructeurs, les métiers et le transfert. Le bouton **Écran** réunit la lumière, la nuit, la cadence, les écrans ouverts, les sons et l’équipage. Aucune fonction n’a disparu.
-- **55 commandes vocales de plus** : dans **Boutons et voix**, **Ajouter des commandes** ouvre une liste rangée par thème, comme demander l’atterrissage, lancer le saut quantique ou passer en minage. Chacune a déjà sa phrase, que tu peux modifier.
-- **Adaptée à ta partie** : une fois connecté, la liste ne garde que les commandes proposées par le jeu. Tes commandes actuelles ne changent pas.
-- **Correction** : sur l’accueil, le bouton **Garder mes vols** ne colle plus au lien voisin.
+- **De vraies images partout** : dans le Studio, **Mes cockpits**, les constructeurs, les métiers, les vaisseaux et les exemples montrent le vrai rendu de chaque cockpit à la place d’un dessin. Le détail d’un modèle montre toutes ses pages.
+- **Survol des postes** : passe sur un numéro en haut du Studio pour voir le vrai cockpit de cet écran, même s’il est fermé.
+- **Sans gêner le jeu** : les images d’un cockpit fermé utilisent des valeurs de démonstration et ne sont dessinées que lorsque la fenêtre de Lira Deck est au premier plan.
+- **Correction** : un double-clic sur **Installer** ne risque plus d’activer un autre cockpit.
 
 Le partage réseau et la voix comme entrée de jeu sont expérimentaux et restent à confirmer auprès de CIG.
 

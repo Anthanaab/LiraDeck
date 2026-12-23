@@ -53,7 +53,7 @@ Ouvre **Accueil → Modifier le tableau** dans la fenêtre principale ou **Studi
 
 Dans **Accueil → Modifier le tableau**, sélectionne le numéro du poste à équiper. Les modèles sont intégrés à Lira Deck et disponibles hors connexion. Aucun téléchargement ni fichier JSON à préparer.
 
-![Bibliothèque des constructeurs dans le Studio au format tablette](lira-deck-constructeurs.png)
+![Bibliothèque des constructeurs dans le Studio](lira-deck-constructeurs.png)
 
 | Rubrique | Contenu |
 | --- | --- |
