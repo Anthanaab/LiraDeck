@@ -153,6 +153,9 @@
   display: grid;
   gap: 6px;
 }
+.boardDialog input[type='search'] {
+  margin-top: 12px;
+}
 .boardShips {
   max-height: 290px;
   margin-top: 10px;
