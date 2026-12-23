@@ -7,20 +7,33 @@ permissions:
 jobs:
   essai:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: |
-          Get-WindowsCapability -Online -Name 'Language.*fr-FR*' | Format-Table Name,State
-          Get-WindowsCapability -Online -Name 'Language.*en-US*' | Format-Table Name,State
-          foreach ($n in 'Language.Basic~~~fr-FR~0.0.1.0','Language.Speech~~~fr-FR~0.0.1.0','Language.Speech~~~en-US~0.0.1.0') { try { Add-WindowsCapability -Online -Name $n | Out-String } catch { "$n : $_" } }
-          Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Speech\Recognizers\Tokens','HKLM:\SOFTWARE\Microsoft\Speech_OneCore\Recognizers\Tokens' -ErrorAction SilentlyContinue | % Name
-        timeout-minutes: 15
-        continue-on-error: true
+          $c="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+          & "$c\csc.exe" /nologo /codepage:65001 /optimize /target:exe /out:LiraEcoute.exe /r:"$c\WPF\System.Speech.dll" native\LiraEcoute.cs
+          if ($LASTEXITCODE) { exit 1 }
+      - run: node essai/essai.mjs en
+        if: always()
+  francais:
+    runs-on: windows-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: |
           $c="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
           & "$c\csc.exe" /nologo /codepage:65001 /optimize /target:exe /out:LiraEcoute.exe /r:"$c\WPF\System.Speech.dll" native\LiraEcoute.cs
           if ($LASTEXITCODE) { exit 1 }
-      - run: node essai/essai.mjs
+      - run: |
+          Get-WindowsCapability -Online -Name 'Language.*fr-FR*' | Format-Table Name,State
+          Get-WindowsCapability -Online -Name 'Language.*en-US*' | Format-Table Name,State
+          foreach ($n in 'Language.Speech~~~fr-FR~0.0.1.0') { try { Add-WindowsCapability -Online -Name $n | Out-String } catch { "$n : $_" } }
+          Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Speech\Recognizers\Tokens','HKLM:\SOFTWARE\Microsoft\Speech_OneCore\Recognizers\Tokens' -ErrorAction SilentlyContinue | % Name
+        timeout-minutes: 55
+        continue-on-error: true
+      - run: node essai/essai.mjs fr

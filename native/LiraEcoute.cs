@@ -11,6 +11,7 @@ using System.Text;
 
 static class LiraEcoute
 {
+    static float DecoyWeight = 0.5f;
     static readonly CultureInfo Point = CultureInfo.InvariantCulture;
 
     static void Say(params string[] parts)
@@ -32,6 +33,7 @@ static class LiraEcoute
     static int Main(string[] args)
     {
         string wanted = args.Length > 0 ? args[0] : "fr";
+        if (args.Length > 1) DecoyWeight = float.Parse(args[1], Point);
         RecognizerInfo choice = SpeechRecognitionEngine.InstalledRecognizers()
             .FirstOrDefault(r => r.Culture.TwoLetterISOLanguageName == wanted);
         if (choice == null)
@@ -72,7 +74,9 @@ static class LiraEcoute
         {
             GrammarBuilder builder = new GrammarBuilder(new Choices(phrases));
             builder.Culture = culture;
-            engine.LoadGrammar(new Grammar(builder));
+            engine.LoadGrammar(new Grammar(builder) { Name = "commandes" });
+            // La dictée libre capte ce qui n’est pas une commande, au lieu de la forcer.
+            engine.LoadGrammar(new DictationGrammar { Name = "autre", Weight = DecoyWeight });
         }
         Say("phrases", phrases.Length.ToString(Point));
     }
@@ -88,13 +92,25 @@ static class LiraEcoute
         using (MemoryStream stream = new MemoryStream(wav))
         {
             engine.SetInputToWaveStream(stream);
-            RecognitionResult result;
-            // Une prise peut contenir un bruit avant la commande.
-            for (int i = 0; i < 4 && (result = engine.Recognize()) != null; i++) heard.Add(result);
+            // Une prise peut contenir un bruit avant la commande. Le moteur signale la fin
+            // du son par une erreur : ce qui a déjà été entendu reste valable.
+            for (int i = 0; i < 4; i++)
+            {
+                try
+                {
+                    RecognitionResult result = engine.Recognize();
+                    if (result != null) heard.Add(result);
+                    else if (stream.Position >= stream.Length) break;
+                }
+                catch (InvalidOperationException)
+                {
+                    break;
+                }
+            }
             engine.SetInputToNull();
         }
         RecognitionResult best = heard.OrderByDescending(r => r.Confidence).FirstOrDefault();
         if (best == null) Say("none", id);
-        else Say("heard", id, best.Confidence.ToString("0.000", Point), Pack(best.Text), heard.Count.ToString(Point));
+        else Say(best.Grammar.Name == "autre" ? "other" : "heard", id, best.Confidence.ToString("0.000", Point), Pack(best.Text), heard.Count.ToString(Point));
     }
 }
