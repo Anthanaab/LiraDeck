@@ -385,15 +385,15 @@ export default function Settings({ settings, onSave, initial='general' }) {
             className="input"
           >
             <option value="">{t('Choisir un service…')}</option>
-            <option value="windows">{t('Windows · gratuit, sur ce PC, sans compte ⭐')}</option>
-            <option value="groq">{t('Groq — Whisper turbo (en ligne, rapide, niveau gratuit)')}</option>
+            <option value="groq">{t('Groq · recommandé, en ligne, rapide, niveau gratuit ⭐')}</option>
+            <option value="windows">{t('Windows · gratuit, sur ce PC, sans compte')}</option>
             <option value="openai">{t('OpenAI — Whisper (payant)')}</option>
             <option value="openrouter">{t('OpenRouter — via un modèle audio (ex. Gemini)')}</option>
             <option value="custom">{t('Personnalisé (compatible API OpenAI)')}</option>
           </select>
           <p className="mt-1 text-xs text-lira-muted">
             {onWindows(draft.stt)
-              ? t('Ta voix reste sur ce PC. Windows reconnaît tes phrases de « Boutons et voix », pas une dictée libre.')
+              ? t('Ta voix reste sur ce PC. Windows reconnaît tes phrases de « Boutons et voix », pas une dictée libre. Groq se trompe moins, avec une clé gratuite.')
               : t('Ce choix s’applique aux commandes vocales, au copilote et aux essais. Chaque prise audio est envoyée au service choisi.')}
           </p>
           {onWindows(draft.stt) && windowsEar && (

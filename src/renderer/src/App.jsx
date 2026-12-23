@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import Boards from './components/Boards.jsx'
 import CommandCenter from './components/CommandCenter.jsx'
 import Settings from './components/Settings.jsx'
-import { IconFuel, LogoMark, IconBolt, IconGallery, IconSliders } from './components/Icons.jsx'
+import { IconFuel, LogoMark, IconBolt, IconFlights, IconGallery, IconSliders } from './components/Icons.jsx'
 import { applySettingsPatch } from '../../shared/settingsPatch.js'
 import { I18nProvider, translate, useT } from './lib/i18n.js'
 import ReactMarkdown from 'react-markdown'
@@ -150,21 +150,22 @@ export default function App() {
           </a>
         </div>
       )}
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
       {/* Barre latérale de navigation */}
-      <nav aria-label="Lira Deck" className="lira-rail flex w-[72px] overflow-y-auto flex-col items-center gap-1 border-r border-lira-border bg-lira-panel py-4">
-        <div className="mb-4 text-lira-accent" title="Lira Deck">
+      <nav aria-label="Lira Deck" className="lira-rail">
+        <div className="rail-logo" title="Lira Deck">
           <LogoMark /><b className="rail-brand">LIRA<span>DECK</span></b>
         </div>
-        <NavButton active={view === 'fuel'} onClick={() => setView('fuel')} label="Cockpit" Icon={IconFuel} />
+        <NavButton active={view === 'fuel'} onClick={() => setView('fuel')} label={t('Accueil')} Icon={IconFuel} />
         <NavButton active={view === 'boards'} onClick={() => setView('boards')} label={t('Tableaux')} Icon={IconGallery} />
-        <NavButton active={view === 'commands'} onClick={() => showCommands()} label={t('Commandes')} Icon={IconBolt} badge={voiceOn && t('Voix')} />
+        <NavButton active={view === 'commands'} onClick={() => showCommands()} label={t('Boutons et voix')} Icon={IconBolt} badge={voiceOn && t('Voix')} />
+        <NavButton active={view === 'flights'} onClick={() => setView('flights')} label={t('Vols')} Icon={IconFlights} />
         <NavButton active={view === 'settings'} onClick={() => openSettings()} label={t('Réglages')} Icon={IconSliders} />
-        {version && <div className="mt-auto pt-2 text-[9px] text-lira-muted">v{version}</div>}
+        {version && <small>v{version}</small>}
       </nav>
 
-      <main className="flex-1 overflow-hidden">
-        {view === 'fuel' && <Fuel studioRequest={studioRequest} consumed={requestStudio} onBack={setView} alerts={alerts} onCommands={showCommands} />}
+      <main className="min-h-0 flex-1 overflow-hidden">
+        {(view === 'fuel' || view === 'flights') && <Fuel page={view} onFlights={() => setView('flights')} studioRequest={studioRequest} consumed={requestStudio} onBack={setView} alerts={alerts} onCommands={showCommands} />}
         {view === 'boards' && (
           <Boards
             onEdit={(board) => {
@@ -232,25 +233,10 @@ function NavButton({ active, onClick, label, Icon, badge }) {
       aria-current={active ? "page" : undefined}
       aria-label={label}
       title={badge ? label + ' · ' + badge : label}
-      className={`group relative flex h-14 w-14 flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
-        active
-          ? 'bg-lira-accent/10 text-lira-accent'
-          : 'text-lira-muted hover:bg-lira-border/30 hover:text-lira-text'
-      }`}
     >
-      {/* Barre d'accent active (style HUD) */}
-      <span
-        className={`absolute left-0 top-1/2 h-6 w-0.5 -translate-y-1/2 rounded-r bg-lira-accent transition-opacity ${
-          active ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
-      {badge && (
-        <span className="absolute right-1 top-1 rounded-full bg-lira-accent2/20 px-1 text-[8px] font-semibold uppercase leading-tight text-lira-accent2">
-          {badge}
-        </span>
-      )}
       <Icon />
-      <span className="text-[9px] font-medium uppercase tracking-wide">{label}</span>
+      <span>{label}</span>
+      {badge && <small>{badge}</small>}
     </button>
   )
 }

@@ -16,14 +16,14 @@ Un tableau associé à un vaisseau s’affiche tout seul quand tu prends ses com
 
 ## Lira Deck Studio
 
-Ouvre **Cockpit → Éditeur de cockpits · Studio** dans la fenêtre principale ou **Studio ↗** dans une fenêtre de pilotage. Les huit miniatures restent visibles même si la fenêtre est basse. Une image montre le poste ouvert et un schéma représente sa disposition en l’absence d’image. Le numéro identifie le cockpit Lira et peut différer du numéro de l’écran dans Windows.
+Ouvre **Accueil → Modifier le tableau** dans la fenêtre principale ou **Studio ↗** dans une fenêtre de pilotage. Les huit miniatures restent visibles même si la fenêtre est basse. Une image montre le poste ouvert et un schéma représente sa disposition en l’absence d’image. Le numéro identifie le cockpit Lira et peut différer du numéro de l’écran dans Windows.
 
 ![Le Studio et ses huit postes en démonstration](lira-deck-studio.png)
 
 - **Mes cockpits**, **Constructeurs**, **Métiers**, **Écran et rôle** et **Transférer** concernent le cockpit sélectionné. Les réglages de ces panneaux sont enregistrés immédiatement. Enregistre ou annule la disposition en cours avant de les ouvrir.
 - **Mes vaisseaux** réunit les huit postes. Le raccourci **Mes configurations** sous **Écrans et réseau** ouvre le même panneau.
 - **Tester** ouvre une copie temporaire de ta page. Essaie les boutons, change de MFD ou de page puis choisis **Retour à l’éditeur**. Tu retrouves ton brouillon. Les essais ne transmettent aucune action. La voix du jeu et les actions réseau du poste peuvent nécessiter une nouvelle autorisation.
-- **Ouvrir le cockpit** lance une fenêtre de pilotage. **Démonstration** indique les valeurs fictives hors connexion. Connecte Lira au jeu depuis **Cockpit → Poste de pilotage**. Toutes les fenêtres locales suivent la connexion. Les mesures périmées disparaissent pendant une reconnexion. **Déconnecter** ramène la démonstration.
+- **Ouvrir le cockpit** lance une fenêtre de pilotage. **Démonstration** indique les valeurs fictives hors connexion. Connecte Lira au jeu depuis **Accueil → Connexion au jeu**. Toutes les fenêtres locales suivent la connexion. Les mesures périmées disparaissent pendant une reconnexion. **Déconnecter** ramène la démonstration.
 
 
 1. Sélectionne une miniature, puis **Identifier** pour afficher le numéro sur les vues déjà ouvertes. Choisis le profil dans la liste et la page en bas de l’éditeur. Pour créer un profil, utilise **Mes cockpits** dans le Studio.
@@ -36,7 +36,7 @@ Ouvre **Cockpit → Éditeur de cockpits · Studio** dans la fenêtre principale
 
 ### Bibliothèque de cockpits
 
-Dans **Cockpit → Éditeur de cockpits · Studio**, sélectionne le numéro du poste à équiper. Les modèles sont intégrés à Lira Deck et disponibles hors connexion. Aucun téléchargement ni fichier JSON à préparer.
+Dans **Accueil → Modifier le tableau**, sélectionne le numéro du poste à équiper. Les modèles sont intégrés à Lira Deck et disponibles hors connexion. Aucun téléchargement ni fichier JSON à préparer.
 
 ![Bibliothèque des constructeurs dans le Studio au format tablette](lira-deck-constructeurs.png)
 
@@ -110,7 +110,7 @@ Dans **Réseau**, visible quand un navigateur est approuvé pour les cockpits, c
 
 En pilotage, double-clique ou touche deux fois la surface d’un instrument, en dehors de ses commandes. Utilise **Retour au cockpit** ou répète le geste pour revenir. Le navigateur agrandit son image localement. Les zones d’action sont retirées pendant le zoom. Les autres écrans conservent leur vue.
 
-Active **Commandes → Voix du jeu → Questions au copilote**, puis utilise ton raccourci micro depuis n’importe quelle page. « Lira » est facultatif, au début ou à la fin de la phrase.
+Active **Boutons et voix → Voix du jeu → Questions au copilote**, puis utilise ton raccourci micro depuis n’importe quelle page. « Lira » est facultatif, au début ou à la fin de la phrase.
 
 - « Lira, combien de temps je peux encore voler ? » utilise la consommation mesurée d’hydrogène.
 - « Lira, quel est l’état de mon vaisseau ? » donne un bilan des instruments disponibles.
@@ -121,11 +121,11 @@ Active **Commandes → Voix du jeu → Questions au copilote**, puis utilise ton
 
 ![Affectation du bouton Phares et accès à sa phrase vocale](lira-deck-commandes.png)
 
-1. Dans **Commandes → Boutons du cockpit**, choisis le cockpit, le profil et la page.
+1. Dans **Boutons et voix → Boutons du cockpit**, choisis le cockpit, le profil et la page.
 2. Recherche un bouton par nom ou identifiant. Saisis un identifiant API connu hors jeu. En jeu, après autorisation, choisis une action proposée par la session. Une molette a deux affectations et un sélecteur en a une par cran. Un voyant seul indique un état.
 3. Clique sur **Enregistrer l’affectation** pour actualiser le profil sur ce PC sans exécuter l’action. Le Deck en pilotage récupère les affectations du profil ouvert. Termine d’abord toute édition ouverte dans le Studio. Pour retirer une affectation, efface le champ puis enregistre.
 4. Clique sur **Ajouter une phrase vocale** ou sur la phrase existante pour ouvrir la fiche de la même action dans **Voix du jeu**. La sélection du cockpit de travail ne change ni la touche micro ni le poste vocal.
-5. Dans **Cockpit → Éditeur de cockpits · Studio**, sélectionne directement un bouton pour modifier son libellé, son voyant et son action. Clique sur **Enregistrer** pour appliquer le brouillon.
+5. Dans **Accueil → Modifier le tableau**, sélectionne directement un bouton pour modifier son libellé, son voyant et son action. Clique sur **Enregistrer** pour appliquer le brouillon.
 
 Si **Boutons du cockpit** reste ouvert, enregistrer dans le Deck conserve le profil, la page et le bouton que tu consultes, même après un renommage. Si tu supprimes ce bouton, Lira sélectionne le suivant ou, en fin de liste, le précédent. Le brouillon reste sur son bouton tant que le mécanisme et les affectations ne changent pas.
 
@@ -142,7 +142,7 @@ Un voyant **ON** ou **OFF** affiche ce que le jeu transmet. **À définir** indi
 
 ### Depuis le Deck sur le PC de jeu
 
-1. Dans les options de Star Citizen, active **Game Telemetry Actions**. Dans Lira, choisis **Cockpit → Connecter au jeu**, puis ouvre le Studio.
+1. Dans les options de Star Citizen, active **Game Telemetry Actions**. Dans Lira, choisis **Accueil → Connecter au jeu**, puis ouvre le Studio.
 2. Par défaut, le catalogue local se charge dès que le jeu fournit des instruments valides. Si tu as verrouillé les commandes, touche **Activer les actions**, puis **Activer les actions API**.
 3. Choisis une action proposée par le jeu pour chaque bouton souhaité, puis **Enregistrer**. Par exemple, pour le train, cherche `v_deploy_landing_system` si le jeu le propose. Aucun envoi ne se produit pendant le réglage.
 4. Appuie sur un bouton affecté pour demander l’action. Une tuile simple **À définir** ouvre le Studio sur le bon bouton. **Jeu · actif** donne accès au Studio et au verrouillage des commandes.
@@ -152,27 +152,27 @@ Les voyants seuls restent en lecture seule. Configure les molettes et les sélec
 ### Depuis la fenêtre principale
 
 1. Active **Game Telemetry Actions** dans le jeu puis ouvre **Cockpit** dans Lira.
-2. Laisse **Activer les actions API locales à la connexion** coché et clique sur **Connecter au jeu**. Pour une connexion en lecture seule, décoche cette option avant de te connecter. Lira mémorise ton choix sur ce PC. Si le catalogue est indisponible, vérifie le réglage côté jeu puis utilise **Activer les commandes** pour réessayer. Dans **Cockpit → Éditeur de cockpits · Studio**, sélectionne un bouton, puis **Action du jeu**. Choisis une action disponible et enregistre. **Aucune affectation** efface ton choix.
+2. Laisse **Activer les actions API locales à la connexion** coché et clique sur **Connecter au jeu**. Pour une connexion en lecture seule, décoche cette option avant de te connecter. Lira mémorise ton choix sur ce PC. Si le catalogue est indisponible, vérifie le réglage côté jeu puis utilise **Activer les commandes** pour réessayer. Dans **Accueil → Modifier le tableau**, sélectionne un bouton, puis **Action du jeu**. Choisis une action disponible et enregistre. **Aucune affectation** efface ton choix.
 3. En pilotage, un appui manuel envoie au plus une demande. **Verrouiller les commandes** coupe les envois. Le verrouillage manuel reste prioritaire après une coupure, jusqu’à une nouvelle activation ou une nouvelle connexion manuelle.
 
 ## Commander le jeu à la voix
 
 ### Le plus simple : Boutons et voix
 
-**Commandes → Boutons et voix** montre une ligne par commande, avec sa phrase et son bouton. Les phrases courantes sont déjà prêtes. Clique une fois sur **Activer la voix** : elle se réactive ensuite à chaque connexion, dès que les commandes du jeu sont actives. Chaque ordre demande toujours un appui sur le micro. **Désactiver la voix** retire cet accord.
+**Boutons et voix** montre une ligne par commande, avec sa phrase et son bouton. Les phrases courantes sont déjà prêtes. Clique une fois sur **Activer la voix** : elle se réactive ensuite à chaque connexion, dès que les commandes du jeu sont actives. Chaque ordre demande toujours un appui sur le micro. **Désactiver la voix** retire cet accord.
 
 Les formulations proches sont acceptées, par exemple « Allumer mes phares » pour « Allume les phares ». Une négation, une condition ou une phrase plus longue n’envoie rien. Certaines actions du jeu sont des bascules : « Éteins les phares » les allume s’ils sont déjà éteints.
 
 ### Réglages détaillés
 
-Ouvre **Commandes → Voix du jeu** ou **Cockpit → Phrases vocales**. Les associations existantes sont conservées dans le profil commun. Choisis le **Poste vocal** que tu pilotes. Le profil de ce cockpit remplace les actions que tu personnalises. Le profil du modèle exact sur ce poste est prioritaire. Les autres actions restent héritées. Si tu supprimes une personnalisation, la version héritée revient.
+Ouvre **Boutons et voix → Voix du jeu** ou **Accueil → Phrases vocales**. Les associations existantes sont conservées dans le profil commun. Choisis le **Poste vocal** que tu pilotes. Le profil de ce cockpit remplace les actions que tu personnalises. Le profil du modèle exact sur ce poste est prioritaire. Les autres actions restent héritées. Si tu supprimes une personnalisation, la version héritée revient.
 
 Pour préparer un vaisseau hors jeu, sélectionne **Ce cockpit et ce vaisseau** et saisis son identifiant de modèle exact. En jeu, le modèle détecté est proposé dans la liste. Une action de bascule inverse l’état actuel. Vérifie le sens de chaque action.
 
-1. Pour charger le catalogue, active **Game Telemetry Actions** dans le jeu, connecte le vaisseau et vérifie **Commandes actives** dans **Cockpit**. Hors jeu, tu peux saisir un identifiant connu, par exemple `v_deploy_landing_system`, ou modifier une phrase existante.
+1. Pour charger le catalogue, active **Game Telemetry Actions** dans le jeu, connecte le vaisseau et vérifie **Commandes actives** dans **Accueil**. Hors jeu, tu peux saisir un identifiant connu, par exemple `v_deploy_landing_system`, ou modifier une phrase existante.
 2. Choisis **Action API** et saisis ta **Phrase vocale** ou clique sur **Dicter ma commande**. Clique sur **Démarrer la dictée**, parle sans le mot d’appel puis clique sur **Terminer la dictée** avant dix secondes. Relis le texte, corrige-le et choisis la phrase principale ou **Ajouter une variante**. Ce brouillon ne déclenche aucune action en jeu. Le micro suit **Réglages → Micro**. Le moteur de Windows reconnaît tes commandes mais ne prend pas de dictée libre : avec lui, écris la phrase. Dans **Autres formulations**, écris jusqu’à onze variantes supplémentaires, une par ligne. Ajoute jusqu’à six réponses en cas d’acceptation et six en cas de refus. Les variantes alternent à chaque résultat du même type pendant la session. Les champs vides gardent les messages standard. Clique sur **Enregistrer la phrase**. Une même formulation ne peut désigner deux actions du profil actif.
 3. Vérifie la correspondance avec **Essai écrit sans envoi** ou **Tester au micro** puis **Terminer le test**. Attends **Écoute en cours** avant de parler. La voix du jeu, le copilote et les essais utilisent le service, la langue et le modèle enregistrés dans **Réglages → Micro**. L’audio est transmis au service choisi, y compris pour les essais hors jeu. En cas d’erreur, vérifie ces réglages.
-4. Pour une session réelle, ferme les éditeurs du Deck et vérifie les lignes **Disponible**. Seules celles-ci participent à **Activer la voix du jeu**. La voix reste active quand tu changes de page. Le menu affiche alors **Voix** sur l’entrée **Commandes**. Garde la fenêtre principale de Lira Deck ouverte sur le PC hôte, elle peut rester derrière le jeu.
+4. Pour une session réelle, ferme les éditeurs du Deck et vérifie les lignes **Disponible**. Seules celles-ci participent à **Activer la voix du jeu**. La voix reste active quand tu changes de page. Le menu affiche alors **Voix** sur l’entrée **Boutons et voix**. Garde la fenêtre principale de Lira Deck ouverte sur le PC hôte, elle peut rester derrière le jeu.
 5. Dans **Réglages → Micro**, choisis **Bascule** pour commencer et terminer par deux appuis ou **Maintien** pour parler en gardant le bouton enfoncé. Le réglage s’applique aussi au raccourci micro global sous Windows. En maintien, relâche la touche principale de la combinaison pour terminer. Si tu relâches avant que le micro soit prêt, recommence. **Annuler l’écoute** interrompt la prise. La limite de dix secondes annule la prise du Deck sans envoi. Un résultat reçu plus de six secondes après l’arrêt est refusé.
 
 ### Préparer et essayer son profil hors jeu
@@ -219,7 +219,7 @@ sans affectation. **Jeu · API** indique une action du jeu. **Bloqué** indique 
 
 ## Approche et copilote
 
-**Sans le jeu.** Dans la fenêtre principale, sélectionne **Cockpit → Poste de pilotage → Approche**. Le copilote peut lire cette démonstration. Dans une fenêtre du Deck hors connexion, choisis **MFD ▾ → Atterrissage**. Chaque démonstration tourne indépendamment sur douze secondes.
+**Sans le jeu.** Dans la fenêtre principale, sélectionne **Accueil → Démonstration et mesures → Approche**. Le copilote peut lire cette démonstration. Dans une fenêtre du Deck hors connexion, choisis **MFD ▾ → Atterrissage**. Chaque démonstration tourne indépendamment sur douze secondes.
 
 | Temps | Altitude mer | Radar terrain | Vitesse verticale | Train | Indication |
 | --- | --- | --- | --- | --- | --- |
@@ -230,11 +230,11 @@ sans affectation. **Jeu · API** indique une action du jeu. **Bloqué** indique 
 
 La hauteur radar mesure le terrain sous le vaisseau. Une plateforme peut être plus haute. L’altitude mer ne remplace jamais le radar. L’alerte de proximité suppose une hauteur radar de 0 à 30 m et une descente supérieure à 0,5 m/s. La mention **Verticale stable** concerne uniquement la vitesse verticale, entre −0,5 et +0,5 m/s en vol. Lira n’évalue ni la sécurité du terrain ni la position d’une plateforme et ne pilote jamais l’approche.
 
-Dans **Cockpit → Approche**, règle le seuil de descente rapide de 1 à 20 m/s (5 par défaut). Sous **Annonces de vol**, active les annonces puis coche séparément **Terrain à 30 m ou moins en descente** et **Descente rapide · train sorti**. Modifie le texte ou utilise **Écouter** pour le tester. Ces deux annonces facultatives utilisent une voix Windows locale. Le scénario de simulation n’émet pas d’annonce automatique.
+Dans **Vols**, règle le seuil de descente rapide de 1 à 20 m/s (5 par défaut). Sous **Annonces de vol**, active les annonces puis coche séparément **Terrain à 30 m ou moins en descente** et **Descente rapide · train sorti**. Modifie le texte ou utilise **Écouter** pour le tester. Ces deux annonces facultatives utilisent une voix Windows locale. Le scénario de simulation n’émet pas d’annonce automatique.
 
 ### Interroger le copilote
 
-Dans **Commandes → Voix du jeu**, coche **Questions au copilote**. Appuie sur ton raccourci micro depuis n’importe quelle page, ou sur le bouton micro de cette rubrique. Les commandes vocales de jeu peuvent rester désactivées. Windows lit la réponse sur ce PC.
+Dans **Boutons et voix → Voix du jeu**, coche **Questions au copilote**. Appuie sur ton raccourci micro depuis n’importe quelle page, ou sur le bouton micro de cette rubrique. Les commandes vocales de jeu peuvent rester désactivées. Windows lit la réponse sur ce PC.
 
 | Question au micro | Réponse |
 | --- | --- |
@@ -244,11 +244,11 @@ Dans **Commandes → Voix du jeu**, coche **Questions au copilote**. Appuie sur 
 | « Lira, quelle est notre autonomie ? » | Estimation sur l’hydrogène après au moins 30 secondes de consommation mesurable, réinitialisée au plein ou à la coupure |
 | « Lira, rapport d’approche » | Train, hauteur radar et mouvement vertical |
 
-Une phrase du jeu que tu as enregistrée est prioritaire sur une question identique. La réponse s’affiche dans **Commandes → Voix du jeu** et Windows la lit si une voix locale compatible est disponible. La télémétrie ne quitte pas le PC.
+Une phrase du jeu que tu as enregistrée est prioritaire sur une question identique. La réponse s’affiche dans **Boutons et voix → Voix du jeu** et Windows la lit si une voix locale compatible est disponible. La télémétrie ne quitte pas le PC.
 
 ### Revoir les vols
 
-Dans **Cockpit → Boîte noire**, coche **Conserver mes 20 derniers vols sur ce PC**. Choisis un vol pour afficher la durée, la vitesse maximale, la consommation de chaque réservoir, les dégâts cumulés, les courbes et les alertes horodatées. Les baisses sont comptées en points de pourcentage. Les pleins et réparations n’annulent pas les pertes précédentes. Les coupures interrompent la courbe et le calcul des écarts. La déconnexion, le changement de vaisseau ou l’arrêt de l’enregistrement clôt le bilan. Les simulations sont exclues. **Effacer les vols** demande une confirmation. Décoche également l’enregistrement pour éviter de créer un nouveau bilan.
+Dans **Vols → Boîte noire**, coche **Conserver mes 20 derniers vols sur ce PC**. Choisis un vol pour afficher la durée, la vitesse maximale, la consommation de chaque réservoir, les dégâts cumulés, les courbes et les alertes horodatées. Les baisses sont comptées en points de pourcentage. Les pleins et réparations n’annulent pas les pertes précédentes. Les coupures interrompent la courbe et le calcul des écarts. La déconnexion, le changement de vaisseau ou l’arrêt de l’enregistrement clôt le bilan. Les simulations sont exclues. **Effacer les vols** demande une confirmation. Décoche également l’enregistrement pour éviter de créer un nouveau bilan.
 
 Sélectionne le bouclier global, la vitesse, l’altitude mer, la consommation cumulée d’hydrogène ou de carburant quantique, ou les dégâts cumulés. La courbe va du début à la fin du vol. Chaque bilan garde au plus 360 points et les 160 derniers événements. Les bilans antérieurs gardent leurs mesures d’origine. Un tiret indique une valeur indisponible.
 
@@ -261,7 +261,7 @@ Pour essayer les trois panneaux ensemble, ouvre **Studio → Métiers → Exempl
 - **MFD ▾ → Ingénierie** affiche la coque, les boucliers, l’hydrogène et le carburant quantique. Les courbes vont de 0 à 100 % et défilent sur une minute. Un tiret indique une valeur inconnue. Zéro reste une mesure.
 - **%/min** indique la baisse du niveau en points de réservoir par minute, sur les cinq dernières secondes disponibles. L’autonomie **≈** suppose que la consommation récente se poursuit. Il faut au moins 30 secondes continues et une consommation mesurable. Un plein ou une valeur manquante réinitialise l’estimation de ce réservoir. Un saut quantique ponctuel ne permet pas de prédire une distance.
 - **MFD ▾ → Boîte noire** affiche la dernière minute disponible dans ce Deck. Les traits orange indiquent des impacts signalés. Sur le PC, glisse le curseur pour relire les niveaux au même instant, puis touche **Direct**. Le repère blanc suit la sélection. Le « ? » signale une face probable. La relecture ne change ni les autres instruments ni les commandes. Elle revient au direct quand le point sort de la fenêtre.
-- La fenêtre conserve en mémoire les niveaux et les impacts récents pendant la réception, même si tu changes de page. Les données disparaissent à la perte de signal, au changement de modèle, au changement de mode ou à la fermeture. Le journal de 20 vols dans **Cockpit → Boîte noire** reste facultatif et indépendant. La projection affiche une image de son propre suivi en direct, sans curseur distant.
+- La fenêtre conserve en mémoire les niveaux et les impacts récents pendant la réception, même si tu changes de page. Les données disparaissent à la perte de signal, au changement de modèle, au changement de mode ou à la fermeture. Le journal de 20 vols dans **Vols → Boîte noire** reste facultatif et indépendant. La projection affiche une image de son propre suivi en direct, sans curseur distant.
 - En démonstration, une minute d’exemple permet d’essayer la relecture jeu fermé. L’exemple ne provient d’aucun profil ou vol réel.
 
 ## Équipage et mode ingénieur
@@ -335,7 +335,7 @@ sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
 
 ## Personnage à pied et en EVA
 
-Dans **Cockpit → Poste de pilotage**, ouvre un Deck local et choisis **À pied** ou **EVA** dans Démonstration. **En vol** rétablit la vue du vaisseau. Une fois connecté, le mode dépend de l’[état de déplacement](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/enums/actorlocomotionstate/) explicite du personnage. Un réservoir absent ou vide ne déclenche jamais cette vue. Une perte du flux efface les constantes. Les commandes de vol restent verrouillées à pied.
+Dans **Accueil**, ouvre un tableau puis, sous **Démonstration et mesures**, choisis **À pied** ou **EVA**. **En vol** rétablit la vue du vaisseau. Une fois connecté, le mode dépend de l’[état de déplacement](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/enums/actorlocomotionstate/) explicite du personnage. Un réservoir absent ou vide ne déclenche jamais cette vue. Une perte du flux efface les constantes. Les commandes de vol restent verrouillées à pied.
 
 En démonstration, **Cockpit** ou **Échap** ferme le HUD sur ce poste pour cet essai. **Personnage** le rouvre sur cette fenêtre. Un nouveau clic sur **À pied** ou **EVA** dans la fenêtre principale relance la démonstration sur les postes locaux, même si tu sélectionnes le même mode. Le choix de bascule en jeu reste inchangé.
 
@@ -395,7 +395,7 @@ le Deck conserve la palette Lira. Tu peux aussi imposer un thème par profil.
 
 ## Profils, édition et partage
 
-**Mes cockpits** contient tes configurations personnelles. La coche indique le profil actif. Sélectionne une carte pour changer de profil. Tu peux renommer, dupliquer ou supprimer la sélection. Une duplication locale conserve les boutons et leurs affectations. Chaque numéro de cockpit possède sa propre bibliothèque. Le Studio, les fenêtres de pilotage et **Commandes → Boutons du cockpit** utilisent tous cette bibliothèque.
+**Mes cockpits** contient tes configurations personnelles. La coche indique le profil actif. Sélectionne une carte pour changer de profil. Tu peux renommer, dupliquer ou supprimer la sélection. Une duplication locale conserve les boutons et leurs affectations. Chaque numéro de cockpit possède sa propre bibliothèque. Le Studio, les fenêtres de pilotage et **Boutons et voix → Boutons du cockpit** utilisent tous cette bibliothèque.
 
 **Préparer un vol.** Choisis ton profil et ta page dans le Studio. Enregistre la disposition puis ouvre le cockpit. Le thème, les MFD, les boutons et leurs affectations suivent le profil. En jeu, un bouton nécessite une action disponible et autorisée. La connexion seule ne déclenche aucune action.
 
@@ -431,7 +431,7 @@ Les voix de vaisseau ne connaissent que les phrases fournies. Windows lit les te
 
 ## Annonces de vol
 
-Dans la fenêtre principale, ouvre **Cockpit → Poste de pilotage → Annonces de vol**. **Essayer la voix** fonctionne jeu fermé. Pour les annonces en vol, coche **Activer les annonces de vol**. Les marqueurs `{niveau}` et `{face}` insèrent la valeur en pourcentage et la face mesurée. Une alerte sur la bulle commune indique un niveau global.
+Dans la fenêtre principale, ouvre **Vols → Annonces de vol**. **Essayer la voix** fonctionne jeu fermé. Pour les annonces en vol, coche **Activer les annonces de vol**. Les marqueurs `{niveau}` et `{face}` insèrent la valeur en pourcentage et la face mesurée. Une alerte sur la bulle commune indique un niveau global.
 
 Quand le jeu identifie un vaisseau, **Personnaliser pour** crée une copie des réglages communs pour ce modèle. **Revenir aux réglages communs** supprime cette copie après confirmation. Le choix de la voix reste commun.
 
@@ -497,10 +497,10 @@ bouton plein écran. **Échap** quitte le plein écran.
   retrouver un bouton masqué ou recouvert. Chaque page accepte jusqu’à 96 boutons et
   96 instruments ou décors. **Enregistrer** valide les changements de toutes
   les pages. **Annuler** restaure la dernière disposition enregistrée.
-- Le PC de jeu conserve les dispositions par numéro de cockpit. Dans **Cockpit → Écrans et réseau**, démarre un partage avec cockpit et confirme chaque écran. Choisis un numéro de cockpit pour chacun, puis **Fixer la page** si nécessaire. Changer de cockpit remet la navigation en mode libre et retire l’autorisation des commandes de cet appareil. Un partage limité aux jauges reste limité aux jauges. **Navigation libre** lui rend le choix de la page. **Immersion** masque la barre du navigateur Lira Deck. **☰** la rétablit.
+- Le PC de jeu conserve les dispositions par numéro de cockpit. Dans **Accueil → Écrans et réseau**, démarre un partage avec cockpit et confirme chaque écran. Choisis un numéro de cockpit pour chacun, puis **Fixer la page** si nécessaire. Changer de cockpit remet la navigation en mode libre et retire l’autorisation des commandes de cet appareil. Un partage limité aux jauges reste limité aux jauges. **Navigation libre** lui rend le choix de la page. **Immersion** masque la barre du navigateur Lira Deck. **☰** la rétablit.
 - La miniature présente la dernière image envoyée. Le délai réseau est indicatif. Choisis le format du cockpit projeté (paysage 16:9, portrait 9:16 ou ultralarge 21:9). Les jauges seules restent au format paysage. Le mode **Économique** réduit la résolution et la qualité JPEG. Le mode **Automatique** passe en économique à 8 images/s maximum après quatre mesures lissées au-dessus de 160 ms. Il rétablit la qualité standard et la cadence choisie après douze mesures sous 85 ms. L’indicateur de chaque écran montre la latence et le nombre d’images effectivement dessinées par seconde. Une image inchangée peut faire baisser ce compteur. Essaie 8 ou 12 images/s si le réseau sature. Le réglage 16 images/s fixe une limite supérieure, sans garantir la cadence.
 - Sur l’appareil distant, **Écran** ouvre les préférences du navigateur. Donne un nom au poste, règle la teinte et la luminosité, et sélectionne les jauges, une page ou la dernière page utilisée. Une page imposée par le PC reste prioritaire. Seules les demandes d’image sont relancées après une interruption. La lecture reprend tant que le PC reconnaît la session. Vérifie l’autorisation des boutons après une coupure.
   Le PC hôte retient la dernière page du profil. Les écrans distants gardent leur propre navigation et voient les modifications enregistrées dans le Studio.
-- Pour vérifier les [mesures de bouclier](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleshields/), regarde **Cockpit → Poste de pilotage → Boucliers**. Lira indique le vaisseau, le total et le nombre de valeurs reçues du jeu. Le nombre de générateurs ne détermine pas celui des faces.
+- Pour vérifier les [mesures de bouclier](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/messages/vehicleshields/), regarde **Accueil → Démonstration et mesures**. Lira indique le vaisseau, le total et le nombre de valeurs reçues du jeu. Le nombre de générateurs ne détermine pas celui des faces.
 - Sur les écrans **Vaisseau** et **Boucliers**, une seule mesure donne **Bulle commune**. Dans **Studio → Vaisseau → Affichage d’une bulle unique**, choisis **Anneau** ou **4 arcs liés**. Ces quatre arcs partagent une seule mesure et évoluent ensemble.
 - Avec deux ou quatre mesures, Lira affiche automatiquement les niveaux individuels, même si le total ne change pas. **AV** et **AR** indiquent l’avant et l’arrière, **G** et **D** la gauche et la droite. **Total seul** indique que le détail manque. Un tiret indique une valeur indisponible.

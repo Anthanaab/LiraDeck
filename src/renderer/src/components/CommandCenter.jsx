@@ -9,7 +9,7 @@ import useDeckButtons from './useDeckButtons.js'
 
 const api = window.api.starCitizen
 const tabs = [
-  ['all', 'Boutons et voix', IconBolt],
+  ['all', 'Mes commandes', IconBolt],
   ['buttons', 'Boutons du cockpit', IconFuel],
   ['voice', 'Voix du jeu', IconBolt]
 ]
@@ -97,7 +97,7 @@ export default function CommandCenter({ settings, visible, entry, onVoice, onCoc
       <div className="work-content">
         <div className="work-head">
           <div>
-            <h1>{t('Commandes')}</h1>
+            <h1>{t('Boutons et voix')}</h1>
           </div>
           <div className="session-controls">
             {tab === 'voice' && (

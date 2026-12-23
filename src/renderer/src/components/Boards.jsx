@@ -6,7 +6,7 @@ const api = window.api.starCitizen
 const library = import(/* @vite-ignore */ new URL('deck/boards.js', document.baseURI).href)
 
 // Dessin de la disposition, le même que dans la bibliothèque du Studio.
-function Preview({ lib, layout, page = 0, image }) {
+export function Preview({ lib, layout, page = 0, image }) {
   const holder = useRef(null)
   useEffect(() => {
     if (!image) holder.current.replaceChildren(lib.catalogMap(layout, page))

@@ -61,6 +61,7 @@ const api = {
     },
     rigDone:(id,ok)=>ipcRenderer.invoke('sc:rigDone',{id,ok}),
     studioScreens:()=>ipcRenderer.invoke('sc:studioScreens'),
+    deckShot:(slot)=>ipcRenderer.invoke('sc:deckShot',slot),
     studioEdit: slot => ipcRenderer.invoke('sc:studioEdit', slot),
     micStatus: active => ipcRenderer.invoke('sc:micStatus', active),
     voiceState: () => ipcRenderer.invoke('sc:voiceState'),

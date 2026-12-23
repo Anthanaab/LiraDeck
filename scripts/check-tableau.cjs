@@ -175,7 +175,7 @@ server.addService(
     const click = (name) => p.getByRole('button', { name, exact: true }).click()
     await p.locator('.deck-banner').waitFor()
     const opened = app.waitForEvent('window')
-    await click('Ouvrir Lira Deck 1 ↗')
+    await click('Ouvrir le tableau')
     const deck = await opened
     deck.setDefaultTimeout(8000)
     deck.on('pageerror', (e) => failures.push(e.message))

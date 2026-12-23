@@ -14,7 +14,7 @@ Le dépôt ne contient aucun fichier du SDK de Star Citizen, ni icône ou image 
 
 Lance `node --test` puis `npm run build` avant de proposer tes changements. Termine les tests unitaires avant de lancer le parcours Electron, car les deux utilisent le même port de télémétrie.
 
-Le profil des boutons est partagé entre la fenêtre principale et le Deck par `src/renderer/public/deck/profiles.js`. Vérifie **Commandes → Boutons du cockpit** hors jeu, la synchronisation avec un Deck déjà ouvert et le verrouillage pendant l’édition. Le parcours Electron vérifie aussi le choix des voix dans **Réglages → Voix**, avec et sans voix Windows locale. Il ne valide pas les voix installées sur Windows.
+Le profil des boutons est partagé entre la fenêtre principale et le Deck par `src/renderer/public/deck/profiles.js`. Vérifie **Boutons et voix → Boutons du cockpit** hors jeu, la synchronisation avec un Deck déjà ouvert et le verrouillage pendant l’édition. Le parcours Electron vérifie aussi le choix des voix dans **Réglages → Voix**, avec et sans voix Windows locale. Il ne valide pas les voix installées sur Windows.
 
 Les voix livrées sont dans `resources/voices`. Si une phrase fournie change, `node --test` signale les extraits manquants : relance `scripts/make-voices.py` (le modèle Kokoro et ffmpeg servent seulement à ce moment, ils ne sont pas livrés).
 

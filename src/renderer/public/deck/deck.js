@@ -3683,7 +3683,7 @@ function inspector() {
         .filter(Boolean)
       note.textContent = actions.length
         ? 'Jeu local · ' + actions.join(', ') + ' · aucun envoi en simulation'
-        : 'Pour affecter une action, ouvre Commandes → Boutons du cockpit dans Lira.'
+        : 'Pour affecter une action, ouvre Boutons et voix → Boutons du cockpit dans Lira Deck.'
       $('fields').append(note)
     }
     input('Nom du bouton', item, 'label')

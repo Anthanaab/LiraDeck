@@ -5,6 +5,7 @@ import { readDeckSlot, deckSlotKey } from '../lib/copilot.js'
 import { QRCodeSVG } from 'qrcode.react'
 import { SharedStyles } from './settingsUI.jsx'
 import { useT } from '../lib/i18n.js'
+import { BoardPreview, HomeCards, useBoards } from './HomeCards.jsx'
 import { useEffect, useState } from 'react'
 
 function Gauge({ label, value, color }) {
@@ -82,7 +83,10 @@ const api = window.api.starCitizen
 const btn = 'persona-btn disabled:opacity-40 aria-pressed:text-lira-accent'
 const modes = ['En vol', 'Approche', 'Réservoirs vides', 'Sans réservoir quantique', 'À pied', 'EVA', 'Figer le flux']
 
-export default function Fuel({ onCommands, alerts, studioRequest, consumed, onBack }) {
+const toolsKey = 'lira-home-tools'
+
+// Accueil et Vols partagent la lecture du jeu : un seul des deux est visible.
+export default function Fuel({ page, onFlights, onCommands, alerts, studioRequest, consumed, onBack }) {
   const t = useT()
   const [data, setData] = useState({ status: 'Déconnecté' })
   const [slot, setSlot] = useState(readDeckSlot)
@@ -98,6 +102,12 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed, onBa
   }
   const edit = () => setStudio({slot})
   const [screensTab, setScreensTab] = useState(false)
+  const home = page === 'fuel' && !screensTab
+  const flights = page === 'flights'
+  useEffect(() => setScreensTab(false), [page])
+  const { lib, boards, deck } = useBoards(home && !studio)
+  const board = boards.find((b) => b.slot === slot)
+  const [tools, setTools] = useState(() => localStorage.getItem(toolsKey) === 'on')
   const [screens, setScreens] = useState([])
   const [display, setDisplay] = useState('')
   async function refreshScreens() {
@@ -175,6 +185,9 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed, onBa
   const onFoot = data.status === 'À pied' || data.status === 'EVA'
   const connected = !data.simulation && (onFoot || data.status === 'Flux actif')
   const ready = !data.simulation && data.status === 'Flux actif'
+  // La connexion se replie une fois en jeu, sauf si le joueur la rouvre.
+  const [linking, setLinking] = useState(null)
+  useEffect(() => setLinking(null), [connected])
   useEffect(() => {
     if (!ready) {
       setNotice('')
@@ -221,142 +234,147 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed, onBa
     await request
   }
 
+  // État et autorisation des commandes, sur l’accueil et avec les écrans réseau.
+  const status = (
+    <div className="deck-banner homeStatus text-sm space-y-3" aria-live="polite">
+    {onFoot ? (
+      <div className="flex flex-wrap gap-2">
+        <strong className="text-cyan-300">{data.simulation ? t('Démo') + ' · ' : ''}{t.message(data.status)}</strong>
+        <span>
+          {data.simulation
+            ? t('Pour rouvrir le HUD, clique à nouveau sur « À pied » ou « EVA » dans Démonstration.')
+            : t('Commandes du vaisseau suspendues. HUD fermé ? Clique sur « Personnage » dans le Deck local.')}
+        </span>
+      </div>
+    ) : !ready ? (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <strong className="text-slate-200">{t('En attente du jeu')}</strong>
+        <span className="text-slate-400">
+          {data.simulation
+            ? t('Démonstration en lecture seule. Connecte le jeu pour activer les commandes.')
+            : t('Connecte le jeu et prends les commandes d’un vaisseau.')}
+        </span>
+      </div>
+    ) : data.actionsPending ? (
+      <span>{t('Vérification des actions proposées par le jeu…')}</span>
+    ) : data.controls ? (
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-auto">
+          <strong className="block text-emerald-300">{t('Commandes actives')}</strong>
+          <p className="text-slate-300">{t('Actions API · {count}', { count: data.controls.actions.length })}</p>
+        </div>
+        <button type="button" className={btn} onClick={api.lock}>
+          {t('Verrouiller les commandes')}
+        </button>
+      </div>
+    ) : (
+      <>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className="rounded-lg bg-amber-300 px-4 py-2 font-semibold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
+            disabled={waiting}
+            data-sc-enable=""
+            onClick={enable}
+          >
+            {waiting ? t('Activation…') : t('Activer les commandes')}
+          </button>
+          <span className="text-slate-300">
+            {t('Actions hors combat proposées par le jeu pour cette session.')}
+          </span>
+        </div>
+
+        {(notice || data.actionsError) && (
+          <p role="alert" className="text-amber-300">
+            {t.message(notice || data.actionsError)}
+          </p>
+        )}
+      </>
+    )}
+    </div>
+  )
+
   return (
     <section className="work-area deck-console">
       <SharedStyles />
       <div className="work-content">
         <div className="work-head">
           <div>
-            <p className="eyebrow">{t('STAR CITIZEN / INTÉGRATION NON OFFICIELLE')}</p>
-            <h1>Cockpit</h1>
+            <h1>{flights ? t('Vols') : screensTab ? t('Écrans et réseau') : (connected && data.model) || t('Accueil')}</h1>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-4">
-          <span className={'signal ' + (connected ? 'online' : '')}>
-            {data.simulation ? t('Démonstration') : connected ? t('Connecté au jeu') : t('Hors jeu')}
-          </span>
-          <button type="button" className="rounded-lg bg-lira-accent px-4 py-2 font-semibold text-lira-bg" onClick={edit}>
-            {t('Éditeur de cockpits · Studio')}
-          </button>
+            <span className={'signal ' + (connected ? 'online' : '')}>
+              {data.simulation ? t('Démonstration') : connected ? t('Connecté au jeu') : t('Hors jeu')}
+            </span>
+            {(data.active || data.retryIn != null) && (
+              <button className={btn} type="button" onClick={api.disconnect}>
+                {data.simulation ? t('Arrêter la démonstration') : t('Déconnecter')}
+              </button>
+            )}
+            {screensTab && (
+              <>
+                <button className={btn} type="button" onClick={edit}>
+                  {t('Modifier le tableau')}
+                </button>
+                <button className={btn} type="button" onClick={() => setScreensTab(false)}>
+                  {t('Retour à l’accueil')}
+                </button>
+              </>
+            )}
           </div>
         </div>
         {studio && <DeckStudio data={data} request={studio} onSlot={chooseSlot} close={() => {
           setStudio(null)
           if (studio.back) onBack(studio.back)
         }} clients={lan?.clients||[]} />}
-        <nav className="work-tabs" aria-label="Cockpit">
-          <button aria-pressed={!screensTab} onClick={() => setScreensTab(false)}>
-            {t('Poste de pilotage')}
-          </button>
-          <button aria-pressed={screensTab} onClick={() => setScreensTab(true)}>
-            {t('Écrans et réseau')}{lan?.clients?.length ? ' · ' + lan.clients.length : ''}
-          </button>
-        </nav>
-        <div className={'deck-banner rounded-2xl' + (screensTab ? ' screen-mode' : '')}>
-          <div className="relative overflow-hidden p-6" hidden={screensTab}>
-            <img src="./deck/altair.svg" alt="" />
-            <div className="relative max-w-[62%]">
-              <h2 className="my-2 text-3xl font-semibold tracking-tight">
-                Lira <span className="font-light text-lira-accent">Deck</span>
-              </h2>
-              <p className="mb-4 text-sm text-slate-300">
-                {t('Choisis un cockpit pour piloter. Sans connexion au jeu, il affiche des données de démonstration. Gère tes profils et tes écrans dans le Studio.')}
-              </p>
-              <label className="persona-btn relative mr-2 inline-flex items-center gap-3 focus-within:ring-2 focus-within:ring-lira-accent">
-                <span aria-hidden="true">Cockpit {slot} ▾</span>
-                <select
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  aria-label={t('Fenêtre du Deck')}
-                  value={slot}
-                  onChange={(event) => {
-                    setSlot(Number(event.target.value))
-                    localStorage.setItem(deckSlotKey, event.target.value)
-                  }}
-                >
-                  {Array.from({ length: 8 }, (_, i) => (
-                    <option className="bg-slate-900" key={i} value={i + 1}>
-                      Cockpit {i + 1}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
+        <div className="homeGrid" hidden={!home}>
+          <div>
+            <BoardPreview lib={lib} board={board} visible={home && !studio} />
+            <div className="homeActions">
+              <button type="button" className="boardMain" onClick={() => api.openDeck(slot)}>
+                {t('Ouvrir le tableau')}
+              </button>
+              <button type="button" className="persona-btn" onClick={edit}>
+                {t('Modifier le tableau')}
+              </button>
+              <select
                 className="persona-btn"
-                onClick={() => api.openDeck(slot)}
+                aria-label={t('Fenêtre du Deck')}
+                value={slot}
+                onChange={(event) => chooseSlot(Number(event.target.value))}
               >
-                {t('Ouvrir Lira Deck {slot}', { slot })} ↗
-              </button>
+                {Array.from({ length: 8 }, (_, i) => (
+                  <option className="bg-slate-900" key={i} value={i + 1}>
+                    {t('Écran {slot}', { slot: i + 1 })}
+                  </option>
+                ))}
+              </select>
             </div>
+            {home && status}
           </div>
-          <div
-            className="relative border-t border-cyan-900 bg-slate-950/60 px-6 py-4 text-sm space-y-3"
-            aria-live="polite"
-          >
-            <div className="quick-links" hidden={screensTab}>
-              <button type="button" onClick={() => setStudio({slot, configurations:true})}>{t('Mes configurations')} →</button>
-              <button type="button" onClick={() => onCommands('voice', slot)}>
-                {t('Phrases vocales')} →
-              </button>
-            </div>
-            {onFoot ? (
-              <div className="flex flex-wrap gap-2">
-                <strong className="text-cyan-300">{data.simulation ? t('Démo') + ' · ' : ''}{t.message(data.status)}</strong>
-                <span>
-                  {data.simulation
-                    ? t('Pour rouvrir le HUD, clique à nouveau sur « À pied » ou « EVA » dans Démonstration.')
-                    : t('Commandes du vaisseau suspendues. HUD fermé ? Clique sur « Personnage » dans le Deck local.')}
-                </span>
-              </div>
-            ) : !ready ? (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <strong className="text-slate-200">{t('En attente du jeu')}</strong>
-                <span className="text-slate-400">
-                  {data.simulation
-                    ? t('Démonstration en lecture seule. Connecte le jeu pour activer les commandes.')
-                    : t('Connecte le jeu et prends les commandes d’un vaisseau.')}
-                </span>
-              </div>
-            ) : data.actionsPending ? (
-              <span>{t('Vérification des actions proposées par le jeu…')}</span>
-            ) : data.controls ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="min-w-0 flex-auto">
-                  <strong className="block text-emerald-300">{t('Commandes actives')}</strong>
-                  <p className="text-slate-300">{t('Actions API · {count}', { count: data.controls.actions.length })}</p>
-                </div>
-                <button type="button" className={btn} onClick={api.lock}>
-                  {t('Verrouiller les commandes')}
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    className="rounded-lg bg-amber-300 px-4 py-2 font-semibold text-slate-950 hover:bg-amber-200 disabled:opacity-50"
-                    disabled={waiting}
-                    data-sc-enable=""
-                    onClick={enable}
-                  >
-                    {waiting ? t('Activation…') : t('Activer les commandes')}
-                  </button>
-                  <span className="text-slate-300">
-                    {t('Actions hors combat proposées par le jeu pour cette session.')}
-                  </span>
-                </div>
-
-                {(notice || data.actionsError) && (
-                  <p role="alert" className="text-amber-300">
-                    {t.message(notice || data.actionsError)}
-                  </p>
-                )}
-              </>
-            )}
-          </div>
+          <HomeCards
+            boards={boards}
+            deck={deck}
+            slot={slot}
+            controls={data.controls}
+            visible={home && !studio}
+            onSlot={chooseSlot}
+            onScreens={() => setScreensTab(true)}
+            onButtons={() => onCommands('all', slot)}
+            onPhrases={() => onCommands('voice', slot)}
+            onFlights={onFlights}
+          />
         </div>
-        <div className="space-y-4" hidden={screensTab}>
-          <div className="module space-y-3 text-sm">
-            <h2 className="font-semibold text-base">{t('Connexion au jeu')}</h2>
+        <div className="mt-5 space-y-4" hidden={!home}>
+          <details className="module homeFold space-y-3 text-sm" open={linking ?? !connected}>
+            <summary
+              onClick={(event) => {
+                event.preventDefault()
+                setLinking(!(linking ?? !connected))
+              }}
+            >
+              {t('Connexion au jeu')}
+            </summary>
             <p className="text-slate-300">
               {t('Dans Star Citizen, choisis')} <b>Local Only</b> {t('et active')} <b>Game Telemetry</b>{t('. Pour utiliser les boutons, active aussi')} <b>Game Telemetry Actions</b>.
             </p>
@@ -382,14 +400,6 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed, onBa
               />
               <button className={btn} type="submit" data-sc-connect="" onClick={connect}>
                 {t('Connecter au jeu')}
-              </button>
-              <button
-                className={btn}
-                type="button"
-                disabled={!data.active && data.retryIn == null}
-                onClick={api.disconnect}
-              >
-                {t('Déconnecter')}
               </button>
               <label className="w-full">
                 <input
@@ -426,9 +436,17 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed, onBa
                 {t('Lira Deck est gratuit, non officiel et indépendant, sans affiliation à Cloud Imperium Games, Roberts Space Industries ou Star Citizen. Ni CIG ni RSI ne l’approuvent ou n’en assurent le support.')}
               </p>
             </details>
-          </div>
-          <FlightJournal data={data}/>
-          <FlightAlerts alerts={alerts} />
+          </details>
+          <details className="module homeFold space-y-4" open={tools}>
+            <summary
+              onClick={(event) => {
+                event.preventDefault()
+                setTools(!tools)
+                localStorage.setItem(toolsKey, tools ? 'off' : 'on')
+              }}
+            >
+              {t('Démonstration et mesures')}
+            </summary>
           <div role="status" className="flex items-center gap-3 text-sm">
             <span className={data.simulation ? 'text-amber-400' : 'text-lira-accent'}>
               {data.simulation ? t('SIMULATION') : t('JEU LOCAL')}
@@ -475,8 +493,14 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed, onBa
               </button>
             ))}
           </div>
+          </details>
         </div>
-        <div className="space-y-4" hidden={!screensTab}>
+        <div className="mt-5 space-y-4" hidden={!flights}>
+          <FlightJournal data={data} />
+          <FlightAlerts alerts={alerts} />
+        </div>
+        <div className="mt-5 space-y-4" hidden={!screensTab || flights}>
+          {screensTab && !flights && status}
           <div className="module flex flex-wrap items-center gap-3">
             <p className="flex-1 text-slate-300">{t('Gère les huit postes, les profils et le rappel par vaisseau dans le Studio.')}</p>
             <button type="button" className="persona-btn" onClick={() => setStudio({slot, configurations:true})}>{t('Mes configurations')}</button>

@@ -75,6 +75,29 @@ export function attachCockpit(owner) {
       .resize({ width: Math.round(width * Math.min(1, size.width / size.height)), quality: 'good' })
       .toJPEG(quality)
   }
+  // Capture du contenu Deck seulement. Aucune capture du bureau, de la fenêtre
+  // principale, des dialogues ou d'un éditeur avec ses affectations.
+  async function deckImage(entry, width, quality) {
+    const panel = entry?.panel
+    if (
+      !panel ||
+      panel.isDestroyed() ||
+      !entry.view ||
+      entry.view.editing ||
+      entry.pendingEdit ||
+      panel.isMinimized() ||
+      panel.webContents.isLoadingMainFrame()
+    )
+      return null
+    try {
+      const shot = await panel.webContents.capturePage()
+      if (entry.view?.editing || entry.pendingEdit || shot.isEmpty()) return null
+      const small = shot.resize({ width: Math.min(width, shot.getSize().width), quality: 'good' })
+      return 'data:image/jpeg;base64,' + small.toJPEG(quality).toString('base64')
+    } catch {
+      return null
+    }
+  }
   const lan = createLan(
     directory,
     () => {
@@ -406,6 +429,7 @@ export function attachCockpit(owner) {
     lanApprove: lan.approve,
     lanAssign: lan.assign,
     lanConfigure: lan.configure,
+    deckShot: (slot) => deckImage(decks.get(slot), 960, 78),
     studioScreens: async () => {
       const result = []
       const network = lan.current()
@@ -442,22 +466,8 @@ export function attachCockpit(owner) {
                   : 'Déconnecté'
           }
           result.push(info)
-          // Capture du contenu Deck seulement. Aucune capture du bureau, de la fenêtre
-          // principale, des dialogues ou d'un éditeur avec ses affectations.
-          if (
-            view.editing ||
-            entry.pendingEdit ||
-            panel.isMinimized() ||
-            panel.webContents.isLoadingMainFrame()
-          )
-            return
-          try {
-            const shot = await panel.webContents.capturePage()
-            if (!entry.view?.editing && !entry.pendingEdit && !shot.isEmpty())
-              info.image =
-                'data:image/jpeg;base64,' +
-                shot.resize({ width: 288, quality: 'good' }).toJPEG(65).toString('base64')
-          } catch {}
+          const image = await deckImage(entry, 288, 65)
+          if (image) info.image = image
         })
       )
       return result

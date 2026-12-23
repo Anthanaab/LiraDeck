@@ -113,3 +113,11 @@ export function IconFuel({ size = 22 }) {
     </svg>
   )
 }
+
+export function IconFlights({ size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 18.5h18M4 14.5l4-4 4 2.5 7.5-8M15 5h4.5v4.5" />
+    </svg>
+  )
+}

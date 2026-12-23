@@ -126,6 +126,8 @@ server.addService(
     const click = (name) => p.getByRole('button', { name, exact: true }).click()
     assert.equal(await p.getByRole('button', { name: /Groupes/ }).count(), 0)
     await p.locator('.deck-banner').waitFor()
+    // Mesures et démonstration repliées sur l’accueil ; le choix d’ouverture est conservé.
+    await p.locator('.homeFold summary').filter({ hasText: 'Démonstration et mesures' }).click()
     // Ce parcours porte sur les anciens cockpits « Standard ». Un écran neuf s’ouvre
     // sur le tableau de vol, vérifié dans check-tableau.cjs.
     await p.evaluate(async () => {
@@ -137,13 +139,13 @@ server.addService(
     assert.equal(stt.provider, '')
     assert(!('model' in stt))
     if (process.env.LIRA_TEST_CHARACTER === '1') {
-      await click('Cockpit')
+      await click('Accueil')
       const failures = []
       const windows = []
       for (const id of [1, 2]) {
         await p.getByLabel('Fenêtre du Deck').selectOption(String(id))
         const opened = app.waitForEvent('window', { timeout: 6000 })
-        await click('Ouvrir Lira Deck ' + id + ' ↗')
+        await click('Ouvrir le tableau')
         const screen = await opened
         screen.setDefaultTimeout(7500)
         screen.on('pageerror', (e) => failures.push(e.message))
@@ -269,16 +271,16 @@ server.addService(
           [width, height]
         )
       const open = async () => {
-        await click('Éditeur de cockpits · Studio')
+        await click('Modifier le tableau')
         await frame.locator('body.studio.editing').waitFor()
       }
-      await click('Cockpit')
+      await click('Accueil')
       await resize(1440, 880)
       const decks = []
       for (const slot of [2, 1]) {
         await p.getByLabel('Fenêtre du Deck').selectOption(String(slot))
         const opened = app.waitForEvent('window')
-        await click('Ouvrir Lira Deck ' + slot + ' ↗')
+        await click('Ouvrir le tableau')
         const screen = await opened
         decks[slot] = screen
         await screen.locator('#pages button').nth(slot).click()
@@ -385,9 +387,9 @@ server.addService(
     }
     if (process.env.LIRA_TEST_PILOT === '1') {
       const report = process.env.LIRA_SHOTS
-      await click('Cockpit')
+      await click('Accueil')
       const pending = app.waitForEvent('window')
-      await click('Ouvrir Lira Deck 1 ↗')
+      await click('Ouvrir le tableau')
       const cockpit = await pending
       cockpit.setDefaultTimeout(6000)
       const failures = []
@@ -529,7 +531,7 @@ server.addService(
       return
     }
     if (process.env.LIRA_TEST_RIGS === '1') {
-      await click('Cockpit')
+      await click('Accueil')
       p.on('pageerror', (err) => console.error(err.message))
       const report = process.env.LIRA_SHOTS
       await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1060, 670))
@@ -543,7 +545,7 @@ server.addService(
       for (let i = 1; i <= 2; i++) {
         await p.getByLabel('Fenêtre du Deck').selectOption(String(i))
         const opened = app.waitForEvent('window', { timeout: 6000 })
-        await click('Ouvrir Lira Deck ' + i + ' ↗')
+        await click('Ouvrir le tableau')
         const deck = await opened
         deck.setDefaultTimeout(6000)
         screens.push(deck)
@@ -558,7 +560,7 @@ server.addService(
       const title = panel.getByLabel('Nom de la configuration')
       const settings = studio.getByLabel('Cadence maximale du cockpit')
       const openRigs = async () => {
-        await click('Éditeur de cockpits · Studio')
+        await click('Modifier le tableau')
         await studio.frameLocator('iframe').locator('body.studio.editing').waitFor()
         await panel.locator('summary').click()
       }
@@ -693,7 +695,7 @@ server.addService(
       }
       assert.equal(taps, 0)
       assert.equal(lists, 0)
-      await click('Cockpit')
+      await click('Accueil')
       await click('Déconnecter')
       for (const win of screens)
         await win.locator('#commandStatus').filter({ hasText: 'Démonstration' }).waitFor()
@@ -725,7 +727,7 @@ server.addService(
       assert.fail('Voix du jeu ' + (active ? 'inactive' : 'active'))
     }
     const openVoice = async () => {
-      await click('Commandes')
+      await click('Boutons et voix')
       await click('Voix du jeu')
     }
     await checkVoice(false)
@@ -810,7 +812,7 @@ server.addService(
     await p.waitForFunction(async () => (await window.api.settings.get()).voice.engine === 'windows')
     if (process.env.LIRA_WINDOWS_SCREENSHOT)
       await p.locator('.settings-layout').screenshot({ path: process.env.LIRA_WINDOWS_SCREENSHOT })
-    await click('Cockpit')
+    await click('Vols')
     const settingsAlerts = p.locator('.flight-announcements')
     await settingsAlerts.locator('summary').click()
     const hydrogenText = settingsAlerts.getByLabel('Annonce · Hydrogène', { exact: true })
@@ -892,7 +894,7 @@ server.addService(
       await p.waitForFunction(async (v) => (await window.api.settings.get()).stt.provider === v, value)
     }
     await chooseProvider('custom')
-    await click('Commandes')
+    await click('Boutons et voix')
     await click('Boutons du cockpit')
     const voice = p.getByRole('button', { name: 'Voix du jeu', exact: true })
     const cockpit = p.getByLabel('Cockpit à configurer')
@@ -1010,7 +1012,7 @@ server.addService(
         async (v) => (await window.api.settings.get()).stt.hold === (v === 'hold'),
         value
       )
-      await click('Commandes')
+      await click('Boutons et voix')
       await voice.click()
     }
     await mode('hold')
@@ -1033,7 +1035,7 @@ server.addService(
     await click('Quitter l’entraînement')
     await mode('toggle')
     assert.equal(taps, 0)
-    await click('Cockpit')
+    await click('Accueil')
     const banner = p.locator('.deck-banner')
     const idle = banner.getByText('En attente du jeu', { exact: true })
     const activate = banner.getByRole('button', { name: 'Activer les commandes' })
@@ -1067,15 +1069,15 @@ server.addService(
     const windowChoice = p.getByLabel('Fenêtre du Deck')
     // Deux fenêtres ouvertes et aucun jeu. La synthèse reste en cours jusqu'à
     // son annulation explicite. Le micro Chromium utilise son périphérique fictif.
-    const hostDeck = await open('Ouvrir Lira Deck 1 ↗')
+    const hostDeck = await open('Ouvrir le tableau')
     await windowChoice.selectOption('2')
-    const auxDeck = await open('Ouvrir Lira Deck 2 ↗')
+    const auxDeck = await open('Ouvrir le tableau')
     // Le véritable Studio dans la fenêtre principale et deux Deck locaux.
-    await click('Éditeur de cockpits · Studio')
+    await click('Modifier le tableau')
     const studio = p.locator('.studioShell')
     const atelier = p.frameLocator('.studioShell iframe')
     const openEditor = async () => {
-      await click('Éditeur de cockpits · Studio')
+      await click('Modifier le tableau')
       await atelier.locator('body.studio.editing').waitFor()
     }
     const leaveEditor = async () => studio.getByRole('button', { name: 'Fermer', exact: true }).click()
@@ -1094,7 +1096,7 @@ server.addService(
       })
     }
     const openActions = async () => {
-      await click('Commandes')
+      await click('Boutons et voix')
       await click('Boutons du cockpit')
     }
     await atelier.locator('body.studio.editing').waitFor()
@@ -1264,7 +1266,7 @@ server.addService(
     await auxDeck.locator('#pages button[aria-pressed=true]:nth-child(2)').waitFor()
     await removeRig()
     await leaveEditor()
-    await click('Poste de pilotage')
+    await click('Retour à l’accueil')
     await auxDeck.locator('#pages button').first().click()
     await auxDeck.locator('.mfdMenu').first().click()
     await auxDeck.locator('#sources').getByText('Atterrissage', { exact: true }).click()
@@ -1364,10 +1366,11 @@ server.addService(
       await p.evaluate(() => {
         window.timeline = []
       })
+      await click('Vols')
       await p.locator('.flight-announcements summary').click()
       await click('Essayer la voix')
       await p.waitForFunction(() => window.timeline.length === 1)
-      await click('Commandes')
+      await click('Boutons et voix')
       await voice.click()
       await click('Tester au micro')
       await listen.waitFor()
@@ -1379,7 +1382,7 @@ server.addService(
         await p.getByText(/Essai · aucun envoi/).waitFor()
       }
       await auxDeck.waitForFunction(async () => !(await window.liraDeck.read()).mic)
-      await click('Cockpit')
+      await click('Accueil')
       await p.waitForTimeout(600)
       assert.deepEqual(await p.evaluate(() => window.timeline), ['vaisseau', 'pause', 'micro'])
       for (const win of [hostDeck, auxDeck]) assert.deepEqual(await win.evaluate(() => window.timeline), [])
@@ -1387,7 +1390,10 @@ server.addService(
     }
     // Une réplique écrite par le joueur est lue par Windows, sans préparation.
     const announcements = p.locator('.flight-announcements')
-    const openAlerts = () => announcements.locator('summary').click()
+    const openAlerts = async () => {
+      await click('Vols')
+      await announcements.locator('summary').click()
+    }
     await openAlerts()
     const line = 'Une escale, Commandant ?'
     const quantumText = announcements.getByLabel('Annonce · Carburant quantique', { exact: true })
@@ -1398,7 +1404,7 @@ server.addService(
       window.timeline = []
     })
     await announcements.getByLabel('Écouter · Carburant quantique').click()
-    await click('Commandes')
+    await click('Boutons et voix')
     await voice.click()
     await click('Tester au micro')
     await listen.waitFor()
@@ -1411,7 +1417,6 @@ server.addService(
       window.Audio = window.oldAudio
     })
     await click('Réglages')
-    await click('Cockpit')
     await openAlerts()
     assert.equal(await quantumText.inputValue(), line)
     assert.equal(await announcements.getByText(/Répliques de|Style de/).count(), 0)
@@ -1426,6 +1431,7 @@ server.addService(
     console.log(
       'Annonce locale unique avec deux cockpits · coupure avant micro, aucune reprise après annulation ou arrêt'
     )
+    await click('Accueil')
     await windowChoice.selectOption('2')
     await openEditor()
     const editor = atelier
@@ -1451,7 +1457,7 @@ server.addService(
     assert.equal(await binding.inputValue(), lights)
     await search.fill('')
     assert.equal(await p.locator('.binding-item').nth(1).getAttribute('aria-pressed'), 'true')
-    await click('Cockpit')
+    await click('Accueil')
     await openEditor()
     await editor.locator('#pages button').nth(2).click()
     await editor.locator('#element').selectOption('1')
@@ -1465,7 +1471,7 @@ server.addService(
     await selectedButton.filter({ hasText: 'Décollage' }).waitFor()
     assert.equal(await binding.inputValue(), '')
     assert.equal(taps, 0)
-    await click('Cockpit')
+    await click('Accueil')
     await windowChoice.selectOption('1')
     console.log('Centre et Studio · renommage et suppression sans transférer l’action au bouton voisin')
     await openEditor()
@@ -1588,7 +1594,7 @@ server.addService(
     await offline.locator('#bezel').selectOption('physical')
     await saveStudio()
     await leaveEditor()
-    const pilotView = await open('Ouvrir Lira Deck 1 ↗')
+    const pilotView = await open('Ouvrir le tableau')
     await pilotView.locator('#commandStatus').filter({ hasText: 'Démonstration' }).waitFor()
     const extra = pilotView.locator('#hud [data-screen="3"]')
     await extra.getByLabel('Jour ou nuit').click()
@@ -1745,13 +1751,13 @@ server.addService(
     await click('Écrans et réseau')
     const select = p.getByLabel('Écran des jauges')
     await select.selectOption({ index: 1 })
-    await click('Poste de pilotage')
+    await click('Retour à l’accueil')
     const auto = p.getByLabel('Activer les actions API locales à la connexion')
     assert(await auto.isChecked())
     assert.equal(await p.evaluate(() => window.api.starCitizen.start('', false, true)), false)
     await auto.uncheck()
     await click('Réglages')
-    await click('Cockpit')
+    await click('Accueil')
     assert.equal(await auto.isChecked(), false)
     await p.getByLabel('Phrase de télémétrie').fill(phrase)
     testModel = 'Mustang'
@@ -1762,7 +1768,8 @@ server.addService(
     await announcements.getByText('Personnaliser pour Mustang').click()
     await announcements.getByLabel('Annonce · Entrée à bord', { exact: true }).fill('Salut pilote.')
     await openAlerts()
-    const vesselDeck = await open('Ouvrir Lira Deck 1 ↗')
+    await click('Accueil')
+    const vesselDeck = await open('Ouvrir le tableau')
 
     await vesselDeck.locator('.shipname').filter({ hasText: 'Mustang' }).waitFor({ state: 'attached' })
     await vesselDeck.locator('#pages button').nth(1).click()
@@ -1778,7 +1785,6 @@ server.addService(
     testModel = 'Vulture'
     await vesselDeck.locator('.shipname').filter({ hasText: 'Vulture' }).waitFor({ state: 'attached' })
     await vesselDeck.locator('#pages button').first().click()
-    await click('Poste de pilotage')
     await openAlerts()
     await announcements.getByText('Personnaliser pour Vulture').waitFor()
     assert.notEqual(
@@ -1792,6 +1798,7 @@ server.addService(
       'Salut pilote.'
     )
     await openAlerts()
+    await click('Accueil')
     await vesselDeck.locator('#pages button[aria-pressed=true]:nth-child(2)').waitFor()
     await click('Écrans et réseau')
     assert.equal(await p.evaluate(() => localStorage.getItem('lira-display-8-hz')), '10')
@@ -1802,7 +1809,7 @@ server.addService(
     await leaveEditor()
     await vesselDeck.locator('#pages button').first().click()
     await vesselDeck.close()
-    await click('Poste de pilotage')
+    await click('Retour à l’accueil')
     assert.equal(taps, 0)
     assert.equal(lists, 0)
     console.log('Vaisseaux · Mustang → Vulture → Mustang, page et annonces restaurées sans action')
@@ -1821,6 +1828,7 @@ server.addService(
     assert.equal(taps, 0)
     assert.equal(await p.evaluate(async () => (await window.api.starCitizen.voiceState()).voiceActive), false)
     assert.equal(await banner.getByLabel('Clavier manuel').count(), 0)
+    await click('Vols')
     await p.locator('.flight-announcements summary').click()
     await p.evaluate(() => {
       window.lines = []
@@ -1874,10 +1882,11 @@ server.addService(
       delete window.SpeechSynthesisUtterance
     })
     await p.locator('.flight-announcements summary').click()
+    await click('Accueil')
     assert.equal(taps, 0)
     console.log('Connexion · API active par défaut, lecture seule mémorisée, aucun appui automatique')
     await p.getByRole('button', { name: 'Verrouiller les commandes' }).waitFor()
-    await click('Phrases vocales →')
+    await click('Phrases vocales')
     assert.equal(await p.evaluate(() => window.api.starCitizen.voiceArm([])), false)
     await click('Activer la voix du jeu (1)')
     const talk = p.getByRole('button', { name: 'Parler au jeu' })
@@ -1987,7 +1996,7 @@ server.addService(
     assert.equal(await listen.count(), 0)
     const copilot = p.getByLabel(/Questions au copilote/)
     await copilot.check()
-    await click('Cockpit')
+    await click('Accueil')
     await sayAnywhere('Lira, combien de carburant il me reste ?')
     await p.waitForFunction(() => window.localReport?.includes('Hydrogène'))
     await heard('Carburant quantique')
@@ -2036,8 +2045,8 @@ server.addService(
       await p.getByText(/Phrase non reconnue/).waitFor()
     }
     assert.equal(taps, 2)
-    await click('Cockpit')
-    await p.getByRole('button', { name: 'Commandes', exact: false }).filter({ hasText: 'Voix' }).waitFor()
+    await click('Accueil')
+    await p.getByRole('button', { name: 'Boutons et voix', exact: false }).filter({ hasText: 'Voix' }).waitFor()
     await sayAnywhere(variant + ', Nova.')
     await heard('Action acceptée')
     assert.equal(taps, 3)
@@ -2081,7 +2090,7 @@ server.addService(
     await p.evaluate(() => window.api.starCitizen.lock())
     await checkVoice(false)
     await p.getByText('Voix du jeu verrouillée.', { exact: true }).waitFor()
-    await click('Cockpit')
+    await click('Accueil')
     await activate.click()
     await active.waitFor()
     console.log('Voix du jeu · annulation pendant la transcription, désactivation automatique après verrouillage')
@@ -2115,14 +2124,14 @@ server.addService(
     assert.equal(audioCalls, 4)
     await click('Désactiver la voix du jeu')
     await checkVoice(false)
-    await click('Cockpit')
+    await click('Accueil')
     await active.waitFor()
     reply = null
     console.log('Micro · modèle et langue en ligne, essai, Deck, erreur et annulation')
     // Page unique : une activation, une phrase retouchée, un bouton relié, reprise après verrouillage.
     {
-      await click('Commandes')
       await click('Boutons et voix')
+      await click('Mes commandes')
       const list = p.locator('.command-list')
       const line = list.locator('.command-row').filter({ hasText: 'Test landing lights' })
       await line.getByText('« ' + spoken + ' »').waitFor()
@@ -2162,24 +2171,24 @@ server.addService(
       }, lights)
       await p.evaluate(() => window.api.starCitizen.lock())
       await checkVoice(false)
-      await click('Cockpit')
+      await click('Accueil')
       await activate.click()
       await active.waitFor()
       // L’accord donné une fois suffit, sans nouveau clic.
       await checkVoice(true)
-      await click('Commandes')
+      await click('Boutons et voix')
       await list.getByRole('button', { name: 'Désactiver la voix', exact: true }).click()
       await checkVoice(false)
       await p.waitForTimeout(500)
       await checkVoice(false)
       assert.equal(taps, 7)
-      await click('Cockpit')
+      await click('Accueil')
       console.log('Boutons et voix · une activation, formulation proche, phrase et bouton modifiés, reprise automatique')
     }
     taps = 0
     await click('Écrans et réseau')
     const panel = await open('Ouvrir les jauges ↗')
-    await click('Poste de pilotage')
+    await click('Retour à l’accueil')
     await panel.locator('[data-id=hydrogen] strong').getByText('50', { exact: true }).waitFor()
     await p.evaluate(() =>
       localStorage.setItem(
@@ -2189,9 +2198,9 @@ server.addService(
         })
       )
     )
-    const d = await open('Ouvrir Lira Deck 1 ↗')
+    const d = await open('Ouvrir le tableau')
     const journal = p.locator('details').filter({ has: p.getByText(/Boîte noire ·/) })
-    await journal.locator('summary').first().click()
+    await click('Vols')
     const saveFlights = journal.getByLabel(/Conserver mes 20 derniers vols/)
     // La case ne change qu'après la réponse du processus principal. On attend l'état final
     // au lieu de le lire juste après le clic, comme le font check() et uncheck().
@@ -2217,7 +2226,7 @@ server.addService(
     await journal.getByText('Effacer les vols').click()
     await journal.getByText('Confirmer la suppression').click()
     await journal.getByText('Aucun vol enregistré').waitFor()
-    await journal.locator('summary').first().click()
+    await click('Accueil')
     console.log('Boîte noire · activation explicite, bilan de la session synthétique puis effacement')
     await d.locator('#hud .level').first().waitFor({ state: 'attached' })
     assert.doesNotMatch(
@@ -2475,7 +2484,7 @@ server.addService(
     assert.equal(await app.evaluate(() => globalThis.clips.length), beforeHold)
     assert.equal(taps, 3)
     await click('Désactiver la voix du jeu')
-    await click('Cockpit')
+    await click('Accueil')
     console.log('Retour du micro visible sur le bouton affecté à la variante')
     await status.click()
     await d.locator('#lockCommands').click()
@@ -2618,7 +2627,7 @@ server.addService(
           )
         await screen.locator('#backToDeck').waitFor()
         await screen.locator('#backToDeck').tap()
-        await click('Éditeur de cockpits · Studio')
+        await click('Modifier le tableau')
         await studio.locator('.studioFleet button').first().click()
         await studio.getByText('Identifier 1').waitFor()
         await atelier.locator('body.studio.editing').waitFor()
@@ -2838,7 +2847,7 @@ server.addService(
         }
         const namesBefore = await projectedNames()
         assert(namesBefore['1'] && namesBefore['2'])
-        await click('Éditeur de cockpits · Studio')
+        await click('Modifier le tableau')
         await studio.locator('.studioFleet button').nth(1).click()
         await studio.getByText('Identifier 2').waitFor()
         await atelier.locator('body.studio.editing').waitFor()
@@ -2906,7 +2915,7 @@ server.addService(
         await screen.locator('#pair input').waitFor()
         assert(await screen.evaluate(() => sessionStorage.length === 0))
         await click('Arrêter le partage réseau')
-        await click('Poste de pilotage')
+        await click('Retour à l’accueil')
         assert(!(await screen.locator('#image').isVisible()))
         console.log(
           'URL HTTPS OK · attente, identification, confirmation, JPEG, plein écran tactile, reprise après F5, révocation et arrêt'

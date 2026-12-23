@@ -863,8 +863,8 @@ export const TEXTS = {
   'Action du jeu': 'Game action',
   'Jeu local · {t}': 'Local game · {t}',
   'aucun envoi en simulation': 'nothing sent in simulation',
-  'Pour affecter une action, ouvre Commandes → Boutons du cockpit dans Lira.':
-    'To assign an action, open Commands → Cockpit buttons in Lira.',
+  'Pour affecter une action, ouvre Boutons et voix → Boutons du cockpit dans Lira Deck.':
+    'To assign an action, open Buttons and voice → Cockpit buttons in Lira Deck.',
   'Nom du bouton': 'Button name',
   Mécanisme: 'Mechanism',
   Poussoir: 'Push button',

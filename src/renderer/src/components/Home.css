@@ -1,0 +1,89 @@
+.homeGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 18px;
+}
+.homeGrid[hidden] {
+  display: none;
+}
+.homeShot {
+  overflow: hidden;
+  border: 1px solid var(--studio-border);
+  border-radius: 14px;
+  background: #050a11;
+}
+.homeShot :is(.boardShot, .catalogMap) {
+  aspect-ratio: 1.6;
+  border-radius: 0;
+}
+.homeShot:empty {
+  aspect-ratio: 1.6;
+}
+.homeActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.homeActions .persona-btn {
+  padding: 11px 20px;
+}
+.homeStatus {
+  margin-top: 16px;
+}
+.homeCards {
+  display: grid;
+  gap: 14px;
+}
+.homeCards h2 {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.homeRow {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 0;
+  text-align: left;
+  color: var(--studio-muted);
+}
+.homeRow b {
+  font-weight: 600;
+  color: #eaf5ff;
+}
+.homeRow b.todo {
+  color: #ffc98a;
+}
+.homeRow span {
+  overflow-wrap: anywhere;
+}
+button.homeRow:hover span,
+button.homeRow[aria-pressed='true'] b {
+  color: var(--studio-cyan);
+}
+.homeCards .phrase-link {
+  margin-top: 6px;
+}
+.homeLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.homeFold > summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+}
+.homeFold[open] > summary {
+  margin-bottom: 14px;
+}
+@media (max-width: 860px) {
+  .homeGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -144,7 +144,7 @@ export function FlightJournal({ data }) {
   const { t, value, points, date } = useFormats()
   const [state, set] = useState(null),
     [selected, select] = useState(null),
-    [opened, toggle] = useState(false)
+    [opened, toggle] = useState(true)
   const [confirm, ask] = useState(false)
   const serial = useRef(0)
   async function refresh(command) {
@@ -207,6 +207,7 @@ export function FlightJournal({ data }) {
         </span>
       </label>
       <details
+        open={opened}
         onToggle={(e) => toggle(e.currentTarget.open)}
         className="pt-3 border-t border-lira-border space-y-3"
       >
