@@ -14,6 +14,8 @@ export const alertTypes = {
 
 export const contextAlerts = {
   missile: ['Missile en approche', 'Missile en approche.'],
+  stall: ['Risque de décrochage', 'Attention, risque de décrochage.'],
+  boost: ['Boost critique', 'Réserve de boost critique.'],
   jump: ['Saut quantique', 'Saut quantique engagé.'],
   welcome: ['Entrée à bord', 'Bienvenue à bord.'],
   reactors: ['Réacteurs allumés', 'Réacteurs opérationnels.'],
@@ -39,7 +41,7 @@ export function alertSettings(saved) {
   ]) {
     const row = saved?.[key]
     values[key] = {
-      on: key === 'missile' ? row?.on !== false : row?.on === true,
+      on: ['missile', 'stall'].includes(key) ? row?.on !== false : row?.on === true,
       ...(key === 'hull'
         ? { limit: Number.isInteger(row?.limit) ? Math.min(95, Math.max(1, row.limit)) : 50 }
         : {}),
@@ -129,6 +131,16 @@ export function flightAlerts() {
     else if (!active.has('missile')) {
       active.add('missile')
       emit('missile')
+    }
+    for (const [key, alarm] of [
+      ['stall', data.stalling],
+      ['boost', data.systems?.boost?.critical]
+    ]) {
+      if (!alarm) active.delete(key)
+      else if (!active.has(key)) {
+        active.add(key)
+        emit(key)
+      }
     }
     const drive = data.systems?.quantum?.state
     if (previous?.systems?.quantum && previous.systems.quantum.state !== 'travel' && drive === 'travel') emit('jump')

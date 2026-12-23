@@ -37,6 +37,8 @@ export const defaultSignals = {
 }
 export function warnings(data, thresholds = {}) {
   const messages = []
+  if (data?.stalling) messages.push('Risque de décrochage')
+  if (data?.systems?.boost?.critical) messages.push('Boost critique')
   const low = (v, limit) => Number.isFinite(v) && v >= 0 && v <= 1 && Math.round(v * 100) <= limit
   if (low(data?.shield, thresholds.shield ?? 25) || data?.faces?.some((v) => low(v, thresholds.shield ?? 25)))
     messages.push('Boucliers')

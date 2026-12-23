@@ -61,13 +61,14 @@ export function HomeCards({ boards, deck, slot, controls, visible, onSlot, onScr
   const t = useT()
   const buttons = useDeckButtons({ deck, slot, controls, active: visible })
   const missing = buttons.list.filter((b) => !b.action)
-  const [flight, setFlight] = useState(null)
+  const [log, setLog] = useState(null)
+  const flight = log?.flights?.[0]
   useEffect(() => {
     if (!visible) return
     let alive = true
     api
       .flightLog()
-      .then((log) => alive && setFlight(log?.flights?.[0] ?? null))
+      .then((next) => alive && setLog(next))
       .catch(() => {})
     return () => {
       alive = false
@@ -130,8 +131,21 @@ export function HomeCards({ boards, deck, slot, controls, visible, onSlot, onScr
           ))
         ) : (
           <p className="homeRow">
-            <span>{t('Aucun vol enregistré')}</span>
+            <span>
+              {log && !log.enabled
+                ? t('Garde un bilan de tes 20 derniers vols, uniquement sur ce PC.')
+                : t('Aucun vol enregistré')}
+            </span>
           </p>
+        )}
+        {log && !log.enabled && (
+          <button
+            type="button"
+            className="persona-btn"
+            onClick={async () => setLog(await api.flightLog({ enabled: true }).catch(() => log))}
+          >
+            {t('Garder mes vols')}
+          </button>
         )}
         <button type="button" className="phrase-link" onClick={onFlights}>
           {t('Voir mes vols')}

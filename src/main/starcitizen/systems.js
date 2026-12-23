@@ -18,11 +18,26 @@ const ratio = (n) => (Number.isFinite(n) && n >= 0 && n <= 1 ? n : null)
 const positive = (n) => (Number.isFinite(n) && n >= 0 ? n : null)
 const text = (value, size = 120) => (typeof value === 'string' && value.trim().slice(0, size)) || null
 
-export function systemsView(ship, arms) {
+const assists = ['coupled', 'stability', 'gsafe', 'gravity', 'cruise', 'limiter', 'proximity']
+
+// Présent seulement si l’option « Game Telemetry Debug Info » du jeu est active.
+export function serverView(debug) {
+  if (!debug) return null
+  return {
+    fps: positive(debug.host?.fps ?? NaN),
+    ping: positive(debug.link?.ping ?? NaN),
+    loss: positive(debug.link?.loss ?? NaN),
+    shard: text(debug.shard, 40)
+  }
+}
+
+export function systemsView(ship, arms, feedback) {
   if (!ship) return null
   const { warnings, mode, drive } = ship
   const force = ship.flight?.panel?.force
   const travel = drive?.state === 4
+  const booster = ship.flight?.panel?.booster
+  const settings = ship.flight?.settings
   const pods = (type) =>
     arms?.pods.some((p) => p.type === type)
       ? arms.pods.reduce((sum, p) => sum + (p.type === type ? p.amount : 0), 0)
@@ -30,6 +45,18 @@ export function systemsView(ship, arms) {
   return {
     signals: warnings ? Object.fromEntries(keys.map((key) => [key, states[warnings[key]] ?? null])) : null,
     master: modes[mode?.mode] ?? null,
+    // Vibration du manche : le jeu prévient ainsi d’un décrochage proche.
+    shaker: feedback ? ratio(feedback.shaker) : null,
+    boost: booster ? { engaged: booster.engaged, critical: booster.critical } : null,
+    // Une aide absente du vaisseau reste nulle.
+    assists: settings
+      ? Object.fromEntries(
+          assists.map((key) => {
+            const aid = settings[key]
+            return [key, aid?.enabled || aid?.active ? aid.active : null]
+          })
+        )
+      : null,
     gforce: force
       ? {
           value: Number.isFinite(force.value) ? force.value : null,
@@ -71,7 +98,7 @@ export function missionTracker() {
   }
   return {
     reset,
-    push({ actor, vehicle }) {
+    push({ actor, vehicle, server }) {
       const state = actor?.state
       if (!state) return
       const tracked = state.contract
@@ -97,6 +124,10 @@ export function missionTracker() {
       view = {
         place: path.length ? [...new Set([path[0], ...path.slice(-2)])].join(' › ') : null,
         destination: text(vehicle?.destination, 60),
+        law: text(state.place?.law?.label, 60),
+        // Sans lieu connu, un zéro ne prouve pas l’absence de recherche.
+        crime: state.place || state.crime ? Math.min(5, state.crime ?? 0) : null,
+        server: server ?? null,
         armistice: state.place ? state.place.armistice === true : null,
         contract
       }

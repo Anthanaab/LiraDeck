@@ -258,6 +258,21 @@ server.addService(
     await deck.getByRole('menuitemradio', { name: 'Suivre le vol' }).click()
     await arrange()
     await press('Tout remettre à zéro')
+    // Les modules proposés en plus prennent la place laissée libre.
+    for (const name of ['Contrat suivi', 'Lieu', 'Carburant']) {
+      await frame(name).click({ position: { x: 20, y: 60 } })
+      await frame(name).getByRole('button', { name: 'Retirer' }).click()
+    }
+    await press('+ Ajouter un module')
+    for (const [name, source] of [['Serveur', 41], ['Recherche et loi', 42], ['Aides au vol', 43]]) {
+      await press(name)
+      assert(await place(source))
+    }
+    await press('Terminé')
+    await deck.getByText('Non recherché', { exact: true }).waitFor()
+    await shot('nouveaux')
+    await arrange()
+    await press('Tout remettre à zéro')
     await press('Terminé')
     assert.deepEqual(await place(30), speed)
     await p.getByLabel('Phrase de télémétrie').fill(phrase)

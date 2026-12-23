@@ -32,6 +32,12 @@ export function createSession(
 ) {
   let character = null
   const mission = missionTracker()
+  let shaken = -Infinity
+  // La vibration va et vient : l’alerte tient deux secondes après la dernière.
+  function stallWatch(shaker, time) {
+    if (shaker >= 0.2) shaken = time
+    return time - shaken < 2000
+  }
   const history = fuelHistory()
   const impacts = createImpactTracker()
   let rangeMinutes = null
@@ -93,6 +99,7 @@ export function createSession(
     mission.reset()
     latest = null
     impacts.reset()
+    shaken = -Infinity
     baseline = null
     simulation = false
     mode = ''
@@ -153,6 +160,7 @@ export function createSession(
       health: ratio(frame.vehicle?.health),
       hit: frame.vehicle?.hit ?? null,
       systems: frame.vehicle?.systems ?? null,
+      stalling: stallWatch(frame.vehicle?.systems?.shaker, now()),
       speed,
       acceleration,
       altitude: Number.isFinite(panel?.altitude) ? panel.altitude : null,
@@ -304,6 +312,7 @@ export function createSession(
         recentImpacts: view.status === 'Flux actif' && !simulation ? impacts.summary(time) : null,
         impact: view.status === 'Flux actif' ? impacts.read(time) : null,
         hit: data?.hit ?? null,
+        stalling: view.status === 'Flux actif' && data?.stalling === true,
         shield: data?.shield ?? null,
         reportedFaces: data?.reportedFaces ?? null,
         faceCount: data?.faceCount ?? 0,

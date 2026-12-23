@@ -270,6 +270,8 @@ function chime(flags) {
   if (!sound || sound.state !== 'running' || !$('sounds').checked) return
   const frequencies = {
     'Missile en approche': 1100,
+    'Risque de décrochage': 1000,
+    'Boost critique': 480,
     Boucliers: 660,
     Hydrogène: 430,
     Quantique: 530,

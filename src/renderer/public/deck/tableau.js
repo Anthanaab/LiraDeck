@@ -19,7 +19,10 @@ export const tableauReadings = [
   ['Hauteur du sol', 'gear'],
   ['Vitesse verticale', 'vtol'],
   ['Lieu', 'nav'],
-  ['Carburant', 'fuel']
+  ['Carburant', 'fuel'],
+  ['Serveur', 'com'],
+  ['Recherche et loi', 'lock'],
+  ['Aides au vol', 'pilot']
 ]
 
 // Le tableau reprend les mécanismes du poste pilote avec un habillage plus dense.
@@ -127,6 +130,17 @@ export const demoSystems = {
     missile: 'off'
   },
   master: 'NAV',
+  shaker: 0,
+  boost: { engaged: false, critical: false },
+  assists: {
+    coupled: true,
+    stability: true,
+    gsafe: true,
+    gravity: true,
+    cruise: false,
+    limiter: false,
+    proximity: true
+  },
   gforce: { value: 1.2, peak: 5.1 },
   quantum: {
     state: 'travel',
@@ -151,6 +165,9 @@ export const demoMission = {
   place: 'Stanton › Hurston',
   destination: 'Port Tressler',
   armistice: false,
+  law: 'UEE',
+  crime: 0,
+  server: { fps: 28, ping: 41, loss: 0, shard: 'EU 010' },
   contract: {
     title: 'Livraison prioritaire',
     objective: 'Déposer la caisse au dépôt 12',
@@ -218,6 +235,8 @@ export function flightJournal(clock = () => new Date()) {
         quantum: data.systems?.quantum?.state,
         missile: alarmed(data.systems?.signals?.missile),
         impact: data.impact?.id,
+        stall: data.stalling === true,
+        boost: data.systems?.boost?.critical,
         shields: Number.isFinite(data.shield) ? data.shield <= 0.25 : undefined
       }
       const before = last
@@ -232,6 +251,8 @@ export function flightJournal(clock = () => new Date()) {
       if (turned('landed', false)) add('Vaisseau en vol')
       if (turned('shields', true)) add('Boucliers faibles')
       if (turned('missile', true)) add('Missile en approche')
+      if (turned('stall', true)) add('Risque de décrochage')
+      if (turned('boost', true)) add('Boost critique')
       if (now.impact != null && now.impact !== before.impact) add('Impact')
       if (before.quantum && now.quantum && before.quantum !== now.quantum) {
         if (now.quantum === 'align') add('Alignement quantique')
@@ -291,9 +312,9 @@ function alertStrip(root, { onTest, flags }) {
       ...Object.entries(signalNames)
         .filter(([key]) => key !== 'missile' && alarmed(signals?.[key]))
         .map(([key, [, full]]) => ({ text: full, state: signals[key] })),
-      ...extra.map((text) => ({ text, state: 'minor' }))
+      ...extra.map((text) => ({ text, state: text === 'Risque de décrochage' ? 'major' : 'minor' }))
     ].filter(({ text }, i, all) => all.findIndex((other) => other.text === text) === i)
-    const level = fire || values.includes('major')
+    const level = fire || values.includes('major') || issues.some((issue) => issue.state === 'major')
       ? 'major'
       : issues.length
         ? 'minor'
@@ -459,6 +480,7 @@ function speedPanel(root) {
     put(value, finite(data?.speed) ? whole.format(data.speed) : '—')
     put(boost, percent(data?.boost))
     level(data?.boost)
+    root.lastChild.dataset.tint = data?.systems?.boost?.critical ? 'bad' : ''
   }
 }
 
@@ -626,6 +648,76 @@ function fuelPanel(root) {
   }
 }
 
+function serverPanel(root) {
+  const shard = node('em', 'tabState', root)
+  shard.translate = false
+  const show = figure(root, 'images/s')
+  const ping = line(root, 'Latence')
+  const loss = line(root, 'Pertes')
+  const hint = node('p', 'tabGoal', root)
+  return (data) => {
+    const server = data?.mission?.server
+    put(shard, server?.shard || '')
+    show(finite(server?.fps) ? whole.format(server.fps) : '—')
+    root.querySelector('.tabBig').dataset.heat = !finite(server?.fps) ? '' : server.fps < 10 ? 'bad' : server.fps < 20 ? 'warm' : ''
+    put(ping, finite(server?.ping) ? whole.format(server.ping) + ' ms' : '—')
+    put(loss, finite(server?.loss) ? decimal(server.loss) + ' %' : '—')
+    // Le jeu n’envoie ces mesures que si cette option est active.
+    put(
+      hint,
+      server
+        ? ''
+        : data && data.mission === undefined
+          ? 'Visible sur le PC de jeu'
+          : 'Active « Game Telemetry Debug Info » dans les options du jeu.'
+    )
+  }
+}
+function lawPanel(root) {
+  const law = node('em', 'tabState', root)
+  const state = node('strong', 'tabTitle', root)
+  const zone = line(root, 'Zone d’armistice')
+  return (data) => {
+    const mission = data?.mission
+    const crime = mission?.crime
+    law.setAttribute('translate', mission?.law ? 'no' : 'yes')
+    put(law, mission?.law || (mission?.place ? 'Hors juridiction' : ''))
+    root.dataset.heat = crime > 0 ? 'bad' : ''
+    put(
+      state,
+      data && mission === undefined
+        ? 'Visible sur le PC de jeu'
+        : !finite(crime)
+          ? 'Sans donnée'
+          : crime
+            ? 'CrimeStat ' + crime
+            : 'Non recherché'
+    )
+    put(zone, mission?.armistice === true ? 'Oui' : mission?.armistice === false ? 'Non' : '—')
+  }
+}
+const assistNames = {
+  coupled: 'Vol couplé',
+  stability: 'Stabilité',
+  gsafe: 'Protection G',
+  gravity: 'Gravité',
+  cruise: 'Croisière',
+  limiter: 'Limiteur',
+  proximity: 'Proximité'
+}
+function assistPanel(root) {
+  const list = node('div', 'tabFaces', root)
+  const rows = Object.entries(assistNames).map(([key, name]) => [key, line(list, name)])
+  return (data) => {
+    const aids = data?.systems?.assists
+    for (const [key, value] of rows) {
+      const on = aids?.[key]
+      put(value, on === true ? 'Oui' : on === false ? 'Non' : '—')
+      value.parentNode.dataset.on = String(on ?? '')
+    }
+  }
+}
+
 const panels = {
   25: alertStrip,
   26: quantumPanel,
@@ -642,7 +734,10 @@ const panels = {
   37: groundPanel,
   38: climbPanel,
   39: placePanel,
-  40: fuelPanel
+  40: fuelPanel,
+  41: serverPanel,
+  42: lawPanel,
+  43: assistPanel
 }
 export function tableauInstrument(root, source, options) {
   root.classList.add('tabPanel')

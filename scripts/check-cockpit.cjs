@@ -1618,7 +1618,7 @@ server.addService(
       await extra.getByText(name, { exact: true }).first().waitFor({ state: 'attached' })
       await extra.getByLabel('MFD suivant').click()
     }
-    for (let i = 0; i < 11; i++) await extra.getByLabel('MFD suivant').click()
+    for (let i = 0; i < 14; i++) await extra.getByLabel('MFD suivant').click()
     await extra.getByLabel(/Changer MFD 4 · Hydrogène/).click()
     await pilotView.locator('#sources').getByText('Checklist', { exact: true }).click()
     await extra.getByText(/Démarrage/).click()

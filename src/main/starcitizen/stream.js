@@ -1,6 +1,6 @@
 import grpc from '@grpc/grpc-js'
 import protobuf from 'protobufjs'
-import { systemsView } from './systems.js'
+import { serverView, systemsView } from './systems.js'
 
 // Projection locale des champs utiles, API 5.0.4 (jeu 5.0.0).
 // Pas de fichiers SDK embarqués.
@@ -10,7 +10,15 @@ const { root } = protobuf.parse(`
   message Catalog { repeated Choice entries = 1; }
   message Tap { string name = 1; }
   message Result { int32 status = 1; }
-  message Packet { Clock clock = 1; Ship ship = 3; Arms arms = 4; Character actor = 6; }
+  message Packet {
+    Clock clock = 1; Ship ship = 3; Arms arms = 4; Character actor = 6;
+    optional Feedback feedback = 7; Session session = 9;
+  }
+  message Feedback { float shaker = 5; }
+  message Session { optional Debug debug = 5; }
+  message Debug { optional Link link = 7; optional Host host = 8; optional string shard = 11; }
+  message Link { float ping = 1; float loss = 2; }
+  message Host { float fps = 1; }
   message Arms { string preset = 3; repeated Weapon weapons = 4; repeated Pod pods = 5; }
   message Weapon { string name = 1; bool powered = 2; bool ready = 3; bool grouped = 4; }
   message Pod { int32 type = 1; uint32 amount = 2; }
@@ -50,7 +58,12 @@ const { root } = protobuf.parse(`
     int32 quantum = 6; int32 radar = 7; int32 proximity = 8; int32 hit = 9; int32 missile = 10;
   }
   message Protection { float level = 1; repeated float faces = 2; }
-  message Flight { Mechanical state = 1; Panel panel = 3; }
+  message Flight { Mechanical state = 1; Settings settings = 2; Panel panel = 3; }
+  message Assist { bool enabled = 1; bool active = 2; }
+  message Settings {
+    Assist coupled = 1; Assist gravity = 3; Assist gsafe = 4; Assist cruise = 5;
+    Assist limiter = 7; Assist proximity = 8; Assist stability = 10;
+  }
   message Mechanical { bool landed = 1; optional int32 gear = 2; optional int32 vtol = 3; }
   message Doors { int32 position = 1; }
   message Power {
@@ -68,12 +81,12 @@ const { root } = protobuf.parse(`
     float verticalSpeed = 8;
     float heading = 10;
   }
-  message Booster { float reserve = 3; }
+  message Booster { bool engaged = 1; float reserve = 3; bool critical = 4; }
 `)
 const packet = root.lookupType('Packet')
 
 export function decode(bytes) {
-  const { clock, ship, arms, actor } = packet.decode(bytes)
+  const { clock, ship, arms, actor, feedback, session } = packet.decode(bytes)
   if (!clock) throw new Error('Trame sans en-tête')
   const systems = ship?.systems
   const panel = systems?.flight?.panel
@@ -84,9 +97,10 @@ export function decode(bytes) {
   const power = systems?.power ? root.lookupType('Power').toObject(systems.power, { defaults: true }) : {}
   return {
     actor,
+    server: serverView(session?.debug),
     header: { sequence: clock.index.toString() },
     vehicle: ship && {
-      systems: systemsView(systems, arms),
+      systems: systemsView(systems, arms, feedback),
       destination: systems?.drive?.target?.label || null,
       manufacturer: systems?.manufacturer,
       model: systems?.model || systems?.name,

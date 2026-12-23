@@ -1006,3 +1006,12 @@ body.underMissile:before {
     }
   }
 }
+#board .tabFaces .tabLine[data-on="true"] b {
+  color: var(--cyan);
+}
+#board .tabFaces .tabLine[data-on="false"] b {
+  color: var(--tab-mute);
+}
+#board [data-heat="bad"] > .tabTitle {
+  color: var(--tab-bad);
+}

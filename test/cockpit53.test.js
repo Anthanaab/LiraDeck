@@ -197,3 +197,21 @@ test('Ancien profil Lira · retiré, seuls les textes écrits par le joueur sont
   assert.equal(kept.autre, undefined)
   assert.equal(keepOwnLines(values, defaults, { ...saved, usePersona: false }), values)
 })
+
+test('Annonces · décrochage par défaut, boost au choix, une fois par épisode', () => {
+  const process = flightAlerts()
+  const options = { ...alertSettings(), enabled: true }
+  const at = (time, stalling, critical) =>
+    process(
+      { status: 'Flux actif', model: 'A', stalling, systems: { boost: { critical } } },
+      options,
+      time
+    ).map((line) => line.key)
+  assert.equal(options.boost.on, false)
+  assert.deepEqual(at(0, false, false), [])
+  assert.deepEqual(at(100, true, true), ['stall'])
+  assert.deepEqual(at(200, true, true), [])
+  options.boost.on = true
+  assert.deepEqual(at(40000, false, false), [])
+  assert.deepEqual(at(40100, true, true), ['stall', 'boost'])
+})

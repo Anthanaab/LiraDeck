@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import protobuf from 'protobufjs'
 import { decode } from '../src/main/starcitizen/stream.js'
+import { warnings } from '../src/renderer/public/deck/systems.js'
 import { createSession } from '../src/main/starcitizen/session.js'
 import {
   countdown,
@@ -149,6 +150,81 @@ test('Voyants, saut et armes décodés sur le fil, absences conservées', () => 
   assert.equal(session.snapshot().systems.quantum.eta, null)
   session.disconnect()
   assert.equal(session.snapshot().systems, null)
+})
+
+test('Décrochage, boost, aides et serveur décodés, serveur et loi gardés sur le PC', () => {
+  let push
+  let time = 0
+  const session = createSession(
+    (_, cb) => ((push = cb), () => {}),
+    () => time
+  )
+  session.start()
+  const settings = [
+    [1, 'block', [[1, 'bool', true], [2, 'bool', true]]],
+    [4, 'block', [[1, 'bool', true]]]
+  ]
+  const send = (shaker, critical) =>
+    push(
+      decode(
+        block([
+          [1, 'block', [[1, 'uint64', ++sequence]]],
+          [
+            3,
+            'block',
+            [
+              [
+                2,
+                'block',
+                [
+                  [1, 'string', 'TEST'],
+                  [
+                    8,
+                    'block',
+                    [
+                      [2, 'block', settings],
+                      [3, 'block', [[2, 'float', 0.5], [5, 'block', [[3, 'float', 0.1], [4, 'bool', critical]]]]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            6,
+            'block',
+            [[2, 'block', [[6, 'block', [[1, 'block', [[2, 'string', 'Stanton']]], [2, 'block', [[2, 'string', 'UEE']]]]], [8, 'uint32', 2]]]]
+          ],
+          [7, 'block', [[5, 'float', shaker]]],
+          [
+            9,
+            'block',
+            [[5, 'block', [[7, 'block', [[1, 'float', 41]]], [8, 'block', [[1, 'float', 28]]], [11, 'string', 'EU 010']]]]
+          ]
+        ])
+      )
+    )
+  send(0.5, true)
+  const view = session.snapshot()
+  assert.equal(view.stalling, true)
+  assert.deepEqual(warnings(view), ['Risque de décrochage', 'Boost critique'])
+  assert.deepEqual(
+    [view.systems.assists.coupled, view.systems.assists.gsafe, view.systems.assists.cruise],
+    [true, false, null]
+  )
+  const { mission } = session.deck('desktop')
+  assert.deepEqual([mission.law, mission.crime], ['UEE', 2])
+  assert.deepEqual(mission.server, { fps: 28, ping: 41, loss: 0, shard: 'EU 010' })
+  for (const other of [session.snapshot(), session.deck('lan'), session.deck()])
+    assert.doesNotMatch(JSON.stringify(other, (_, v) => (typeof v === 'bigint' ? String(v) : v)), /UEE|EU 010|crime/)
+  // L’alerte tient deux secondes après la dernière vibration.
+  time = 1500
+  send(0, false)
+  assert.equal(session.snapshot().stalling, true)
+  time = 2500
+  send(0, false)
+  assert.deepEqual(warnings(session.snapshot()), [])
+  session.disconnect()
 })
 
 test('Lieu et contrat · retenus entre deux révisions, jamais sortis du PC', () => {
