@@ -189,6 +189,21 @@ server.addService(
     assert.match(first, /^data:image\/jpeg;base64,/)
     assert.match(second, /^data:image\/jpeg;base64,/)
     assert.notEqual(first, second)
+    // Le cockpit remplit l’image : chaque quart contient des détails clairs.
+    const quarters = await p.evaluate(async (src) => {
+      const image = Object.assign(new Image(), { src })
+      await image.decode()
+      const { width, height } = image
+      const context = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')
+      context.drawImage(image, 0, 0)
+      return [0, 1, 2, 3].map((i) => {
+        const { data } = context.getImageData(0, (i * height) / 4, width, height / 4)
+        let bright = 0
+        for (let n = 0; n < data.length; n += 4) if (data[n] + data[n + 1] + data[n + 2] > 330) bright++
+        return bright
+      })
+    }, first)
+    assert.ok(quarters.every((bright) => bright > 300), 'Image vide : ' + quarters)
     assert.notEqual(await ask({ layout, page: 0, accent: '#ff3355' }), first)
     for (const wrong of [null, {}, { layout: {}, page: 0 }, { layout, page: 9 }, { layout, page: 0, accent: 'x' }])
       assert.equal(await ask(wrong), null)

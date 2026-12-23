@@ -241,5 +241,9 @@ html[data-theme] .studio #fleet {
 }
 /* Image d’un cockpit : son contenu seul, sans le numéro du poste. */
 body.picture main > .section {
-  display: none;
+  height: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
