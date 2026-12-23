@@ -50,7 +50,16 @@ import { recorder, demoRecorder, engineering, limits, visualLimits } from './eng
 import { trajectory } from './trajectory.js'
 import { silhouette } from './ships.js'
 import { recentlyOpened } from './boards.js'
-import { flightSlope, conflicts, targets, explain, matchProfile, shipsOf, linkShips } from './workshop.js'
+import {
+  flightSlope,
+  conflicts,
+  targets,
+  explain,
+  holdTimes,
+  matchProfile,
+  shipsOf,
+  linkShips
+} from './workshop.js'
 import { instruments, flightFrame, fuelScale } from './flight.js'
 import { themes, themeChoice, identify } from './themes.js'
 import { directions, sectors, redistribute, targetPath } from './shields.js'
@@ -986,6 +995,7 @@ function drawCommands(index) {
   $('saveCommands').onclick = () => {
     if (!controls() || config.pages[page] !== buttons || !live || editing) return
     for (const { item, select } of changes) {
+      if (select.value !== '@old' && select.value !== (item.gameAction || '')) delete item.hold
       if (select.value === '') delete item.gameAction
       else if (controls().actions.some((a) => a.name === select.value)) item.gameAction = select.value
     }
@@ -1022,11 +1032,13 @@ $('lockCommands').onclick = async () => {
 }
 function binding(item) {
   const value = item?.gameAction
-  if (!value || !controls()?.actions.some((a) => a.name === value)) return null
-  return { kind: 'api', value }
+  const action = value && controls()?.actions.find((a) => a.name === value)
+  if (!action) return null
+  return { kind: 'api', value, ...(action.holdable && holdTimes.includes(item.hold) ? { hold: item.hold } : {}) }
 }
 function actionSelect(item, title = 'Action proposée par le jeu', attach) {
   function assign(value) {
+    if (value !== item.gameAction) delete item.hold
     if (value) {
       item.gameAction = value
       attach?.(item)
@@ -1047,7 +1059,10 @@ function actionSelect(item, title = 'Action proposée par le jeu', attach) {
       const targets = pilotCopies(config, page, selected)
       if (targets.length !== peers.length || targets.some((p, i) => p.dest !== peers[i].dest))
         return inspector()
-      for (const { dest } of targets) dest.gameAction = item.gameAction
+      for (const { dest } of targets) {
+        dest.gameAction = item.gameAction
+        if (item.hold) dest.hold = item.hold
+      }
       trackEdit()
       inspector()
     }
@@ -1110,14 +1125,32 @@ function actionSelect(item, title = 'Action proposée par le jeu', attach) {
       explain(item, studio ? { actions: catalog } : controls(), studio ? 'Flux actif' : telemetry?.status) +
       (duplicates.length ? ' · Doublon avec ' + duplicates.join(', ') : '')
   }
+  // Durée d’appui, seulement pour les actions que le jeu laisse maintenir.
+  const holdLabel = document.createElement('label')
+  holdLabel.textContent = 'Durée d’appui'
+  const holdSelect = document.createElement('select')
+  holdSelect.add(new Option('Appui bref', ''))
+  for (const time of holdTimes) holdSelect.add(new Option(String(time / 1000).replace('.', ',') + ' s', time))
+  holdSelect.onchange = () => {
+    if (holdSelect.value) item.hold = Number(holdSelect.value)
+    else delete item.hold
+    paint()
+  }
+  holdLabel.append(holdSelect)
+  function refreshHold() {
+    holdLabel.hidden = !catalog?.find((a) => a.name === item.gameAction)?.holdable
+    holdSelect.value = holdTimes.includes(item.hold) ? item.hold : ''
+  }
   select.onchange = () => {
     assign(select.value)
     refreshHint()
+    refreshHold()
     if (selected >= count()) inspector()
   }
   label.append(select)
   refreshHint()
-  $('fields').append(label, hint)
+  refreshHold()
+  $('fields').append(label, hint, holdLabel)
   offerCopy()
 }
 async function request(command) {

@@ -148,13 +148,14 @@ server.addService(
             'block',
             [
               [1, 'string', name],
-              [2, 'string', group]
+              [2, 'string', group],
+              [3, 'bool', name === 'v_lights']
             ]
           ])
         )
       ),
     tap(call, cb) {
-      taps.push(call.request.subarray(2).toString())
+      taps.push(call.request.subarray(2).toString('latin1'))
       cb(null, Buffer.from([8, 1]))
     }
   }
@@ -309,6 +310,24 @@ server.addService(
     await shot('a-pied')
     walking = false
     await deck.locator('#characterHud').waitFor({ state: 'hidden' })
+    // Appui maintenu : réglé dans le Studio, puis envoyé une seule fois avec sa durée.
+    await click('Modifier le tableau')
+    const editor = p.frameLocator('.studioShell iframe')
+    await editor.locator('body.studio.editing').waitFor()
+    await editor.locator('#element').selectOption('1')
+    const length = editor.getByLabel('Durée d’appui')
+    await editor.getByLabel('Action du jeu').selectOption('v_toggle_landing_system')
+    await length.waitFor({ state: 'hidden' })
+    await editor.getByLabel('Action du jeu').selectOption('v_lights')
+    await length.selectOption({ label: '1 s' })
+    await p.locator('.studioShell .studioApply:enabled').click()
+    await p.locator('.studioShell').getByText(/Disposition enregistrée sur le poste/).waitFor()
+    await p.locator('.studioShell').getByRole('button', { name: 'Fermer', exact: true }).click()
+    const lights = deck.locator('#board .pad').filter({ hasText: 'Phares' })
+    await lights.and(deck.locator(':enabled')).waitFor()
+    await lights.click()
+    for (let i = 0; i < 20 && taps.length < 2; i++) await deck.waitForTimeout(100)
+    assert.deepEqual(taps, ['v_lights', 'v_lights\x10\xe8\x07'])
     // Le contrat et le lieu ne sortent pas de la fenêtre du Deck.
     const shared = await p.evaluate(async () => JSON.stringify(await window.api.starCitizen.snapshot()))
     assert.doesNotMatch(shared, /Livraison test|Hurston/)
@@ -354,7 +373,7 @@ server.addService(
     )
     await studio.getByRole('button', { name: 'Fermer', exact: true }).click()
     await p.getByRole('heading', { name: 'Mes tableaux' }).waitFor()
-    assert.deepEqual(taps, ['v_lights'])
+    assert.equal(taps.length, 2)
     assert.deepEqual(failures, [])
     console.log(
       'Tableau de vol · données du jeu, alerte missile, une seule action par appui, écran à pied OK'

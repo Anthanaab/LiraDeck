@@ -13,6 +13,9 @@ export function targets(item) {
   return [['', item]]
 }
 
+// Durées d’appui proposées, en millisecondes, pour les actions que le jeu laisse maintenir.
+export const holdTimes = [500, 1000, 2000, 3000, 5000]
+
 export function conflicts(layout, target) {
   if (!target?.gameAction) return []
   const names = []

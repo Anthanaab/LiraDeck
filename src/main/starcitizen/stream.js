@@ -6,9 +6,9 @@ import { serverView, systemsView } from './systems.js'
 // Pas de fichiers SDK embarqués.
 const { root } = protobuf.parse(`
   syntax = "proto3";
-  message Choice { string name = 1; string group = 2; }
+  message Choice { string name = 1; string group = 2; bool holdable = 3; }
   message Catalog { repeated Choice entries = 1; }
-  message Tap { string name = 1; }
+  message Tap { string name = 1; optional uint32 hold = 2; }
   message Result { int32 status = 1; }
   message Packet {
     Clock clock = 1; Ship ship = 3; Arms arms = 4; Character actor = 6;
@@ -205,10 +205,11 @@ export function subscribe(passphrase, onFrame, onClose) {
       const catalog = await unary('ListTriggerableActions', Buffer.alloc(0), 'Catalog')
       return catalog.entries
         .filter((a) => a.name.length > 0 && a.name.length <= 160)
-        .map((a) => ({ name: a.name, group: a.group.slice(0, 80) }))
+        .map((a) => ({ name: a.name, group: a.group.slice(0, 80), holdable: a.holdable }))
     },
-    async trigger(name) {
-      const bytes = root.lookupType('Tap').encode({ name }).finish()
+    // Le jeu presse puis relâche lui-même après `hold` millisecondes.
+    async trigger(name, hold) {
+      const bytes = root.lookupType('Tap').encode(hold ? { name, hold } : { name }).finish()
       return (await unary('TriggerGameAction', bytes, 'Result')).status
     }
   })

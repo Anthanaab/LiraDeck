@@ -164,6 +164,8 @@ export const TEXTS = {
   'Hors juridiction': 'No jurisdiction',
   'Non recherché': 'Not wanted',
   'Vol couplé': 'Coupled',
+  'Durée d’appui': 'Press length',
+  'Appui bref': 'Short press',
   Stabilité: 'Stability',
   'Protection G': 'G-safe',
   Croisière: 'Cruise',

@@ -83,7 +83,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
     connected: inGame,
     model: inGame ? data.model : null,
     manufacturer: inGame ? data.manufacturer : null,
-    actions: inGame ? data.controls?.actions?.map(({ name, group }) => ({ name, group })) : null
+    actions: inGame ? data.controls?.actions?.map(({ name, group, holdable }) => ({ name, group, holdable })) : null
   })
   const loadContext = () => send('context', JSON.parse(context))
   useEffect(loadContext, [context])

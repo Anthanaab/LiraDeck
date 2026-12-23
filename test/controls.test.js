@@ -221,3 +221,26 @@ test('API par défaut · liste refusée ou tardive, aucun déverrouillage ni bou
   assert.equal(session.remote(), null)
   assert(!session.snapshot().actionsPending)
 })
+
+test('Appui maintenu · durées proposées seulement, pour les actions que le jeu laisse maintenir', async () => {
+  let time = 0
+  const calls = []
+  const c = createControls({ now: () => (time += 300), ready: () => true })
+  await c.enable(
+    { api: true },
+    {
+      list: async () => [{ name: ping, holdable: true }, { name: gear }],
+      trigger: async (...args) => (calls.push(args), 1)
+    }
+  )
+  const tap = (value, hold) =>
+    c.trigger('desktop', { ticket: c.info('desktop').ticket, kind: 'api', value, ...(hold ? { hold } : {}) })
+  assert.equal(await tap(ping, 1000), 'Action acceptée')
+  assert.equal(await tap(ping), 'Action acceptée')
+  assert.match(await tap(ping, 9000), /Maintien non autorisé/)
+  assert.match(await tap(gear, 1000), /Maintien non autorisé/)
+  assert.deepEqual(calls, [
+    [ping, 1000],
+    [ping, undefined]
+  ])
+})

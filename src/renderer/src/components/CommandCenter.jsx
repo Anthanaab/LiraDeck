@@ -319,6 +319,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
           button.positions ??= []
           target = button.positions[i] = {}
         }
+        delete target.hold
         if (id) target.gameAction = id
         else delete target.gameAction
       })

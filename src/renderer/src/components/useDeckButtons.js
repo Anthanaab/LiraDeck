@@ -59,6 +59,7 @@ export default function useDeckButtons({ deck, slot, controls, locked, active })
           throw Error(t('Le cockpit vient de changer. Vérifie puis recommence.'))
         if (action && controls && !controls.actions.some((a) => a.name === action))
           throw Error(t('Cette action n’est pas proposée par le jeu en ce moment.'))
+        if (action !== target.gameAction) delete target.hold
         if (action) target.gameAction = action
         else delete target.gameAction
       }

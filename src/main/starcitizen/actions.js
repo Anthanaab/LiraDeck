@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { holdTimes } from '../../renderer/public/deck/workshop.js'
 
 // ListTriggerableActions est la source des actions hors combat pour la session.
 function catalog(entries) {
@@ -10,7 +11,7 @@ function catalog(entries) {
     if (typeof name !== 'string' || !/^[a-z0-9_][a-z0-9_.:-]{0,159}$/i.test(name)) continue
     const group = (typeof entry.group === 'string' && entry.group.trim()) || 'Autres'
     if (combat.test((name + ' ' + group).replace(/([a-z])([A-Z])/g, '$1 $2'))) continue
-    actions.set(name, { name, group })
+    actions.set(name, { name, group, ...(entry.holdable === true ? { holdable: true } : {}) })
   }
   return [...actions.values()]
 }
@@ -86,18 +87,20 @@ export function createControls({ now, ready }) {
     if (!p || !ticket || ticket.source !== source || now() - ticket.at > 1500)
       return 'Commande expirée ou verrouillée'
     tickets.delete(request.ticket)
-    if (Object.keys(request).length !== 3) return 'Commande non autorisée'
+    if (Object.keys(request).some((key) => !['kind', 'value', 'ticket', 'hold'].includes(key))) return 'Commande non autorisée'
     return dispatch(p, request)
   }
   async function dispatch(p, request) {
     if (busy || now() - last < 250) return 'Commande trop rapide'
     const { kind, value } = request
-    const api = kind === 'api' && p.actions.some((a) => a.name === value)
-    if (!api) return 'Commande non autorisée'
+    const action = kind === 'api' && p.actions.find((a) => a.name === value)
+    if (!action) return 'Commande non autorisée'
+    const { hold } = request
+    if (hold !== undefined && (!action.holdable || !holdTimes.includes(hold))) return 'Maintien non autorisé'
     busy = true
     last = now()
     try {
-      const status = await p.rpc.trigger(value)
+      const status = await p.rpc.trigger(value, hold)
       return outcomes[status] ?? outcomes[0]
     } catch {
       return 'Réponse absente ou action refusée'
