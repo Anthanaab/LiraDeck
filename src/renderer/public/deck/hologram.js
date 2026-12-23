@@ -324,7 +324,13 @@ export function hologram(
       line.setAttribute('stroke-dasharray', (known ? round(n * 100) : 0) + ' 101')
     }
     const animated = animate()
-    view.classList.toggle('holoRunning', !!d && !fixed && !manual && animated)
+    const running = !!d && !fixed && !manual && animated
+    view.classList.toggle('holoRunning', running)
+    if (running) {
+      const now = performance.now()
+      view.style.setProperty('--scan', round(100 - ((now / 52.6) % 100)) + '%')
+      view.style.setProperty('--sweep', round(-(now / 50) % 100))
+    }
     view.classList.toggle('holoOffline', !d)
     markImpact(view, impact, animated)
     label.classList.toggle('alert', !!impact)

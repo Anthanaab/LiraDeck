@@ -1,4 +1,5 @@
-import { triangle, shadeScan, empty } from './depth.js'
+import { triangle, shadeScan, bandFrequency, empty } from './depth.js'
+import { shipRenderer } from './ship-gpu.js'
 
 // Intercepteur générique de Lira. Le maillage est construit localement, en unités
 // arbitraires. L'angle choisi à la souris ou au doigt est celui de la caméra.
@@ -693,7 +694,8 @@ export function shipSurface(width = 420) {
   return { width, height, depth: new Float32Array(width * height), material: new Uint8Array(width * height) }
 }
 
-export function projectShip(yaw, elevation, variant = 0, bank = 0, pitch = 0, surface = shipSurface()) {
+// Points de la coque dans l’image, avec leur profondeur. Quelques centaines de calculs.
+export function shipPoints(yaw, elevation, variant, bank, pitch, width, height) {
   const cb = Math.cos(bank),
     sb = Math.sin(bank),
     cp = Math.cos(pitch),
@@ -702,7 +704,6 @@ export function projectShip(yaw, elevation, variant = 0, bank = 0, pitch = 0, su
     sa = Math.sin(yaw),
     ce = Math.cos(elevation),
     se = Math.sin(elevation)
-  const { width, height, depth, material } = surface
   const factor = width / 420
   const shape = shapes[variant] ?? shapes[0]
   if (!models.has(shape)) models.set(shape, mesh(shape))
@@ -732,10 +733,15 @@ export function projectShip(yaw, elevation, variant = 0, bank = 0, pitch = 0, su
     points[i + 1] = points[i + 1] * fit + height / 2
     points[i + 2] *= fit
   }
+  return { faces: model.faces, points }
+}
 
+export function projectShip(yaw, elevation, variant = 0, bank = 0, pitch = 0, surface = shipSurface()) {
+  const { width, height, depth, material } = surface
+  const { faces, points } = shipPoints(yaw, elevation, variant, bank, pitch, width, height)
   depth.fill(empty)
   material.fill(0)
-  for (const { ids, light } of model.faces) {
+  for (const { ids, light } of faces) {
     for (let i = 2; i < ids.length; i++)
       triangle(depth, width, height, points, ids[0], ids[i - 1], ids[i], material, light)
   }
@@ -761,16 +767,52 @@ function palette(color) {
   return rgb.map((c) => (range < 44 ? 0.5 : ((c - low) / range) ** (r > g && g > b ? 1.5 : 1)))
 }
 
+// La carte graphique dessine la coque quand elle est disponible. Sans elle, ou si
+// le système reprend son contexte en plein jeu, le processeur prend le relais.
+let gpu
+function graphics() {
+  if (gpu === undefined) {
+    try {
+      gpu = shipRenderer()
+    } catch {
+      gpu = null
+    }
+  }
+  if (gpu?.lost()) gpu = null
+  return gpu
+}
+
 // La surface est persistante et ne change qu’avec la pose ou la taille.
 // Le balayage animé est composé en CSS, y compris si le vaisseau est immobile.
 export function shipDisplay(group) {
   group.innerHTML =
     '<foreignObject x="-210" y="-140" width="420" height="280"><canvas xmlns="http://www.w3.org/1999/xhtml" aria-hidden="true"></canvas></foreignObject>'
-  const canvas = group.querySelector('canvas')
-  const ctx = canvas.getContext('2d')
+  let canvas = group.querySelector('canvas')
+  let screen = graphics() && canvas.getContext('bitmaprenderer')
+  let ctx = screen ? null : canvas.getContext('2d')
   let previous, surface, frame, tint, colorKey
+  function show() {
+    const { width, height } = surface
+    const image = graphics()?.draw(shipPoints(...previous, width, height), width, height, bandFrequency(width / 160), tint)
+    if (image) return screen.transferFromImageBitmap(image)
+    // Un canevas ne change pas de mode : le remplacer pour finir au processeur.
+    gpu = screen = null
+    const next = canvas.cloneNode()
+    canvas.replaceWith(next)
+    canvas = next
+    ctx = canvas.getContext('2d')
+    reserve(width)
+    draw(...previous)
+  }
+  function reserve(width) {
+    surface = screen ? { width, height: Math.round((width * 2) / 3) } : shipSurface(width)
+    canvas.width = width
+    canvas.height = surface.height
+    frame = screen ? null : ctx.createImageData(width, canvas.height)
+  }
   function paint() {
     if (!surface || !previous) return
+    if (screen) return show()
     const { depth, material, width } = surface
     shadeScan(depth, frame, width / 160, 0, material, tint)
     ctx.putImageData(frame, 0, 0)
@@ -778,6 +820,7 @@ export function shipDisplay(group) {
   function draw(yaw, elevation, variant = 0, bank = 0, pitch = 0) {
     previous = [yaw, elevation, variant, bank, pitch]
     if (!surface) return
+    if (screen) return show()
     projectShip(yaw, elevation, variant, bank, pitch, surface)
     paint()
   }
@@ -789,10 +832,7 @@ export function shipDisplay(group) {
       Math.min(960, Math.round((cssWidth * Math.max(devicePixelRatio, 1.5)) / 3) * 3)
     )
     if (width === surface?.width) return
-    surface = shipSurface(width)
-    canvas.width = width
-    canvas.height = surface.height
-    frame = ctx.createImageData(width, canvas.height)
+    reserve(width)
     color(false)
     if (previous) draw(...previous)
   }

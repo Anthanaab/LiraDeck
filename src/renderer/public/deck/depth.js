@@ -35,14 +35,15 @@ export function triangle(buffer, w, h, p, a, b, c, material, light) {
 
 export const empty = -1e6
 
+export const bandFrequency = (scale) => (2 * Math.PI) / Math.max(3.8, Math.min(6.6, scale * 1.41))
+
 // Le personnage et les coques partagent les mêmes bandes courbées et le
 // même halo aux angles rasants. 32 est le matériau neutre, 255 une tuyère.
 export function shadeScan(depth, frame, scale, t, material, tint) {
   const { width: w, height: h } = frame
   const rgba = frame.data
   const scan = t ? ((t * 0.19) % 1) * 1.32 - 0.16 : -1
-  const period = Math.max(3.8, Math.min(6.6, scale * 1.41))
-  const frequency = (2 * Math.PI) / period
+  const frequency = bandFrequency(scale)
   rgba.fill(0)
   for (let y = 1; y < h - 1; y++) {
     const sweep = Math.exp(-(((y / h - scan) * 20) ** 2))

@@ -1708,6 +1708,7 @@ function pilotLights() {
     if (!editing) pad.setAttribute('aria-pressed', active)
   })
 }
+let alertsShown = true
 function updateStatus() {
   voiceFeedback()
   damage()
@@ -1726,7 +1727,9 @@ function updateStatus() {
     if (flags.includes('Dégâts')) flags.splice(flags.indexOf('Dégâts'), 1)
     flags.unshift('Coque critique')
   }
-  if (!flags.length) for (const effect of $('alerts').getAnimations()) effect.cancel()
+  // Cette lecture oblige à recalculer les styles : seulement quand une alerte s’éteint.
+  if (!flags.length && alertsShown) for (const effect of $('alerts').getAnimations()) effect.cancel()
+  alertsShown = flags.length > 0
   if (live && !editing) {
     const added = newWarnings(previousFlags, flags).filter((flag) => flag !== 'Impact')
     if (added.length) {

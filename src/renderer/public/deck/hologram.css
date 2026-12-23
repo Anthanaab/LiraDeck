@@ -19,33 +19,21 @@
   width: 100%;
   height: 100%;
 }
-@keyframes hullScan {
-  from {
-    mask-position: 0 100%;
-  }
-  to {
-    mask-position: 0 0%;
-  }
-}
+/* Le balayage avance avec les données reçues (hologram.js), sans animation permanente. */
 @media (prefers-reduced-motion: no-preference) {
   .holoRunning .holoModel canvas {
     mask-image: linear-gradient(to bottom, #000d 44%, #000 50%, #000d 56%);
     mask-size: 100% 200%;
     mask-repeat: no-repeat;
-    animation: hullScan 5.26s linear infinite;
+    mask-position: 0 var(--scan, 0%);
   }
 }
 .holoSweep {
   opacity: 0.58;
   filter: drop-shadow(0 0 3px currentColor);
 }
-@keyframes hologramSweep {
-  to {
-    stroke-dashoffset: -100;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .holoRunning .holoSweep {
-    animation: hologramSweep 5s linear infinite;
+    stroke-dashoffset: var(--sweep, 0);
   }
 }
