@@ -5,7 +5,7 @@ import transport from './models/transport.js'
 import mere from './models/mere.js'
 import industriel from './models/industriel.js'
 
-// Coques génériques de Lira, en unités arbitraires, converties de modèles 3D de Jérémy.
+// Coques génériques de Lira, en unités arbitraires, converties de modèles 3D.
 // L'angle choisi à la souris ou au doigt est celui de la caméra.
 // L’axe longitudinal va de la proue (Y négatif) aux tuyères. Un modèle d’un seul tenant
 // reçoit ses tuyères ici : centre X et Z, rayon, et profondeur Y du fond.
