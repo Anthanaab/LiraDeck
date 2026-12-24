@@ -8,7 +8,9 @@ export const metrics = {
 }
 
 export function flightCurve(flight, key) {
-  const values = flight.samples.map((s) => s[key]).filter(Number.isFinite)
+  // D’anciens vols ont enregistré l’altitude démesurée que le jeu envoie dans l’espace.
+  const usable = (v) => Number.isFinite(v) && (key !== 'altitude' || Math.abs(v) < 1e6)
+  const values = flight.samples.map((s) => s[key]).filter(usable)
   if (!values.length) return null
   const low = Math.min(0, ...values),
     high = Math.max(1, key === 'shield' ? 100 : 0, ...values)
@@ -16,7 +18,7 @@ export function flightCurve(flight, key) {
     gap = true
   for (const s of flight.samples) {
     const value = s[key]
-    if (!Number.isFinite(value)) {
+    if (!usable(value)) {
       gap = true
       continue
     }

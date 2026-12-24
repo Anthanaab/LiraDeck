@@ -118,6 +118,9 @@ export function createSession(
     while (arrivals.length > 256 || arrivals[0] < next.received - 2000) arrivals.shift()
     const panel = frame.vehicle?.flight?.instruments
     const valid = (value, min, max) => (Number.isFinite(value) && value >= min && value <= max ? value : null)
+    // Dans l’espace, le jeu peut envoyer le plus grand nombre possible au lieu de rien.
+    // Même limite que l’outil officiel : un million de mètres.
+    const height = (value, min) => (Math.abs(value) < 1e6 ? valid(value, min, 1e6) : null)
     if (
       !panel ||
       fuelView(next, now()).status !== 'Flux actif' ||
@@ -130,7 +133,7 @@ export function createSession(
     // Le nombre reçu distingue un total seul des dispositions reconnues par le HUD.
     const reportedFaces = shield ? (shield.faces?.length ?? 0) : null
     // Rate of change of speed, averaged over at least 150 ms. Never bridge a gap.
-    const speed = valid(panel?.speed, 0, Infinity)
+    const speed = valid(panel?.speed, 0, 1e10)
     const model = frame.vehicle?.model || null
     started ??= next.received
     // Seuls deux échantillons frais et consécutifs du même véhicule attestent
@@ -163,11 +166,11 @@ export function createSession(
       stalling: stallWatch(frame.vehicle?.systems?.shaker, now()),
       speed,
       acceleration,
-      altitude: Number.isFinite(panel?.altitude) ? panel.altitude : null,
-      radarAltitude: valid(panel?.radarAltitude, 0, Infinity),
+      altitude: height(panel?.altitude, -1e6),
+      radarAltitude: height(panel?.radarAltitude, 0),
       landed: typeof panel?.landed === 'boolean' ? panel.landed : null,
       gearState: panel?.gearState ?? null,
-      verticalSpeed: Number.isFinite(panel?.verticalSpeed) ? panel.verticalSpeed : null,
+      verticalSpeed: valid(panel?.verticalSpeed, -1e10, 1e10),
       heading: valid(panel?.heading, 0, 360),
       boost: valid(panel?.boost?.reserves, 0, 1)
     }

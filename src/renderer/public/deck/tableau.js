@@ -541,7 +541,7 @@ function altitudePanel(root) {
   return (data) => {
     const high = data?.altitude
     if (finite(high) && Math.abs(high) >= 1e5) show(whole.format(high / 1000), 'km')
-    else show(metres(high))
+    else show(metres(high), finite(high) ? 'm' : 'Hors portée')
   }
 }
 function headingPanel(root) {

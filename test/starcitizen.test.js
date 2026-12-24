@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { decode } from '../src/main/starcitizen/stream.js'
+import { systemsView } from '../src/main/starcitizen/systems.js'
+import { flightCurve } from '../src/shared/debrief.js'
 import { createSession } from '../src/main/starcitizen/session.js'
 test('projection protobuf indépendante, présence des champs et séquence 64 bits', () => {
   const absent = decode(Buffer.from('0a001a06120442021a00', 'hex')).vehicle.flight.instruments
@@ -53,6 +55,38 @@ test('mesures effacées en cas de gel, perte du véhicule et déconnexion', () =
   close('Déconnecté')
   assert.equal(session.snapshot().active, false)
   assert.equal(session.snapshot().heading, null)
+})
+
+test('Espace · un nombre démesuré du jeu devient une donnée absente', () => {
+  let push
+  const session = createSession(
+    (_, data) => {
+      push = data
+      return () => {}
+    },
+    () => 0
+  )
+  session.start()
+  const read = (sequence, altitude, radarAltitude) => {
+    push({
+      header: { sequence },
+      vehicle: { flight: { instruments: { hydrogen_fuel: 0.5, speed: 500, verticalSpeed: -8, altitude, radarAltitude } } }
+    })
+    const { approach, ...data } = session.snapshot()
+    return [data.altitude, approach.radar, approach.near]
+  }
+  assert.deepEqual(read(1, 1840, 312), [1840, 312, false])
+  for (const [i, huge] of [3.4028234663852886e38, 3.123e23, 1e6, Infinity].entries())
+    assert.deepEqual(read(i + 2, huge, huge), [null, null, false])
+  assert.deepEqual(read(9, 999999, 12), [999999, 12, true])
+  const view = systemsView({
+    drive: { state: 4, eta: 3.4e38, distance: 1e308 },
+    flight: { panel: { force: { value: 3.4e38, limit: 5 } } }
+  })
+  assert.deepEqual([view.quantum.eta, view.quantum.distance], [null, null])
+  assert.deepEqual(view.gforce, { value: null, peak: 5 })
+  const flight = { duration: 2, samples: [{ at: 0, altitude: 900 }, { at: 1, altitude: 3.4e38 }, { at: 2, altitude: 950 }] }
+  assert.equal(flightCurve(flight, 'altitude').high, 950)
 })
 
 test('lecture gRPC sur boucle locale avec phrase éphémère, sans jeu', { timeout: 5000 }, async (t) => {

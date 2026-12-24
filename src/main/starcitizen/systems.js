@@ -15,7 +15,9 @@ const keys = [
 const drives = [null, 'off', 'idle', 'align', 'travel', 'cooldown']
 const modes = [null, 'NAV', 'SCM', 'FURTIF']
 const ratio = (n) => (Number.isFinite(n) && n >= 0 && n <= 1 ? n : null)
-const positive = (n) => (Number.isFinite(n) && n >= 0 ? n : null)
+// Au-delà, c’est le nombre démesuré que le jeu envoie parfois à la place d’une absence.
+const sane = (n, max) => (Number.isFinite(n) && Math.abs(n) <= max ? n : null)
+const positive = (n, max = 1e6) => (n >= 0 ? sane(n, max) : null)
 const text = (value, size = 120) => (typeof value === 'string' && value.trim().slice(0, size)) || null
 
 const assists = ['coupled', 'stability', 'gsafe', 'gravity', 'cruise', 'limiter', 'proximity']
@@ -59,8 +61,8 @@ export function systemsView(ship, arms, feedback) {
       : null,
     gforce: force
       ? {
-          value: Number.isFinite(force.value) ? force.value : null,
-          peak: Number.isFinite(force.limit) ? force.limit : null
+          value: sane(force.value, 1e3),
+          peak: sane(force.limit, 1e3)
         }
       : null,
     quantum: drive
@@ -69,7 +71,7 @@ export function systemsView(ship, arms, feedback) {
           spool: ratio(drive.spool),
           calibration: ratio(drive.calibration),
           eta: travel ? positive(drive.eta ?? NaN) : null,
-          distance: travel ? positive(drive.distance ?? NaN) : null
+          distance: travel ? positive(drive.distance ?? NaN, 1e14) : null
         }
       : null,
     arms: arms
