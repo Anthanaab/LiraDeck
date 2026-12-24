@@ -860,6 +860,12 @@ export const EN = {
   'Mode du micro': 'Mic mode',
   'Bascule · appuyer pour démarrer puis pour terminer': 'Toggle · press to start, then press to finish',
   'Maintien · relâcher pour terminer': 'Hold · release to finish',
+  'Si tu lances Star Citizen en administrateur, lance aussi Lira Deck en administrateur.':
+    'If you run Star Citizen as administrator, run Lira Deck as administrator too.',
+  'Touche micro reçue, mais les commandes du jeu ne sont pas encore actives.':
+    'Mic key received, but the game commands are not active yet.',
+  'Touche micro reçue, mais la voix est désactivée. Clique sur « Activer la voix ».':
+    'Mic key received, but voice is off. Click "Turn voice on".',
   'Raccourci micro — marche partout, même en jeu': 'Mic shortcut — works everywhere, even in game',
   'Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.':
     'Hold the mic button or key while speaking. Global hold is available on Windows only. Prefer an unused F key.',

@@ -136,7 +136,7 @@ test('Maintien micro limité à la touche choisie, répétitions ignorées et an
   const edges = [],
     keys = []
   let tick,
-    pressed = true
+    pressed = false
   const timers = {
     setInterval: (fn) => {
       tick = fn
@@ -154,6 +154,7 @@ test('Maintien micro limité à la touche choisie, répétitions ignorées et an
     },
     timers
   )
+  pressed = true
   hook.press()
   hook.press()
   tick()
@@ -161,14 +162,14 @@ test('Maintien micro limité à la touche choisie, répétitions ignorées et an
   pressed = false
   tick()
   assert.deepEqual(edges, ['down', 'up'])
-  assert.equal(tick, null)
   hook.press()
   pressed = true
   hook.press()
   hook.dispose()
   assert.equal(tick, null)
   assert.deepEqual(edges, ['down', 'up', 'down', 'cancel'])
-  assert(keys.every((key) => key === 119))
+  // F8, Ctrl et Majuscule : aucune autre touche n’est lue.
+  assert.deepEqual([...new Set(keys)].sort(), [119, 16, 17])
   assert.throws(() =>
     micShortcut(
       'Unknown',

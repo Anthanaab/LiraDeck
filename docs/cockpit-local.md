@@ -78,7 +78,7 @@ Les dispositions, images choisies et préférences sont stockées localement. Le
 
 ## Touche micro
 
-Pour changer la touche micro, ouvre **Réglages → Micro → Modifier**, puis presse ta combinaison. Vérifie que le raccourci est indiqué comme actif. Il n’envoie aucune touche au jeu. En mode **Maintien**, Lira vérifie sous Windows si la touche principale de ton raccourci micro reste enfoncée après son activation. Aucun journal de touches n’est enregistré.
+Pour changer la touche micro, ouvre **Réglages → Micro → Modifier**, puis presse ta combinaison. Vérifie que le raccourci est indiqué comme actif. Il n’envoie aucune touche au jeu. Sous Windows, Lira Deck lit directement l’état de cette touche et de ses modificateurs, car le jeu peut couper les raccourcis globaux. Aucune autre touche n’est lue et aucun journal n’est enregistré. Un bip grave sans écoute signale que la voix n’est pas active : ouvre **Boutons et voix**. Si tu lances Star Citizen en administrateur, lance aussi Lira Deck en administrateur.
 
 ## Assistance et confidentialité
 

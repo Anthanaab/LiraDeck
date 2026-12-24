@@ -11,8 +11,10 @@ import { dictate, micReady, onWindows, noService } from '../lib/dictation.js'
 
 // Convertit un e.code (touche physique) en token d'accélérateur Electron valide.
 // Indépendant des modificateurs : Digit1 -> "1", KeyA -> "A", F2 -> "F2"…
-function codeToAccel(code, key) {
+function codeToAccel(code, key, keyCode) {
   let m
+  // Lettre du clavier réel : en AZERTY, la touche A porte le code physique KeyQ.
+  if (/^Key[A-Z]$/.test(code) && keyCode >= 65 && keyCode <= 90) return String.fromCharCode(keyCode)
   if ((m = /^Key([A-Z])$/.exec(code))) return m[1]
   if ((m = /^Digit([0-9])$/.exec(code))) return m[1]
   if ((m = /^Numpad([0-9])$/.exec(code))) return 'num' + m[1]
@@ -189,7 +191,7 @@ export default function Settings({ settings, onSave, initial='general' }) {
     e.preventDefault()
     if (e.key === 'Escape') return setCapturingGlobal(false)
     if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return // touche modificatrice seule
-    const main = codeToAccel(e.code, e.key)
+    const main = codeToAccel(e.code, e.key, e.keyCode)
     if (!main) return // touche non supportée comme accélérateur : on attend
     const mods = []
     if (e.ctrlKey) mods.push('Control')
@@ -374,7 +376,8 @@ export default function Settings({ settings, onSave, initial='general' }) {
             </p>
           )}
           <p className="mt-1 text-xs text-lira-muted">
-            {draft.stt.hold ? t('Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.') : t("1er appui = démarre l'écoute, 2e appui = termine. Fonctionne partout, même quand le jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant).")}
+            {draft.stt.hold ? t('Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.') : t("1er appui = démarre l'écoute, 2e appui = termine. Fonctionne partout, même quand le jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant).")}{' '}
+            {t('Si tu lances Star Citizen en administrateur, lance aussi Lira Deck en administrateur.')}
           </p>
         </Field>
 

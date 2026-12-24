@@ -43,6 +43,9 @@ jobs:
       - name: Moteur vocal de Windows
         timeout-minutes: 2
         run: node scripts/check-ear.mjs
+      - name: Touche micro devant une fenêtre de jeu
+        timeout-minutes: 2
+        run: node scripts/check-mic.mjs
       # Parcours complet sur la compilation empaquetée. Un échec empêche la publication.
       - name: Parcours complet · standard et navigateurs tactiles
         timeout-minutes: 8
