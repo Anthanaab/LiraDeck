@@ -174,7 +174,7 @@ export function shipRenderer({ caveat = false } = {}) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(
       gl.ELEMENT_ARRAY_BUFFER,
-      new Uint16Array(order),
+      new Uint32Array(order),
       gl.STATIC_DRAW,
     );
     shapes.set(faces, shape);
@@ -201,7 +201,7 @@ export function shipRenderer({ caveat = false } = {}) {
       gl.enable(gl.DEPTH_TEST);
       gl.clearBufferfv(gl.COLOR, 0, [empty, 0, 0, 0]);
       gl.clearBufferfv(gl.DEPTH, 0, [1]);
-      gl.drawElements(gl.TRIANGLES, shape.count, gl.UNSIGNED_SHORT, 0);
+      gl.drawElements(gl.TRIANGLES, shape.count, gl.UNSIGNED_INT, 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.disable(gl.DEPTH_TEST);
       gl.useProgram(light);

@@ -671,6 +671,26 @@ model(() => {
 })
 facets = shapes[0]
 
+// Coque venue d’un .glb (scripts/make-ship.mjs). Le dessus reste un peu plus clair.
+function bytes(text) {
+  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer
+}
+export function importedShape({ step, spots, order }) {
+  const values = new Int16Array(bytes(spots)),
+    ids = new Uint16Array(bytes(order))
+  const points = Array.from({ length: values.length / 3 }, (_, i) =>
+    [0, 1, 2].map((k) => values[i * 3 + k] / step)
+  )
+  return Array.from({ length: ids.length / 3 }, (_, i) => {
+    const [a, b, c] = [0, 1, 2].map((k) => points[ids[i * 3 + k]])
+    const [ux, uy, uz] = b.map((n, k) => n - a[k])
+    const [vx, vy, vz] = c.map((n, k) => n - a[k])
+    const normal = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]
+    const up = normal[2] / (Math.hypot(...normal) || 1)
+    return { points: [a, b, c], shade: 0.95 + 0.3 * up, highlight: 0 }
+  })
+}
+
 // Les points communs aux plaques ne sont projetés qu’une fois par vue.
 const models = new Map()
 function mesh(shape) {
