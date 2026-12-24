@@ -19,7 +19,8 @@ const block = (fields) => {
   }
   return Buffer.from(w.finish())
 }
-let missile = 2,
+let pips = false,
+  missile = 2,
   walking = false,
   vessel = 'Mustang Alpha',
   sequence = 0
@@ -147,7 +148,10 @@ server.addService(
             ['v_toggle_landing_system', 'Atterrissage'],
             ['v_lights', 'Éclairage'],
             ['v_power_toggle_thrusters', 'Énergie'],
-            ['v_power_toggle_weapons', 'Énergie']
+            ['v_power_toggle_weapons', 'Énergie'],
+            ...(pips
+              ? ['weapons_increase', 'shields_decrease', 'reset'].map((key) => ['v_engineering_assignment_' + key, 'Énergie'])
+              : [])
           ].map(([name, group]) => [
             1,
             'block',
@@ -350,6 +354,20 @@ server.addService(
     await circuit('engines').click()
     await sent(2)
     assert.deepEqual(taps, ['v_power_toggle_weapons', 'v_power_toggle_thrusters'])
+    // Répartition : absente tant que le jeu ne propose pas ces commandes.
+    const pip = (name) => deck.locator('#hud .tabPips button[data-pip="v_engineering_assignment_' + name + '"]')
+    assert.equal(await pip('weapons_increase').isVisible(), false)
+    pips = true
+    await click('Verrouiller les commandes')
+    await click('Activer les commandes')
+    await pip('weapons_increase').waitFor()
+    await shot('repartition')
+    assert(await pip('weapons_decrease').isDisabled())
+    await pip('weapons_increase').click()
+    await sent(3)
+    await pip('reset').click()
+    await sent(4)
+    assert.deepEqual(taps.slice(2), ['v_engineering_assignment_weapons_increase', 'v_engineering_assignment_reset'])
     taps.length = 0
     missile = 2
     await alarm.waitFor({ state: 'hidden' })

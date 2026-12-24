@@ -241,12 +241,51 @@ function circuitCard(root, { power }) {
   }
 }
 
-// Le jeu transmet et accepte seulement marche ou arrêt : aucune répartition n’est inventée.
+// Le jeu transmet seulement marche ou arrêt : aucun niveau n’est inventé.
 export const powerKeys = {
   reactors: ['Général', 'power', 'v_power_toggle'],
   engines: ['Moteurs', 'vtol', 'v_power_toggle_thrusters'],
   generators: ['Boucliers', 'shield', 'v_power_toggle_shields'],
   weapons: ['Armes', 'target', 'v_power_toggle_weapons']
+}
+// Répartition (les « pips »). Ces commandes existent dans le jeu, mais l’Alpha 5.0 ne les
+// propose pas encore aux applications. Les touches se montrent seulement quand sa liste les
+// contient, et jamais avec un niveau : le jeu ne le transmet pas.
+const assign = 'v_engineering_assignment_'
+export const pipKeys = {
+  weapons: ['Armes', assign + 'weapons_decrease', assign + 'weapons_increase'],
+  engines: ['Moteurs', assign + 'engine_decrease', assign + 'engine_increase'],
+  shields: ['Boucliers', assign + 'shields_decrease', assign + 'shields_increase']
+}
+export const pipReset = assign + 'reset'
+function pipRow(root, { icon, power }) {
+  const box = node('div', 'tabPips', root)
+  const keys = []
+  const key = (parent, action, label, face) => {
+    const button = node('button', '', parent)
+    button.type = 'button'
+    button.dataset.pip = action
+    button.setAttribute('aria-label', label)
+    button.innerHTML = face
+    button.onclick = (event) => {
+      if (event.isTrusted && event.detail === 1) power.press(null, action, button)
+    }
+    keys.push(button)
+  }
+  for (const [name, less, more] of Object.values(pipKeys)) {
+    const cell = node('div', '', box)
+    node('b', '', cell).textContent = name
+    key(cell, less, 'Moins d’énergie · ' + name, '−')
+    key(cell, more, 'Plus d’énergie · ' + name, icon('plus'))
+  }
+  const cell = node('div', '', box)
+  node('b', '', cell).textContent = 'Égaliser'
+  key(cell, pipReset, 'Répartition égale', icon('system'))
+  return () => {
+    for (const button of keys) button.disabled = !power?.can(button.dataset.pip)
+    box.hidden = !power || power.demo || keys.every((button) => button.disabled)
+    root.toggleAttribute('data-pips', !box.hidden)
+  }
 }
 function powerCard(root, { icon, power }) {
   const state = node('em', 'tabState', root)
@@ -291,7 +330,9 @@ function powerCard(root, { icon, power }) {
       put(cell.querySelector('small'), { true: 'En marche', false: 'Coupé' }[cell.dataset.state] ?? '—')
   }
   const rest = lamps(root, ['coolers', 'support', 'gravity', 'sensors'])
+  const pips = pipRow(root, { icon, power })
   return (data) => {
+    pips()
     const ready = cells.map((cell) => !!power?.can(powerKeys[cell.dataset.power][2]))
     put(state, ready.some(Boolean) ? '' : 'Lecture seule')
     cells.forEach((cell, i) => {
