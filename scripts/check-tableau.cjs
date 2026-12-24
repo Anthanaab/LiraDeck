@@ -331,6 +331,11 @@ server.addService(
     assert.equal(await deck.locator('.tabTest').count(), 0)
     assert.equal(await chip.innerText(), 'Auto\nSaut quantique')
     await shot('tableau')
+    // Un verrouillage ennemi passe en vue Combat, sans alerte missile.
+    missile = 4
+    await chip.getByText('Combat', { exact: true }).waitFor()
+    await deck.waitForTimeout(600)
+    assert.equal(await alarm.isVisible(), false)
     missile = 5
     await alarm.waitFor()
     await chip.getByText('Combat', { exact: true }).waitFor()

@@ -116,6 +116,8 @@ export const signalNames = {
   missile: ['MISSILE', 'Missile en approche']
 }
 export const alarmed = (state) => state === 'minor' || state === 'major'
+// Voyant missile du jeu : « mineur » pour un simple verrouillage, « majeur » quand le missile est tiré.
+export const missileFired = (signals) => signals?.missile === 'major'
 
 export const demoSystems = {
   signals: {
@@ -230,7 +232,7 @@ export function flightJournal(clock = () => new Date()) {
         reactors: data.indicators?.reactors,
         landed: data.approach?.landed,
         quantum: data.systems?.quantum?.state,
-        missile: alarmed(data.systems?.signals?.missile),
+        missile: missileFired(data.systems?.signals),
         impact: data.impact?.id,
         stall: data.stalling === true,
         boost: data.systems?.boost?.critical,
@@ -276,7 +278,7 @@ function alertStrip(root, { onTest, flags }) {
   return (data) => {
     const signals = data?.systems?.signals
     const values = Object.values(signals ?? {})
-    const missile = alarmed(signals?.missile)
+    const missile = missileFired(signals)
     const fire = missile || alarmed(signals?.hit)
     const extra = (flags?.() ?? []).filter((flag) => flag !== 'Missile en approche')
     const issues = [

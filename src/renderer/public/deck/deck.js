@@ -35,7 +35,7 @@ import { catalog, searchKey } from './catalog.js'
 import { catalogMap } from './catalog-view.js'
 import { hologram, markImpact } from './hologram.js'
 import {
-  alarmed,
+  missileFired,
   demoJournal,
   demoMission,
   demoSystems,
@@ -1924,7 +1924,7 @@ function testMissile() {
   }, 4000)
 }
 function missileAlert(data) {
-  const incoming = !editing && (live ? alarmed(data?.systems?.signals?.missile) : missileTest)
+  const incoming = !editing && (live ? missileFired(data?.systems?.signals) : missileTest)
   $('missileCall').hidden = !incoming
   document.body.classList.toggle('underMissile', incoming && $('rimLight').checked)
   document.body.classList.toggle('missilePulse', incoming && impactEffects())

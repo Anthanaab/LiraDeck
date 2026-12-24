@@ -127,7 +127,8 @@ export function flightAlerts() {
     limit('quantum', data.quantum)
     limit('hull', data.health)
     // « major » et « minor » sont les deux états d'alarme envoyés par le jeu.
-    if (!['major', 'minor'].includes(data.systems?.signals?.missile)) active.delete('missile')
+    // « minor » est un simple verrouillage ennemi : rien n’est encore tiré.
+    if (data.systems?.signals?.missile !== 'major') active.delete('missile')
     else if (!active.has('missile')) {
       active.add('missile')
       emit('missile')
