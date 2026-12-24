@@ -1,8 +1,9 @@
 import { triangle, shadeScan, bandFrequency, empty } from './depth.js'
 import { shipRenderer } from './ship-gpu.js'
+import chasseur from './models/chasseur.js'
 
-// Intercepteur générique de Lira. Le maillage est construit localement, en unités
-// arbitraires. L'angle choisi à la souris ou au doigt est celui de la caméra.
+// Coques génériques de Lira, en unités arbitraires. Le chasseur vient d’un modèle 3D de
+// Jérémy, les autres sont construites ici. L'angle choisi à la souris ou au doigt est celui de la caméra.
 let facets = []
 function plate(points, shade = 1, highlight = 0) {
   facets.push({ points, shade, highlight })
@@ -47,245 +48,9 @@ function nozzle(x, y, z, r) {
   }
   facets.at(-1).drive = true
 }
-pod([
-  [-145, 0, 1, 2, 2],
-  [-107, 0, 4, 9, 6],
-  [-74, 0, 6, 16, 8],
-  [-44, 0, 7, 23, 11],
-  [6, 0, 3, 31, 16],
-  [41, 0, 1, 27, 15],
-  [75, 0, 0, 17, 13],
-  [89, 0, 0, 16, 13]
-])
-nozzle(0, 90, 0, 13)
-// Verrière et carénage dorsal.
-pod(
-  [
-    [-97, 0, 12, 2, 1],
-    [-75, 0, 16, 9, 5],
-    [-58, 0, 20, 14, 10],
-    [-30, 0, 22, 14, 10],
-    [-14, 0, 22, 13, 8],
-    [6, 0, 19, 9, 4]
-  ],
-  0.85
-)
-pod(
-  [
-    [5, 0, 18, 9, 4],
-    [32, 0, 17, 12, 6],
-    [66, 0, 11, 7, 4],
-    [82, 0, 10, 3, 2]
-  ],
-  0.7
-)
-for (const s of [-1, 1]) {
-  const panel = (points, shade, highlight) =>
-    plate(
-      points.map(([x, y, z]) => [x * s, y, z]),
-      shade,
-      highlight
-    )
-  // Plans porteurs en flèche, ailerons, bords d'attaque et panneaux de visite.
-  const wing = [
-    [17, -39, 3],
-    [51, -26, 5],
-    [81, 0, 4],
-    [163, 62, 7],
-    [156, 76, 6],
-    [98, 60, 6],
-    [62, 50, 5],
-    [23, 72, 1]
-  ]
-  const mid = [52, 22, 10]
-  const lower = ([x, y]) => [x, y, -3]
-  wing.forEach((a, i) => {
-    const b = wing[(i + 1) % wing.length]
-    panel([a, b, mid], [0.65, 1, 1.35, 1.8, 0.7, 1.05, 0.5, 0.75][i])
-    panel([a, b, lower(b), lower(a)], 0.36)
-    panel([lower(a), lower(b), [47, 27, -7]], 0.64)
-  })
-  panel(
-    [
-      [75, 9, 8],
-      [141, 58, 8],
-      [81, 42, 10]
-    ],
-    0.36,
-    1
-  )
-  panel(
-    [
-      [78, 16, 10],
-      [123, 50, 10],
-      [82, 37, 11]
-    ],
-    0.88
-  )
-  panel(
-    [
-      [81, 47, 10],
-      [145, 66, 9],
-      [135, 67, 9],
-      [81, 53, 10]
-    ],
-    1.6,
-    1
-  )
-  panel(
-    [
-      [145, 60, 8],
-      [162, 61, 8],
-      [156, 87, 20],
-      [147, 83, 17]
-    ],
-    0.95,
-    1
-  )
-  panel(
-    [
-      [152, 65, 11],
-      [160, 63, 10],
-      [156, 76, 16]
-    ],
-    2,
-    2
-  )
-  panel(
-    [
-      [23, -41, 7],
-      [37, -11, 11],
-      [43, 45, 11],
-      [27, 59, 12]
-    ],
-    0.7,
-    1
-  )
-  panel(
-    [
-      [28, -23, 10],
-      [39, 9, 13],
-      [32, 36, 14]
-    ],
-    1.6,
-    1
-  )
-  // Raidisseurs des ailes et montants de la verrière.
-  for (let i = 0; i < 6; i++) {
-    const x = 83 + 10 * i
-    const a = 15 + 7.5 * i,
-      b = 42 + 2.55 * i
-    panel(
-      [
-        [x, a, 9.6],
-        [x + 1.6, a + 1.3, 9.6],
-        [x + 1.6, b, 9.6],
-        [x, b, 9.6]
-      ],
-      0.65
-    )
-  }
-  panel(
-    [
-      [1, -85, 20],
-      [8, -65, 28],
-      [7, -52, 30.7],
-      [1, -56, 30.7]
-    ],
-    1.25,
-    1
-  )
-  panel(
-    [
-      [1, -50, 30.7],
-      [7, -48, 30.7],
-      [7, -29, 30.7],
-      [1, -28, 30.7]
-    ],
-    1.25,
-    1
-  )
-  // Double empennage incliné et deux réacteurs latéraux.
-  const rows = [
-    [-56, 60, 4, 2, 2],
-    [-32, 60, 5, 11, 9],
-    [-9, 60, 5, 14, 12],
-    [12, 60, 7, 16, 14],
-    [45, 60, 6, 17, 15],
-    [72, 60, 5, 14, 14],
-    [85, 60, 5, 16, 16],
-    [95, 60, 5, 13, 13]
-  ]
-  pod(
-    rows.map(([y, x, ...rest]) => [y, x * s, ...rest]),
-    1.1
-  )
-  nozzle(s * 60, 96, 5, 13)
-  panel(
-    [
-      [57, 15, 20],
-      [64, 29, 25],
-      [81, 70, 53],
-      [75, 81, 49],
-      [56, 67, 17]
-    ],
-    0.9,
-    1
-  )
-  panel(
-    [
-      [61, 36, 25],
-      [78, 70, 49],
-      [74, 71, 47],
-      [60, 51, 25]
-    ],
-    1.8,
-    1
-  )
-  panel(
-    [
-      [55, -25, 17],
-      [65, -25, 17],
-      [69, 5, 21],
-      [51, 5, 21]
-    ],
-    0.5
-  )
-  for (let y = -18; y < 3; y += 6)
-    panel(
-      [
-        [54, y, 20],
-        [66, y, 20],
-        [65, y + 2, 20],
-        [55, y + 2, 20]
-      ],
-      1.7,
-      1
-    )
-  for (let y = 21; y < 55; y += 8)
-    panel(
-      [
-        [2, y, 25],
-        [9, y + 3, 24],
-        [9, y + 6, 24],
-        [2, y + 3, 25]
-      ],
-      1.65,
-      1
-    )
-  panel(
-    [
-      [2, -139, 6],
-      [6, -106, 11],
-      [2, -97, 13]
-    ],
-    2,
-    2
-  )
-}
 
 // Géométries originales. L’axe longitudinal va de la proue (Y négatif) aux tuyères.
-const shapes = [facets]
+const shapes = [importedShape(chasseur)]
 function model(build) {
   facets = []
   build()
@@ -669,19 +434,19 @@ model(() => {
     nozzle(s * 21, 100, 0, 18)
   })
 })
-facets = shapes[0]
-
-// Coque venue d’un .glb (scripts/make-ship.mjs). Le dessus reste un peu plus clair.
+// Coque venue d’un .glb (scripts/make-ship.mjs). Le dessus reste un peu plus clair, la
+// verrière plus sombre, et l’intérieur des objets « tuyere » reçoit la lueur des réacteurs.
 function bytes(text) {
   return Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer
 }
-export function importedShape({ step, spots, order }) {
+export function importedShape({ step, spots, order, parts = [] }) {
   const values = new Int16Array(bytes(spots)),
     ids = new Uint16Array(bytes(order))
   const points = Array.from({ length: values.length / 3 }, (_, i) =>
-    [0, 1, 2].map((k) => values[i * 3 + k] / step)
+    // Remontée au-dessus du socle lumineux.
+    [0, 1, 2].map((k) => values[i * 3 + k] / step + (k === 2 ? 16 : 0))
   )
-  return Array.from({ length: ids.length / 3 }, (_, i) => {
+  const shape = Array.from({ length: ids.length / 3 }, (_, i) => {
     const [a, b, c] = [0, 1, 2].map((k) => points[ids[i * 3 + k]])
     const [ux, uy, uz] = b.map((n, k) => n - a[k])
     const [vx, vy, vz] = c.map((n, k) => n - a[k])
@@ -689,8 +454,24 @@ export function importedShape({ step, spots, order }) {
     const up = normal[2] / (Math.hypot(...normal) || 1)
     return { points: [a, b, c], shade: 0.95 + 0.3 * up, highlight: 0 }
   })
+  let from = 0
+  for (const [name, count] of parts) {
+    const part = shape.slice(from, (from += count))
+    if (/^verriere/i.test(name)) for (const face of part) face.shade *= 0.45
+    if (!/^tuyere/i.test(name)) continue
+    const span = [0, 2].map((k) => {
+      const all = part.flatMap((face) => face.points.map((p) => p[k]))
+      const low = all.reduce((m, n) => Math.min(m, n)),
+        high = all.reduce((m, n) => Math.max(m, n))
+      return [(low + high) / 2, (high - low) / 2]
+    })
+    for (const face of part)
+      face.drive = face.points.every(
+        (p) => Math.hypot((p[0] - span[0][0]) / span[0][1], (p[2] - span[1][0]) / span[1][1]) < 0.62
+      )
+  }
+  return shape
 }
-
 // Les points communs aux plaques ne sont projetés qu’une fois par vue.
 const models = new Map()
 function mesh(shape) {

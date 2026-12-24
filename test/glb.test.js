@@ -71,3 +71,16 @@ test('GLB · modèle trop lourd allégé sans perdre son contour', async () => {
   assert.ok(light.length / 3 <= 5000 && light.length / 3 > 1000)
   assert.ok(Math.max(...spots) / step > 140)
 })
+test('Chasseur · nez devant, trois tuyères allumées à l’arrière, coque symétrique', async () => {
+  const { projectShip } = await import('../src/renderer/public/deck/airframe3d.js')
+  const lit = (yaw) => {
+    const { material, width } = projectShip(yaw, Math.PI / 9, 0)
+    const columns = new Set()
+    material.forEach((v, i) => v === 255 && columns.add(i % width))
+    return [...columns].sort((a, b) => a - b)
+  }
+  const rear = lit(0)
+  assert.equal(rear.filter((x, i) => i && x - rear[i - 1] > 3).length, 2)
+  assert.ok(Math.abs(rear[0] + rear.at(-1) - 420) < 6)
+  assert.equal(lit(Math.PI).length, 0)
+})

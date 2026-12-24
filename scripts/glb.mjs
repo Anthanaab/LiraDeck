@@ -1,5 +1,5 @@
 // Lecture d’un fichier .glb pour les coques de l’hologramme : forme seule, sans texture.
-const parts = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }
+const kinds = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }
 const sizes = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }
 
 export function readGlb(file) {
@@ -20,7 +20,7 @@ export function readGlb(file) {
 
   function accessor(index) {
     const { bufferView, byteOffset = 0, componentType, count, type, sparse } = json.accessors[index]
-    const Part = parts[componentType],
+    const Part = kinds[componentType],
       width = sizes[type]
     if (!Part || !width || sparse || bufferView === undefined) throw Error('Données de forme non prises en charge')
     const source = json.bufferViews[bufferView]
@@ -34,7 +34,8 @@ export function readGlb(file) {
     return values
   }
   const positions = [],
-    triangles = []
+    triangles = [],
+    parts = []
   const known = new Map()
   function add(mesh, matrix) {
     for (const { attributes, indices, mode = 4 } of json.meshes[mesh].primitives) {
@@ -60,12 +61,16 @@ export function readGlb(file) {
   function visit(index, parent) {
     const node = json.nodes[index]
     const matrix = multiply(parent, node.matrix ?? compose(node))
-    if (node.mesh !== undefined) add(node.mesh, matrix)
+    if (node.mesh !== undefined) {
+      const before = triangles.length
+      add(node.mesh, matrix)
+      parts.push({ name: node.name ?? '', count: (triangles.length - before) / 3 })
+    }
     for (const child of node.children ?? []) visit(child, matrix)
   }
   for (const root of json.scenes[json.scene ?? 0].nodes) visit(root, compose({}))
   if (!triangles.length) throw Error('Aucune forme dans ce fichier')
-  return { positions: Float32Array.from(positions), triangles: Uint32Array.from(triangles) }
+  return { positions: Float32Array.from(positions), triangles: Uint32Array.from(triangles), parts }
 }
 
 // Matrices glTF, rangées par colonnes.
