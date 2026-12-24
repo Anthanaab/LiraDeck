@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { actionName, moreActions, moreGroups, readyActions, readyPhrases, suggestedAction } from '../../../shared/readyCommands.js'
 import { micButton } from '../lib/micButton.js'
 import { micLabel, micReady } from '../lib/dictation.js'
+import MicMeter from './MicMeter.jsx'
 import { useT } from '../lib/i18n.js'
 
 const plain = (value) => value.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu, '')
@@ -18,6 +19,7 @@ export default function CommandList({
   message,
   heard,
   toggle,
+  level,
   cancel,
   turnOn,
   turnOff,
@@ -124,6 +126,7 @@ export default function CommandList({
             {t('Entendu « {text} »', { text: heard.text || '—' })} · {heardName}
           </span>
         )}
+        {listening && <MicMeter level={level} />}
         {listening && (
           <button className="phrase-link" onClick={cancel}>
             {t('Annuler l’écoute')}

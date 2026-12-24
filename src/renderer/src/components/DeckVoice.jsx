@@ -6,7 +6,7 @@ import { micButton } from '../lib/micButton.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { dictionary, phraseKey, spokenAction, chatPhrase, wakeKey } from '../../../shared/deckVoice.js'
 import { displayIntent, reportIntent, flightReport, questions, questionPhrases } from '../../../shared/flightReports.js'
-import { startRecording, micBusy, blobToFloat32Mono16k, beep } from '../lib/mic.js'
+import { startRecording, micBusy, micKeyClaimed, blobToFloat32Mono16k, beep } from '../lib/mic.js'
 import { dictate, micLabel, micReady, noService } from '../lib/dictation.js'
 import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
 import { localRows, effective, replaceProfile, imported, exported } from '../../../shared/copilot.js'
@@ -420,7 +420,7 @@ export default function DeckVoice({
           api.voiceOff()
         }, 2000)
       }
-      const rec = await startRecording()
+      const rec = await startRecording(stt.device)
       clearTimeout(next.timer)
       if (current.current !== next) {
         await rec.stop()
@@ -444,9 +444,14 @@ export default function DeckVoice({
   const callback = useRef()
   callback.current = toggle
   useEffect(() => {
-    if (enabled || training || copilot) return api.onVoiceMic((edge) => callback.current(edge))
+    // L’essai des réglages garde la touche, sauf pour terminer une prise déjà ouverte ici.
+    const listen = (receive) =>
+      api.onVoiceMic((edge) => {
+        if (current.current || !micKeyClaimed()) receive(edge)
+      })
+    if (enabled || training || copilot) return listen((edge) => callback.current(edge))
     // La touche répond toujours : un bip grave et la raison, sans ouvrir le micro.
-    return api.onVoiceMic((edge) => {
+    return listen((edge) => {
       if (edge !== 'toggle' && edge !== 'down') return
       if (stt.beeps) beep('stop')
       setMessage(
@@ -471,6 +476,7 @@ export default function DeckVoice({
         message={message}
         heard={diagnosis}
         toggle={toggle}
+        level={() => current.current?.rec?.level()}
         cancel={cancel}
         turnOn={turnOn}
         turnOff={turnOff}

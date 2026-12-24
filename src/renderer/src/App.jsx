@@ -187,7 +187,7 @@ export default function App() {
             onCockpit={() => setView('fuel')}
           />
         </div>
-        {view === 'settings' && <Settings initial={settingsSection} settings={settings} onSave={saveSettings} />}
+        {view === 'settings' && <Settings initial={settingsSection} settings={settings} onSave={saveSettings} voiceOn={voiceOn} onCommands={() => showCommands()} />}
       </main>
       </div>
     </div>

@@ -955,6 +955,31 @@ server.addService(
       await p.waitForFunction(async (v) => (await window.api.settings.get()).stt.provider === v, value)
     }
     await chooseProvider('custom')
+    // Essai des réglages : la touche ouvre le micro, la barre bouge, le texte s’affiche.
+    const sendMicKey = () =>
+      app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows().find((w) => /renderer.index\.html/.test(w.webContents.getURL()))
+        win.focus()
+        win.webContents.send('stt:toggle', 'toggle')
+      })
+    await p.evaluate(() => {
+      window.spoken = 'Essai de ma touche'
+      document.hasFocus = () => true
+    })
+    await p.getByText(/En jeu : la voix est désactivée/).waitFor()
+    await sendMicKey()
+    await p.getByText('Parle maintenant, la barre doit bouger.').waitFor()
+    await p.waitForFunction(() => {
+      const bar = document.querySelector('.mic-meter span')
+      return new DOMMatrix(getComputedStyle(bar).transform).a > 0.3
+    })
+    await p.locator('.command-center, .preferences').last().evaluate((e) => e.scrollTo(0, 0))
+    if (process.env.LIRA_MIC_SCREENSHOT) await p.screenshot({ path: process.env.LIRA_MIC_SCREENSHOT })
+    await p.waitForTimeout(1250)
+    await sendMicKey()
+    await p.getByText('✓ Voix captée et reconnue : « Essai de ma touche »').waitFor()
+    await p.evaluate(() => delete document.hasFocus)
+    console.log('Réglages · essai du micro avec sa touche, barre de niveau et texte reconnu')
     await click('Boutons et voix')
     await click('Boutons du cockpit')
     const voice = p.getByRole('button', { name: 'Voix du jeu', exact: true })

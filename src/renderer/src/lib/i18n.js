@@ -230,7 +230,6 @@ export const EN = {
   // — Settings —
   'Attention, le bouclier avant faiblit. On se met à l’abri ?': 'Watch out, the front shield is weakening. Shall we take cover?',
   'Bonjour, voici ma voix.': 'Hello, this is my voice.',
-  '🎤 Parle maintenant… puis clique « Arrêter ».': '🎤 Speak now… then click "Stop".',
   '(rien reconnu)': '(nothing recognized)',
   'Bonjour, ceci est un test de reconnaissance vocale.': 'Hello, this is a speech recognition test.',
   'Génération de la voix…': 'Generating voice…',
@@ -254,7 +253,6 @@ export const EN = {
   'Dans Windows, ouvre les options de ta langue, ajoute « Reconnaissance vocale », puis vérifie de nouveau.': 'In Windows, open your language options, add “Speech recognition”, then check again.',
   'Ouvrir les langues de Windows': 'Open Windows languages',
   'Vérifier de nouveau': 'Check again',
-  'Clique « Parler », dis par exemple « Allume les phares », puis « Arrêter ».': 'Click “Speak”, say “Turn on the lights” for example, then “Stop”.',
   'Écris la phrase ci-dessous. Windows reconnaît tes commandes, mais ne prend pas de dictée libre.': 'Type the phrase below. Windows recognizes your commands but does not take free dictation.',
   'Écris ta phrase': 'Type your phrase',
   'Reconnu par Windows, sur ce PC': 'Recognized by Windows, on this PC',
@@ -275,15 +273,12 @@ export const EN = {
   'Langue parlée': 'Spoken language',
   'Détection automatique': 'Automatic detection',
   "Bips d'activation / désactivation du micro": 'Mic on/off beeps',
-  'Tester en parlant (vrai micro)': 'Test by speaking (real mic)',
   '⏹ Arrêter et transcrire': '⏹ Stop and transcribe',
   '🎤 Parler': '🎤 Speak',
   'Voix de synthèse → reconnaissance (ne teste pas ta voix réelle)':
     'Synthesized voice → recognition (doesn\'t test your real voice)',
   'Test sans micro': 'Test without mic',
   'Reconnu : ': 'Recognized: ',
-  "Clique « Parler », dis ta phrase, puis « Arrêter » : tu testes la précision réelle de ton micro avec le service choisi.":
-    'Click "Speak", say your sentence, then "Stop": you\'re testing your mic\'s real accuracy with the chosen service.',
   et: 'and',
   'À propos': 'About',
   'Vérifier les mises à jour': 'Check for updates',
@@ -903,6 +898,52 @@ export const EN = {
   'Entrée': 'Enter',
   'Retour arrière': 'Backspace',
 
+  '✓ En jeu : la voix est active, ta touche envoie tes commandes.':
+    '✓ In game: voice is active, your key sends your commands.',
+  '⚠ En jeu : la voix attend les commandes du jeu. Connecte Lira Deck à Star Citizen.':
+    '⚠ In game: voice is waiting for the game commands. Connect Lira Deck to Star Citizen.',
+  '⚠ En jeu : la voix est désactivée, ta touche ne fera qu’un bip.':
+    '⚠ In game: voice is off, your key will only beep.',
+  'Ouvrir « Boutons et voix »':
+    'Open "Buttons and voice"',
+  'Niveau du micro':
+    'Microphone level',
+  'Micro utilisé':
+    'Microphone in use',
+  'Micro par défaut de Windows':
+    'Windows default microphone',
+  'Micro sans nom':
+    'Unnamed microphone',
+  'Micro débranché · celui de Windows le remplace':
+    'Microphone unplugged · using the Windows one instead',
+  'Windows ne signale aucun micro branché.':
+    'Windows reports no microphone connected.',
+  'Windows refuse l’accès au micro. Autorise les applications de bureau à l’utiliser.':
+    'Windows is blocking microphone access. Allow desktop apps to use it.',
+  'Ouverture du micro…':
+    'Opening the microphone…',
+  'Parle maintenant, la barre doit bouger.':
+    'Speak now, the bar should move.',
+  '« {mic} » n’a capté aucune voix. Choisis un autre micro dans la liste, ou vérifie son volume dans Windows.':
+    '"{mic}" picked up no voice. Choose another microphone in the list, or check its volume in Windows.',
+  'Ta voix est bien captée, mais Windows n’a reconnu aucune commande. Dis par exemple « Allume les phares ».':
+    'Your voice is picked up, but Windows recognized no command. Say "Turn on the lights", for example.',
+  'Ta voix est bien captée, mais le service n’a reconnu aucun mot.':
+    'Your voice is picked up, but the service recognized no words.',
+  'Tester le micro et sa touche':
+    'Test the microphone and its key',
+  'Micro : {mic}':
+    'Microphone: {mic}',
+  '✓ Voix captée et reconnue : « {text} »':
+    '✓ Voice picked up and recognized: "{text}"',
+  'Ouvrir l’accès au micro dans Windows':
+    'Open microphone access in Windows',
+  'Clique sur « Parler » et dis une phrase. Choisis une touche micro ci-dessous pour l’essayer aussi.':
+    'Click "Speak" and say a phrase. Choose a mic key below to test it too.',
+  'Maintiens « {key} » ou clique sur « Parler », dis une phrase, puis relâche. Rien n’est envoyé au jeu.':
+    'Hold "{key}" or click "Speak", say a phrase, then release. Nothing is sent to the game.',
+  'Appuie sur « {key} » ou clique sur « Parler », dis une phrase, puis appuie de nouveau. Rien n’est envoyé au jeu.':
+    'Press "{key}" or click "Speak", say a phrase, then press again. Nothing is sent to the game.',
   'Raccourci micro — marche partout, même en jeu': 'Mic shortcut — works everywhere, even in game',
   'Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.':
     'Hold the mic button or key while speaking. Global hold is available on Windows only. Prefer an unused F key.',

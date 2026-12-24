@@ -102,6 +102,7 @@ const DEFAULT_SETTINGS = {
     groqKey: '', // clé API Groq (Whisper turbo, rapide + niveau gratuit)
     customUrl: '', // (custom) base de l'endpoint compatible OpenAI
     customKey: '', // (custom) clé API
+    device: '', // micro choisi ; vide = celui de Windows
     hold: false,
     globalKey: '', // raccourci micro, marche même en jeu — ex. 'Alt+Q'
     beeps: true // bips d'activation/désactivation du micro

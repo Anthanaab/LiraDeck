@@ -42,7 +42,7 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
     show('')
     try {
       stopSpeech()
-      const rec = await startRecording()
+      const rec = await startRecording(stt.device)
       if (current !== job.current) return await rec.stop()
       current.rec = rec
       setPhase('Écoute en cours')

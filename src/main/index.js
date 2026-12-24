@@ -170,6 +170,7 @@ ipcMain.handle('stt:windowsCheck', async () => {
     return { ok: false, error: err.message }
   }
 })
+ipcMain.handle('stt:windowsMicrophone', () => shell.openExternal('ms-settings:privacy-microphone'))
 ipcMain.handle('stt:windowsLanguages', () => shell.openExternal('ms-settings:regionlanguage'))
 
 // Transcription via un moteur cloud (Groq/OpenAI/OpenRouter/custom). Reçoit un
