@@ -179,6 +179,9 @@ test('Maintien micro limité à la touche choisie, répétitions ignorées et an
       timers
     )
   )
-  micShortcut('F8', false, (e) => edges.push(e)).press()
+  // Sous Windows la vraie lecture démarre : l’arrêter, sinon les tests ne se terminent pas.
+  const global = micShortcut('F8', false, (e) => edges.push(e))
+  global.press()
+  global.dispose()
   assert.equal(edges.at(-1), 'toggle')
 })
