@@ -1,3 +1,4 @@
+import pieton from '../src/renderer/public/deck/models/pieton.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { triangle, shadeScan, empty } from '../src/renderer/public/deck/depth.js'
@@ -26,8 +27,9 @@ test('Silhouette · le corps entier reste cadré à pied et en EVA pendant la ro
   for (const eva of [false, true]) {
     let maxX = 0,
       maxY = 0
-    const measure = ({ vertices, sides }, pose) => {
-      assert.equal(vertices.length % (sides * 3), 0)
+    const measure = ({ vertices, sides, order }, pose) => {
+      if (order) assert.ok(order.every((id) => id * 3 < vertices.length))
+      else assert.equal(vertices.length % (sides * 3), 0)
       for (let i = 0; i < vertices.length; i += 3) {
         const [x, y, z] = pose(vertices[i], vertices[i + 1], vertices[i + 2])
         const k = 720 / (720 - z)
@@ -36,8 +38,8 @@ test('Silhouette · le corps entier reste cadré à pied et en EVA pendant la ro
       }
     }
     for (let i = 0; i < 20; i++) poseBody(measure, i * 0.77, (i * Math.PI) / 10, eva)
-    assert.ok(maxX > 52 && maxX < (eva ? 84 : 72.5))
-    assert.ok(maxY > 88 && maxY < (eva ? 106 : 97))
+    assert.ok(maxX > (eva ? 52 : 38) && maxX < (eva ? 84 : 78))
+    assert.ok(maxY > 88 && maxY < (eva ? 106 : 100))
   }
 })
 test('Silhouette · marche, accroupi et arme restent cadrés, pieds au sol, sans modifier la pose debout', () => {
@@ -70,7 +72,7 @@ test('Silhouette · marche, accroupi et arme restent cadrés, pieds au sol, sans
       for (const walk of [0, 1])
         for (let stride = 0; stride < 1; stride += 0.1) {
           const seen = floor({ walk, crouch, gun, stride }, 0.32 + 0.26 * walk)
-          assert.ok(seen.maxX < 72.5, 'cadre ' + seen.maxX)
+          assert.ok(seen.maxX < 78, 'cadre ' + seen.maxX)
           assert.ok(Math.abs(seen.low - standing.low) < 4.5, 'sol ' + (seen.low - standing.low))
           assert.equal(seen.parts > standing.parts, gun > 0)
         }
@@ -141,4 +143,16 @@ test('Rotation · aucune trace de la coque précédente après la réutilisation
   projectShip(0.6, 1, 1, 0, 0, shared)
   const fresh = projectShip(0.6, 1, 1, 0, 0, shipSurface(315))
   assert.deepEqual(shared, fresh)
+})
+test('Silhouette · les données du modèle sont complètes et chaque point suit ses os à parts entières', () => {
+  const bytes = (text) => Buffer.from(text, 'base64')
+  const points = bytes(pieton.spots).length / 6
+  const owners = bytes(pieton.owners),
+    shares = bytes(pieton.shares)
+  assert.equal(owners.length, points * 4)
+  assert.ok(owners.every((bone) => bone < pieton.bones.length))
+  for (let i = 0; i < shares.length; i += 4) assert.equal(shares[i] + shares[i + 1] + shares[i + 2] + shares[i + 3], 255)
+  assert.equal(bytes(pieton.inverse).length, pieton.bones.length * 64)
+  assert.equal(bytes(pieton.turns).length, pieton.bones.length * pieton.frames * 8)
+  assert.equal(pieton.hips.length, pieton.frames)
 })

@@ -1,8 +1,8 @@
 // Lecture d’un fichier .glb pour les coques de l’hologramme : forme seule, sans texture.
 const kinds = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }
-const sizes = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }
+const sizes = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }
 
-export function readGlb(file) {
+function open(file) {
   const view = new DataView(file.buffer, file.byteOffset, file.byteLength)
   if (file.byteLength < 20 || view.getUint32(0, true) !== 0x46546c67) throw Error('Ce fichier n’est pas un .glb')
   let json, bin
@@ -33,6 +33,11 @@ export function readGlb(file) {
     }
     return values
   }
+  return { json, accessor }
+}
+
+export function readGlb(file) {
+  const { json, accessor } = open(file)
   const positions = [],
     triangles = [],
     parts = []
@@ -71,6 +76,39 @@ export function readGlb(file) {
   for (const root of json.scenes[json.scene ?? 0].nodes) visit(root, compose({}))
   if (!triangles.length) throw Error('Aucune forme dans ce fichier')
   return { positions: Float32Array.from(positions), triangles: Uint32Array.from(triangles), parts }
+}
+
+// Personnage articulé : points au repos, poids par os, squelette et mouvements.
+export function readFigure(file) {
+  const { json, accessor } = open(file)
+  const at = json.nodes.findIndex((node) => node.mesh !== undefined && node.skin !== undefined)
+  if (at < 0) throw Error('Aucun squelette dans ce fichier')
+  const { mesh, skin } = json.nodes[at]
+  const { joints, inverseBindMatrices } = json.skins[skin]
+  const [{ attributes, indices }] = json.meshes[mesh].primitives
+  const parent = new Map(json.nodes.flatMap((node, i) => (node.children ?? []).map((child) => [child, i])))
+  const animations = (json.animations ?? []).map(({ name, channels, samplers }) => ({
+    name,
+    tracks: channels.map(({ sampler, target }) => ({
+      node: target.node,
+      path: target.path,
+      step: samplers[sampler].interpolation === 'STEP',
+      times: accessor(samplers[sampler].input),
+      values: accessor(samplers[sampler].output)
+    }))
+  }))
+  return {
+    positions: accessor(attributes.POSITION),
+    triangles: Uint32Array.from(accessor(indices)),
+    joints: accessor(attributes.JOINTS_0),
+    weights: accessor(attributes.WEIGHTS_0),
+    inverse: accessor(inverseBindMatrices),
+    bones: joints.map((node) => {
+      const { name, rotation = [0, 0, 0, 1], translation = [0, 0, 0] } = json.nodes[node]
+      return { node, name, rotation, translation, parent: joints.indexOf(parent.get(node)) }
+    }),
+    animations
+  }
 }
 
 // Matrices glTF, rangées par colonnes.

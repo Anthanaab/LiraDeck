@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readGlb } from '../scripts/glb.mjs'
+import { readFigure, readGlb } from '../scripts/glb.mjs'
 import { shipModel } from '../scripts/make-ship.mjs'
 
 export function glb(positions, indices, node = {}, extra = {}) {
@@ -83,4 +83,7 @@ test('Chasseur · nez devant, trois tuyères allumées à l’arrière, coque sy
   assert.equal(rear.filter((x, i) => i && x - rear[i - 1] > 3).length, 2)
   assert.ok(Math.abs(rear[0] + rear.at(-1) - 420) < 6)
   assert.equal(lit(Math.PI).length, 0)
+})
+test('Modèle 3D · un fichier sans squelette est refusé comme personnage', () => {
+  assert.throws(() => readFigure(glb(arrow, [0, 1, 2])), /Aucun squelette/)
 })

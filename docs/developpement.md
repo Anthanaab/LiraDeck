@@ -42,3 +42,5 @@ Vérifie aussi le MFD **Atterrissage** sur les quatre phases du scénario, le ra
 - Le jeton GitHub temporaire du workflow suffit. Aucun jeton personnel à ajouter.
 
 Le chasseur de l’hologramme vient d’un modèle `.glb`. `node scripts/make-ship.mjs modele.glb chasseur 2` le convertit en module dans `deck/models/`, car la page du Deck ne charge aucun fichier de données. Le `2` tourne d’un demi-tour un modèle dont le nez regarde +Y dans Blender. Les objets nommés `tuyere…` et `verriere` reçoivent leur propre lumière. Au-delà de 25 000 triangles, le modèle est allégé.
+
+Le personnage vient lui aussi d’un `.glb`, avec un squelette Mixamo : `node scripts/make-figure.mjs personnage.glb pieton Walking`. La marche est celle du fichier. `deck/body.js` pose l’accroupi, l’arme et l’EVA sur ce squelette.
