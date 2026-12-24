@@ -115,6 +115,15 @@
   border-left: 1px solid #33546e;
   gap: 0.65em;
 }
+.bioPose {
+  display: flex;
+  gap: 0.5em;
+  color: var(--a);
+  white-space: nowrap;
+}
+.bioPose span:before {
+  content: '· ';
+}
 .bioContext .bioIcon {
   color: var(--a);
 }

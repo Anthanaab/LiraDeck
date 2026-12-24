@@ -1,5 +1,6 @@
 import { Children, useState, useEffect, useRef } from 'react'
 import { useDraft, SharedStyles, SaveBar, Field } from './settingsUI.jsx'
+import FootKeys from './FootKeys.jsx'
 import WindowsVoice from './WindowsVoice.jsx'
 import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
@@ -34,6 +35,7 @@ const TABS = [
   ['general', 'Général'],
   ['voice', 'Voix'],
   ['mic', 'Micro'],
+  ['foot', 'Personnage'],
   ['about', 'Version et aide']
 ]
 
@@ -603,6 +605,10 @@ export default function Settings({ settings, onSave, initial='general' }) {
               : t('Clique « Parler », dis ta phrase, puis « Arrêter » : tu testes la précision réelle de ton micro avec le service choisi.')}
           </p>
         </Field>
+      </SettingsPage>
+
+      <SettingsPage tab="foot" title={t('Personnage')} subtitle={t('Pour que la silhouette suive tes gestes quand tu es à pied.')}>
+        <FootKeys foot={draft.foot} set={set} />
       </SettingsPage>
 
       {/* À propos */}

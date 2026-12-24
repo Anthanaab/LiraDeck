@@ -1,4 +1,4 @@
-import { characterView, demoCharacter } from './character.js'
+import { characterView, demoCharacter, demoPosture } from './character.js'
 import { fuelHistory, autonomy } from '../../renderer/public/deck/systems.js'
 import { approach, landingDemo } from '../../renderer/public/deck/approach.js'
 import { createControls } from './actions.js'
@@ -28,9 +28,11 @@ export function createSession(
   connect = subscribe,
   now = () => performance.now(),
   timers = globalThis,
-  log = null
+  log = null,
+  posture = null
 ) {
   let character = null
+  let began = 0
   const mission = missionTracker()
   let shaken = -Infinity
   // La vibration va et vient : l’alerte tient deux secondes après la dernière.
@@ -96,6 +98,7 @@ export function createSession(
     stop?.()
     stop = undefined
     character = null
+    posture?.stop()
     mission.reset()
     latest = null
     impacts.reset()
@@ -114,6 +117,7 @@ export function createSession(
     const next = receiveFuel(latest, frame, now())
     if (!next || next === latest) return
     character = person
+    if (!simulation) posture?.follow(person?.mode === 'À pied')
     arrivals.push(next.received)
     while (arrivals.length > 256 || arrivals[0] < next.received - 2000) arrivals.shift()
     const panel = frame.vehicle?.flight?.instruments
@@ -242,7 +246,14 @@ export function createSession(
       if (source === 'desktop' && character && view.status === character.mode) {
         view.character = { ...character }
         // simulate() réinitialise la session à chaque clic, même sur le même scénario.
-        if (simulation) view.characterDemoId = generation
+        if (simulation) {
+          view.characterDemoId = generation
+          if (character.mode === 'À pied') view.character.posture = demoPosture(now() - began)
+        } else {
+          // Estimation d’après les touches : jamais présentée comme une donnée du jeu.
+          const guess = posture?.read()
+          if (guess) view.character.posture = guess
+        }
       }
       // Lieu, destination et contrat restent sur le PC, comme les constantes.
       if (source === 'desktop' && latest && ['Flux actif', 'À pied', 'EVA'].includes(view.status))
@@ -267,7 +278,7 @@ export function createSession(
       reset()
       simulation = true
       mode = name
-      const origin = now()
+      const origin = (began = now())
       const tick = () => {
         const approachDemo = name === 'Approche'
         const instruments = approachDemo ? { ...demo[name], ...landingDemo(now() - origin) } : demo[name]

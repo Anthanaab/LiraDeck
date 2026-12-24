@@ -25,10 +25,10 @@ function surface(w, h) {
     }
   }
 
-  return (ctx, t, angle, eva, beat) => {
+  return (ctx, t, angle, eva, beat, pose) => {
     depth.fill(empty)
     scale = Math.min(w / (eva ? 168 : 145), h / (eva ? 212 : 194))
-    const [x, y, z] = poseBody(draw, t, angle, eva)
+    const [x, y, z] = poseBody(draw, t, angle, eva, pose)
     shadeScan(depth, frame, scale, t)
     ctx.putImageData(frame, 0, 0)
     if (beat > 0.01 && z > 7) {
@@ -58,6 +58,18 @@ export function suitView(canvas, trace) {
     then = 0,
     requested = true,
     phase = 0
+  // La silhouette glisse d’une posture à l’autre au lieu de sauter.
+  let posture = null
+  const pose = { walk: 0, crouch: 0, gun: 0, stride: 0 }
+  function settle(elapsed) {
+    const goal = { walk: posture?.walking, crouch: posture?.crouched, gun: posture?.armed }
+    for (const [key, on] of Object.entries(goal)) {
+      const gap = Number(!!on) - pose[key]
+      pose[key] = Math.abs(gap) < 0.01 || !moving ? Number(!!on) : pose[key] + gap * (1 - Math.exp(-elapsed / 130))
+    }
+    if (!moving) pose.stride = 0
+    else if (pose.walk) pose.stride = (pose.stride + (elapsed / 1000) * (0.95 - 0.25 * pose.crouch)) % 1
+  }
   function loop(now) {
     raf = 0
     if (!mode || document.hidden) return
@@ -77,13 +89,14 @@ export function suitView(canvas, trace) {
       render = surface(w, h)
     }
     phase = moving ? beatPhase(phase, then ? now - then : 0, pulse) : 0.48
+    settle(then ? Math.min(200, now - then) : 0)
     then = now
     requested = false
     const time = !moving ? 0 : now / 1000
     const eva = mode === 'EVA'
     const beat = pulse > 0 && moving ? Math.exp(-phase * 7) : 0
     trace(phase, beat)
-    render(ctx, time, angle + (drag ? 0 : Math.sin(time * 0.57) * 0.065), eva, beat)
+    render(ctx, time, angle + 0.26 * pose.walk + (drag ? 0 : Math.sin(time * 0.57) * 0.065), eva, beat, pose)
   }
   function refresh() {
     requested = true
@@ -125,7 +138,12 @@ export function suitView(canvas, trace) {
       refresh()
     },
     update(person) {
-      const changed = person?.mode !== mode || (person?.pulse ?? 0) !== pulse
+      const next = person?.posture ?? null
+      const changed =
+        person?.mode !== mode ||
+        (person?.pulse ?? 0) !== pulse ||
+        ['walking', 'crouched', 'armed'].some((key) => !!next?.[key] !== !!posture?.[key])
+      posture = next
       pulse = person?.pulse ?? 0
       mode = person?.mode
       if (!mode) {
@@ -133,6 +151,7 @@ export function suitView(canvas, trace) {
         raf = phase = pulse = then = 0
         drag = null
         render = null
+        Object.assign(pose, { walk: 0, crouch: 0, gun: 0, stride: 0 })
         ctx.clearRect(0, 0, canvas.width, canvas.height)
       } else if (changed || (!raf && moving)) refresh()
     }

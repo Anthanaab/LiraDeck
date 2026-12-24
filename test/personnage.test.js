@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { decode } from '../src/main/starcitizen/stream.js'
 import { createSession } from '../src/main/starcitizen/session.js'
-import { characterView, demoCharacter } from '../src/main/starcitizen/character.js'
+import { characterView, demoCharacter, demoPosture } from '../src/main/starcitizen/character.js'
 import { flightMotion, silhouettes } from '../src/renderer/public/deck/attitude.js'
 import { projectShip } from '../src/renderer/public/deck/airframe3d.js'
 import { fresh, upgrade, colors, symbols } from '../src/renderer/public/deck/profiles.js'
@@ -61,6 +61,18 @@ test('Personnage · distinguer deux demandes de la même démo sans exposer les 
   }
   session.simulate('En vol')
   assert.equal(session.deck('desktop').characterDemoId, undefined)
+})
+test('Postures · la démonstration les montre toutes, seulement à pied et sur le poste local', (t) => {
+  const seen = Array.from({ length: 7 }, (_, i) => demoPosture(i * 3000))
+  assert.deepEqual(demoPosture(7 * 3000), seen[0])
+  for (const key of ['walking', 'crouched', 'armed']) assert.ok(seen.some((p) => p[key]))
+  assert.equal(new Set(seen.map((p) => JSON.stringify(p))).size, 7)
+  const session = createSession()
+  t.after(() => session.disconnect())
+  session.simulate('À pied')
+  assert.deepEqual(session.deck('desktop').character.posture, seen[0])
+  session.simulate('EVA')
+  assert.equal(session.deck('desktop').character.posture, undefined)
 })
 test('Siège, marche, EVA et gel · garder les constantes sur le poste local, verrouiller le vol', async () => {
   let push,
