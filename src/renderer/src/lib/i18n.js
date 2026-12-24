@@ -664,6 +664,12 @@ export const EN = {
   'Accueil': 'Home',
   'Vols': 'Flights',
   'Mes écrans': 'My screens',
+  'Ouvrir mes cockpits ({count})': 'Open my cockpits ({count})',
+  'Coche d’abord tes cockpits dans Mes écrans.': 'First tick your cockpits under My screens.',
+  'Ouvrir l’écran {slot} avec mes cockpits': 'Open screen {slot} with my cockpits',
+  'Coche les cockpits à ouvrir ensemble. Chacun revient sur son écran, à sa place.':
+    'Tick the cockpits to open together. Each one returns to its own monitor and position.',
+  'Les ouvrir aussi au lancement de Lira Deck': 'Also open them when Lira Deck starts',
   'Associés': 'Assigned',
   '{count} sur {total}': '{count} of {total}',
   'À choisir': 'To choose',

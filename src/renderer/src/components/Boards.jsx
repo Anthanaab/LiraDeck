@@ -169,7 +169,11 @@ function BoardDialog({ lib, board, boards, opened, model, close, run }) {
                   board.only
                     ? t('Supprimer « {name} » et retirer l’écran {slot} ?', { name: t.deckName(board.name), slot: board.slot })
                     : t('Supprimer « {name} » et ses pages ?', { name: t.deckName(board.name) })
-                ) && run(() => lib.removeBoard(board))
+                ) &&
+                run(() => {
+                  lib.removeBoard(board)
+                  if (board.only) leaveGroup(board.slot)
+                })
               }
             >
               {t('Supprimer')}
@@ -200,6 +204,12 @@ function ScreenSelect({ lib, opened, value, onChange, ...props }) {
       {!!free && <option value={free}>{t('Ajouter un écran')}</option>}
     </select>
   )
+}
+
+// Un écran retiré ne s’ouvre plus avec « Ouvrir mes cockpits ».
+async function leaveGroup(slot) {
+  const { slots } = await window.api.starCitizen.deckGroup()
+  if (slots.includes(slot)) await window.api.starCitizen.deckGroup({ slots: slots.filter((other) => other !== slot) })
 }
 
 export default function Boards({ onEdit }) {

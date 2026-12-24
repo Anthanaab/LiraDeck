@@ -5,7 +5,7 @@ import { readDeckSlot, deckSlotKey } from '../lib/copilot.js'
 import { QRCodeSVG } from 'qrcode.react'
 import { SharedStyles } from './settingsUI.jsx'
 import { useT } from '../lib/i18n.js'
-import { BoardPreview, HomeCards, useBoards } from './HomeCards.jsx'
+import { BoardPreview, HomeCards, useBoards, useDeckGroup } from './HomeCards.jsx'
 import { useEffect, useState } from 'react'
 
 function Gauge({ label, value, color }) {
@@ -105,7 +105,8 @@ export default function Fuel({ page, onFlights, onCommands, alerts, studioReques
   const home = page === 'fuel' && !screensTab
   const flights = page === 'flights'
   useEffect(() => setScreensTab(false), [page])
-  const { boards, deck } = useBoards(home && !studio)
+  const group = useDeckGroup(home && !studio)
+  const { boards, deck } = useBoards(home && !studio, [...group.open, ...group.slots])
   const board = boards.find((b) => b.slot === slot)
   const [tools, setTools] = useState(() => localStorage.getItem(toolsKey) === 'on')
   const [screens, setScreens] = useState([])
@@ -334,6 +335,15 @@ export default function Fuel({ page, onFlights, onCommands, alerts, studioReques
               <button type="button" className="boardMain" onClick={() => api.openDeck(slot)}>
                 {t('Ouvrir le tableau')}
               </button>
+              <button
+                type="button"
+                className="persona-btn"
+                disabled={!group.slots.length}
+                title={group.slots.length ? undefined : t('Coche d’abord tes cockpits dans Mes écrans.')}
+                onClick={() => api.openGroup()}
+              >
+                {t('Ouvrir mes cockpits ({count})', { count: group.slots.length })}
+              </button>
               <button type="button" className="persona-btn" onClick={edit}>
                 {t('Modifier le tableau')}
               </button>
@@ -353,6 +363,7 @@ export default function Fuel({ page, onFlights, onCommands, alerts, studioReques
             {home && status}
           </div>
           <HomeCards
+            group={group}
             boards={boards}
             deck={deck}
             slot={slot}

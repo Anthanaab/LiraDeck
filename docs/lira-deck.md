@@ -114,6 +114,16 @@ Sur le PC hôte, trois touches sous chaque MFD permettent de choisir directement
 
 La police Chakra Petch est incluse localement sous licence SIL Open Font License 1.1.
 
+### Ouvrir tous ses cockpits d’un coup
+
+Lira Deck retient la dernière place de chaque cockpit et des jauges : moniteur, position, taille, plein écran, vue immersive et HUD transparent. La fenêtre y revient à chaque ouverture, même après un redémarrage.
+
+1. Ouvre chaque cockpit une première fois et place-le sur le bon moniteur.
+2. Dans **Accueil → Mes écrans**, coche les cockpits à ouvrir ensemble.
+3. Clique sur **Ouvrir mes cockpits**. Coche **Les ouvrir aussi au lancement de Lira Deck** pour ne plus avoir à cliquer.
+
+Si un moniteur est éteint ou débranché, le cockpit s’ouvre ailleurs sans perdre sa place. Il y retourne quand le moniteur revient.
+
 ### Retrouver ses écrans en changeant de vaisseau
 
 1. Place tes fenêtres Windows, choisis les profils et les pages. Donne un nom distinct à chaque navigateur dans ses préférences. Termine les modifications ouvertes.

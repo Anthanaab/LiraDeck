@@ -9,7 +9,8 @@ const library = import(/* @vite-ignore */ new URL('deck/boards.js', document.bas
 const profiles = import(/* @vite-ignore */ new URL('deck/profiles.js', document.baseURI).href)
 
 // Tableau affiché sur chaque écran, suivi quand il change dans une autre fenêtre.
-export function useBoards(visible) {
+export function useBoards(visible, shown = []) {
+  const wanted = shown.join()
   const [lib, setLib] = useState(null)
   const [boards, setBoards] = useState([])
   const [deck, setDeck] = useState(null)
@@ -19,12 +20,32 @@ export function useBoards(visible) {
   }, [])
   useEffect(() => {
     if (!lib || !visible) return
-    const refresh = () => setBoards(lib.listBoards([]).filter((board) => board.active))
+    const refresh = () => setBoards(lib.listBoards(wanted ? wanted.split(',').map(Number) : []).filter((board) => board.active))
     refresh()
     window.addEventListener('storage', refresh)
     return () => window.removeEventListener('storage', refresh)
-  }, [lib, visible])
+  }, [lib, visible, wanted])
   return { lib, boards, deck }
+}
+
+// Cockpits ouverts ensemble par « Ouvrir mes cockpits ».
+export function useDeckGroup(visible) {
+  const [group, setGroup] = useState({ slots: [], launch: false, open: [] })
+  const change = (next) => api.deckGroup(next).then((saved) => saved && setGroup(saved)).catch(() => {})
+  // Un cockpit ouvert depuis l’accueil apparaît dans la liste au retour sur cette fenêtre.
+  useEffect(() => {
+    if (!visible) return
+    const refresh = () => void change()
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [visible])
+  return {
+    ...group,
+    toggle: (slot, on) =>
+      change({ slots: on ? [...group.slots, slot] : group.slots.filter((other) => other !== slot) }),
+    setLaunch: (launch) => change({ launch })
+  }
 }
 
 // Image du tableau, prise dans sa fenêtre s’il est ouvert. Lira Deck ne la
@@ -57,7 +78,7 @@ export function BoardPreview({ board, visible }) {
   )
 }
 
-export function HomeCards({ boards, deck, slot, controls, visible, onSlot, onScreens, onButtons, onPhrases, onFlights }) {
+export function HomeCards({ group, boards, deck, slot, controls, visible, onSlot, onScreens, onButtons, onPhrases, onFlights }) {
   const t = useT()
   const buttons = useDeckButtons({ deck, slot, controls, active: visible })
   const missing = buttons.list.filter((b) => !b.action)
@@ -80,17 +101,35 @@ export function HomeCards({ boards, deck, slot, controls, visible, onSlot, onScr
       <section className="module">
         <h2>{t('Mes écrans')}</h2>
         {boards.map((board) => (
-          <button
-            key={board.slot}
-            type="button"
-            className="homeRow"
-            aria-pressed={board.slot === slot}
-            onClick={() => onSlot(board.slot)}
-          >
-            <b>{t('Écran {slot}', { slot: board.slot })}</b>
-            <span>{t.deckName(board.name)}</span>
-          </button>
+          <div key={board.slot} className="homeScreen">
+            <input
+              type="checkbox"
+              aria-label={t('Ouvrir l’écran {slot} avec mes cockpits', { slot: board.slot })}
+              checked={group.slots.includes(board.slot)}
+              onChange={(event) => group.toggle(board.slot, event.target.checked)}
+            />
+            <button
+              type="button"
+              className="homeRow"
+              aria-pressed={board.slot === slot}
+              onClick={() => onSlot(board.slot)}
+            >
+              <b>{t('Écran {slot}', { slot: board.slot })}</b>
+              <span>{t.deckName(board.name)}</span>
+            </button>
+          </div>
         ))}
+        <p className="homeHint">
+          {t('Coche les cockpits à ouvrir ensemble. Chacun revient sur son écran, à sa place.')}
+        </p>
+        <label className="homeScreen homeHint">
+          <input
+            type="checkbox"
+            checked={group.launch}
+            onChange={(event) => group.setLaunch(event.target.checked)}
+          />
+          {t('Les ouvrir aussi au lancement de Lira Deck')}
+        </label>
         <button type="button" className="phrase-link" onClick={onScreens}>
           {t('Écrans et réseau')}
         </button>

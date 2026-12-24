@@ -7,6 +7,7 @@ import { phraseVault } from './phrase.js'
 import { nativeImage, app, safeStorage, BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
 import { flightLog } from './flightLog.js'
+import { createPlaces } from './places.js'
 import { seenShips } from './seenShips.js'
 import { createSession } from './session.js'
 import { getSettings } from '../store.js'
@@ -24,6 +25,7 @@ export function attachCockpit(owner) {
   shipTimer.unref()
   const vault = phraseVault(app.getPath('userData'), safeStorage)
   const decks = new Map()
+  const places = createPlaces(join(app.getPath('userData'), 'lira-places.json'), { screen })
   const consent = voiceConsent(join(app.getPath('userData'), 'lira-voice.json'))
   let mic = false
   function comms() {
@@ -205,8 +207,10 @@ export function attachCockpit(owner) {
     const target = screen.getAllDisplays().find((d) => d.id === displayId)
     if (!Number.isInteger(slot) || slot < 1 || slot > 8) return
     let panel = preview ? decks.get(slot)?.panel : livePanel
+    const spot = preview ? slot : 0
     if (panel && !panel.isDestroyed()) {
       if (target) {
+        places.choose(spot)
         if (panel.isFullScreen()) panel.setFullScreen(false)
         panel.unmaximize()
         panel.setBounds(target.workArea)
@@ -220,9 +224,12 @@ export function attachCockpit(owner) {
     }
     const current = screen.getDisplayMatching(owner.getBounds())
     const other = target ?? screen.getAllDisplays().filter((d) => d.id !== current.id)[slot - 1]
+    // Sans moniteur demandé, la fenêtre retrouve sa dernière place.
+    const kept = target ? null : places.bounds(spot)
+    const look = preview && places.look(slot)
     panel = new BrowserWindow({
       show: !automatic,
-      ...(other ? other.workArea : { width: 1050, height: 680 }),
+      ...(kept ? kept : other ? other.workArea : { width: 1050, height: 680 }),
       title: preview ? 'Lira Deck' : 'Lira Deck · Instruments de vol',
       backgroundColor: '#060e16',
       autoHideMenuBar: true,
@@ -263,14 +270,27 @@ export function attachCockpit(owner) {
         decks.delete(slot)
       })
     } else livePanel = panel
+    places.watch(spot, panel, { htmlFull: () => inHtmlFullscreen, chosen: !!target })
     if (automatic)
       panel.once('ready-to-show', () => {
-        if (!panel.isDestroyed()) panel.showInactive()
+        if (panel.isDestroyed()) return
+        panel.showInactive()
+        if (kept) places.apply(spot)
       })
+    else if (kept) places.apply(spot)
     panel.loadFile(
       join(directory, preview ? '../deck/index.html' : 'index.html'),
-      preview ? { query: { slot: String(slot) } } : {}
+      preview
+        ? {
+            query: {
+              slot: String(slot),
+              ...(look.immersed ? { immersed: '1' } : {}),
+              ...(look.overlay ? { hud: '1' } : {})
+            }
+          }
+        : {}
     )
+    if (look?.overlay) deckActions.deckOverlay(decks.get(slot), true)
   }
   const deckActions = {
     deckStudio: ({ slot }, value) => {
@@ -296,6 +316,7 @@ export function attachCockpit(owner) {
       if (entry.view?.live && !view?.live) voice.disable()
       entry.pendingEdit = value?.editing === true
       entry.view = view && { ...view, editing: entry.pendingEdit }
+      if (view) places.note(entry.slot, { immersed: view.immersed })
     },
     deckShared: (_, role) => session.shared(role),
     deckPublish: (_, data) => {
@@ -305,6 +326,7 @@ export function attachCockpit(owner) {
       return true
     },
     deckOverlay: (entry, show) => {
+      places.note(entry.slot, { overlay: !!show })
       if (!show) {
         entry.overlay?.destroy()
         return false
@@ -539,8 +561,17 @@ export function attachCockpit(owner) {
       const entry = decks.get(slot)
       return entry && !entry.panel.isDestroyed() ? deckActions.deckOverlay(entry, show === true) : false
     },
-    openDeck: (slot) => openWindow(true, slot)
+    openDeck: (slot) => openWindow(true, slot),
+    // Cockpits choisis par le joueur pour s’ouvrir ensemble, chacun à sa place.
+    deckGroup: (change) => ({ ...places.group(change), open: [...decks.keys()] }),
+    openGroup: () => {
+      for (const slot of places.group().slots) openWindow(true, slot)
+    }
   }
+  owner.webContents.once('did-finish-load', () => {
+    const { slots, launch } = places.group()
+    if (launch) for (const slot of slots) openWindow(true, slot, undefined, true)
+  })
   for (const [name, handler] of Object.entries(actions)) {
     ipcMain.handle('sc:' + name, (event, value) => {
       if (event.senderFrame !== event.sender.mainFrame) return
@@ -566,6 +597,7 @@ export function attachCockpit(owner) {
     })
   }
   function stop() {
+    places.flush()
     mic = false
     voice.disable()
     stopScreens()
@@ -584,6 +616,7 @@ export function attachCockpit(owner) {
     projection.dispose()
     ipcMain.removeListener('sc:image', acceptImage)
     stop()
+    places.dispose()
     for (const name of Object.keys(actions)) ipcMain.removeHandler('sc:' + name)
   })
 }

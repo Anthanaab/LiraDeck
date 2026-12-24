@@ -111,6 +111,8 @@ const api = {
     },
     studioOverlay: (slot, show) => ipcRenderer.invoke('sc:studioOverlay', {slot, show}),
     openDeck: (slot) => ipcRenderer.invoke('sc:openDeck',slot),
+    deckGroup: (change) => ipcRenderer.invoke('sc:deckGroup',change),
+    openGroup: () => ipcRenderer.invoke('sc:openGroup'),
     openPanel: displayId => ipcRenderer.invoke('sc:openPanel',displayId),
     screens: () => ipcRenderer.invoke('sc:screens'),
     lanList: () => ipcRenderer.invoke('sc:lanList'),

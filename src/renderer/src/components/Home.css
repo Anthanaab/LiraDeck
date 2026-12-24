@@ -52,6 +52,22 @@
   text-align: left;
   color: var(--studio-muted);
 }
+.homeScreen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.homeScreen input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--studio-cyan);
+}
+.homeHint {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--studio-muted);
+}
 .homeRow b {
   font-weight: 600;
   color: #eaf5ff;

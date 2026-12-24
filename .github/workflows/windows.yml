@@ -72,6 +72,9 @@ jobs:
       - name: Parcours complet · tableau de vol
         timeout-minutes: 3
         run: node scripts/check-tableau.cjs
+      - name: Parcours complet · place des cockpits
+        timeout-minutes: 3
+        run: node scripts/check-places.cjs
       - name: Vaisseau 3D · même image avec ou sans carte graphique
         timeout-minutes: 2
         run: node scripts/check-ship.cjs

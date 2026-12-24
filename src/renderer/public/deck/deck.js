@@ -124,6 +124,8 @@ let studioContext = {},
 // sans message aux autres fenêtres et sans rien enregistrer.
 const query = new URLSearchParams(location.search)
 const still = query.has('apercu')
+// Vue immersive retrouvée à l’ouverture (main/starcitizen/places.js).
+if (managed && query.has('immersed')) document.body.classList.add('immersed')
 const bus = new BroadcastChannel(studioChannel)
 let draft = null,
   focusIndex = null,
@@ -434,10 +436,13 @@ $('pull').onclick = async () => {
   }
 }
 $('overlay').hidden = !window.liraDeck?.overlay
-$('overlay').onclick = async () => {
-  const on = await window.liraDeck.overlay($('overlay').getAttribute('aria-pressed') !== 'true')
+function overlayState(on) {
   $('overlay').setAttribute('aria-pressed', on)
   $('overlay').textContent = on ? 'Masquer le HUD transparent' : 'Afficher le HUD transparent'
+}
+if (managed && query.has('hud')) overlayState(true)
+$('overlay').onclick = async () => {
+  overlayState(await window.liraDeck.overlay($('overlay').getAttribute('aria-pressed') !== 'true'))
 }
 
 function category(id) {
@@ -1312,7 +1317,8 @@ function source(next, reason) {
   $('commands').close()
   $('screens').close()
   $('panelMenu').close()
-  immersion(false)
+  // Une fenêtre du PC garde la vue choisie quand le jeu se connecte ou s’arrête.
+  if (!managed) immersion(false)
   live = next
   config = profile().layout
   selected = 0
@@ -4021,8 +4027,7 @@ function restoreDeck(view) {
   }
   $('role').value = view.role
   $('role').onchange()
-  $('overlay').setAttribute('aria-pressed', view.overlay)
-  $('overlay').textContent = view.overlay ? 'Masquer le HUD transparent' : 'Afficher le HUD transparent'
+  overlayState(view.overlay)
   immersion(view.immersed)
   persist()
 }
