@@ -6,6 +6,8 @@
 
 La page **Tableaux** montre tout ce que tu peux afficher. Un tableau est ce que tu vois sur un écran.
 
+![Page Tableaux avec trois tableaux](lira-deck-tableaux.png)
+
 - **Nouveau tableau** : pars d’un modèle, choisis son nom, sa couleur, son écran et les vaisseaux avec lesquels l’utiliser.
 - **Ouvrir** affiche le tableau sur son écran.
 - **Modifier** l’ouvre dans le Studio.
@@ -18,6 +20,8 @@ Un tableau associé à un vaisseau s’affiche tout seul quand tu prends ses com
 ### Atelier de design
 
 Ouvre **Tableaux → Design** sur un tableau. L’aperçu montre ce tableau avec des valeurs d’exemple et suit chaque réglage. Rien ne change avant **Enregistrer**.
+
+![Atelier de design avec le style Course](lira-deck-atelier.png)
 
 - **Six styles tout prêts** : Lira, Épuré, Atelier, Radar, Course et Cabine claire. **Lira** rend au tableau son apparence d’origine.
 - **Retouches** : couleurs, fond, cadres, titres, jauges, touches, police, remplissage, contour, épaisseur et lueur. **Suivre le constructeur du vaisseau** garde la couleur du vaisseau piloté. **Annuler mes retouches** revient au style choisi.
@@ -38,7 +42,7 @@ Chaque tableau garde son design. Une copie ou un export l’emporte avec lui. Su
 
 Ouvre **Accueil → Modifier le tableau** dans la fenêtre principale ou **Studio ↗** dans une fenêtre de pilotage. Les huit postes sont numérotés en haut. Survole un numéro pour voir son aperçu : une image de sa fenêtre si le poste est ouvert, sinon son rendu avec des valeurs de démonstration. Un point signale un écran connecté. Le numéro identifie le cockpit Lira et peut différer du numéro de l’écran dans Windows.
 
-![Le Studio et ses huit postes en démonstration](lira-deck-studio.png)
+![Le Studio ouvert sur le tableau de vol, avec les huit postes numérotés en haut](lira-deck-studio.png)
 
 - **Bibliothèque** réunit **Mes cockpits**, **Constructeurs**, **Métiers** et **Transférer** pour le cockpit sélectionné. Les réglages de ces panneaux sont enregistrés immédiatement. Enregistre ou annule la disposition en cours avant de les ouvrir. **Éditer** ramène au tableau.
 - **Écran**, suivi du numéro du poste, réunit la lumière, la nuit, la cadence, **Identifier**, les écrans ouverts et les écrans réseau. **Régler** y ouvre les sons, les seuils et l’équipage.
@@ -189,7 +193,7 @@ Les voyants seuls restent en lecture seule. Configure les molettes et les sélec
 
 ### Depuis la fenêtre principale
 
-1. Active **Game Telemetry Actions** dans le jeu puis ouvre **Cockpit** dans Lira.
+1. Active **Game Telemetry Actions** dans le jeu puis ouvre **Accueil** dans Lira.
 2. Laisse **Activer les actions API locales à la connexion** coché et clique sur **Connecter au jeu**. Pour une connexion en lecture seule, décoche cette option avant de te connecter. Lira mémorise ton choix sur ce PC. Si le catalogue est indisponible, vérifie le réglage côté jeu puis utilise **Activer les commandes** pour réessayer. Dans **Accueil → Modifier le tableau**, sélectionne un bouton, puis **Action du jeu**. Choisis une action disponible et enregistre. **Aucune affectation** efface ton choix.
 3. En pilotage, un appui manuel envoie au plus une demande. **Verrouiller les commandes** coupe les envois. Le verrouillage manuel reste prioritaire après une coupure, jusqu’à une nouvelle activation ou une nouvelle connexion manuelle.
 
@@ -247,7 +251,7 @@ Si le jeu accepte la demande, Lira utilise l’une des confirmations prévues ou
 
 ## Vérifier la connexion
 
-Dans **Cockpit**, la fréquence en Hz compte les nouvelles trames sur les deux dernières secondes. L’âge de la dernière trame mesure le temps écoulé depuis sa réception. La latence locale mesure l’aller-retour entre l’interface et le processus de Lira. Le ping du serveur de jeu reste inconnu.
+Dans **Accueil**, la fréquence en Hz compte les nouvelles trames sur les deux dernières secondes. L’âge de la dernière trame mesure le temps écoulé depuis sa réception. La latence locale mesure l’aller-retour entre l’interface et le processus de Lira. Le ping du serveur de jeu reste inconnu.
 
 Après une coupure temporaire, la télémétrie peut reprendre seule. Aucune commande ne sera rejouée. Si l’activation automatique est cochée, Lira redemande le catalogue local, sauf après un verrouillage manuel. Réactive séparément la voix et les droits des écrans réseau. **Déconnecter** annule toute reconnexion.
 
@@ -379,6 +383,8 @@ en lecture seule sur le moniteur principal, de préférence avec le jeu en mode 
 sans bordure. Le HUD laisse passer les clics. Désactive-le au même endroit.
 
 ## Personnage à pied et en EVA
+
+![Écran du personnage à pied en démonstration](lira-deck-pieton.png)
 
 Dans **Accueil**, ouvre un tableau puis, sous **Démonstration et mesures**, choisis **À pied** ou **EVA**. **En vol** rétablit la vue du vaisseau. Une fois connecté, le mode dépend de l’[état de déplacement](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/enums/actorlocomotionstate/) explicite du personnage. Un réservoir absent ou vide ne déclenche jamais cette vue. Une perte du flux efface les constantes. Les commandes de vol restent verrouillées à pied.
 
@@ -526,8 +532,8 @@ configurations en sélectionnant le vaisseau dans le **Studio**.
 4. Pour automatiser le rappel, choisis **Associer à** quand le modèle est détecté. Une seule disposition est associée à un modèle à la fois. À la prochaine entrée, les profils et pages indiqués, la luminosité, la teinte et l’intensité des effets sont rappelés. Le rappel attend la fin de l’édition. **Dissocier** conserve la disposition et désactive son rappel automatique.
 5. Le rappel ne lance aucun partage et verrouille les commandes réseau. Les navigateurs doivent déjà être connectés, approuvés et identifiables par un nom unique. Le format, la cadence, la qualité, le cockpit et la page imposée ou libre sont rappelés. Contrôle les écrans avant de réautoriser une commande.
 
-Dans **Cockpit**, choisis **Cockpit 1** puis **Ouvrir Lira Deck**. Recommence avec
-**Cockpit 2** pour ouvrir une deuxième fenêtre. Chaque numéro ouvre ou rappelle
+Dans **Accueil**, choisis **Écran 1** puis **Ouvrir le tableau**. Recommence avec
+**Écran 2** pour ouvrir une deuxième fenêtre. Chaque numéro ouvre ou rappelle
 une fenêtre indépendante, jusqu’à huit. Lira répartit les fenêtres sur les écrans
 secondaires disponibles. Tu peux aussi les déplacer, puis utiliser **F11** ou le
 bouton plein écran. **Échap** quitte le plein écran.

@@ -4,7 +4,7 @@
 
 [**Télécharger pour Windows**](https://github.com/Anthanaab/LiraDeck/releases/latest) · [Guide complet](docs/lira-deck.md) · [Notice et confidentialité](docs/cockpit-local.md) · [Signaler un problème](https://github.com/Anthanaab/LiraDeck/issues)
 
-![Tableau de vol avec vitesse, carburant, altitude, hologramme, contrat suivi et lieu, données simulées](docs/lira-deck-tableau.png)
+![Tableau de vol avec vitesse, carburant, altitude, hologramme du vaisseau vu de derrière, contrat suivi et lieu, données simulées](docs/lira-deck-tableau.png)
 
 *Tableau de vol avec des données simulées.*
 
@@ -26,9 +26,10 @@ Ce sont deux applications gratuites et indépendantes. Tu peux installer l’une
 ## Ce que fait Lira Deck
 
 - **Tableau de vol** : un écran qui s’adapte au vol, au combat, au saut quantique et à l’approche, avec des modules que tu places et agrandis comme tu veux, et une alerte missile.
-- **Hologramme 3D** : la silhouette du vaisseau montre l’état des boucliers et les impacts. L’inclinaison et la position des dégâts sont estimées.
-- **À pied et en EVA** : pouls, santé, oxygène, hydratation et environnement remplacent automatiquement les instruments du vaisseau.
+- **Hologramme 3D** : un modèle 3D du vaisseau, réacteurs au premier plan, montre l’état des boucliers et les impacts. L’inclinaison et la position des dégâts sont estimées.
+- **À pied et en EVA** : pouls, santé, oxygène, hydratation et environnement remplacent automatiquement les instruments du vaisseau, autour d’un personnage 3D animé.
 - **Studio** : pars d’un des 16 postes de constructeurs ou d’un métier comme Combat, Minage ou Transport, puis déplace, remplace et redimensionne chaque instrument.
+- **Atelier de design** : choisis un des six styles, change les couleurs, le fond et les cadres, puis partage le résultat avec un code.
 - **Plusieurs écrans** : jusqu’à huit cockpits, avec une disposition qui peut revenir automatiquement selon le vaisseau.
 - **Boutons et roue de commandes** : train, phares, portes et autres actions proposées par le jeu. Rien n’est affecté d’avance.
 - **Voix** : commande une action, demande ton carburant au copilote ou écoute des annonces de vol. Les phrases sont comparées sur ton PC, sans modèle d’IA conversationnelle.
@@ -36,14 +37,16 @@ Ce sont deux applications gratuites et indépendantes. Tu peux installer l’une
 | Poste Drake | À pied |
 | --- | --- |
 | ![Poste Drake en démonstration](docs/lira-deck-drake.png) | ![Écran du personnage à pied en simulation](docs/lira-deck-pieton.png) |
+| **Roue de commandes** | **Atelier de design** |
+| ![Roue de commandes ouverte sur le thème Éclairage](docs/lira-deck-roue.png) | ![Atelier de design avec le style Course](docs/lira-deck-atelier.png) |
 
 ## Installer et essayer sans le jeu
 
 Télécharge `LiraDeck-Setup-x.y.z.exe` dans la [dernière version](https://github.com/Anthanaab/LiraDeck/releases/latest) et lance l’installateur. Les mises à jour se font ensuite depuis l’application.
 
-1. Dans **Cockpit**, clique sur **Ouvrir Lira Deck 1**. Hors connexion, la fenêtre affiche des données de démonstration.
+1. Dans **Accueil**, clique sur **Ouvrir le tableau**. Hors connexion, la fenêtre affiche des données de démonstration.
 2. Le tableau de vol s’affiche. La page **Tableaux** permet d’en créer d’autres et de les associer à tes vaisseaux.
-3. Ouvre **Studio** pour choisir un autre modèle ou modifier la page. **Tester** essaie tes changements sans rien envoyer au jeu.
+3. Clique sur **Modifier le tableau** pour ouvrir le Studio et choisir un autre modèle ou modifier la page. **Tester** essaie tes changements sans rien envoyer au jeu.
 
 ## Connecter Star Citizen
 
