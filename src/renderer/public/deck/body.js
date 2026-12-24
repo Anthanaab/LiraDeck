@@ -1,10 +1,11 @@
+import arme from './models/arme.js'
 import pieton from './models/pieton.js'
 
 // Explorateur de l’hologramme. Modèle au squelette Mixamo converti par
 // scripts/make-figure.mjs. Unités en mètres, Y vers le haut, regard vers Z positif.
 // La marche vient du modèle. Accroupi, arme et EVA sont posés ici sur le squelette :
 // les pieds et les mains visent un point, les genoux et les coudes suivent.
-const { sin, cos, PI } = Math
+const { sin, cos } = Math
 const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
 const spots = new Int16Array(bytes(pieton.spots).buffer)
 const order = new Uint16Array(bytes(pieton.order).buffer)
@@ -143,48 +144,16 @@ function curl(body, side, s, amount) {
     for (const part of [1, 2]) body.twist(side + 'Hand' + finger + part, spin(axis, amount))
 }
 
-function loft(rows, sides = 18, detail = 2, sculpt = null) {
-  const vertices = []
-  function ring([y, rx, rz, z = 0, x = 0]) {
-    for (let i = 0; i < sides; i++) {
-      const angle = (i * 2 * PI) / sides
-      const u = rx * sin(angle)
-      const v = rz * cos(angle)
-      vertices.push(x + u, y, z + v + (sculpt ? sculpt(u, y, v) : 0))
-    }
-  }
-  for (let i = 0; i < rows.length - 1; i++) {
-    const a = rows[Math.max(i - 1, 0)],
-      b = rows[i],
-      c = rows[i + 1],
-      d = rows[Math.min(i + 2, rows.length - 1)]
-    ring(b)
-    for (let j = 1; j < detail; j++) {
-      const t = j / detail
-      const section = []
-      for (let k = 0; k < 5; k++) {
-        const p = b[k] ?? 0,
-          q = c[k] ?? 0
-        const enter = (q - (a[k] ?? 0)) * 0.5,
-          leave = ((d[k] ?? 0) - p) * 0.5
-        section.push(p + (q - p) * t * t * (3 - 2 * t) + t * (1 - t) * (enter * (1 - t) - leave * t))
-      }
-      ring(section)
-    }
-  }
-  ring(rows.at(-1))
-  return { vertices: new Float32Array(vertices), sides }
+// Fusil converti par scripts/make-ship.mjs, remis en centimètres le long de Y :
+// crosse vers le haut, canon vers le bas, lunette vers Z positif.
+const rifleSize = 78 / 290
+const rifle = {
+  vertices: Float32Array.from(
+    new Int16Array(bytes(arme.spots).buffer),
+    (n, i) => (n / arme.step) * (i % 3 ? rifleSize : -rifleSize) - [0, 36, 4][i % 3]
+  ),
+  order: new Uint16Array(bytes(arme.order).buffer)
 }
-// Fusil d’invention en centimètres, le long de Y : crosse en haut, canon vers le bas.
-const rifle = [
-  loft([[3, 0, 0], [3, 1.5, 4.6, -1], [-5, 1.5, 4, -0.6], [-13, 1.6, 2.3], [-14, 0, 0]], 10, 1),
-  loft([[-12, 0, 0], [-12, 2.3, 4.1], [-37, 2.5, 4.3], [-39, 0, 0]], 10, 1),
-  loft([[-38, 0, 0], [-38, 2.2, 3], [-59, 1.9, 2.6], [-60, 0, 0]], 10, 1),
-  loft([[-59, 0, 0], [-59, 0.95, 0.95], [-73, 0.95, 0.95], [-73, 1.5, 1.5], [-79, 1.5, 1.5], [-79, 0, 0]], 10, 1),
-  loft([[-19, 0, 0, 6.2], [-19, 1.5, 1.7, 6.2], [-34, 1.7, 1.9, 6.2], [-34, 0, 0, 6.2]], 10, 1),
-  loft([[-30, 0, 0, -9], [-30, 1.4, 6, -9], [-37, 1.4, 6, -9.5], [-37, 0, 0, -9.5]], 10, 1),
-  loft([[-16, 0, 0, -7], [-16, 1.4, 5, -7], [-20, 1.4, 5, -7], [-20, 0, 0, -7]], 10, 1)
-]
 
 function aim(from, to, front) {
   const y = unit(minus(from, to))
@@ -255,8 +224,8 @@ function bend(t, eva, { walk, crouch, gun, stride }) {
     const top = unit(minus(up, times(barrel, dot(up, barrel))))
     const left = cross(top, barrel)
     for (const [side, s, grip, ahead, palm] of [
-      ['Right', -1, weapon(0, -18, -7), unit(plus(barrel, times(top, -0.35))), left],
-      ['Left', 1, weapon(0, -47, -3), unit(plus(times(barrel, 0.75), times(left, -0.65))), top]
+      ['Right', -1, weapon(0, -23, -11), unit(plus(barrel, times(top, -0.35))), left],
+      ['Left', 1, weapon(0, -51, -7), unit(plus(times(barrel, 0.75), times(left, -0.65))), top]
     ]) {
       const wrist = minus(minus(grip, times(ahead, 0.085)), times(palm, 0.035))
       const start = body.at[id[side + 'Hand']]
@@ -321,10 +290,9 @@ export function poseBody(draw, t, angle, eva, { walk = 0, crouch = 0, gun = 0, s
   }
   draw({ vertices: skin(body), order }, place)
   if (weapon)
-    for (const part of rifle)
-      draw(part, (u, v, w, out, i) => {
-        const p = weapon(u, v, w)
-        return place(p[0] * 100, p[1] * 100 - middle, p[2] * 100, out, i)
-      })
+    draw(rifle, (u, v, w, out, i) => {
+      const p = weapon(u, v, w)
+      return place(p[0] * 100, p[1] * 100 - middle, p[2] * 100, out, i)
+    })
   return place(heart[0] * 100, heart[1] * 100 - middle, heart[2] * 100)
 }

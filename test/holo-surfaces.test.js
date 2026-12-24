@@ -27,9 +27,8 @@ test('Silhouette · le corps entier reste cadré à pied et en EVA pendant la ro
   for (const eva of [false, true]) {
     let maxX = 0,
       maxY = 0
-    const measure = ({ vertices, sides, order }, pose) => {
-      if (order) assert.ok(order.every((id) => id * 3 < vertices.length))
-      else assert.equal(vertices.length % (sides * 3), 0)
+    const measure = ({ vertices, order }, pose) => {
+      assert.ok(order.every((id) => id * 3 < vertices.length))
       for (let i = 0; i < vertices.length; i += 3) {
         const [x, y, z] = pose(vertices[i], vertices[i + 1], vertices[i + 2])
         const k = 720 / (720 - z)
@@ -80,10 +79,15 @@ test('Silhouette · marche, accroupi et arme restent cadrés, pieds au sol, sans
 })
 test('Vaisseau · vue de poursuite, réacteurs devant et coque symétrique', () => {
   for (let i = 0; i < 4; i++) {
-    const { width, height, depth, material } = projectShip(0, Math.PI / 9, i)
-    const nearest = depth.reduce((best, z, p) => (z > depth[best] ? p : best), 0)
-    assert.ok(material.some((v) => v === 255))
-    assert.ok(Math.floor(nearest / width) > height * 0.4)
+    const { width, depth, material } = projectShip(0, Math.PI / 9, i)
+    const mean = (keep) => {
+      const seen = depth.filter((z, p) => z !== empty && keep(material[p]))
+      return seen.reduce((a, b) => a + b, 0) / seen.length
+    }
+    assert.ok(material.filter((v) => v === 255).length > 40)
+    assert.ok(mean((v) => v === 255) > mean((v) => v !== 255) + 10)
+    // De face, aucune lueur : les entrées d’air restent éteintes.
+    assert.ok(projectShip(Math.PI, Math.PI / 9, i).material.every((v) => v !== 255))
     let left = 0,
       right = 0
     depth.forEach((z, p) => z !== empty && (p % width < width / 2 ? left++ : right++))

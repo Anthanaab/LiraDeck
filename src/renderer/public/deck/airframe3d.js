@@ -1,445 +1,59 @@
 import { triangle, shadeScan, bandFrequency, empty } from './depth.js'
 import { shipRenderer } from './ship-gpu.js'
 import chasseur from './models/chasseur.js'
+import transport from './models/transport.js'
+import mere from './models/mere.js'
+import industriel from './models/industriel.js'
 
-// Coques génériques de Lira, en unités arbitraires. Le chasseur vient d’un modèle 3D de
-// Jérémy, les autres sont construites ici. L'angle choisi à la souris ou au doigt est celui de la caméra.
-let facets = []
-function plate(points, shade = 1, highlight = 0) {
-  facets.push({ points, shade, highlight })
+// Coques génériques de Lira, en unités arbitraires, converties de modèles 3D de Jérémy.
+// L'angle choisi à la souris ou au doigt est celui de la caméra.
+// L’axe longitudinal va de la proue (Y négatif) aux tuyères. Un modèle d’un seul tenant
+// reçoit ses tuyères ici : centre X et Z, rayon, et profondeur Y du fond.
+const ships = [
+  [chasseur],
+  [
+    transport,
+    [
+      [-92, 0, 12.5, 136],
+      [92, 0, 12.5, 136],
+      [-13.3, 18, 3.3, 136],
+      [13.3, 18, 3.3, 136]
+    ]
+  ],
+  [
+    mere,
+    [
+      [-46.7, -4.7, 8, 126],
+      [47.3, -4.7, 8, 126],
+      [-47, -25.3, 8, 126],
+      [47.7, -25.3, 8, 126]
+    ]
+  ],
+  [
+    industriel,
+    [
+      [-29, 26, 14, 133],
+      [28.7, 26, 14, 133],
+      [-86, 27, 10, 95],
+      [88.7, 25, 9, 84],
+      [-88, -10.7, 9.5, 85],
+      [88.3, -10.7, 9.5, 84]
+    ]
+  ]
+]
+// Une coque n’est décodée qu’au premier affichage.
+const shapes = []
+function shapeOf(variant) {
+  const at = ships[variant] ? variant : 0
+  return (shapes[at] ??= importedShape(...ships[at]))
 }
-
-// Des superellipses arrondissent les flancs sans effacer les méplats
-// qui distinguent les soutes et les carénages.
-const curve = (x) => Math.sign(x) * Math.abs(x) ** 0.72
-const profile = Array.from({ length: 24 }, (_, i) => {
-  const a = (i * Math.PI) / 12
-  return [curve(Math.sin(a)), curve(Math.cos(a))]
-})
-function pod(rows, paint = 1) {
-  const rings = rows.map(([y, x, z, w, h]) => profile.map(([u, v]) => [x + u * w, y, z + v * h]))
-  plate(rings[0], paint)
-  rings.slice(1).forEach((r, j) => {
-    const p = rings[j]
-    r.forEach((v, k) => {
-      const n = (k + 1) % r.length
-      const normal = (profile[k][1] + profile[n][1]) * 0.5
-      plate([p[k], p[n], r[n], v], paint * (0.9 + 0.32 * normal))
-    })
-  })
-  plate(rings.at(-1), 0.6)
-}
-
-function nozzle(x, y, z, r) {
-  for (const [inset, shade, highlight] of [
-    [1, 0.25, 0],
-    [0.82, 1, 1],
-    [0.76, 0.25, 0],
-    [0.62, 2, 2]
-  ]) {
-    plate(
-      Array.from({ length: 32 }, (_, k) => {
-        const a = (k * Math.PI) / 16
-        return [x + r * inset * Math.cos(a), y + (1 - inset) * 4, z + r * inset * Math.sin(a)]
-      }),
-      shade,
-      highlight
-    )
-  }
-  facets.at(-1).drive = true
-}
-
-// Géométries originales. L’axe longitudinal va de la proue (Y négatif) aux tuyères.
-const shapes = [importedShape(chasseur)]
-function model(build) {
-  facets = []
-  build()
-  shapes.push(facets)
-}
-function spine(rows, shade) {
-  pod(
-    rows.map(([y, z, w, h]) => [y, 0, z, w, h]),
-    shade
-  )
-}
-function pair(draw) {
-  for (const s of [-1, 1]) {
-    draw(
-      (rows, shade) =>
-        pod(
-          rows.map(([y, x, z, w, h]) => [y, x * s, z, w, h]),
-          shade
-        ),
-      (points, shade, light) =>
-        plate(
-          points.map(([x, y, z]) => [x * s, y, z]),
-          shade,
-          light
-        ),
-      s
-    )
-  }
-}
-// Transport. Baie dorsale, conteneurs sur deux rails, cockpit proéminent.
-model(() => {
-  spine(
-    [
-      [-140, 1, 18, 12],
-      [-117, 5, 39, 25],
-      [-70, 3, 44, 28],
-      [-51, 0, 31, 16],
-      [82, 0, 32, 17],
-      [118, 5, 44, 22]
-    ],
-    1.15
-  )
-  spine(
-    [
-      [-136, 14, 12, 4],
-      [-109, 23, 26, 10],
-      [-82, 25, 29, 14],
-      [-68, 25, 24, 7]
-    ],
-    0.45
-  )
-  spine(
-    [
-      [-58, 12, 11, 7],
-      [80, 12, 11, 7]
-    ],
-    1.6
-  )
-  pair((side, plate, s) => {
-    plate(
-      [
-        [2, -133, 19],
-        [22, -112, 30],
-        [20, -94, 35],
-        [2, -104, 36]
-      ],
-      1.7,
-      1
-    )
-    for (const y of [-58, -12, 34]) {
-      side(
-        [
-          [y, 43, 0, 23, 20],
-          [y + 4, 43, 0, 26, 23],
-          [y + 39, 43, 0, 26, 23],
-          [y + 43, 43, 0, 23, 20]
-        ],
-        0.95
-      )
-      for (const d of [7, 32])
-        plate(
-          [
-            [26, y + d, 24],
-            [60, y + d, 24],
-            [60, y + d + 4, 24],
-            [26, y + d + 4, 24]
-          ],
-          1.7,
-          1
-        )
-      plate(
-        [
-          [33, y + 12, 24],
-          [53, y + 12, 24],
-          [53, y + 29, 24],
-          [33, y + 29, 24]
-        ],
-        0.48
-      )
-    }
-    for (const y of [-72, 71])
-      plate(
-        [
-          [15, y - 14, 4],
-          [97, y, 0],
-          [103, y + 19, 1],
-          [21, y + 12, 4]
-        ],
-        1.1
-      )
-    side(
-      [
-        [-90, 92, 0, 6, 6],
-        [-76, 92, 1, 15, 13],
-        [52, 92, 0, 12, 12],
-        [82, 92, 0, 24, 23],
-        [125, 92, 0, 23, 22]
-      ],
-      1.14
-    )
-    side(
-      [
-        [76, 92, 9, 16, 13],
-        [94, 92, 10, 19, 17],
-        [106, 92, 11, 17, 14]
-      ],
-      1.7
-    )
-    plate(
-      [
-        [88, -60, 14],
-        [96, -60, 14],
-        [96, 50, 12],
-        [88, 50, 12]
-      ],
-      1.55,
-      1
-    )
-    nozzle(92 * s, 126, 0, 18)
-    nozzle(21 * s, 119, 4, 14)
-  })
-})
-// Vaisseau mère. Catamaran de hangars ouverts sur l’avant, passerelle étagée à l’arrière.
-model(() => {
-  spine(
-    [
-      [-61, 0, 20, 7],
-      [-31, 0, 44, 14],
-      [75, 0, 48, 21],
-      [128, 0, 34, 17]
-    ],
-    0.82
-  )
-  spine(
-    [
-      [32, 13, 16, 10],
-      [56, 20, 30, 17],
-      [104, 20, 26, 20],
-      [119, 12, 15, 8]
-    ],
-    1.25
-  )
-  spine(
-    [
-      [58, 35, 13, 7],
-      [75, 44, 19, 13],
-      [98, 45, 15, 11]
-    ],
-    1.45
-  )
-  spine(
-    [
-      [62, 53, 13, 3],
-      [71, 53, 28, 5],
-      [88, 52, 22, 6]
-    ],
-    0.52
-  )
-  pair((side, plate, s) => {
-    side(
-      [
-        [-164, 48, 1, 9, 5],
-        [-136, 55, 0, 18, 13],
-        [-57, 60, 0, 23, 16],
-        [48, 62, 0, 31, 24],
-        [104, 59, 0, 26, 21],
-        [137, 54, 0, 20, 19]
-      ],
-      1.15
-    )
-    side(
-      [
-        [-128, 57, 12, 9, 3],
-        [-37, 61, 15, 16, 5],
-        [55, 60, 21, 17, 5],
-        [75, 61, 22, 10, 5]
-      ],
-      0.42
-    )
-    for (let i = 0; i < 10; i++) {
-      const y = -124 + 17 * i
-      const x = 55 + 0.036 * (y + 124)
-      plate(
-        [
-          [x - 4, y, 16 + i],
-          [x + 5, y, 16 + i],
-          [x + 5, y + 5, 16 + i],
-          [x - 4, y + 5, 16 + i]
-        ],
-        1.6,
-        1
-      )
-    }
-    for (let i = 0; i < 4; i++) {
-      const y = -31 + 28 * i
-      side(
-        [
-          [y, 88, 0, 5, 9],
-          [y + 10, 92, 0, 11, 14],
-          [y + 21, 92, 0, 11, 14]
-        ],
-        1.3
-      )
-      plate(
-        [
-          [84, y + 11, 15],
-          [100, y + 11, 15],
-          [100, y + 16, 15],
-          [84, y + 16, 15]
-        ],
-        2,
-        2
-      )
-    }
-    plate(
-      [
-        [0, 62, 55],
-        [26, 68, 55],
-        [26, 71, 58],
-        [0, 66, 57]
-      ],
-      2,
-      2
-    )
-    plate(
-      [
-        [6, 82, 45],
-        [8, 89, 80],
-        [10, 91, 80],
-        [13, 99, 44]
-      ],
-      1.5,
-      1
-    )
-    plate(
-      [
-        [35, 54, 24],
-        [69, 69, 26],
-        [80, 121, 22],
-        [55, 119, 22]
-      ],
-      1.75,
-      1
-    )
-    nozzle(s * 54, 138, 0, 17)
-    nozzle(s * 16, 129, 0, 12)
-  })
-})
-// Industriel. Cabine courte, deux bras articulés et nacelles de travail.
-model(() => {
-  spine(
-    [
-      [-91, 5, 18, 12],
-      [-71, 3, 30, 23],
-      [-29, 2, 41, 20],
-      [46, 1, 48, 31],
-      [99, 0, 40, 26]
-    ],
-    1
-  )
-  spine(
-    [
-      [-83, 14, 15, 6],
-      [-53, 23, 23, 18],
-      [-18, 23, 24, 20],
-      [-5, 15, 18, 8]
-    ],
-    0.62
-  )
-  pair((side, plate, s) => {
-    plate(
-      [
-        [2, -78, 22],
-        [18, -58, 33],
-        [16, -42, 43],
-        [2, -44, 44]
-      ],
-      1.6,
-      1
-    )
-    side(
-      [
-        [-34, 41, 4, 15, 15],
-        [-7, 63, 3, 17, 17],
-        [39, 76, 2, 22, 23],
-        [90, 77, 2, 20, 21]
-      ],
-      1.36
-    )
-    side(
-      [
-        [-99, 100, 2, 7, 9],
-        [-78, 105, 5, 12, 11],
-        [4, 87, 7, 13, 12],
-        [21, 77, 6, 14, 14]
-      ],
-      0.8
-    )
-    side(
-      [
-        [-93, 101, 6, 10, 9],
-        [-77, 104, 8, 15, 16],
-        [-65, 102, 6, 12, 12]
-      ],
-      1.7
-    )
-    side(
-      [
-        [-141, 61, 3, 4, 4],
-        [-126, 70, 6, 8, 10],
-        [-96, 101, 8, 10, 11],
-        [-85, 102, 6, 11, 11]
-      ],
-      1.22
-    )
-    plate(
-      [
-        [58, -144, 7],
-        [75, -129, 15],
-        [75, -122, 10],
-        [56, -137, 7]
-      ],
-      2,
-      2
-    )
-    for (const y of [-55, -43, -31]) {
-      const x = 87 - y * 0.2
-      plate(
-        [
-          [x - 6, y, 19],
-          [x + 6, y, 19],
-          [x + 6, y + 5, 19],
-          [x - 6, y + 5, 19]
-        ],
-        1.8,
-        1
-      )
-    }
-    for (const y of [0, 30, 60]) {
-      side(
-        [
-          [y, 21, 23, 14, 11],
-          [y + 6, 21, 23, 16, 15],
-          [y + 24, 21, 23, 16, 15],
-          [y + 27, 21, 23, 14, 11]
-        ],
-        1.4
-      )
-      plate(
-        [
-          [16, y + 7, 39],
-          [25, y + 7, 39],
-          [25, y + 20, 39],
-          [16, y + 20, 39]
-        ],
-        0.4,
-        1
-      )
-    }
-    nozzle(s * 77, 91, 2, 16)
-    nozzle(s * 21, 100, 0, 18)
-  })
-})
 // Coque venue d’un .glb (scripts/make-ship.mjs). Le dessus reste un peu plus clair, la
-// verrière plus sombre, et l’intérieur des objets « tuyere » reçoit la lueur des réacteurs.
+// verrière plus sombre. L’intérieur des objets « tuyere », ou des tuyères données par
+// `drives`, reçoit la lueur des réacteurs.
 function bytes(text) {
   return Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer
 }
-export function importedShape({ step, spots, order, parts = [] }) {
+export function importedShape({ step, spots, order, parts = [] }, drives = []) {
   const values = new Int16Array(bytes(spots)),
     ids = new Uint16Array(bytes(order))
   const points = Array.from({ length: values.length / 3 }, (_, i) =>
@@ -470,6 +84,10 @@ export function importedShape({ step, spots, order, parts = [] }) {
         (p) => Math.hypot((p[0] - span[0][0]) / span[0][1], (p[2] - span[1][0]) / span[1][1]) < 0.62
       )
   }
+  // Face arrière seulement : l’entrée d’air d’une nacelle ne s’allume pas.
+  for (const [x, z, radius, aft] of drives)
+    for (const face of shape)
+      if (face.points.every((p) => p[1] > aft - 4 && Math.hypot(p[0] - x, p[2] - 16 - z) < radius * 1.06)) face.drive = true
   return shape
 }
 // Les points communs aux plaques ne sont projetés qu’une fois par vue.
@@ -506,7 +124,7 @@ export function shipPoints(yaw, elevation, variant, bank, pitch, width, height) 
     ce = Math.cos(elevation),
     se = Math.sin(elevation)
   const factor = width / 420
-  const shape = shapes[variant] ?? shapes[0]
+  const shape = shapeOf(variant)
   if (!models.has(shape)) models.set(shape, mesh(shape))
   const model = models.get(shape)
   const points = new Float32Array(model.points.length * 3)

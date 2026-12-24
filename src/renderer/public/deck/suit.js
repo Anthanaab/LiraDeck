@@ -7,7 +7,7 @@ function surface(w, h) {
   const frame = new ImageData(w, h)
   let positions = new Float32Array(0)
   let scale
-  function draw({ vertices, sides, order }, pose) {
+  function draw({ vertices, order }, pose) {
     if (positions.length < vertices.length) positions = new Float32Array(vertices.length)
     const p = positions
     for (let i = 0; i < vertices.length; i += 3) {
@@ -17,17 +17,7 @@ function surface(w, h) {
       p[i + 1] = h / 2 - p[i + 1] * perspective
       p[i + 2] *= scale
     }
-    if (order) {
-      for (let i = 0; i < order.length; i += 3)
-        triangle(depth, w, h, p, order[i] * 3, order[i + 1] * 3, order[i + 2] * 3)
-      return
-    }
-    const row = sides * 3
-    for (let i = row; i < vertices.length; i += 3) {
-      const next = i + 3 - ((i + 3) % row === 0 ? row : 0)
-      triangle(depth, w, h, p, i, i - row, next)
-      triangle(depth, w, h, p, next, next - row, i - row)
-    }
+    for (let i = 0; i < order.length; i += 3) triangle(depth, w, h, p, order[i] * 3, order[i + 1] * 3, order[i + 2] * 3)
   }
 
   return (ctx, t, angle, eva, beat, pose) => {
