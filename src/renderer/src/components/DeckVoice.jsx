@@ -444,9 +444,18 @@ export default function DeckVoice({
   const callback = useRef()
   callback.current = toggle
   useEffect(() => {
-    if (!enabled && !training && !copilot) return
-    return api.onVoiceMic((edge) => callback.current(edge))
-  }, [enabled, training, copilot])
+    if (enabled || training || copilot) return api.onVoiceMic((edge) => callback.current(edge))
+    // La touche répond toujours : un bip grave et la raison, sans ouvrir le micro.
+    return api.onVoiceMic((edge) => {
+      if (edge !== 'toggle' && edge !== 'down') return
+      if (stt.beeps) beep('stop')
+      setMessage(
+        auto
+          ? t('Touche micro reçue, mais les commandes du jeu ne sont pas encore actives.')
+          : t('Touche micro reçue, mais la voix est désactivée. Clique sur « Activer la voix ».')
+      )
+    })
+  }, [enabled, training, copilot, auto, stt.beeps, settings.language])
 
   const match = spokenAction(words, wake, preview)
   if (simple)

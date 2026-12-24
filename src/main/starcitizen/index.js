@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { flightLog } from './flightLog.js'
 import { createPlaces } from './places.js'
 import { seenShips } from './seenShips.js'
+import { createPosture } from './posture.js'
 import { createSession } from './session.js'
 import { getSettings } from '../store.js'
 const cockpitContents = new WeakSet()
@@ -19,7 +20,8 @@ export function isCockpitWindow(contents) {
 
 export function attachCockpit(owner) {
   const log = flightLog(join(app.getPath('userData'), 'lira-flight-log.json'))
-  const session = createSession(undefined, undefined, undefined, log)
+  const posture = createPosture({ settings: () => getSettings().foot })
+  const session = createSession(undefined, undefined, undefined, log, posture)
   const ships = seenShips(join(app.getPath('userData'), 'lira-ships.json'))
   const shipTimer = setInterval(() => ships.observe(session.snapshot()), 1000)
   shipTimer.unref()

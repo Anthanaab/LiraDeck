@@ -40,6 +40,54 @@ test('Silhouette · le corps entier reste cadré à pied et en EVA pendant la ro
     assert.ok(maxY > 88 && maxY < (eva ? 106 : 97))
   }
 })
+test('Silhouette · marche, accroupi et arme restent cadrés, pieds au sol, sans modifier la pose debout', () => {
+  const floor = (pose, angle = 0) => {
+    let maxX = 0,
+      low = 0,
+      high = -Infinity,
+      parts = 0
+    poseBody(
+      ({ vertices }, place) => {
+        parts++
+        for (let i = 0; i < vertices.length; i += 3) {
+          const [x, y, z] = place(vertices[i], vertices[i + 1], vertices[i + 2])
+          assert.ok([x, y, z].every(Number.isFinite))
+          maxX = Math.max(maxX, Math.abs((x * 720) / (720 - z)))
+          low = Math.min(low, y)
+          high = Math.max(high, y)
+        }
+      },
+      1,
+      angle,
+      false,
+      pose
+    )
+    return { maxX, low, high, parts }
+  }
+  const standing = floor({})
+  for (const crouch of [0, 0.5, 1])
+    for (const gun of [0, 0.5, 1])
+      for (const walk of [0, 1])
+        for (let stride = 0; stride < 1; stride += 0.1) {
+          const seen = floor({ walk, crouch, gun, stride }, 0.32 + 0.26 * walk)
+          assert.ok(seen.maxX < 72.5, 'cadre ' + seen.maxX)
+          assert.ok(Math.abs(seen.low - standing.low) < 4.5, 'sol ' + (seen.low - standing.low))
+          assert.equal(seen.parts > standing.parts, gun > 0)
+        }
+  assert.ok(floor({ crouch: 1 }).high < standing.high - 30)
+})
+test('Vaisseau · vue de poursuite, réacteurs devant et coque symétrique', () => {
+  for (let i = 0; i < 4; i++) {
+    const { width, height, depth, material } = projectShip(0, Math.PI / 9, i)
+    const nearest = depth.reduce((best, z, p) => (z > depth[best] ? p : best), 0)
+    assert.ok(material.some((v) => v === 255))
+    assert.ok(Math.floor(nearest / width) > height * 0.4)
+    let left = 0,
+      right = 0
+    depth.forEach((z, p) => z !== empty && (p % width < width / 2 ? left++ : right++))
+    assert.ok(Math.abs(left - right) / (left + right) < 0.02)
+  }
+})
 test('Coques · relief cadré de profil, de dessus et en virage', () => {
   for (let i = 0; i < 4; i++) {
     for (const angle of [

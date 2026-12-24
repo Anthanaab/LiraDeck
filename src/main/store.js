@@ -1,4 +1,5 @@
 import { applySettingsPatch } from '../shared/settingsPatch.js'
+import { defaultFoot, footSettings } from '../shared/footKeys.js'
 import { onlineStt } from '../shared/stt.js'
 import { defaultShipVoice, shipVoice } from '../shared/shipVoice.js'
 import { app, safeStorage } from 'electron'
@@ -104,7 +105,8 @@ const DEFAULT_SETTINGS = {
     hold: false,
     globalKey: '', // raccourci micro, marche même en jeu — ex. 'Alt+Q'
     beeps: true // bips d'activation/désactivation du micro
-  }
+  },
+  foot: defaultFoot // touches lues à pied pour la posture de la silhouette, coupé par défaut
 }
 
 // Ne garde que les réglages connus de Lira Deck.
@@ -122,7 +124,8 @@ function known(settings) {
     language: settings.language === 'en' ? 'en' : 'fr',
     apiKeys: pick(apiKeys, settings.apiKeys),
     voice: spoken,
-    stt: pick(stt, settings.stt)
+    stt: pick(stt, settings.stt),
+    foot: footSettings(settings.foot)
   })
 }
 

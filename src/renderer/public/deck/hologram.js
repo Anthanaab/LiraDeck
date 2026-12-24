@@ -4,7 +4,8 @@ import { shipDisplay, projector } from './airframe3d.js'
 
 const pct = (n) => (Number.isFinite(n) ? Math.round(100 * n) + '%' : '—')
 const rad = Math.PI / 180
-const home = { yaw: -56, elevation: 27 }
+// Vue de poursuite : dans l’axe, derrière et un peu au-dessus, réacteurs au premier plan.
+const home = { yaw: 0, elevation: 20 }
 const round = (n) => Math.round(n * 10) / 10
 const xy = (a) => round(207 * Math.sin(a)) + ' ' + round(-133 * Math.cos(a))
 
@@ -77,8 +78,7 @@ export function hologram(
   const [hp, sh] = panel.querySelectorAll('b')
   const controls = panel.lastElementChild
   const label = controls.firstElementChild
-  const origin = pilot ? { yaw: -57, elevation: 28 } : home
-  let { yaw, elevation } = origin
+  let { yaw, elevation } = home
   let heading, compass, badges
   if (pilot) {
     panel.classList.add('pilotHolo')
@@ -179,7 +179,7 @@ export function hologram(
       else rotate(0, 90)
     })
     function reset() {
-      rotate(origin.yaw, origin.elevation, true)
+      rotate(home.yaw, home.elevation, true)
     }
     function rotate(x, y, resume = false) {
       manual = !resume

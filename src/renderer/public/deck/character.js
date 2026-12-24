@@ -100,7 +100,11 @@ export function characterHud(slot) {
     '<div class="bioContext">' +
     icon('walk') +
     icon('eva') +
-    '<span class="bioMode"></span></div><span class="bioLive"></span>' +
+    '<span class="bioMode"></span><span class="bioPose">' +
+    ['Debout', 'Marche', 'Accroupi', 'Arme en main', 'Estimé']
+      .map((pose) => '<span data-pose="' + pose + '" hidden>' + pose + '</span>')
+      .join('') +
+    '</span></div><span class="bioLive"></span>' +
     '<button class="bioVfx" aria-label="Effets animés" title="Effets animés">' +
     icon('effects') +
     'VFX</button>' +
@@ -239,6 +243,15 @@ export function characterHud(slot) {
     const eva = current.mode === 'EVA'
     panel.classList.toggle('bioEva', eva)
     find('.bioMode').textContent = current.mode
+    const { posture } = current
+    const poses = {
+      Debout: posture && !posture.walking && !posture.crouched,
+      Marche: posture?.walking,
+      Accroupi: posture?.crouched,
+      'Arme en main': posture?.armed,
+      Estimé: posture && !current.simulation
+    }
+    for (const label of find('.bioPose').children) label.hidden = !poses[label.dataset.pose]
     find('.bioLive').textContent = current.simulation ? 'SIMULATION' : 'JEU LOCAL'
     find('.bioFull').title = document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'
     find('.bioFull').setAttribute('aria-label', find('.bioFull').title)

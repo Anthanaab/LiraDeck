@@ -29,6 +29,21 @@ export function characterView(actor) {
   }
 }
 
+// Démonstration : chaque posture à son tour, trois secondes chacune.
+const poses = [
+  {},
+  { walking: true },
+  { armed: true },
+  { walking: true, armed: true },
+  { crouched: true, armed: true },
+  { crouched: true },
+  { walking: true, crouched: true }
+]
+export function demoPosture(elapsed) {
+  const step = poses[Math.floor(Math.max(0, elapsed) / 3000) % poses.length]
+  return { walking: false, crouched: false, armed: false, ...step }
+}
+
 export function demoCharacter(mode) {
   const eva = mode === 'EVA'
   const gauge = (value) => ({ value, limit: 100 })

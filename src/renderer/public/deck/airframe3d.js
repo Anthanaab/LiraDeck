@@ -33,8 +33,8 @@ function nozzle(x, y, z, r) {
   for (const [inset, shade, highlight] of [
     [1, 0.25, 0],
     [0.82, 1, 1],
-    [0.65, 0.25, 0],
-    [0.42, 2, 2]
+    [0.76, 0.25, 0],
+    [0.62, 2, 2]
   ]) {
     plate(
       Array.from({ length: 32 }, (_, k) => {

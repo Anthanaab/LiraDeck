@@ -672,6 +672,11 @@ export const TEXTS = {
 
   // Messages reçus du jeu et de Lira
   'À pied': 'On foot',
+  Debout: 'Standing',
+  Marche: 'Walking',
+  Accroupi: 'Crouched',
+  'Arme en main': 'Weapon drawn',
+  Estimé: 'Estimated',
   'En vol': 'In flight',
   'Flux actif': 'Stream active',
   Déconnecté: 'Disconnected',
