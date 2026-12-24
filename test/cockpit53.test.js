@@ -170,6 +170,8 @@ test('Missile et saut quantique · une annonce au changement d’état, sans ré
   assert.deepEqual(at(800, 'minor', 'align'), [])
   assert.deepEqual(at(1200, 'ok', 'travel'), ['jump'])
   assert.deepEqual(at(1600, 'ok', 'travel'), [])
+  // Un verrouillage seul reste muet, le tir qui suit est annoncé.
+  assert.deepEqual(at(8600, 'minor', 'cooldown'), [])
   assert.deepEqual(at(9000, 'major', 'cooldown'), ['missile'])
   // Se connecter en plein saut n’annonce pas un départ.
   assert.deepEqual(flightAlerts()({ status: 'Flux actif', model: 'A', systems: { quantum: { state: 'travel' } } }, options, 0), [])

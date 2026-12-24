@@ -297,6 +297,9 @@ test('Journal · transitions observées seulement, rien d’inventé après une 
     journal.entries.map((e) => e.label),
     ['À bord']
   )
+  // Un verrouillage n’est pas un missile tiré.
+  journal.push(flying(true, 'minor'))
+  assert.equal(journal.entries.length, 2)
   journal.push(flying(true, 'major'))
   journal.push(flying(true, 'major'))
   assert.deepEqual(
