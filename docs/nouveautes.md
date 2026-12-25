@@ -1,8 +1,8 @@
-## Lira Deck 0.2.6 · tes données restent en place
+## Lira Deck 0.2.7 · carte Star Fleet et course à pied
 
-- **Cockpits et réglages conservés** : si tu avais installé Lira Deck dans le dossier de ses données (`AppData\Roaming\liradeck`), chaque mise à jour effaçait tes cockpits, tes clés et tes réglages. L’installateur sort maintenant Lira Deck de ce dossier et garde tes données.
-- **Installation habituelle** : si tu as gardé le dossier proposé, rien ne change pour toi.
-- **Raccourci** : si Lira Deck a été déplacé et que tu l’avais épinglé à la barre des tâches, épingle-le de nouveau.
+- **Carte Star Fleet** : si ta corporation utilise cet outil, ton hangar, ta soute totale et tes routes commerciales s’affichent sur le tableau de vol. Connecte-toi dans **Réglages → Star Fleet**. Dans ton tableau, touche ensuite le nom de la vue en haut à droite, puis **Modifier la disposition → Ajouter un module → Star Fleet**.
+- **Lecture seule** : Lira Deck ne modifie rien dans Star Fleet, n’enregistre pas ton mot de passe et n’envoie jamais cette carte à un écran réseau.
+- **À pied, la silhouette court** : elle suit aussi ta touche de sprint, **Maj gauche** au départ. Il faut avoir activé **Réglages → Personnage → Suivre mes touches quand je suis à pied**. La touche se change au même endroit.
 
 Le partage réseau et la voix comme entrée de jeu sont expérimentaux et restent à confirmer auprès de CIG.
 
