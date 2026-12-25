@@ -31,6 +31,7 @@ const sizes = {
   42: [3, 2, 2, 2],
   43: [3, 3, 2, 3],
   41: [3, 3, 2, 2],
+  44: [3, 4, 3, 2],
   29: [3, 3, 2, 2],
   5: [3, 3, 2, 2],
   6: [3, 3, 2, 2],
@@ -43,7 +44,7 @@ export const moduleGroups = {
   'Vaisseau et boucliers': [19, 6, 33, 2, 24, 7, 15, 20, 21],
   Combat: [27],
   'Voyage et atterrissage': [26, 39, 28, 37, 14, 42],
-  Outils: [29, 9, 12, 13, 41]
+  Outils: [44, 29, 9, 12, 13, 41]
 }
 export const isModule = (source) => ![strip, wheel, 16, 17, 18].includes(source)
 const sizeOf = (id) => {

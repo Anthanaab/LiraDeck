@@ -146,6 +146,21 @@ export function setSettings(next) {
   return store({ ...getSettings(), ...next })
 }
 
+// Session Star Fleet, à part des réglages : ses jetons ne partent jamais vers l'interface.
+const STAR_FLEET = { url: '', server: '', account: '', accessToken: '', refreshToken: '' }
+const starFleetSecrets = (session, fn) => ({
+  ...session,
+  accessToken: fn(session.accessToken),
+  refreshToken: fn(session.refreshToken)
+})
+export function getStarFleet() {
+  return starFleetSecrets({ ...STAR_FLEET, ...read('starfleet', {}) }, decryptStr)
+}
+export function patchStarFleet(patch) {
+  if (!write('starfleet', starFleetSecrets({ ...getStarFleet(), ...patch }, encryptStr)))
+    throw new Error('Enregistrement des réglages impossible sur ce PC.')
+}
+
 // Fusionne les seules valeurs changées par un écran (voir settingsPatch.js).
 export function patchSettings(patch) {
   return store(applySettingsPatch(getSettings(), patch))

@@ -2,6 +2,7 @@ import { pilotLayout } from './pilot.js'
 import { sectors } from './shields.js'
 import { originalModules, showModules } from './modules.js'
 import { bar, cardPanels, decimal, figure, finite, heat, line, node, percent, put, shortFaces, trendText, whole } from './cards.js'
+import { starFleetCard } from './starfleet.js'
 
 // Les identifiants suivent ceux du poste pilote et sont enregistrés dans les profils.
 export const tableauReadings = [
@@ -23,7 +24,8 @@ export const tableauReadings = [
   ['Carburant', 'fuel'],
   ['Serveur', 'com'],
   ['Recherche et loi', 'lock'],
-  ['Aides au vol', 'pilot']
+  ['Aides au vol', 'pilot'],
+  ['Star Fleet', 'cargo']
 ]
 
 // Le tableau reprend les mécanismes du poste pilote avec un habillage plus dense.
@@ -703,7 +705,8 @@ const panels = {
   40: fuelPanel,
   41: serverPanel,
   42: lawPanel,
-  43: assistPanel
+  43: assistPanel,
+  44: starFleetCard
 }
 // Une carte trop petite pour son contenu l’allège par paliers (data-tight dans tableau.css)
 // au lieu de le couper. Vaut pour toute taille, police ou langue.

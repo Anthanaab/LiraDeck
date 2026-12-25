@@ -169,7 +169,30 @@ server.addService(
     }
   }
 )
+// Star Fleet synthétique, sur ce PC.
+const fleetCalls = []
+const fleetServer = require('node:http').createServer((request, response) => {
+  const url = new URL(request.url, 'http://127.0.0.1')
+  const action = url.searchParams.get('action')
+  let body = ''
+  request.on('data', (chunk) => (body += chunk))
+  request.on('end', () => {
+    fleetCalls.push([request.method, url.pathname, action, body])
+    const answer =
+      action === 'login'
+        ? { access_token: 'jeton-acces', refresh_token: 'jeton-suite', user: { username: 'Pilote test' } }
+        : action === 'saved_routes'
+          ? { routes: [{ commodity: 'Laranite test', origin: 'Départ test', destination: 'Arrivée test', buy_price: 100, sell_price: 150, scu: 96, visibility: 'corpo' }] }
+          : { kpis: { total_ships: 3, total_scu: 788 }, entries: [
+              { name: 'C2 test', quantity: 1, total_scu: 696, custom_name: 'Mon cargo', notes: 'note privée' },
+              { name: 'Cutlass test', quantity: 2, total_scu: 92, custom_name: '' }
+            ] }
+    response.setHeader('Content-Type', 'application/json')
+    response.end(JSON.stringify({ ok: true, ...answer }))
+  })
+})
 ;(async () => {
+  await new Promise((ok) => fleetServer.listen(0, '127.0.0.1', ok))
   await new Promise((ok, fail) =>
     server.bindAsync('127.0.0.1:2942', grpc.ServerCredentials.createInsecure(), (e) => (e ? fail(e) : ok()))
   )
@@ -318,6 +341,42 @@ server.addService(
     await press('Terminé')
     await deck.getByText('Non recherché', { exact: true }).waitFor()
     await shot('nouveaux')
+    // Carte Star Fleet : exemple avant la connexion, puis vraies données lues sur ce PC.
+    await arrange()
+    await frame('Serveur').click({ position: { x: 20, y: 60 } })
+    await frame('Serveur').getByRole('button', { name: 'Retirer' }).click()
+    await press('+ Ajouter un module')
+    await press('Star Fleet')
+    await press('Terminé')
+    const fleet = deck.locator('#hud .tabFleet')
+    await fleet.getByText('C2 Hercules', { exact: true }).waitFor()
+    assert.deepEqual(fleetCalls, [])
+    await shot('star-fleet-exemple')
+    await click('Réglages')
+    await click('Star Fleet')
+    await p.getByLabel('Adresse de l’API Star Fleet').fill('http://127.0.0.1:' + fleetServer.address().port + '/v1')
+    await p.getByLabel('Pseudo, e-mail ou handle RSI').fill('pilote')
+    await p.getByLabel('Mot de passe', { exact: true }).fill('secret-test')
+    if (process.env.LIRA_SHOTS) await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'star-fleet-connexion.png') })
+    await click('Se connecter')
+    await p.getByText('✓ Connecté : Pilote test', { exact: true }).waitFor()
+    if (process.env.LIRA_SHOTS) await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'star-fleet-reglages.png') })
+    await fleet.getByText('C2 test', { exact: true }).waitFor({ timeout: 15000 })
+    await fleet.getByText('3 vaisseaux', { exact: true }).waitFor()
+    await shot('star-fleet-flotte')
+    await fleet.getByRole('button', { name: 'Routes' }).click()
+    await fleet.getByText('Départ test → Arrivée test', { exact: true }).waitFor()
+    await fleet.getByText(/^\+4\s800 aUEC$/).waitFor()
+    await shot('star-fleet-routes')
+    // Lecture seule, sans mot de passe ni jeton lisible par l’interface.
+    assert.deepEqual([...new Set(fleetCalls.filter(([method]) => method !== 'GET').map((call) => call[2]))], ['login'])
+    assert.equal(JSON.parse(fleetCalls[0][3]).scopes, 'read')
+    const seen = JSON.stringify([
+      await deck.evaluate(() => window.liraDeck.starFleet()),
+      await p.evaluate(() => Promise.all([window.api.starFleet.status(), window.api.settings.get()]))
+    ])
+    assert.doesNotMatch(seen, /jeton-|secret-test|note privée/)
+    await click('Accueil')
     await arrange()
     await press('Tout remettre à zéro')
     await press('Terminé')
@@ -550,6 +609,7 @@ server.addService(
     )
   } finally {
     await app.close()
+    fleetServer.close()
     server.forceShutdown()
     fs.rmSync(temp, { recursive: true, force: true })
   }
