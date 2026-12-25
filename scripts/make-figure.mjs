@@ -1,11 +1,11 @@
 // Transforme un personnage .glb au squelette Mixamo en module pour Lira Deck :
-//   node scripts/make-figure.mjs personnage.glb pieton Walking
-// Seuls la forme, les poids, le squelette et le mouvement de marche sont gardés.
+//   node scripts/make-figure.mjs personnage.glb pieton Walking Running
+// Seuls la forme, les poids, le squelette, la marche et la course sont gardés.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { readFigure } from './glb.mjs'
 
-const [file, name, walkName = 'Walking'] = process.argv.slice(2)
-if (!file || !/^[a-z-]+$/.test(name ?? '')) throw Error('Usage : node scripts/make-figure.mjs personnage.glb nom [marche]')
+const [file, name, walkName = 'Walking', runName = 'Running'] = process.argv.slice(2)
+if (!file || !/^[a-z-]+$/.test(name ?? '')) throw Error('Usage : node scripts/make-figure.mjs personnage.glb nom [marche] [course]')
 const figure = readFigure(readFileSync(file))
 const { positions, triangles, joints, weights, bones } = figure
 const step = 10000
@@ -37,12 +37,8 @@ for (let i = 0; i < triangles.length; i += 3) {
 }
 if (known.size > 65535) throw Error('Trop de points')
 
-// Un cycle de marche en 32 poses : rotation de chaque os et place du bassin.
+// Un cycle en 32 poses : rotation de chaque os et place du bassin.
 const frames = 32
-const walk = figure.animations.find((a) => a.name === walkName)
-if (!walk) throw Error('Marche absente. Mouvements du fichier : ' + figure.animations.map((a) => a.name).join(', '))
-const start = Math.min(...walk.tracks.map((t) => t.times[0]))
-const end = Math.max(...walk.tracks.map((t) => t.times.at(-1)))
 function sample({ times, values, step: held }, time, width) {
   let k = 0
   while (k < times.length - 2 && times[k + 1] <= time) k++
@@ -55,18 +51,44 @@ function sample({ times, values, step: held }, time, width) {
   const size = width === 4 ? Math.hypot(...mixed) : 1
   return mixed.map((n) => n / size)
 }
-const turns = [],
-  hips = []
-for (let f = 0; f < frames; f++) {
-  const time = start + ((end - start) * f) / frames
-  for (const { node, rotation } of bones) {
-    const track = walk.tracks.find((t) => t.node === node && t.path === 'rotation')
-    turns.push(...(track ? sample(track, time, 4) : rotation).map((n) => Math.round(n * 32767)))
-  }
+function cycle(clip) {
+  const motion = figure.animations.find((a) => a.name === clip)
+  if (!motion)
+    throw Error(clip + ' absent. Mouvements du fichier : ' + figure.animations.map((a) => a.name).join(', '))
+  const start = Math.min(...motion.tracks.map((t) => t.times[0]))
+  const end = Math.max(...motion.tracks.map((t) => t.times.at(-1)))
   const root = bones.find((b) => b.parent < 0)
-  const track = walk.tracks.find((t) => t.node === root.node && t.path === 'translation')
-  hips.push((track ? sample(track, time, 3) : root.translation).map((n) => +n.toFixed(4)))
+  const track = (node, path) => motion.tracks.find((t) => t.node === node && t.path === path)
+  const poses = Array.from({ length: frames }, (_, f) => {
+    const time = start + ((end - start) * f) / frames
+    const place = track(root.node, 'translation')
+    return {
+      turns: bones.map(({ node, rotation }) => {
+        const found = track(node, 'rotation')
+        return found ? sample(found, time, 4) : rotation
+      }),
+      hips: (place ? sample(place, time, 3) : root.translation).map((n) => +n.toFixed(4))
+    }
+  })
+  return { poses, seconds: +(end - start).toFixed(3) }
 }
+const walk = cycle(walkName),
+  run = cycle(runName)
+// La course commence au même appui que la marche : passer de l’une à l’autre ne croise pas les jambes.
+const legs = bones.flatMap((b, i) => (/UpLeg$/.test(b.name) ? [i] : []))
+const alike = (shift) =>
+  walk.poses.reduce((sum, { turns }, f) => {
+    const other = run.poses[(f + shift) % frames].turns
+    return sum + legs.reduce((part, i) => part + Math.abs(turns[i].reduce((dot, n, k) => dot + n * other[i][k], 0)), 0)
+  }, 0)
+const shift = run.poses.reduce((best, _, i) => (alike(i) > alike(best) ? i : best), 0)
+run.poses = run.poses.map((_, f) => run.poses[(f + shift) % frames])
+const motion = ({ poses, seconds }) =>
+  `{
+    seconds: ${seconds},
+    turns: '${text(Int16Array, poses.flatMap((p) => p.turns.flat().map((n) => Math.round(n * 32767))))}',
+    hips: ${JSON.stringify(poses.map((p) => p.hips))}
+  }`
 
 const text = (Type, data) => Buffer.from(Type.from(data).buffer).toString('base64')
 const folder = new URL('../src/renderer/public/deck/models/', import.meta.url)
@@ -84,9 +106,9 @@ export default {
   inverse: '${text(Float32Array, figure.inverse)}',
   bones: ${JSON.stringify(bones.map((b) => [b.name.replace(/^mixamorig:/, ''), b.parent, b.translation.map(short), b.rotation.map(short)]))},
   frames: ${frames},
-  turns: '${text(Int16Array, turns)}',
-  hips: ${JSON.stringify(hips)}
+  walk: ${motion(walk)},
+  run: ${motion(run)}
 }
 `
 )
-console.log(name, order.length / 3, 'triangles,', known.size, 'points,', bones.length, 'os')
+console.log(name, order.length / 3, 'triangles,', known.size, 'points,', bones.length, 'os, marche', walk.seconds, 's, course', run.seconds, 's, décalage', shift)

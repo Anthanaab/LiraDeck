@@ -33,6 +33,7 @@ export function characterView(actor) {
 const poses = [
   {},
   { walking: true },
+  { walking: true, running: true },
   { armed: true },
   { walking: true, armed: true },
   { crouched: true, armed: true },
@@ -41,7 +42,7 @@ const poses = [
 ]
 export function demoPosture(elapsed) {
   const step = poses[Math.floor(Math.max(0, elapsed) / 3000) % poses.length]
-  return { walking: false, crouched: false, armed: false, ...step }
+  return { walking: false, running: false, crouched: false, armed: false, ...step }
 }
 
 export function demoCharacter(mode) {

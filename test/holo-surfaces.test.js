@@ -76,6 +76,16 @@ test('Silhouette · marche, accroupi et arme restent cadrés, pieds au sol, sans
           assert.equal(seen.parts > standing.parts, gun > 0)
         }
   assert.ok(floor({ crouch: 1 }).high < standing.high - 30)
+  // En course, un pied touche le sol à chaque foulée et les deux le quittent entre deux appuis.
+  for (const gun of [0, 1]) {
+    const lows = Array.from({ length: 20 }, (_, i) => {
+      const seen = floor({ walk: 1, run: 1, gun, stride: i / 20 }, 0.58)
+      assert.ok(seen.maxX < 78, 'cadre ' + seen.maxX)
+      return seen.low - standing.low
+    })
+    assert.ok(Math.min(...lows) > -4.5 && Math.min(...lows) < 4.5, 'sol ' + Math.min(...lows))
+    assert.ok(Math.max(...lows) > 5, 'envol ' + Math.max(...lows))
+  }
 })
 test('Vaisseau · vue de poursuite, réacteurs devant et coque symétrique', () => {
   for (let i = 0; i < 4; i++) {
@@ -157,6 +167,9 @@ test('Silhouette · les données du modèle sont complètes et chaque point suit
   assert.ok(owners.every((bone) => bone < pieton.bones.length))
   for (let i = 0; i < shares.length; i += 4) assert.equal(shares[i] + shares[i + 1] + shares[i + 2] + shares[i + 3], 255)
   assert.equal(bytes(pieton.inverse).length, pieton.bones.length * 64)
-  assert.equal(bytes(pieton.turns).length, pieton.bones.length * pieton.frames * 8)
-  assert.equal(pieton.hips.length, pieton.frames)
+  for (const clip of [pieton.walk, pieton.run]) {
+    assert.equal(bytes(clip.turns).length, pieton.bones.length * pieton.frames * 8)
+    assert.equal(clip.hips.length, pieton.frames)
+    assert.ok(clip.seconds > 0)
+  }
 })

@@ -67,7 +67,7 @@ export function createPosture({
       if (device.title().trim() !== 'Star Citizen') {
         // Hors du jeu, une touche tapée ailleurs ne compte pas. Accroupi et arme restent.
         held = {}
-        state.walking = false
+        state.walking = state.running = false
         return
       }
       const first = !Object.keys(held).length
@@ -80,6 +80,8 @@ export function createPosture({
       state.walking = forward !== back || left !== right
       if (tapped('crouch')) state.crouched = !state.crouched
       if (tapped('jump')) state.crouched = false
+      // On ne court ni accroupi ni à reculons.
+      state.running = state.walking && !!held.sprint && !state.crouched && (forward || !back)
       if (['weapon1', 'weapon2', 'weapon3'].some(tapped)) state.armed = true
       if (tapped('unarmed') || (held.holster && time - held.holster >= holsterHold)) state.armed = false
     } catch {
@@ -95,7 +97,7 @@ export function createPosture({
       if (timer !== null) return
       load(fed)
       if (!device) return
-      state = { walking: false, crouched: false, armed: false }
+      state = { walking: false, running: false, crouched: false, armed: false }
       timer = timers.setInterval(check, 15)
       timer?.unref?.()
     },

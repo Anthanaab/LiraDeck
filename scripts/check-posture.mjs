@@ -27,7 +27,8 @@ public class Game : Form {
       if (step == 3) Press(0x1D, true);
       if (step == 4) Text = "Star Citizen ";
       if (step == 6) Press(0x11, false);
-      if (step == 8) Press(0x11, true);
+      if (step == 7) Press(0x2A, false);
+      if (step == 8) { Press(0x11, true); Press(0x2A, true); }
       if (step == 9) Press(0x1D, false);
       if (step == 10) Press(0x1D, true);
       if (step == 11) Press(0x03, false);
@@ -46,8 +47,8 @@ const posture = createPosture({ settings: () => ({ ...defaultFoot, enabled: true
 const seen = []
 const feed = setInterval(() => {
   posture.follow(true)
-  const { walking, crouched, armed } = posture.read() ?? {}
-  const now = [walking && 'marche', crouched && 'accroupi', armed && 'arme'].filter(Boolean).join('+') || 'debout'
+  const { walking, running, crouched, armed } = posture.read() ?? {}
+  const now = [walking && (running ? 'course' : 'marche'), crouched && 'accroupi', armed && 'arme'].filter(Boolean).join('+') || 'debout'
   if (seen.at(-1) !== now) seen.push(now)
 }, 50)
 const game = spawn('powershell', ['-NoProfile', '-STA', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], {
@@ -57,5 +58,5 @@ const exit = await new Promise((done) => game.on('exit', done))
 clearInterval(feed)
 posture.stop()
 assert.equal(exit, 0)
-assert.deepEqual(seen, ['debout', 'marche', 'debout', 'accroupi', 'accroupi+arme', 'accroupi'])
+assert.deepEqual(seen, ['debout', 'marche', 'course', 'debout', 'accroupi', 'accroupi+arme', 'accroupi'])
 console.log('Posture · touches suivies seulement devant la fenêtre du jeu')

@@ -3,7 +3,7 @@ import pieton from './models/pieton.js'
 
 // Explorateur de l’hologramme. Modèle au squelette Mixamo converti par
 // scripts/make-figure.mjs. Unités en mètres, Y vers le haut, regard vers Z positif.
-// La marche vient du modèle. Accroupi, arme et EVA sont posés ici sur le squelette :
+// La marche et la course viennent du modèle. Accroupi, arme et EVA sont posés ici sur le squelette :
 // les pieds et les mains visent un point, les genoux et les coudes suivent.
 const { sin, cos } = Math
 const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
@@ -12,8 +12,12 @@ const order = new Uint16Array(bytes(pieton.order).buffer)
 const owners = bytes(pieton.owners)
 const shares = bytes(pieton.shares)
 const inverse = new Float32Array(bytes(pieton.inverse).buffer)
-const turns = new Int16Array(bytes(pieton.turns).buffer)
-const { bones, frames, hips, step } = pieton
+const { bones, frames, step } = pieton
+const cycle = ({ seconds, turns, hips }) => ({ seconds, hips, turns: new Int16Array(bytes(turns).buffer) })
+const walking = cycle(pieton.walk),
+  running = cycle(pieton.run)
+// Pas complets par seconde. La marche est un peu plus vive que dans le fichier.
+export const pace = (run) => 0.95 + (1 / running.seconds - 0.95) * run
 const id = Object.fromEntries(bones.map(([name], i) => [name, i]))
 // Les parents passent avant leurs enfants.
 const chain = []
@@ -162,15 +166,19 @@ function aim(from, to, front) {
   return (u, v, w) => [0, 1, 2].map((j) => from[j] + (u * x[j] + v * y[j] + w * z[j]) / 100)
 }
 
-function bend(t, eva, { walk, crouch, gun, stride }) {
-  // Pose de départ : debout, ou l’instant voulu du cycle de marche.
+function bend(t, eva, { walk, run, crouch, gun, stride }) {
+  // Pose de départ : debout, ou l’instant voulu du cycle de marche ou de course.
   const frame = (stride - Math.floor(stride)) * frames
   const now = Math.floor(frame) % frames,
     next = (now + 1) % frames,
     part = frame - Math.floor(frame)
-  const key = (f, i) => Array.from(turns.subarray((f * bones.length + i) * 4, (f * bones.length + i) * 4 + 4), (n) => n / 32767)
-  const local = stand.map((q, i) => (walk ? blend(q, blend(key(now, i), key(next, i), part), walk) : q))
-  const body = skeleton(local, mix(bones[id.Hips][2], mix(hips[now], hips[next], part), walk))
+  const key = ({ turns }, f, i) =>
+    Array.from(turns.subarray((f * bones.length + i) * 4, (f * bones.length + i) * 4 + 4), (n) => n / 32767)
+  const turn = (clip, i) => blend(key(clip, now, i), key(clip, next, i), part)
+  const hips = (clip) => mix(clip.hips[now], clip.hips[next], part)
+  const step = (i) => (run ? blend(turn(walking, i), turn(running, i), run) : turn(walking, i))
+  const local = stand.map((q, i) => (walk ? blend(q, step(i), walk) : q))
+  const body = skeleton(local, mix(bones[id.Hips][2], mix(hips(walking), hips(running), run), walk))
   const breath = sin(t * 1.52)
 
   if (eva) {
@@ -276,10 +284,10 @@ function skin({ turn, at }) {
 const middle = 92
 
 // `draw` reçoit des points en centimètres et la fonction qui les place devant la caméra.
-// `pose` : marche, accroupi et arme entre 0 et 1, et position dans le pas.
-export function poseBody(draw, t, angle, eva, { walk = 0, crouch = 0, gun = 0, stride = 0 } = {}) {
-  if (eva) walk = crouch = gun = 0
-  const { body, weapon, heart } = bend(t, eva, { walk, crouch, gun, stride })
+// `pose` : marche, part de course dans la marche, accroupi et arme entre 0 et 1, et position dans le pas.
+export function poseBody(draw, t, angle, eva, { walk = 0, run = 0, crouch = 0, gun = 0, stride = 0 } = {}) {
+  if (eva) walk = run = crouch = gun = 0
+  const { body, weapon, heart } = bend(t, eva, { walk, run, crouch, gun, stride })
   const tilt = compose(spin(X, eva ? -0.107 : 0.033), compose(spin([0, 1, 0], angle), spin(Z, eva ? 0.1 + 0.055 * cos(t) : 0)))
   const [x, y, z] = [X, [0, 1, 0], Z].map((v) => rotate(tilt, v))
   const lift = eva ? 4 * sin(t * 1.12) : 0

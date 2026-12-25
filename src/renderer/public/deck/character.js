@@ -101,7 +101,7 @@ export function characterHud(slot) {
     icon('walk') +
     icon('eva') +
     '<span class="bioMode"></span><span class="bioPose">' +
-    ['Debout', 'Marche', 'Accroupi', 'Arme en main', 'Estimé']
+    ['Debout', 'Marche', 'En course', 'Accroupi', 'Arme en main', 'Estimé']
       .map((pose) => '<span data-pose="' + pose + '" hidden>' + pose + '</span>')
       .join('') +
     '</span></div><span class="bioLive"></span>' +
@@ -246,7 +246,8 @@ export function characterHud(slot) {
     const { posture } = current
     const poses = {
       Debout: posture && !posture.walking && !posture.crouched,
-      Marche: posture?.walking,
+      Marche: posture?.walking && !posture.running,
+      'En course': posture?.running,
       Accroupi: posture?.crouched,
       'Arme en main': posture?.armed,
       Estimé: posture && !current.simulation

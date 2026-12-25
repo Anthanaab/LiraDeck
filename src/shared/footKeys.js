@@ -1,11 +1,12 @@
-// Touches qui font bouger la silhouette à pied. Le jeu ne transmet ni la marche, ni
-// l’accroupi, ni l’arme. Chaque touche est retenue par sa place sur le clavier, comme
+// Touches qui font bouger la silhouette à pied. Le jeu ne transmet ni la marche, ni la
+// course, ni l’accroupi, ni l’arme. Chaque touche est retenue par sa place sur le clavier, comme
 // dans le jeu : les valeurs de départ conviennent donc aussi bien en AZERTY qu’en QWERTY.
 export const footActions = {
   forward: ['Avancer', 'KeyW'],
   back: ['Reculer', 'KeyS'],
   left: ['Aller à gauche', 'KeyA'],
   right: ['Aller à droite', 'KeyD'],
+  sprint: ['Courir, touche maintenue', 'ShiftLeft'],
   crouch: ['S’accroupir ou se relever', 'ControlLeft'],
   jump: ['Sauter', 'Space'],
   weapon1: ['Sortir l’arme de poing', 'Digit1'],

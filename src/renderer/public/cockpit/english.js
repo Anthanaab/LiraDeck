@@ -674,6 +674,7 @@ export const TEXTS = {
   'À pied': 'On foot',
   Debout: 'Standing',
   Marche: 'Walking',
+  'En course': 'Running',
   Accroupi: 'Crouched',
   'Arme en main': 'Weapon drawn',
   Estimé: 'Estimated',

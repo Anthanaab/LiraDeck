@@ -38,7 +38,7 @@ export default function FootKeys({ foot, set }) {
         {t('Suivre mes touches quand je suis à pied')}
       </label>
       <p className="text-xs text-lira-muted">
-        {t('Le jeu n’envoie ni la marche, ni l’accroupi, ni l’arme : la silhouette les estime d’après tes touches. Elle peut donc se tromper, par exemple si le jeu range ton arme tout seul. Une manette n’est pas suivie.')}
+        {t('Le jeu n’envoie ni la marche, ni la course, ni l’accroupi, ni l’arme : la silhouette les estime d’après tes touches. Elle peut donc se tromper, par exemple si le jeu range ton arme tout seul. Une manette n’est pas suivie.')}
       </p>
       <p className="text-xs text-lira-muted">
         {t('Seules les touches ci-dessous sont lues, sous Windows, quand tu es à pied et que Star Citizen est au premier plan. Rien n’est enregistré ni envoyé, et aucune touche n’est simulée.')}

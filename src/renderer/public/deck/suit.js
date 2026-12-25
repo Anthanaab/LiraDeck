@@ -1,6 +1,6 @@
 import { triangle, shadeScan, empty } from './depth.js'
 import { beatPhase } from './pulse.js'
-import { poseBody } from './body.js'
+import { pace, poseBody } from './body.js'
 
 function surface(w, h) {
   const depth = new Float32Array(w * h)
@@ -55,15 +55,15 @@ export function suitView(canvas, trace) {
     phase = 0
   // La silhouette glisse d’une posture à l’autre au lieu de sauter.
   let posture = null
-  const pose = { walk: 0, crouch: 0, gun: 0, stride: 0 }
+  const pose = { walk: 0, run: 0, crouch: 0, gun: 0, stride: 0 }
   function settle(elapsed) {
-    const goal = { walk: posture?.walking, crouch: posture?.crouched, gun: posture?.armed }
+    const goal = { walk: posture?.walking, run: posture?.running, crouch: posture?.crouched, gun: posture?.armed }
     for (const [key, on] of Object.entries(goal)) {
       const gap = Number(!!on) - pose[key]
       pose[key] = Math.abs(gap) < 0.01 || !moving ? Number(!!on) : pose[key] + gap * (1 - Math.exp(-elapsed / 130))
     }
     if (!moving) pose.stride = 0
-    else if (pose.walk) pose.stride = (pose.stride + (elapsed / 1000) * (0.95 - 0.25 * pose.crouch)) % 1
+    else if (pose.walk) pose.stride = (pose.stride + (elapsed / 1000) * (pace(pose.run) - 0.25 * pose.crouch)) % 1
   }
   function loop(now) {
     raf = 0
@@ -137,7 +137,7 @@ export function suitView(canvas, trace) {
       const changed =
         person?.mode !== mode ||
         (person?.pulse ?? 0) !== pulse ||
-        ['walking', 'crouched', 'armed'].some((key) => !!next?.[key] !== !!posture?.[key])
+        ['walking', 'running', 'crouched', 'armed'].some((key) => !!next?.[key] !== !!posture?.[key])
       posture = next
       pulse = person?.pulse ?? 0
       mode = person?.mode
@@ -146,7 +146,7 @@ export function suitView(canvas, trace) {
         raf = phase = pulse = then = 0
         drag = null
         render = null
-        Object.assign(pose, { walk: 0, crouch: 0, gun: 0, stride: 0 })
+        Object.assign(pose, { walk: 0, run: 0, crouch: 0, gun: 0, stride: 0 })
         ctx.clearRect(0, 0, canvas.width, canvas.height)
       } else if (changed || (!raf && moving)) refresh()
     }
