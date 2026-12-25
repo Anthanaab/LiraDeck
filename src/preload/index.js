@@ -147,6 +147,11 @@ const api = {
     set: (next) => ipcRenderer.invoke('settings:set', next),
     patch: (patch) => ipcRenderer.invoke('settings:patch', patch)
   },
+  starFleet: {
+    status: (force) => ipcRenderer.invoke('starfleet:status', force === true),
+    login: (form) => ipcRenderer.invoke('starfleet:login', form),
+    logout: () => ipcRenderer.invoke('starfleet:logout')
+  },
   app: {
     version: () => ipcRenderer.invoke('app:version')
   },

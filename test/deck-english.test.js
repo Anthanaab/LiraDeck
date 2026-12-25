@@ -23,6 +23,7 @@ const french = (text) =>
 
 // Fragments assemblés par le code. Les phrases complètes sont vérifiées plus bas.
 const fragments = new Set([
+  'Hors ligne · données de',
   'Remplacer le profil associé à',
   '· installé et actif sur le cockpit',
   'Supprimer le profil «',

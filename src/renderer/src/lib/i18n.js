@@ -861,6 +861,34 @@ export const EN = {
     'Mic key received, but the game commands are not active yet.',
   'Touche micro reçue, mais la voix est désactivée. Clique sur « Activer la voix ».':
     'Mic key received, but voice is off. Click "Turn voice on".',
+  // — Réglages : Star Fleet —
+  'Ton hangar et tes routes commerciales, sur une carte du tableau de vol.': 'Your hangar and trade routes, on a flight board card.',
+  '✓ Connecté : {name}': '✓ Signed in: {name}',
+  '✓ Connecté': '✓ Signed in',
+  'Vaisseaux : {ships} · Routes : {routes}': 'Ships: {ships} · Routes: {routes}',
+  'Pour l’afficher : ouvre un tableau de vol, touche le nom de la vue en haut à droite, puis Modifier la disposition → Ajouter un module → Star Fleet.':
+    'To show it: open a flight board, tap the view name at the top right, then Edit the layout → + Add a module → Star Fleet.',
+  'Actualiser': 'Refresh',
+  'Déconnecter': 'Sign out',
+  'Se connecter': 'Sign in',
+  'Adresse de l’API Star Fleet': 'Star Fleet API address',
+  'Demande-la à la personne qui gère Star Fleet dans ta corporation.': 'Ask the person who runs Star Fleet in your organization.',
+  'Pseudo, e-mail ou handle RSI': 'Username, email or RSI handle',
+  'Mot de passe': 'Password',
+  'Le mot de passe sert une seule fois et n’est pas enregistré.': 'The password is used once and is not saved.',
+  'Lecture seule : Lira Deck ne modifie rien dans Star Fleet. La carte s’affiche seulement sur ce PC, jamais sur un écran réseau.':
+    'Read only: Lira Deck changes nothing in Star Fleet. The card shows on this PC only, never on a network screen.',
+  'Session Star Fleet expirée. Reconnecte-toi dans Réglages → Star Fleet.': 'Star Fleet session expired. Sign in again in Settings → Star Fleet.',
+  'Identifiant ou mot de passe incorrect.': 'Wrong username or password.',
+  'Saisis ton identifiant et ton mot de passe.': 'Enter your username and password.',
+  'Trop de tentatives. Réessaie dans quelques minutes.': 'Too many attempts. Try again in a few minutes.',
+  'Adresse Star Fleet invalide.': 'Invalid Star Fleet address.',
+  'L’adresse Star Fleet doit commencer par https://.': 'The Star Fleet address must start with https://.',
+  'Serveur Star Fleet injoignable.': 'Star Fleet server unreachable.',
+  'Réponse Star Fleet inattendue.': 'Unexpected Star Fleet response.',
+  'Réponse Star Fleet incomplète.': 'Incomplete Star Fleet response.',
+  'Déconnecté de ce PC, mais Star Fleet n’a pas confirmé. Vérifie les appareils connectés dans ton compte Star Fleet.':
+    'Signed out on this PC, but Star Fleet did not confirm. Check the connected devices in your Star Fleet account.',
   // — Réglages : personnage à pied —
   'Personnage': 'Character',
   'Pour que la silhouette suive tes gestes quand tu es à pied.': 'So the figure follows your moves when you are on foot.',

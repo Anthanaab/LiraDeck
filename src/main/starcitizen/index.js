@@ -18,7 +18,7 @@ export function isCockpitWindow(contents) {
   return cockpitContents.has(contents) && !contents.isDestroyed()
 }
 
-export function attachCockpit(owner) {
+export function attachCockpit(owner, { starFleet } = {}) {
   const log = flightLog(join(app.getPath('userData'), 'lira-flight-log.json'))
   const posture = createPosture({ settings: () => getSettings().foot })
   const session = createSession(undefined, undefined, undefined, log, posture)
@@ -380,6 +380,8 @@ export function attachCockpit(owner) {
         }
       return { ...data, ...comms(), rigActive: actions.scene.hasRig(data.model) }
     },
+    // Hangar et routes : fenêtres locales du Deck seulement, comme le lieu et le contrat.
+    deckStarFleet: () => starFleet?.card(),
     deckAuthorizeApi: () => {
       if (session.deck('owner').controls) return 'Les actions API sont déjà actives pour cette session.'
       return session.enable({ api: true })

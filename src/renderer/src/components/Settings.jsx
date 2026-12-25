@@ -1,6 +1,7 @@
 import { Children, useState, useEffect, useRef } from 'react'
 import { useDraft, SharedStyles, SaveBar, Field } from './settingsUI.jsx'
 import FootKeys from './FootKeys.jsx'
+import StarFleet from './StarFleet.jsx'
 import WindowsVoice from './WindowsVoice.jsx'
 import MicTest, { MicChoice } from './MicTest.jsx'
 import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
@@ -34,6 +35,7 @@ const TABS = [
   ['voice', 'Voix'],
   ['mic', 'Micro'],
   ['foot', 'Personnage'],
+  ['fleet', 'Star Fleet'],
   ['about', 'Version et aide']
 ]
 
@@ -481,6 +483,10 @@ export default function Settings({ settings, onSave, initial='general', voiceOn,
 
       <SettingsPage tab="foot" title={t('Personnage')} subtitle={t('Pour que la silhouette suive tes gestes quand tu es à pied.')}>
         <FootKeys foot={draft.foot} set={set} />
+      </SettingsPage>
+
+      <SettingsPage tab="fleet" title="Star Fleet" subtitle={t('Ton hangar et tes routes commerciales, sur une carte du tableau de vol.')}>
+        <StarFleet />
       </SettingsPage>
 
       {/* À propos */}

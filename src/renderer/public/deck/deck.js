@@ -1945,6 +1945,26 @@ function openWheel() {
   soundEffect('key')
   wheel.show()
 }
+// Lu seulement quand la carte est affichée. Le PC garde la réponse cinq minutes.
+let starFleet = window.liraProjection ? 'hidden' : window.liraDeck?.starFleet ? null : 'demo'
+let starFleetAt = -Infinity
+function readStarFleet() {
+  if (typeof starFleet !== 'string' && performance.now() - starFleetAt > 10000) {
+    starFleetAt = performance.now()
+    window.liraDeck.starFleet().then(
+      (data) => {
+        // Garder le même objet évite de redessiner la liste pendant sa lecture.
+        if (!data || JSON.stringify(data) === JSON.stringify(starFleet)) return
+        starFleet = data
+        if (!editing) refreshInstruments()
+      },
+      () => {}
+    )
+  }
+  // Hors jeu, la vraie flotte reste affichée si le compte est connecté.
+  if (starFleet === 'hidden') return live ? 'hidden' : 'demo'
+  return !live && !starFleet?.connected ? 'demo' : starFleet
+}
 const demoSamples = Array.from({ length: 61 }, (_, i) => ({ t: i * 1000, value: 0.76 - i / 1500 }))
 const checks = new Map()
 function readout(tile, h) {
@@ -1998,6 +2018,7 @@ function readout(tile, h) {
           : { moving: performance.now(), total: performance.now() },
       power: editing || draft || window.liraProjection ? null : powerSwitch,
       journal: () => (live ? journal.entries : demoJournal),
+      starFleet: readStarFleet,
       flags: () => shownFlags,
       onWheel: editing || draft || window.liraProjection ? null : openWheel,
       onTest: live || still || editing || window.liraProjection ? null : testMissile
@@ -5017,7 +5038,7 @@ if (studio) {
     for (const tile of $('hud').querySelectorAll('.instrument')) {
       if (tile.hidden || (focusIndex !== null && focusIndex !== +tile.dataset.screen)) continue
       const h = screenList(config.details[page])[Number(tile.dataset.screen)]
-      if (h?.source === 12 || h?.source === 14 || h?.source === 9) readout(tile, h)
+      if (h?.source === 12 || h?.source === 14 || h?.source === 9 || h?.source === 44) readout(tile, h)
     }
   }, 1000)
   window.liraDeck?.onRestore(restoreDeck)

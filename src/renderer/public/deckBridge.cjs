@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('liraDeck', {
   overlay: (show) => ipcRenderer.invoke('sc:deckOverlay', show),
   exitFull: () => ipcRenderer.invoke('sc:deckExitFull'),
   read: () => ipcRenderer.invoke('sc:deckRead'),
+  starFleet: () => ipcRenderer.invoke('sc:deckStarFleet'),
   authorizeApi: () => {
     if (!consent?.eventPhase) return Promise.resolve('Confirmation locale requise')
     consent = null

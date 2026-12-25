@@ -3,7 +3,8 @@ import { attachCockpit, isCockpitWindow } from './starcitizen/index.js'
 import { app, shell, BrowserWindow, ipcMain, session, globalShortcut, Menu } from 'electron'
 import { join } from 'path'
 import { existsSync } from 'fs'
-import { getSettings, setSettings, patchSettings } from './store.js'
+import { getSettings, setSettings, patchSettings, getStarFleet, patchStarFleet } from './store.js'
+import { createStarFleet } from './starfleet.js'
 import { shipReader } from './tts.js'
 import { transcribeCloud } from './stt-cloud.js'
 import { createEar, heardOptions } from './stt-windows.js'
@@ -30,6 +31,7 @@ app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
 app.commandLine.appendSwitch('ignore-gpu-blocklist')
 
 let mainWindow = null
+const starFleet = createStarFleet({ load: getStarFleet, save: patchStarFleet })
 
 function createWindow() {
   // Icône de fenêtre (en dev). En prod, l'exe utilise build/icon.ico.
@@ -55,7 +57,7 @@ function createWindow() {
     }
   })
 
-  attachCockpit(mainWindow)
+  attachCockpit(mainWindow, { starFleet })
   mainWindow.on('ready-to-show', () => mainWindow.show())
 
   // Les liens externes s'ouvrent dans le navigateur, pas dans l'app.
@@ -152,6 +154,18 @@ ipcMain.handle('tts:speak', (_e, { lines, voice, language } = {}) => {
     return { ok: false }
   }
 })
+
+// ---- IPC : Star Fleet (lecture seule) ----
+ipcMain.handle('starfleet:status', (_e, force) => starFleet.status(force))
+ipcMain.handle('starfleet:login', async (_e, form) => {
+  try {
+    await starFleet.login(form)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err.message }
+  }
+})
+ipcMain.handle('starfleet:logout', () => starFleet.logout())
 
 // Version de l'app (affichée dans l'UI).
 ipcMain.handle('app:version', () => app.getVersion())

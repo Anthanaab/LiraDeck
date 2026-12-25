@@ -56,7 +56,7 @@ const allowed = new Set([
   'Affichage de l’ingénierie demandé au cockpit', 'pour trente secondes.',
   'Aucune voix locale compatible.', 'écran(s) rappelé(s). Commandes réseau verrouillées.',
   'en cours d’édition ou de chargement', 'Écran', 'indisponible ou ambigu', '». Choisis une autre phrase.',
-  'Ingénieur', 'pour cent.', 'Le bouclier', 'Français', 'Português', 'gsk_…'
+  'Ingénieur', 'pour cent.', 'Le bouclier', 'Français', 'Português', 'gsk_…', 'https://…/api/v1'
 ])
 const spoken = /^(?:le la les l un|pourquoi comment|ne n non|exemple phrase) /
 
@@ -64,7 +64,7 @@ test('Aucun texte français du cockpit n’échappe à la traduction', () => {
   const screens = [
     'App', 'components/Fuel', 'components/CommandCenter', 'components/DeckStudio', 'components/DeckVoice', 'components/DesignStudio', 'components/CommandList',
     'components/FlightAlerts', 'components/FlightJournal', 'components/RigControls', 'components/VoiceEntry',
-    'components/WindowsVoice', 'components/Settings'
+    'components/WindowsVoice', 'components/Settings', 'components/StarFleet'
   ].map((name) => 'renderer/src/' + name + '.jsx')
   const services = ['actions', 'flightLog', 'index', 'phrase', 'scenes', 'session', 'stream', 'voice']
   const files = [
@@ -74,7 +74,7 @@ test('Aucun texte français du cockpit n’échappe à la traduction', () => {
     'renderer/src/lib/speech.js',
     ...services.map((name) => 'main/starcitizen/' + name + '.js'),
     'shared/copilot.js', 'shared/debrief.js', 'shared/deckVoice.js', 'shared/flightAlerts.js', 'shared/shipVoice.js',
-    'shared/fuel.js', 'main/stt-cloud.js', 'main/stt-windows.js', 'main/tts.js'
+    'shared/fuel.js', 'main/stt-cloud.js', 'main/stt-windows.js', 'main/tts.js', 'main/starfleet.js'
   ]
   const missing = []
   for (const path of files)
