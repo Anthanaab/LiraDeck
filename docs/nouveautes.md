@@ -1,8 +1,8 @@
-## Lira Deck 0.2.7 · carte Star Fleet et course à pied
+## Lira Deck 0.2.8 · écran à pied à ton goût, micro à la souris ou au joystick
 
-- **Carte Star Fleet** : si ta corporation utilise cet outil, ton hangar, ta soute totale et tes routes commerciales s’affichent sur le tableau de vol. Connecte-toi dans **Réglages → Star Fleet**. Dans ton tableau, touche ensuite le nom de la vue en haut à droite, puis **Modifier la disposition → Ajouter un module → Star Fleet**.
-- **Lecture seule** : Lira Deck ne modifie rien dans Star Fleet, n’enregistre pas ton mot de passe et n’envoie jamais cette carte à un écran réseau.
-- **À pied, la silhouette court** : elle suit aussi ta touche de sprint, **Maj gauche** au départ. Il faut avoir activé **Réglages → Personnage → Suivre mes touches quand je suis à pied**. La touche se change au même endroit.
+- **Écran à pied modifiable** : le bouton **Modifier**, en haut de l’écran, permet de déplacer, agrandir, retirer et remettre les cartes. La vue à pied et la vue EVA ont chacune leur disposition. **Tout remettre à zéro** rend l’écran d’origine.
+- **Micro à la souris ou au joystick** : dans **Réglages → Micro → Modifier**, presse le clic molette, un bouton latéral de la souris ou un bouton de joystick ou de manette. Le jeu reçoit aussi ce bouton : choisis-en un qu’il n’utilise pas.
+- **Joystick débranché** : Lira Deck le signale dans les réglages et reprend ton bouton dès que tu le rebranches.
 
 Le partage réseau et la voix comme entrée de jeu sont expérimentaux et restent à confirmer auprès de CIG.
 
