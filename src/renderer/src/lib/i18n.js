@@ -1086,6 +1086,7 @@ export const EN = {
   'Autorisation incorrecte': 'Invalid authorization',
   'Liste indisponible. Vérifie Game Telemetry Actions.': 'List unavailable. Check Game Telemetry Actions.',
   'Session interrompue': 'Session interrupted',
+  'Aucune émote proposée par le jeu.': 'The game offers no emote.',
   'Aucune action compatible proposée par le jeu.': 'The game offers no compatible action.',
   'Commande verrouillée': 'Command locked',
   'Commande expirée ou verrouillée': 'Command expired or locked',

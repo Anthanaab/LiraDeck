@@ -127,7 +127,8 @@ test('Siège, marche, EVA et gel · garder les constantes sur le poste local, ve
   send(4, walk)
   send(5, undefined)
   assert.equal(s.deck('desktop').character, undefined)
-  assert.equal(lists, 1)
+  // Une liste à bord, une en descendant, une au retour du flux.
+  assert.equal(lists, 3)
   send(6, seated, ship)
   assert.equal(s.snapshot().status, 'Flux actif')
   send(7, walk)

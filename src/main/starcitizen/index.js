@@ -375,6 +375,7 @@ export function attachCockpit(owner, { starFleet } = {}) {
           ...data,
           ...comms(),
           controls: null,
+          emotes: undefined,
           studioBusy: true,
           rigActive: actions.scene.hasRig(data.model)
         }

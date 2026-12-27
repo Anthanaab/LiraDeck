@@ -147,6 +147,9 @@ server.addService(
           [
             ['v_toggle_landing_system', 'Atterrissage'],
             ['v_lights', 'Éclairage'],
+            ['emote_wave', 'player_emotes'],
+            ['emote_dance', 'player_emotes'],
+            ['emote_essai', 'player_emotes'],
             ['v_power_toggle_thrusters', 'Énergie'],
             ['v_power_toggle_weapons', 'Énergie'],
             ...(pips
@@ -450,7 +453,18 @@ const fleetServer = require('node:http').createServer((request, response) => {
     await deck.locator('.wheelClose').click()
     walking = true
     await deck.locator('#characterHud .bioMission').getByText('Livraison test', { exact: true }).waitFor()
+    // Émotes : la liste du jeu, sans commande de vol, une seule émote par appui réel.
+    const emotes = deck.locator('#characterHud .bioEmotes')
+    await emotes.getByRole('button', { name: 'Faire coucou' }).waitFor()
+    assert.deepEqual(await emotes.locator('.emoteTabs button').allTextContents(), ['Saluts', 'Gestes', 'Autres'])
     await shot('a-pied')
+    await deck.evaluate(() => document.querySelector('.emoteKeys button').click())
+    await deck.waitForTimeout(300)
+    assert.deepEqual(taps, ['v_lights'])
+    await emotes.getByRole('button', { name: 'Gestes' }).click()
+    await emotes.getByRole('button', { name: 'Danser' }).click()
+    await emotes.getByText('Action acceptée', { exact: true }).waitFor()
+    assert.deepEqual(taps.splice(1), ['emote_dance'])
     // Écran à pied : les cartes se déplacent, se retirent, se remettent et restent en place.
     const foot = deck.locator('#characterHud')
     const footKey = () => deck.evaluate(() => JSON.parse(localStorage.getItem('lira-deck-personal-layout-1')))

@@ -5,14 +5,14 @@ window.addEventListener(
   'click',
   (event) => {
     consent =
-      event.isTrusted && event.detail === 1 && event.target.closest?.('#commands[open] #authorizeApi:enabled')
+      event.isTrusted && event.detail === 1 && event.target.closest?.('#commands[open] #authorizeApi:enabled, #characterHud[open] .emoteEnable:enabled')
         ? event
         : null
     gesture =
       event.isTrusted &&
       event.detail === 1 &&
       event.target.closest?.(
-        '#pads .pad:enabled, #wheel[open] .wheelItem.action:enabled, #hud .tabPower button[data-power]:enabled, #hud .tabPips button[data-pip]:enabled'
+        '#pads .pad:enabled, #wheel[open] .wheelItem.action:enabled, #hud .tabPower button[data-power]:enabled, #hud .tabPips button[data-pip]:enabled, #characterHud[open] .emoteKeys button[data-emote]:enabled'
       )
         ? event
         : null

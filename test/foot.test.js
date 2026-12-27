@@ -16,7 +16,9 @@ const names = Object.keys(footViews)
 test('À pied · chaque carte a sa place d’origine et figure une fois dans la liste d’ajout', () => {
   const ids = Object.keys(footCards).sort()
   assert.deepEqual(Object.values(footGroups).flat().sort(), ids)
-  for (const name of names) assert.deepEqual(Object.keys(footOrigin()[name]).sort(), ids)
+  assert.deepEqual(Object.keys(footOrigin().pied).sort(), ids)
+  // En EVA, la carte des émotes s’ajoute à la demande.
+  assert.deepEqual(Object.keys(footOrigin().eva).sort(), ids.filter((id) => id !== 'emotes'))
   // Sans retouche, rien n’est enregistré et l’écran garde sa disposition d’origine.
   assert.equal(writeFoot(footModules()), null)
   const bottom = cellBox(footOrigin().pied.radiation, 0)
@@ -46,6 +48,11 @@ test('À pied · déplacer, retirer, remettre et retrouver après enregistrement
   }
   assert.deepEqual(resetView({ ...modules, pins: [] }, 'eva', footOrigin()).views.eva, footOrigin().eva)
   assert.equal(writeFoot(resetModules(modules, footOrigin())), null)
+})
+
+test('À pied · échanger une carte contre les émotes en EVA s’enregistre', () => {
+  const swapped = addModule(removeModule(footModules(), 'eva', 'intoxication'), 'eva', 'emotes')
+  assert.ok(readFoot(writeFoot(swapped)).views.eva.emotes)
 })
 
 test('À pied · une carte épinglée bouge dans les deux vues, une autre dans la sienne', () => {

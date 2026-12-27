@@ -60,10 +60,13 @@ export function createSession(
   let automatic = false
   let locked = false
   let catalog = null
-  const controls = createControls({
-    now,
-    ready: () => !!stop && !simulation && fuelView(latest, now()).status === 'Flux actif'
-  })
+  // À pied, le jeu n’envoie aucun bloc véhicule : seules les émotes restent possibles.
+  function situation() {
+    if (!stop || simulation || !latest) return null
+    if (fuelView(latest, now()).status === 'Flux actif') return 'vehicle'
+    return character && now() - latest.received < 2000 ? 'foot' : null
+  }
+  const controls = createControls({ now, ready: situation })
   function invalidate() {
     catalog = null
     controls.lock()
@@ -116,6 +119,7 @@ export function createSession(
     if (person) frame = { header: frame.header }
     const next = receiveFuel(latest, frame, now())
     if (!next || next === latest) return
+    const walked = !!character
     character = person
     if (!simulation) posture?.follow(person?.mode === 'À pied')
     arrivals.push(next.received)
@@ -126,8 +130,8 @@ export function createSession(
     // Même limite que l’outil officiel : un million de mètres.
     const height = (value, min) => (Math.abs(value) < 1e6 ? valid(value, min, 1e6) : null)
     if (
-      !panel ||
-      fuelView(next, now()).status !== 'Flux actif' ||
+      walked !== !!person ||
+      (!person && (!panel || fuelView(next, now()).status !== 'Flux actif')) ||
       (latest && latest.model !== (frame.vehicle?.model || null)) ||
       (latest && now() - latest.received >= 2000)
     )
@@ -215,9 +219,9 @@ export function createSession(
           const previous = latest
           update(frame)
           if (previous === latest) return
-          // Redemander uniquement le catalogue à l’entrée dans un véhicule ou au retour
-          // du flux. Pas de nouvelle tentative par trame, ni d’action déclenchée ici.
-          if (automatic && !locked && !catalog && stop && fuelView(latest, now()).status === 'Flux actif')
+          // Redemander uniquement le catalogue à l’entrée dans un véhicule, en descendant
+          // à pied ou au retour du flux. Pas de nouvelle tentative par trame, ni d’action déclenchée ici.
+          if (automatic && !locked && !catalog && situation())
             void enable({ api: true })
           attempts = 0
           timers.clearTimeout(watchdog)
@@ -258,7 +262,10 @@ export function createSession(
       // Lieu, destination et contrat restent sur le PC, comme les constantes.
       if (source === 'desktop' && latest && ['Flux actif', 'À pied', 'EVA'].includes(view.status))
         view.mission = simulation ? demoMission : mission.read()
-      return { ...view, controls: controls.info(source) }
+      const access = controls.info(source)
+      if (situation() !== 'foot') return { ...view, controls: access }
+      // Émotes : fenêtres de ce PC seulement, jamais le réseau ni la voix.
+      return { ...view, controls: null, ...(source === 'desktop' && access ? { emotes: access } : {}) }
     },
     disconnect: () => reset(),
     start(phrase, accepted, autoActions = true) {

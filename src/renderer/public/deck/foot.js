@@ -13,6 +13,7 @@ export const footCards = {
   temperature: ['Temp. corporelle', 'temperature'],
   intoxication: ['Intoxication', 'intoxication'],
   figure: ['Silhouette', 'walk'],
+  emotes: ['Émotes', 'emotes'],
   mission: ['Lieu et contrat', 'mission'],
   breathable: ['Atmosphère', 'breathable'],
   outside: ['Extérieur', 'temperature'],
@@ -22,7 +23,7 @@ export const footCards = {
 }
 // Liste d’ajout, par thème. Une carte absente d’ici serait introuvable : un test le vérifie.
 export const footGroups = {
-  Personnage: ['pulse', 'health', 'oxygen', 'water', 'food', 'temperature', 'intoxication', 'figure'],
+  Personnage: ['pulse', 'health', 'oxygen', 'water', 'food', 'temperature', 'intoxication', 'figure', 'emotes'],
   Environnement: ['breathable', 'outside', 'pressure', 'gravity', 'radiation'],
   Mission: ['mission']
 }
@@ -45,7 +46,9 @@ export function footOrigin() {
     gravity: box(7, 7, 2, 1),
     radiation: box(9, 7, 3, 1)
   }
-  return structuredClone({ pied: view, eva: view })
+  // Les émotes se jouent debout : en EVA, la silhouette garde toute la hauteur.
+  const pied = { ...view, figure: box(4, 1, 4, 4), emotes: box(4, 5, 4, 2) }
+  return structuredClone({ pied, eva: view })
 }
 export const footModules = () => ({ view: 'pied', pins: [], views: footOrigin() })
 
@@ -66,7 +69,7 @@ export function writeFoot({ pins, views }) {
   const same = Object.keys(footViews).every(
     (name) =>
       Object.keys(views[name]).length === Object.keys(origin[name]).length &&
-      Object.entries(views[name]).every(([id, b]) => ['x', 'y', 'w', 'h'].every((key) => b[key] === origin[name][id][key]))
+      Object.entries(views[name]).every(([id, b]) => ['x', 'y', 'w', 'h'].every((key) => b[key] === origin[name][id]?.[key]))
   )
   return same && !pins.length ? null : JSON.stringify({ pins, views })
 }

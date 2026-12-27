@@ -27,6 +27,10 @@ const outcomes = [
   'Action bloquée par le jeu'
 ]
 
+// À pied, seules les émotes du personnage sont proposées, et seulement sur ce PC.
+const emote = ({ name }) => /^emote_/i.test(name)
+
+// `ready` rend la situation du joueur : « foot » à pied, toute autre valeur vraie à bord.
 // Les autorisations sont propres à la connexion et ne sont jamais persistées.
 export function createControls({ now, ready }) {
   let generation = 0,
@@ -40,13 +44,14 @@ export function createControls({ now, ready }) {
     tickets.clear()
   }
   function current() {
-    if (permissions && !ready()) lock()
+    if (permissions && ready() !== permissions.scope) lock()
     return permissions
   }
   async function enable(options, rpc) {
     lock()
     const expected = generation
-    if (!ready() || !rpc) return 'Connecte-toi aux commandes d’un véhicule'
+    const scope = ready()
+    if (!scope || !rpc) return 'Connecte-toi aux commandes d’un véhicule'
     if (options?.api !== true || Object.keys(options).length !== 1) return 'Autorisation incorrecte'
     let actions = []
     try {
@@ -54,10 +59,13 @@ export function createControls({ now, ready }) {
     } catch {
       return 'Liste indisponible. Vérifie Game Telemetry Actions.'
     }
-    if (expected !== generation || !ready()) return 'Session interrompue'
-    if (!actions.length) return 'Aucune action compatible proposée par le jeu.'
+    if (expected !== generation || ready() !== scope) return 'Session interrompue'
+    const foot = scope === 'foot'
+    if (foot) actions = actions.filter(emote)
+    if (!actions.length)
+      return foot ? 'Aucune émote proposée par le jeu.' : 'Aucune action compatible proposée par le jeu.'
     const allowed = new Set(actions.map((a) => a.name))
-    const remote = actions.length
+    const remote = !foot
       ? {
           allows: (value) => allowed.has(value),
           send(value) {
@@ -67,7 +75,7 @@ export function createControls({ now, ready }) {
           }
         }
       : null
-    permissions = { actions, rpc, remote }
+    permissions = { actions, rpc, remote, scope }
     return ''
   }
   function info(source) {

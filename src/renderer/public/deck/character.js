@@ -2,6 +2,7 @@ import { suitView } from './suit.js'
 import { cardiacStrip } from './pulse.js'
 import { cellBox } from './modules.js'
 import { moduleEditor } from './module-editor.js'
+import { demoEmotes, emoteCard } from './emotes.js'
 import { footCards, footGroups, footModules, footOrigin, footViews, readFoot, writeFoot } from './foot.js'
 
 const glyphs = {
@@ -18,6 +19,7 @@ const glyphs = {
     'M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6ZM2 12h5l2-4-2-4Q3 6 2 12ZM22 12h-5l-2-4 2-4q4 2 5 8ZM10 17h4l3 4q-5 2-10 0Z',
   breathable: 'M2 8h13a3 3 0 1 0-3-3M2 12h18a2 2 0 1 0-2-2M5 16h9a3 3 0 1 1-3 3',
   mission: 'M12 21s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12ZM9.5 9a2.5 2.5 0 1 1 5 0 2.5 2.5 0 1 1-5 0',
+  emotes: 'M10 4a2 2 0 1 1 4 0 2 2 0 1 1-4 0M12 9v7l-3 6m3-6 3 6M12 10l-5 2-2 4M12 10l5-1 2-6',
   edit: 'M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4',
   full: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
   close: 'M3 12h18M10 5l-7 7 7 7',
@@ -131,7 +133,7 @@ export function characterHud(slot) {
     metric('health') +
     metric('oxygen') +
     '</div>' +
-    '<div class="bioFigure" data-card="figure">' +
+    '<div class="bioMiddle"><div class="bioFigure" data-card="figure">' +
     scanner() +
     '<div class="bioBeam"></div><div class="bioBase"><i></i></div>' +
     '<canvas tabindex="0" aria-label="Silhouette 3D illustrative. Glisse pour tourner ou utilise les flèches."></canvas>' +
@@ -142,6 +144,9 @@ export function characterHud(slot) {
     'Recentrer</button><button class="bioRight" aria-label="Tourner à droite">' +
     icon('right') +
     '</button></div></div>' +
+    '<div class="bioEmotes" data-card="emotes"><div class="emoteHead"><div class="bioLabel">' +
+    icon('emotes') +
+    'Émotes</div></div></div></div>' +
     '<div class="bioStack"><div class="bioSupplies">' +
     metric('water') +
     metric('food') +
@@ -263,6 +268,15 @@ export function characterHud(slot) {
   }
   find('.bioEdit').onclick = () => arrange(true)
 
+  const emotes = emoteCard(find('.bioEmotes'), {
+    async send(value) {
+      if (arranging) return 'Édition en cours'
+      if (current?.simulation) return 'Démonstration · aucun envoi au jeu'
+      const ticket = current?.emotes?.ticket
+      return ticket ? window.liraDeck.tap({ kind: 'api', value, ticket }) : 'Commande expirée ou verrouillée'
+    },
+    enable: () => window.liraDeck.authorizeApi()
+  })
   const pref = 'lira-deck-personal-auto-' + slot
   let auto = localStorage.getItem(pref) !== 'off',
     dismissedDemo = null,
@@ -303,6 +317,7 @@ export function characterHud(slot) {
       if (panel.open) panel.close()
       arrange(false)
       suit.update(null)
+      emotes.clear()
       for (const field of panel.querySelectorAll('b, [data-mission]')) field.textContent = '—'
       setRate(null)
       for (const meter of panel.querySelectorAll('.bioStat')) meter.style.removeProperty('--level')
@@ -360,6 +375,11 @@ export function characterHud(slot) {
       if (field.textContent !== text) field.textContent = text
     }
     setRate(current.pulse)
+    emotes.update({
+      actions: current.simulation ? demoEmotes : current.emotes?.actions,
+      pending: current.actionsPending,
+      error: current.actionsError
+    })
     const air = find('[data-key="breathable"]')
     air.textContent = current.breathable == null ? '—' : current.breathable ? 'Respirable' : 'Irrespirable'
     air.parentElement.parentElement.classList.toggle('unsafe', current.breathable === false)
@@ -385,6 +405,9 @@ export function characterHud(slot) {
       ? {
           ...data.character,
           mission: data.mission,
+          emotes: data.emotes,
+          actionsPending: data.actionsPending,
+          actionsError: data.actionsError,
           simulation: data.simulation,
           demoId: data.characterDemoId
         }

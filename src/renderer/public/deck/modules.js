@@ -45,6 +45,7 @@ const sizes = {
   temperature: [4, 2, 2, 2],
   intoxication: [4, 2, 2, 2],
   figure: [4, 6, 2, 3],
+  emotes: [4, 2, 3, 2],
   mission: [6, 1, 4, 1],
   breathable: [3, 1, 2, 1],
   outside: [2, 1, 2, 1],
