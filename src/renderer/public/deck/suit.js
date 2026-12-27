@@ -75,6 +75,13 @@ export function suitView(canvas, trace) {
       Math.max(1.4, devicePixelRatio),
       1024 / Math.max(canvas.clientHeight, canvas.clientWidth)
     )
+    phase = moving ? beatPhase(phase, then ? now - then : 0, pulse) : 0.48
+    settle(then ? Math.min(200, now - then) : 0)
+    then = now
+    requested = false
+    const beat = pulse > 0 && moving ? Math.exp(-phase * 7) : 0
+    trace(phase, beat)
+    // Silhouette retirée de la vue : le tracé du pouls continue sans elle.
     const w = Math.round(canvas.clientWidth * ratio),
       h = Math.round(canvas.clientHeight * ratio)
     if (!w || !h) return
@@ -83,14 +90,8 @@ export function suitView(canvas, trace) {
       canvas.height = h
       render = surface(w, h)
     }
-    phase = moving ? beatPhase(phase, then ? now - then : 0, pulse) : 0.48
-    settle(then ? Math.min(200, now - then) : 0)
-    then = now
-    requested = false
     const time = !moving ? 0 : now / 1000
     const eva = mode === 'EVA'
-    const beat = pulse > 0 && moving ? Math.exp(-phase * 7) : 0
-    trace(phase, beat)
     render(ctx, time, angle + 0.26 * pose.walk + (drag ? 0 : Math.sin(time * 0.57) * 0.065), eva, beat, pose)
   }
   function refresh() {

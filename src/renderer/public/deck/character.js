@@ -1,5 +1,8 @@
 import { suitView } from './suit.js'
 import { cardiacStrip } from './pulse.js'
+import { cellBox } from './modules.js'
+import { moduleEditor } from './module-editor.js'
+import { footCards, footGroups, footModules, footOrigin, footViews, readFoot, writeFoot } from './foot.js'
 
 const glyphs = {
   pulse: 'M12 21 3 12C-1 5 7 1 12 7c5-6 13-2 9 5Z',
@@ -14,6 +17,8 @@ const glyphs = {
   radiation:
     'M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6ZM2 12h5l2-4-2-4Q3 6 2 12ZM22 12h-5l-2-4 2-4q4 2 5 8ZM10 17h4l3 4q-5 2-10 0Z',
   breathable: 'M2 8h13a3 3 0 1 0-3-3M2 12h18a2 2 0 1 0-2-2M5 16h9a3 3 0 1 1-3 3',
+  mission: 'M12 21s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12ZM9.5 9a2.5 2.5 0 1 1 5 0 2.5 2.5 0 1 1-5 0',
+  edit: 'M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4',
   full: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
   close: 'M3 12h18M10 5l-7 7 7 7',
   reset: 'M4 11a8 8 0 1 1 2 7M4 4v7h7',
@@ -38,7 +43,7 @@ function metric(key) {
   const [label, unit] = metrics[key]
   const value = '<div class="bioValue"><b>—</b><small>' + unit + '</small></div>'
   const title = '<div class="bioLabel">' + icon(key) + label + '</div>'
-  const shell = '<div class="bioStat" data-id="' + key + '">'
+  const shell = '<div class="bioStat" data-id="' + key + '" data-card="' + key + '">'
   if (key === 'pulse')
     return (
       shell +
@@ -71,7 +76,7 @@ function metric(key) {
   return shell + '<div class="bioRow">' + title + value + '</div>' + meter + '</div>'
 }
 function environment(key, label, symbol = key) {
-  return '<div>' + icon(symbol) + '<div>' + label + '<b data-key="' + key + '">—</b></div></div>'
+  return '<div data-card="' + key + '">' + icon(symbol) + '<div>' + label + '<b data-key="' + key + '">—</b></div></div>'
 }
 function scanner() {
   return (
@@ -105,6 +110,9 @@ export function characterHud(slot) {
       .map((pose) => '<span data-pose="' + pose + '" hidden>' + pose + '</span>')
       .join('') +
     '</span></div><span class="bioLive"></span>' +
+    '<button class="bioEdit" title="Déplacer, agrandir, retirer ou ajouter les cartes de cet écran">' +
+    icon('edit') +
+    '<span>Modifier</span></button>' +
     '<button class="bioVfx" aria-label="Effets animés" title="Effets animés">' +
     icon('effects') +
     'VFX</button>' +
@@ -114,7 +122,8 @@ export function characterHud(slot) {
     '<button class="bioClose">' +
     icon('close') +
     '<span>Cockpit</span></button></div>' +
-    '<div class="bioMission" hidden><div><small>Lieu</small><strong translate="no" data-mission="place"></strong></div>' +
+    '<div class="bioTools" hidden></div><div class="bioBoard">' +
+    '<div class="bioMission" data-card="mission" hidden><div><small>Lieu</small><strong translate="no" data-mission="place"></strong></div>' +
     '<div><small>Contrat suivi</small><strong translate="no" data-mission="title"></strong>' +
     '<span translate="no" data-mission="objective"></span></div><em data-mission="count"></em></div>' +
     '<div class="bioGrid"><div class="bioStack">' +
@@ -122,7 +131,7 @@ export function characterHud(slot) {
     metric('health') +
     metric('oxygen') +
     '</div>' +
-    '<div class="bioFigure">' +
+    '<div class="bioFigure" data-card="figure">' +
     scanner() +
     '<div class="bioBeam"></div><div class="bioBase"><i></i></div>' +
     '<canvas tabindex="0" aria-label="Silhouette 3D illustrative. Glisse pour tourner ou utilise les flèches."></canvas>' +
@@ -146,7 +155,7 @@ export function characterHud(slot) {
     environment('pressure', 'Pression') +
     environment('gravity', 'Gravité') +
     environment('radiation', 'Rayonnement') +
-    '</div>'
+    '</div></div>'
   document.body.append(panel)
   const find = (s) => panel.querySelector(s)
   const wave = find('.bioWave')
@@ -193,6 +202,67 @@ export function characterHud(slot) {
   applyMotion()
   find('.bioLeft').onclick = () => suit.rotate(-Math.PI / 6)
   find('.bioRight').onclick = () => suit.rotate(Math.PI / 6)
+  // Disposition du joueur. `foot` reste vide tant qu’il n’a rien changé.
+  const layoutKey = 'lira-deck-personal-layout-' + slot
+  const board = find('.bioBoard')
+  let foot = readFoot(localStorage.getItem(layoutKey))
+  let arranging = false
+  function arrangeCards() {
+    const free = arranging || !!foot
+    panel.classList.toggle('bioFree', free)
+    panel.classList.toggle('bioArranging', arranging)
+    find('.bioEdit').hidden = arranging
+    const modules = foot ?? footModules()
+    const cells = modules.views[arranging ? modules.view : current?.mode === 'EVA' ? 'eva' : 'pied']
+    for (const card of board.querySelectorAll('[data-card]')) {
+      const cell = free && cells[card.dataset.card]
+      card.classList.toggle('bioAway', free && !cell)
+      const place = cell ? cellBox(cell, 0) : {}
+      for (const [side, key] of Object.entries({ left: 'x', top: 'y', width: 'w', height: 'h' }))
+        card.style[side] = cell ? place[key] + '%' : ''
+    }
+  }
+  const editor = moduleEditor({
+    board,
+    bar: find('.bioTools'),
+    readings: footCards,
+    names: footViews,
+    groups: footGroups,
+    origin: footOrigin,
+    top: 0,
+    symbol: icon,
+    host: {
+      saves: true,
+      active: () => arranging,
+      modules: () => (foot ??= footModules()),
+      apply(modules, save) {
+        foot = modules
+        arrangeCards()
+        if (!save) return
+        const text = writeFoot(foot)
+        try {
+          text ? localStorage.setItem(layoutKey, text) : localStorage.removeItem(layoutKey)
+        } catch {
+          stored = false
+        }
+      },
+      done: () => arrange(false)
+    }
+  })
+  let stored = true
+  function arrange(on) {
+    if (arranging === on) return
+    arranging = on
+    if (on) {
+      stored = true
+      foot = { ...(foot ?? footModules()), view: current?.mode === 'EVA' ? 'eva' : 'pied' }
+    } else if (stored) foot = readFoot(localStorage.getItem(layoutKey))
+    editor.draw()
+    if (on) editor.say('Glisse un module pour le déplacer, tire son coin pour l’agrandir.')
+    show()
+  }
+  find('.bioEdit').onclick = () => arrange(true)
+
   const pref = 'lira-deck-personal-auto-' + slot
   let auto = localStorage.getItem(pref) !== 'off',
     dismissedDemo = null,
@@ -216,7 +286,7 @@ export function characterHud(slot) {
   find('.bioClose').onclick = () => preference(false)
   panel.oncancel = (e) => {
     e.preventDefault()
-    preference(false)
+    arranging ? arrange(false) : preference(false)
   }
   find('.bioFull').onclick = () => document.getElementById('full').click()
   find('.bioReset').onclick = suit.reset
@@ -231,6 +301,7 @@ export function characterHud(slot) {
     const enabled = current?.simulation ? current.demoId !== dismissedDemo : auto
     if (!visible || !enabled || document.querySelector('dialog[open]:not(#characterHud)')) {
       if (panel.open) panel.close()
+      arrange(false)
       suit.update(null)
       for (const field of panel.querySelectorAll('b, [data-mission]')) field.textContent = '—'
       setRate(null)
@@ -242,6 +313,7 @@ export function characterHud(slot) {
     if (!panel.open) panel.showModal()
     const eva = current.mode === 'EVA'
     panel.classList.toggle('bioEva', eva)
+    arrangeCards()
     find('.bioMode').textContent = current.mode
     const { posture } = current
     const poses = {
@@ -277,7 +349,7 @@ export function characterHud(slot) {
     }
     // Lieu et contrat viennent du jeu : texte brut, jamais de HTML ni de traduction.
     const { place, contract } = current.mission ?? {}
-    find('.bioMission').hidden = !place && !contract
+    find('.bioMission').hidden = !place && !contract && !panel.classList.contains('bioFree')
     for (const [key, text] of Object.entries({
       place: place || '—',
       title: contract?.title || '—',
