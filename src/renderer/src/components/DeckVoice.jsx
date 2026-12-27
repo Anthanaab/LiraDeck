@@ -1,3 +1,4 @@
+import { micKeyLabel } from '../lib/micKey.js'
 import VoiceEntry from './VoiceEntry.jsx'
 import CommandList from './CommandList.jsx'
 import { withReady } from '../../../shared/readyCommands.js'
@@ -930,7 +931,7 @@ export default function DeckVoice({
             )}
             {enabled && (
               <strong className="text-lira-accent">
-                {stt.globalKey || t('Raccourci à définir dans Réglages → Micro')} · {t('API uniquement')}
+                {micKeyLabel(stt.globalKey, t) || t('Raccourci à définir dans Réglages → Micro')} · {t('API uniquement')}
               </strong>
             )}
           </div>

@@ -159,7 +159,18 @@ const api = {
     onGlobalStatus: (cb) => {
       const fn = (_e, status) => cb(status)
       ipcRenderer.on('stt:globalStatus', fn)
+      ipcRenderer.invoke('stt:globalStatus').then(cb)
       return () => ipcRenderer.removeListener('stt:globalStatus', fn)
+    },
+    // Prochain bouton de joystick pressé, jusqu'à l'arrêt renvoyé.
+    captureStick: (cb) => {
+      const fn = (_e, key) => cb(key)
+      ipcRenderer.on('stt:stick', fn)
+      ipcRenderer.send('stt:captureStick', true)
+      return () => {
+        ipcRenderer.removeListener('stt:stick', fn)
+        ipcRenderer.send('stt:captureStick', false)
+      }
     },
     windowsCheck: () => ipcRenderer.invoke('stt:windowsCheck'),
     windowsMicrophone: () => ipcRenderer.invoke('stt:windowsMicrophone'),

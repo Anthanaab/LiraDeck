@@ -6,6 +6,7 @@ import WindowsVoice from './WindowsVoice.jsx'
 import MicTest, { MicChoice } from './MicTest.jsx'
 import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
+import { micKeyLabel, mouseKey } from '../lib/micKey.js'
 import { samples as shipSamples, shipVoices } from '../../../shared/shipVoice.js'
 import { onWindows } from '../lib/dictation.js'
 
@@ -103,7 +104,7 @@ export default function Settings({ settings, onSave, initial='general', voiceOn,
   }, [])
   const [capturingGlobal, setCapturingGlobal] = useState(false)
   const globalInputRef = useRef(null)
-  const [globalStatus, setGlobalStatus] = useState(null) // { key, ok }
+  const [globalStatus, setGlobalStatus] = useState(null) // { key, ok, plugged }
   const [version, setVersion] = useState('')
   const [updateStatus, setUpdateStatus] = useState(null)
 
@@ -187,6 +188,9 @@ export default function Settings({ settings, onSave, initial='general', voiceOn,
     if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return // touche modificatrice seule
     const main = codeToAccel(e.code, e.key, e.keyCode)
     if (!main) return // touche non supportée comme accélérateur : on attend
+    chooseKey(e, main)
+  }
+  function chooseKey(e, main) {
     const mods = []
     if (e.ctrlKey) mods.push('Control')
     if (e.altKey) mods.push('Alt')
@@ -195,6 +199,26 @@ export default function Settings({ settings, onSave, initial='general', voiceOn,
     set('stt.globalKey', [...mods, main].join('+'))
     setCapturingGlobal(false)
   }
+
+  // Pendant la capture, un bouton de souris ou de joystick convient aussi.
+  useEffect(() => {
+    if (!capturingGlobal) return
+    const onMouse = (e) => {
+      const main = mouseKey(e.button)
+      if (!main) return
+      e.preventDefault()
+      chooseKey(e, main)
+    }
+    window.addEventListener('mousedown', onMouse, true)
+    const release = window.api.stt.captureStick((key) => {
+      set('stt.globalKey', key)
+      setCapturingGlobal(false)
+    })
+    return () => {
+      window.removeEventListener('mousedown', onMouse, true)
+      release()
+    }
+  }, [capturingGlobal])
 
   const windows = draft.voice.engine === 'windows'
 
@@ -276,7 +300,7 @@ export default function Settings({ settings, onSave, initial='general', voiceOn,
             <input
               ref={globalInputRef}
               readOnly
-              value={capturingGlobal ? t('Appuie sur une combinaison…') : draft.stt.globalKey || t('(désactivé)')}
+              value={capturingGlobal ? t('Appuie sur une touche, un bouton de souris ou de joystick…') : micKeyLabel(draft.stt.globalKey, t) || t('(désactivé)')}
               onKeyDown={onCaptureGlobal}
               onBlur={() => setCapturingGlobal(false)}
               className={`input flex-1 ${capturingGlobal ? 'border-lira-accent text-lira-accent' : ''}`}
@@ -291,14 +315,17 @@ export default function Settings({ settings, onSave, initial='general', voiceOn,
             )}
           </div>
           {globalStatus && globalStatus.key && (
-            <p className={`mt-1 text-xs ${globalStatus.ok ? 'text-emerald-400' : 'text-red-400'}`}>
+            <p className={`mt-1 text-xs ${!globalStatus.ok ? 'text-red-400' : globalStatus.plugged ? 'text-emerald-400' : 'text-amber-300'}`}>
               {globalStatus.ok
-                ? t('✓ Raccourci micro « {key} » actif', { key: globalStatus.key })
-                : t("⚠ Échec d'enregistrement de « {key} » — déjà utilisé par une autre appli ? Essaie une autre combinaison.", { key: globalStatus.key })}
+                ? globalStatus.plugged
+                  ? t('✓ Raccourci micro « {key} » actif', { key: micKeyLabel(globalStatus.key, t) })
+                  : t('⚠ « {key} » : appareil débranché. Le raccourci reviendra dès que tu le rebrancheras.', { key: micKeyLabel(globalStatus.key, t) })
+                : t("⚠ Échec d'enregistrement de « {key} » — déjà utilisé par une autre appli ? Essaie une autre combinaison.", { key: micKeyLabel(globalStatus.key, t) })}
             </p>
           )}
           <p className="mt-1 text-xs text-lira-muted">
             {draft.stt.hold ? t('Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.') : t("1er appui = démarre l'écoute, 2e appui = termine. Fonctionne partout, même quand le jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant).")}{' '}
+            {t('Clic molette, boutons latéraux de la souris, joystick et manette conviennent aussi. Le jeu reçoit toujours ce bouton : choisis-en un qu’il n’utilise pas.')}{' '}
             {t('Si tu lances Star Citizen en administrateur, lance aussi Lira Deck en administrateur.')}
           </p>
         </Field>

@@ -1,3 +1,4 @@
+import { micKeyLabel } from '../lib/micKey.js'
 import { useMemo, useState } from 'react'
 import { actionName, moreActions, moreGroups, readyActions, readyPhrases, suggestedAction } from '../../../shared/readyCommands.js'
 import { micButton } from '../lib/micButton.js'
@@ -79,7 +80,7 @@ export default function CommandList({
           <small>
             {!micReady(stt)
               ? t('Choisis d’abord comment Lira Deck reconnaît ta voix.')
-              : micLabel(stt, t) + ' · ' + (stt.globalKey || t('aucune touche micro choisie'))}
+              : micLabel(stt, t) + ' · ' + (micKeyLabel(stt.globalKey, t) || t('aucune touche micro choisie'))}
           </small>
         </div>
         {!micReady(stt) && (

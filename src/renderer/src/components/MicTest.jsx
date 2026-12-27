@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import MicMeter from './MicMeter.jsx'
 import { Field } from './settingsUI.jsx'
 import { useT } from '../lib/i18n.js'
+import { micKeyLabel } from '../lib/micKey.js'
 import { micSample } from '../../../shared/shipVoice.js'
 import { readyActions, readyPhrases } from '../../../shared/readyCommands.js'
 import { readReady } from '../lib/copilot.js'
@@ -235,8 +236,8 @@ export default function MicTest({ stt, voice, language, capturing, voiceOn, onCo
         {!stt.globalKey
           ? t('Clique sur « Parler » et dis une phrase. Choisis une touche micro ci-dessous pour l’essayer aussi.')
           : stt.hold
-            ? t('Maintiens « {key} » ou clique sur « Parler », dis une phrase, puis relâche. Rien n’est envoyé au jeu.', { key: stt.globalKey })
-            : t('Appuie sur « {key} » ou clique sur « Parler », dis une phrase, puis appuie de nouveau. Rien n’est envoyé au jeu.', { key: stt.globalKey })}
+            ? t('Maintiens « {key} » ou clique sur « Parler », dis une phrase, puis relâche. Rien n’est envoyé au jeu.', { key: micKeyLabel(stt.globalKey, t) })
+            : t('Appuie sur « {key} » ou clique sur « Parler », dis une phrase, puis appuie de nouveau. Rien n’est envoyé au jeu.', { key: micKeyLabel(stt.globalKey, t) })}
       </p>
     </Field>
   )
