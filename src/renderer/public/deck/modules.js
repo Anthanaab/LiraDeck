@@ -35,7 +35,22 @@ const sizes = {
   29: [3, 3, 2, 2],
   5: [3, 3, 2, 2],
   6: [3, 3, 2, 2],
-  [commands]: [6, 2, 3, 2]
+  [commands]: [6, 2, 3, 2],
+  // Cartes de l’écran à pied (foot.js).
+  pulse: [4, 2, 2, 2],
+  health: [4, 2, 2, 2],
+  oxygen: [4, 2, 2, 2],
+  water: [2, 2, 2, 2],
+  food: [2, 2, 2, 2],
+  temperature: [4, 2, 2, 2],
+  intoxication: [4, 2, 2, 2],
+  figure: [4, 6, 2, 3],
+  mission: [6, 1, 4, 1],
+  breathable: [3, 1, 2, 1],
+  outside: [2, 1, 2, 1],
+  pressure: [2, 1, 2, 1],
+  gravity: [2, 1, 2, 1],
+  radiation: [3, 1, 2, 1]
 }
 // Liste d’ajout, par thème. Un écran absent d’ici serait introuvable : un test le vérifie.
 export const moduleGroups = {
@@ -139,7 +154,7 @@ export function inside(id, want) {
 // Chaque changement rend de nouveaux modules, ou la vue où la place manque.
 export function moveModule(modules, view, id, want) {
   const next = structuredClone(modules)
-  for (const name of modules.pins.includes(id) ? Object.keys(flightViews) : [view]) {
+  for (const name of modules.pins.includes(id) ? Object.keys(modules.views) : [view]) {
     const placed = putModule(next.views[name], id, inside(id, want), next.pins)
     if (!placed) return { full: name }
     next.views[name] = placed
@@ -156,7 +171,7 @@ export function addModule(modules, view, id) {
 }
 export function removeModule(modules, view, id) {
   const next = structuredClone(modules)
-  for (const name of modules.pins.includes(id) ? Object.keys(flightViews) : [view]) delete next.views[name][id]
+  for (const name of modules.pins.includes(id) ? Object.keys(modules.views) : [view]) delete next.views[name][id]
   next.pins = next.pins.filter((pin) => pin !== id)
   return next
 }
@@ -170,9 +185,9 @@ export function pinModule(modules, view, id) {
   return moveModule(next, view, id, modules.views[view][id])
 }
 // Les modules épinglés gardent leur place, sauf si la disposition d’origine ne peut pas les accueillir.
-export function resetView(modules, view) {
+export function resetView(modules, view, origin = originalViews()) {
   const next = structuredClone(modules)
-  let fresh = originalViews()[view]
+  let fresh = origin[view]
   for (const id of modules.pins) {
     const kept = modules.views[view][id]
     if (!kept) continue
@@ -184,26 +199,21 @@ export function resetView(modules, view) {
   next.views[view] = fresh
   return next
 }
-export const resetModules = (modules) => ({
-  ...originalModules(),
-  view: modules.view,
-  lock: modules.lock,
-  looks: modules.looks
-})
+export const resetModules = (modules, views = originalViews()) => ({ ...modules, pins: [], views })
 
-// Cases vers pourcentages, sous la ligne d’alerte.
+// Cases vers pourcentages, sous la ligne d’alerte. L’écran à pied n’a pas cette ligne : `top` y vaut 0.
 const gapX = 0.8
 const gapY = 1.4
-const top = 9.6
+const under = 9.6
 const stepX = (100 + gapX) / cols
-const stepY = (100 - top + gapY) / rows
-export const cellBox = (b) => ({
+const stepY = (top) => (100 - top + gapY) / rows
+export const cellBox = (b, top = under) => ({
   x: b.x * stepX,
-  y: top + b.y * stepY,
+  y: top + b.y * stepY(top),
   w: b.w * stepX - gapX,
-  h: b.h * stepY - gapY
+  h: b.h * stepY(top) - gapY
 })
-export const cellsMoved = (dx, dy) => [Math.round(dx / stepX), Math.round(dy / stepY)]
+export const cellsMoved = (dx, dy, top = under) => [Math.round(dx / stepX), Math.round(dy / stepY(top))]
 
 // Les commandes de la page et la roue se partagent le module « Commandes ».
 function keyBoxes(area, count) {
@@ -291,16 +301,13 @@ export function adoptScreens(detail) {
   }
 }
 
-// Contenu importé ou reçu : tout ce qui n’est pas une disposition valable est refusé.
-export function checkedModules(value, known, cleanLook) {
-  const fail = () => {
-    throw Error('Disposition invalide')
-  }
-  const ids = new Set([commands])
-  for (let source = 0; source < known; source++) if (isModule(source)) ids.add(String(source))
+const fail = () => {
+  throw Error('Disposition invalide')
+}
+export function checkedViews(value, names, ids) {
   const views = {}
-  for (const name of Object.keys(flightViews)) {
-    const view = value.views?.[name]
+  for (const name of names) {
+    const view = value?.[name]
     if (!view || typeof view !== 'object') fail()
     views[name] = {}
     const placed = []
@@ -313,6 +320,13 @@ export function checkedModules(value, known, cleanLook) {
       views[name][id] = clean
     }
   }
+  return views
+}
+// Contenu importé ou reçu : tout ce qui n’est pas une disposition valable est refusé.
+export function checkedModules(value, known, cleanLook) {
+  const ids = new Set([commands])
+  for (let source = 0; source < known; source++) if (isModule(source)) ids.add(String(source))
+  const views = checkedViews(value.views, Object.keys(flightViews), ids)
   const looks = {}
   for (const [id, screen] of Object.entries(value.looks ?? {})) {
     if (String(screen?.source) !== id) fail()

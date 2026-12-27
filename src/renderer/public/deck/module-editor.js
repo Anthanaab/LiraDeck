@@ -23,10 +23,21 @@ const button = (parent, text, run) => {
 }
 
 // Déplacer, agrandir, épingler, ajouter et retirer les modules d’une page. Sert dans le
-// cockpit comme dans le Studio : `host` dit quoi modifier et comment l’enregistrer.
-export function moduleEditor({ board, bar, readings, host }) {
+// cockpit, dans le Studio et sur l’écran à pied : `host` dit quoi modifier et comment
+// l’enregistrer. Les options suivantes ne servent qu’à l’écran à pied.
+export function moduleEditor({
+  board,
+  bar,
+  readings,
+  host,
+  names = flightViews,
+  groups = { Touches: [commands], ...moduleGroups },
+  origin,
+  top,
+  symbol = icon
+}) {
   const layer = document.createElement('div')
-  layer.id = 'modLayer'
+  layer.className = 'modLayer'
   layer.hidden = true
   board.append(layer)
 
@@ -68,7 +79,7 @@ export function moduleEditor({ board, bar, readings, host }) {
     draw()
   }
 
-  for (const [name, title] of Object.entries(flightViews)) {
+  for (const [name, title] of Object.entries(names)) {
     button(tabs, title, () => {
       picked = null
       say()
@@ -88,11 +99,11 @@ export function moduleEditor({ board, bar, readings, host }) {
     draw()
   })
   button(tools, 'Disposition d’origine', () => {
-    commit(resetView(now(), view()))
+    commit(resetView(now(), view(), origin?.()))
     say('Cette vue a retrouvé sa disposition d’origine. Les modules épinglés restent en place.')
   })
   button(tools, 'Tout remettre à zéro', () => {
-    commit(resetModules(now()))
+    commit(resetModules(now(), origin?.()))
     say('Toutes les vues ont retrouvé leur disposition d’origine.')
   })
   const done = button(tools, 'Terminé', () => host.done())
@@ -135,7 +146,7 @@ export function moduleEditor({ board, bar, readings, host }) {
     const bubble = document.createElement('div')
     bubble.className = 'modActions'
     button(bubble, '', () => toggle(id))
-    if (id !== commands) button(bubble, 'Changer', () => host.change(Number(id)))
+    if (host.change && id !== commands) button(bubble, 'Changer', () => host.change(Number(id)))
     button(bubble, 'Retirer', () => drop(id))
     const corner = document.createElement('i')
     corner.className = 'modGrip'
@@ -163,7 +174,8 @@ export function moduleEditor({ board, bar, readings, host }) {
       const area = board.getBoundingClientRect()
       const [dx, dy] = cellsMoved(
         ((event.clientX - drag.x) * 100) / area.width,
-        ((event.clientY - drag.y) * 100) / area.height
+        ((event.clientY - drag.y) * 100) / area.height,
+        top
       )
       const start = drag.from.views[drag.from.view][id]
       const want = drag.size
@@ -220,7 +232,7 @@ export function moduleEditor({ board, bar, readings, host }) {
     for (const el of layer.children) {
       const cell = cells[el.dataset.module]
       if (!cell) continue
-      const { x, y, w, h } = cellBox(cell)
+      const { x, y, w, h } = cellBox(cell, top)
       Object.assign(el.style, { left: x + '%', top: y + '%', width: w + '%', height: h + '%' })
     }
   }
@@ -264,13 +276,17 @@ export function moduleEditor({ board, bar, readings, host }) {
       box.append(label)
       for (const id of ids) {
         const el = button(box, '', () => put(String(id)))
-        el.innerHTML = icon(id === commands ? 'system' : readings[id][1])
+        el.innerHTML = symbol(id === commands ? 'system' : readings[id][1])
         el.append(nameOf(id))
       }
       palette.append(box)
     }
-    if (!cells[commands]) group('Touches', [commands])
-    for (const [title, ids] of Object.entries(moduleGroups)) group(title, ids.filter((id) => !cells[id]))
+    for (const [title, ids] of Object.entries(groups)) group(title, ids.filter((id) => !cells[id]))
+    if (!palette.children.length) {
+      const empty = document.createElement('small')
+      empty.textContent = 'Tous les modules sont déjà dans cette vue.'
+      palette.append(empty)
+    }
   }
   return { draw, say }
 }

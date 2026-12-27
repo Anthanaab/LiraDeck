@@ -514,6 +514,13 @@ export const TEXTS = {
   'O₂ sanguin': 'Blood O₂',
   'Temp. corporelle': 'Body temp.',
   Hydratation: 'Hydration',
+  'Lieu et contrat': 'Place and contract',
+  'Vue à pied': 'On-foot view',
+  'Vue EVA': 'EVA view',
+  Environnement: 'Environment',
+  'Déplacer, agrandir, retirer ou ajouter les cartes de cet écran':
+    'Move, resize, remove or add the cards on this screen',
+  'Tous les modules sont déjà dans cette vue.': 'Every module is already in this view.',
   'Tracé simulé': 'Simulated trace',
   'Tracé indisponible': 'Trace unavailable',
   'HUD personnage': 'Character HUD',

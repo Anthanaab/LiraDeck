@@ -393,6 +393,8 @@ En démonstration, **Cockpit** ou **Échap** ferme le HUD sur ce poste pour cet 
 
 En jeu, **Cockpit** ou **Échap** suspend la vue automatique sur ce poste. Appuie sur **Personnage** lorsque tu es à pied ou en EVA pour la rétablir. Cette préférence est mémorisée séparément pour chaque fenêtre. Les postes peuvent ainsi avoir des vues différentes. Lira conserve la disposition du cockpit, mais efface les valeurs du vaisseau que le jeu cesse de transmettre.
 
+**Modifier**, en haut de cet écran, permet de le ranger à ton goût. Glisse une carte pour la déplacer, tire son coin pour l’agrandir, ou touche-la pour **Retirer** ou **Épingler**. **Ajouter un module** remet une carte retirée. **Vue à pied** et **Vue EVA** ont chacune leur disposition ; une carte épinglée garde la même place dans les deux. **Annuler** revient en arrière et **Tout remettre à zéro** rend l’écran d’origine. Chaque changement est enregistré aussitôt, séparément pour chaque fenêtre, sans changer le tableau de vol. **Terminé** ou **Échap** quitte le rangement. En démonstration, tu peux le faire sans lancer le jeu.
+
 Le jeu transmet uniquement la fréquence cardiaque. **Tracé simulé** illustre 3,2 secondes au rythme actuel, avec un pic par seconde à 60 BPM et deux à 120. Le cœur et la lueur du torse battent au même rythme. À zéro, le chiffre reste visible et la courbe disparaît. Sans mesure, le pouls affiche un tiret.
 
 **VFX** permet de figer ces effets sur le poste tout en suivant les chiffres. La réduction des animations du système est prioritaire. Tu peux toujours faire tourner la silhouette manuellement.

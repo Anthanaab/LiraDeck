@@ -150,6 +150,13 @@
 #characterHud .bioFull {
   padding: 0 0.7em;
 }
+/* Sans retouche du joueur, ces deux conteneurs ne comptent pas dans la grille. */
+.bioBoard {
+  display: contents;
+}
+.bioTools[hidden] {
+  display: none;
+}
 .bioGrid {
   display: grid;
   min-height: 0;
@@ -949,5 +956,205 @@
   }
   .bioTurn {
     bottom: 0;
+  }
+}
+
+/* Disposition du joueur : chaque carte est posée librement (foot.js) et règle ses textes sur sa taille. */
+#characterHud[open].bioFree {
+  grid-template-rows: auto minmax(314px, 1fr);
+  gap: 1.7vmin;
+  &.bioArranging {
+    grid-template-rows: auto auto minmax(314px, 1fr);
+  }
+  & .bioBoard {
+    display: block;
+    position: relative;
+    min-height: 0;
+    /* La liste d’ajout passe devant les cadres de rangement. */
+    isolation: isolate;
+  }
+  & :is(.bioGrid, .bioStack, .bioSupplies, .bioEnv) {
+    display: contents;
+    &:before,
+    &:after {
+      content: none;
+    }
+  }
+  & [data-card] {
+    position: absolute;
+    place-self: auto;
+    margin: 0;
+    transform: none;
+    container-type: size;
+    z-index: 1;
+    &.bioAway {
+      display: none;
+    }
+  }
+  & .bioFigure {
+    z-index: 0;
+  }
+  & :is(.bioStat, .bioEnv > div, .bioMission) {
+    border: 1px solid color-mix(in srgb, var(--c) 29%, #102139);
+    border-radius: 8px;
+    background: linear-gradient(
+      116deg,
+      color-mix(in srgb, var(--c) 11%, #071121) 0%,
+      #091424e8 61%,
+      color-mix(in srgb, var(--c) 5%, #061122) 100%
+    );
+    &:after {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 6%;
+      width: 21%;
+      height: 2px;
+      background: var(--c);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--c) 65%, transparent);
+    }
+  }
+
+  /* Constantes */
+  & .bioStat {
+    align-items: stretch;
+    padding: clamp(5px, 1.3vmin, 24px) clamp(8px, 1.5vmin, 30px);
+    gap: clamp(3px, 1vmin, 16px);
+  }
+  & .bioRow {
+    flex-direction: row;
+  }
+  & .bioLabel {
+    gap: 0.5em;
+    font-size: clamp(9px, min(13cqh, 5.4cqw), 34px);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  & .bioValue b {
+    font-size: clamp(18px, min(38cqh, 16cqw), 150px);
+  }
+  & .bioValue small {
+    font-size: clamp(9px, min(14cqh, 6cqw), 40px);
+  }
+  & .bioLegend {
+    font-size: clamp(8px, min(9cqh, 4.4cqw), 20px);
+  }
+  & .bioMeter {
+    height: clamp(6px, 14cqh, 46px);
+  }
+  & .bioToxin i {
+    height: clamp(6px, 11cqh, 34px);
+  }
+  & [data-id='pulse'] .bioValue b {
+    font-size: clamp(18px, min(27cqh, 16cqw), 120px);
+  }
+  @container (max-aspect-ratio: 19 / 10) {
+    .bioRow {
+      flex-direction: column;
+      gap: 2cqh;
+    }
+    .bioLabel {
+      font-size: clamp(9px, min(11cqh, 8cqw), 34px);
+    }
+    .bioValue b {
+      font-size: clamp(18px, min(27cqh, 26cqw), 150px);
+    }
+    .bioValue small {
+      font-size: clamp(9px, min(11cqh, 9cqw), 40px);
+    }
+  }
+  & :is([data-id='water'], [data-id='food']) {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  & .bioDial {
+    width: min(88cqw, 88cqh);
+    & .bioValue b {
+      font-size: min(23cqw, 23cqh);
+    }
+    & .bioValue small {
+      font-size: min(10cqw, 10cqh);
+    }
+  }
+
+  /* Environnement */
+  & .bioEnv > div {
+    justify-content: flex-start;
+    gap: clamp(5px, 4cqw, 20px);
+    padding: 0 clamp(6px, 1vw, 24px);
+    & .bioIcon {
+      width: min(46cqh, 17cqw);
+      height: min(46cqh, 17cqw);
+    }
+    & > div {
+      font-size: clamp(8px, min(17cqh, 7cqw), 30px);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    & b {
+      font-size: clamp(12px, min(36cqh, 13cqw), 80px);
+    }
+  }
+
+  /* Lieu et contrat */
+  & .bioMission {
+    --c: #74def9;
+    padding: 0 clamp(8px, 1.4vw, 30px);
+    font-size: clamp(11px, min(2vmin, 1.34vw), 32px);
+  }
+  @container (max-width: 45vw) {
+    .bioMission > div > :is(small, span) {
+      display: none;
+    }
+    .bioMission > em {
+      font-size: 0.9em;
+    }
+  }
+
+  /* Silhouette */
+  & .bioFigure {
+    /* La silhouette garde ses pieds sur le socle, même dans une carte étroite. */
+    --tall: min(90cqh, 130cqw);
+    --head: calc(44cqh - var(--tall) / 2);
+    & canvas {
+      top: var(--head);
+      height: var(--tall);
+    }
+    & .bioBeam {
+      bottom: calc(100cqh - var(--head) - 0.985 * var(--tall));
+    }
+    & .bioScanner {
+      width: min(104cqw, 88cqh);
+    }
+    & .bioBase {
+      top: calc(var(--head) + 0.985 * var(--tall));
+      bottom: auto;
+      width: min(75cqw, 58cqh);
+      height: min(12cqh, 18cqw);
+      transform: translateY(-50%);
+    }
+    & .bioTurn {
+      bottom: 0;
+    }
+  }
+}
+#characterHud .modActions button {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 9px;
+  color: #eafaff;
+  background: #0b1824;
+  font: 600 13px var(--pilot-type);
+  letter-spacing: 0;
+  text-transform: none;
+}
+#characterHud .bioTools button {
+  letter-spacing: 0;
+  text-transform: none;
+}
+@media (max-width: 900px) {
+  .bioEdit span {
+    display: none;
   }
 }

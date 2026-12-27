@@ -585,7 +585,7 @@ html[data-theme] header #viewChip {
 .pilotDeck:not(.immersed) main:has(> #modBar:not([hidden])) {
   grid-template-rows: auto auto minmax(270px, 1fr);
 }
-#modBar {
+:is(#modBar, .bioTools) {
   position: relative;
   z-index: 5;
   display: flex;
@@ -664,7 +664,7 @@ html[data-theme] header #viewChip {
     font-size: 13px;
   }
 }
-#modLayer {
+.modLayer {
   position: absolute;
   z-index: 200;
   inset: 0;
@@ -1129,7 +1129,7 @@ body.underMissile:before {
 }
 
 /* Lieu et contrat sur l’écran à pied. */
-#characterHud[open]:has(.bioMission:not([hidden])) {
+#characterHud[open]:not(.bioFree):has(.bioMission:not([hidden])) {
   grid-template-rows: auto auto minmax(270px, 1fr) auto;
   gap: 1.7vmin;
 }
@@ -1167,7 +1167,7 @@ body.underMissile:before {
   font-style: normal;
 }
 @media (max-width: 640px) and (orientation: portrait) {
-  #characterHud[open]:has(.bioMission:not([hidden])) {
+  #characterHud[open]:not(.bioFree):has(.bioMission:not([hidden])) {
     grid-template-rows: auto auto minmax(575px, 1fr) auto;
   }
   .bioMission {
@@ -1642,7 +1642,7 @@ html[data-theme] #board[data-tableau] .telemetryPlot :is(span, b, small, button,
 }
 
 /* Liste d’ajout des modules, rangée par thème */
-#modBar .modPalette button {
+:is(#modBar, .bioTools) .modPalette button {
   display: flex;
   align-items: center;
   gap: 8px;
