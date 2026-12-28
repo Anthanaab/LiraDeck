@@ -44,14 +44,22 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
   const [category, setCategory] = useState('personal')
   const [ships, setShips] = useState(false)
   const [panel, setPanel] = useState(false) // réglages de l’écran
+  // Écran hors du vaisseau ouvert à la place du cockpit : « pied », « eva » ou rien.
+  const [foot, setFoot] = useState(request.foot || null)
   const [peek, setPeek] = useState(0)
   const resume = useRef(null) // catégorie à rouvrir après un changement de poste
+  const wanted = useRef(null) // profil à ouvrir en quittant l’écran à pied
   function closeShips() {
     dialog.current.querySelector('.rigControls').open = false
   }
   function openLibrary(tab) {
     closeShips()
     setPanel(false)
+    if (foot)
+      return leave(() => {
+        resume.current = tab
+        setFoot(null)
+      })
     send('library', { tab })
   }
   function libraryButton(tab, label) {
@@ -81,6 +89,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
       return
     }
     setTarget(request)
+    setFoot(request.foot || null)
     setSlot(request.slot)
     setVersion((n) => n + 1)
   }, [request])
@@ -99,7 +108,8 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
   const [version, setVersion] = useState(0)
   const current = screens[slot - 1]
   useEffect(() => setShown(-1), [slot, version])
-  const previewing = !!draft || mode !== 'edit'
+  // L’écran à pied n’envoie rien au cockpit ouvert : ses commandes restent actives.
+  const previewing = !foot && (!!draft || mode !== 'edit')
   useEffect(() => {
     if (!previewing) return
     const refresh = () => window.api.starCitizen.studioEdit(slot)
@@ -177,6 +187,12 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
         setNotice(t('Copié. Choisis un autre cockpit, puis Coller.'))
         return
       }
+      if (data?.type === 'studio-foot') {
+        setFoot(data.view)
+        setDraft(data.draft ? {} : null)
+        setNotice(data.notice)
+        return
+      }
       if (data?.type !== 'studio-state') return
       setDraft(data.draft || null)
       setShown(data.shown)
@@ -214,7 +230,11 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
   function leave(next) {
     if (
       draft &&
-      !window.confirm(t('Quitter l’aperçu et conserver le brouillon local du cockpit {slot} ?', { slot }))
+      !window.confirm(
+        foot
+          ? t('Quitter sans enregistrer les changements de cet écran ?')
+          : t('Quitter l’aperçu et conserver le brouillon local du cockpit {slot} ?', { slot })
+      )
     )
       return
     send('discard')
@@ -223,6 +243,17 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
     setDraft(null)
     setNotice('')
     next()
+  }
+  function choose(value) {
+    if (value === 'pied' || value === 'eva') {
+      if (foot) send('view', { view: value })
+      else leave(() => setFoot(value))
+    } else if (foot)
+      leave(() => {
+        wanted.current = Number(value)
+        setFoot(null)
+      })
+    else if (!draft || confirm(t('Remplacer le brouillon par ce profil ?'))) send('profile', { index: Number(value) })
   }
   function display(key, value) {
     try {
@@ -278,6 +309,8 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
             ? t('Cockpit {slot} · réglages enregistrés immédiatement', { slot })
             : mode === 'test'
               ? t('Test local · aucun envoi au jeu')
+              : draft && foot
+                ? t('Changements à enregistrer')
               : draft
                 ? t('Aperçu en direct · commandes suspendues')
                 : '')}
@@ -341,23 +374,26 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
               <select
                 aria-label={t('Profil du cockpit')}
                 disabled={!editing}
-                value={draft?.active ?? (current.book.entries[shown] ? shown : current.book.active)}
-                onChange={(e) => {
-                  if (!draft || confirm(t('Remplacer le brouillon par ce profil ?')))
-                    send('profile', { index: Number(e.target.value) })
-                }}
+                value={foot ?? draft?.active ?? (current.book.entries[shown] ? shown : current.book.active)}
+                onChange={(e) => choose(e.target.value)}
               >
-                {current.book.entries.map((entry, i) => (
-                  <option key={i} value={i}>
-                    {t.deckName(entry.name)}
-                  </option>
-                ))}
+                <optgroup label={t('Dans le vaisseau')}>
+                  {current.book.entries.map((entry, i) => (
+                    <option key={i} value={i}>
+                      {t.deckName(entry.name)}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label={t('Hors du vaisseau')}>
+                  <option value="pied">{t('À pied')}</option>
+                  <option value="eva">{t('EVA')}</option>
+                </optgroup>
               </select>
             )}
           </>
         )}
-        <span className="studioSource" data-live={inGame && mode !== 'test'}>
-          {inGame && mode !== 'test'
+        <span className="studioSource" data-live={inGame && !foot && mode !== 'test'}>
+          {inGame && !foot && mode !== 'test'
             ? t('Connecté au jeu') + (liveModel ? ' · ' + liveModel : '')
             : t('Démonstration')}
         </span>
@@ -412,13 +448,13 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
               />
             </div>
             {status}
-            {editing && (
+            {editing && !foot && (
               <>
                 <button onClick={() => send('compose')}>{t('Composer')}</button>
                 <button onClick={() => send('test')}>{t('Tester')}</button>
               </>
             )}
-            <div className="studioScreen">
+            <div className="studioScreen" hidden={!!foot}>
               <button
                 aria-expanded={panel}
                 aria-pressed={libraryOpen && category === 'display'}
@@ -601,6 +637,9 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
             ref={frame}
             onLoad={() => {
               loadContext()
+              if (foot) return send('view', { view: foot })
+              if (wanted.current !== null) send('profile', { index: wanted.current })
+              wanted.current = null
               if (resume.current) send('library', { tab: resume.current })
               resume.current = null
               // Demandé depuis « Mes tableaux » : ouvrir ce tableau, même s’il n’est pas affiché.
@@ -608,9 +647,9 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
               if (target?.slot === slot && Number.isInteger(target.index)) send('select', target)
               if (clipboard.current) send('pasteReady', { value: clipboard.current })
             }}
-            key={slot + '-' + version}
-            title={t('Éditeur du cockpit')}
-            src={'./deck/index.html?studio=1&slot=' + slot}
+            key={slot + '-' + version + (foot ? '-pied' : '')}
+            title={foot ? t('Éditeur de l’écran à pied') : t('Éditeur du cockpit')}
+            src={(foot ? './deck/foot.html?slot=' : './deck/index.html?studio=1&slot=') + slot}
           />
         </>
       )}

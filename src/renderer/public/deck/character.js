@@ -93,7 +93,9 @@ function scanner() {
 }
 
 // Ce dialogue appartient uniquement à la fenêtre locale. Le profil de vol n'est pas modifié.
-export function characterHud(slot) {
+// `atelier` : même écran dans le Studio (foot-studio.js), sans jeu ni bouton de fenêtre. Les
+// retouches lui sont rendues au lieu d’être enregistrées ; `still` en fait une image fixe.
+export function characterHud(slot, atelier) {
   const panel = document.createElement('dialog')
   panel.id = 'characterHud'
   panel.setAttribute('aria-label', 'HUD personnage')
@@ -101,7 +103,8 @@ export function characterHud(slot) {
   launch.hidden = true
   launch.textContent = 'Personnage'
   const status = document.getElementById('commandStatus')
-  status.after(launch)
+  status?.after(launch)
+  panel.classList.toggle('bioAtelier', !!atelier)
   panel.innerHTML =
     '<div class="bioTop"><strong><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2 34 23 18 33 2 23Z M18 12 26 22 18 27 10 22Z M18 19V33"/></svg>LIRA <em>DECK</em></strong>' +
     '<div class="bioContext">' +
@@ -189,7 +192,7 @@ export function characterHud(slot) {
   const vfx = find('.bioVfx')
   let motion = localStorage.getItem(effectKey) !== 'off'
   function applyMotion() {
-    const enabled = motion && !reduced.matches
+    const enabled = motion && !reduced.matches && !atelier?.still
     vfx.disabled = reduced.matches
     vfx.setAttribute('aria-pressed', String(enabled))
     vfx.title = reduced.matches ? 'Animations réduites dans le système' : 'Effets animés'
@@ -237,14 +240,16 @@ export function characterHud(slot) {
     top: 0,
     symbol: icon,
     host: {
-      saves: true,
+      saves: !atelier,
+      undo: true,
       active: () => arranging,
       modules: () => (foot ??= footModules()),
       apply(modules, save) {
         foot = modules
         arrangeCards()
+        const text = save && writeFoot(foot)
+        if (atelier) return atelier.edited(foot.view, text)
         if (!save) return
-        const text = writeFoot(foot)
         try {
           text ? localStorage.setItem(layoutKey, text) : localStorage.removeItem(layoutKey)
         } catch {
@@ -267,6 +272,12 @@ export function characterHud(slot) {
     show()
   }
   find('.bioEdit').onclick = () => arrange(true)
+  // Disposition enregistrée depuis le Studio ou une autre fenêtre.
+  window.addEventListener('storage', (event) => {
+    if (event.key !== layoutKey || arranging) return
+    foot = readFoot(event.newValue)
+    if (panel.open) show()
+  })
 
   const emotes = emoteCard(find('.bioEmotes'), {
     async send(value) {
@@ -302,7 +313,7 @@ export function characterHud(slot) {
     e.preventDefault()
     arranging ? arrange(false) : preference(false)
   }
-  find('.bioFull').onclick = () => document.getElementById('full').click()
+  find('.bioFull').onclick = () => document.getElementById('full')?.click()
   find('.bioReset').onclick = suit.reset
   panel.addEventListener('close', () => {
     if (!panel.open) suit.update(null)
@@ -311,7 +322,7 @@ export function characterHud(slot) {
   function show() {
     const visible = current && !suspended
     launch.hidden = !visible
-    status.hidden = !!visible
+    if (status) status.hidden = !!visible
     const enabled = current?.simulation ? current.demoId !== dismissedDemo : auto
     if (!visible || !enabled || document.querySelector('dialog[open]:not(#characterHud)')) {
       if (panel.open) panel.close()
@@ -325,7 +336,7 @@ export function characterHud(slot) {
       for (const bar of panel.querySelectorAll('.bioToxin i')) bar.classList.remove('on')
       return
     }
-    if (!panel.open) panel.showModal()
+    if (!panel.open) atelier ? panel.show() : panel.showModal()
     const eva = current.mode === 'EVA'
     panel.classList.toggle('bioEva', eva)
     arrangeCards()
@@ -412,8 +423,8 @@ export function characterHud(slot) {
           demoId: data.characterDemoId
         }
       : null
-    if (current) expiry = setTimeout(() => update(null), Math.max(0, 2000 - (data.frameAge || 0)))
+    if (current && !atelier) expiry = setTimeout(() => update(null), Math.max(0, 2000 - (data.frameAge || 0)))
     show()
   }
-  return update
+  return atelier ? { update, arrange } : update
 }

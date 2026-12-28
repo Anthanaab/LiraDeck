@@ -40,7 +40,7 @@
 .boardGrid > article > div:last-child {
   padding: 14px 18px 16px;
 }
-.boardGrid h2 {
+.boardGrid :is(h2, h3) {
   font-size: 17px;
   font-weight: 650;
 }
@@ -51,6 +51,30 @@
 .boardGrid p b {
   color: var(--studio-cyan);
   font-weight: 500;
+}
+.footBoards {
+  margin-top: 40px;
+}
+.footBoards .work-head h2 {
+  font-size: 20px;
+  font-weight: 650;
+}
+.footBoards .work-head .input {
+  width: auto;
+}
+.footStage {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: #030812;
+}
+.footStage iframe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1280px;
+  height: 720px;
+  border: 0;
+  transform-origin: 0 0;
 }
 .boardGrid .catalogMap {
   aspect-ratio: 1.78;

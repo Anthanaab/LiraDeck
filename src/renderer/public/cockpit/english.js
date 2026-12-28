@@ -573,6 +573,7 @@ export const TEXTS = {
   'Ça sent mauvais': 'Smells bad',
   'Vue à pied': 'On-foot view',
   'Vue EVA': 'EVA view',
+  'Disposition enregistrée.': 'Layout saved.',
   Environnement: 'Environment',
   'Déplacer, agrandir, retirer ou ajouter les cartes de cet écran':
     'Move, resize, remove or add the cards on this screen',

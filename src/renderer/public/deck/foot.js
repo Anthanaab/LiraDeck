@@ -73,3 +73,23 @@ export function writeFoot({ pins, views }) {
   )
   return same && !pins.length ? null : JSON.stringify({ pins, views })
 }
+
+// Valeurs d’exemple du Studio, les mêmes que la démonstration du jeu : un test les compare.
+export function footSample(view) {
+  const eva = view === 'eva'
+  return {
+    mode: eva ? 'EVA' : 'À pied',
+    health: 94,
+    oxygen: eva ? 95 : 98,
+    food: 72,
+    water: 63,
+    temperature: 36.8,
+    pulse: eva ? 92 : 76,
+    gravity: eva ? 0 : 0.96,
+    pressure: eva ? 0 : 1.01,
+    intoxication: 0,
+    outside: eva ? -84 : 18.4,
+    radiation: 0,
+    breathable: !eva
+  }
+}
