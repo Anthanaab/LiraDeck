@@ -458,6 +458,18 @@ const fleetServer = require('node:http').createServer((request, response) => {
     await emotes.getByRole('button', { name: 'Faire coucou' }).waitFor()
     assert.deepEqual(await emotes.locator('.emoteTabs button').allTextContents(), ['Saluts', 'Gestes', 'Autres'])
     await shot('a-pied')
+    // L’hologramme tient dans sa carte et laisse les boutons dégagés, d’origine comme déplacé.
+    const holoFits = () =>
+      deck.evaluate(() => {
+        const box = (name) => document.querySelector('#characterHud ' + name).getBoundingClientRect()
+        const card = box('.bioFigure')
+        const floor = box('.bioTurn').top
+        return ['.bioScanner', '.bioBase', '.bioFigure canvas'].filter((name) => {
+          const b = box(name)
+          return b.left < card.left - 1 || b.right > card.right + 1 || b.top < card.top - 1 || b.bottom > floor + 1
+        })
+      })
+    assert.deepEqual(await holoFits(), [])
     await deck.evaluate(() => document.querySelector('.emoteKeys button').click())
     await deck.waitForTimeout(300)
     assert.deepEqual(taps, ['v_lights'])
@@ -497,6 +509,7 @@ const fleetServer = require('node:http').createServer((request, response) => {
     const placed = await foot.locator('[data-card="pulse"]').boundingBox()
     assert(placed.x > from.x + from.width)
     await shot('a-pied-modifie')
+    assert.deepEqual(await holoFits(), [])
     // Remonter à bord pendant une modification ferme l’éditeur et garde la disposition.
     const footKept = await footKey()
     await foot.getByRole('button', { name: 'Modifier', exact: true }).click()

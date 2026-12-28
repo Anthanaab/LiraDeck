@@ -565,6 +565,14 @@
   min-height: 0;
   --ring: #32e7ff;
   --mist: #008cff;
+  /* Tout l’hologramme se règle sur la taille de sa carte : cercles, silhouette et socle
+     tiennent au-dessus des boutons, sans passer derrière les cartes voisines. */
+  container-type: size;
+  --button: clamp(35px, 5vmin, 80px);
+  --room: calc(100cqh - var(--button) - 0.8vmin);
+  --disc: min(0.12 * var(--room), 16cqw);
+  --floor: calc(var(--room) - 0.75 * var(--disc) - 0.6vmin);
+  --tall: min(var(--floor) / 0.985, 130cqw);
 }
 .bioEva .bioFigure {
   --ring: #72ccff;
@@ -577,7 +585,7 @@
   pointer-events: none;
 }
 .bioFigure:before {
-  inset: -4% -13%;
+  inset: 0;
   background:
     radial-gradient(ellipse at center, color-mix(in srgb, var(--mist) 20%, transparent), transparent 66%),
     repeating-linear-gradient(#67e4ff12 0 1px, transparent 1px 4vmin),
@@ -591,16 +599,16 @@
 }
 .bioScanner {
   position: absolute;
-  top: 45%;
+  top: calc(var(--room) / 2);
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(104%, 70vmin);
+  width: min(100cqw, var(--room));
   color: var(--ring);
   filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 36%, transparent));
 }
 .bioBeam {
   position: absolute;
-  inset: 0 10% 12%;
+  inset: 0 10% calc(100cqh - var(--floor));
   background:
     linear-gradient(0deg, color-mix(in srgb, var(--ring) 13%, transparent), transparent 50%),
     repeating-linear-gradient(90deg, #4cceff25 0 1px, transparent 1px 1.95em);
@@ -609,9 +617,9 @@
 }
 .bioBase {
   position: absolute;
-  bottom: 12%;
-  width: min(75%, 45vmin);
-  height: 12%;
+  top: var(--floor);
+  width: min(75cqw, 0.64 * var(--room));
+  height: var(--disc);
   border-radius: 50%;
   color: var(--ring);
   background: radial-gradient(ellipse, #8feaff50 0, #159fea26 45%, transparent 69%);
@@ -621,7 +629,7 @@
     inset 0 0 20px #028afb63,
     0 0.65vmin 0 -2px #0e4568,
     0 1.25vmin 0 -2px #123959;
-  transform: translateY(50%);
+  transform: translateY(-50%);
 }
 .bioBase:before,
 .bioBase:after,
@@ -671,9 +679,9 @@
 }
 .bioFigure canvas {
   position: absolute;
-  height: 90%;
+  height: var(--tall);
   width: 100%;
-  top: -0.8%;
+  top: calc(var(--floor) - 0.985 * var(--tall));
   touch-action: none;
   cursor: grab;
   filter: drop-shadow(0 0 0.45vmin #009dff85) drop-shadow(0 0 1.45vmin #006dff83);
@@ -685,12 +693,12 @@
   display: flex;
   gap: 0.55em;
   position: absolute;
-  bottom: -0.5vmin;
+  bottom: 0;
   z-index: 1;
 }
 #characterHud .bioTurn button {
   font-size: 0.8em;
-  min-height: clamp(35px, 5vmin, 80px);
+  min-height: var(--button);
   color: var(--a);
   padding-inline: 0.72em;
   background: #071929e0;
@@ -779,15 +787,6 @@
   .bioEnv {
     padding-block: 1.35vmin;
   }
-  .bioTurn {
-    bottom: -1vmin;
-  }
-  .bioFigure canvas {
-    height: 87.5%;
-  }
-  .bioBase {
-    bottom: 14%;
-  }
 }
 @media (max-width: 1000px) {
   .bioLabel {
@@ -855,19 +854,6 @@
   }
   .bioEnv > div:nth-child(4) {
     border: none;
-  }
-  .bioFigure canvas {
-    height: 75%;
-    top: 6%;
-  }
-  .bioBase {
-    bottom: 22%;
-  }
-  .bioScanner {
-    top: 43%;
-  }
-  .bioTurn {
-    bottom: 6%;
   }
 }
 @media (max-width: 760px) {
@@ -979,9 +965,6 @@
     grid-column: 2;
     grid-row: 3;
   }
-  .bioTurn {
-    bottom: 1%;
-  }
   .bioLabel,
   .bioValue small,
   .bioEnv > div > div {
@@ -997,13 +980,6 @@
   }
   #characterHud .bioEnv .bioIcon {
     width: 4vw;
-  }
-  .bioFigure canvas {
-    top: 2%;
-    height: 82%;
-  }
-  .bioBase {
-    bottom: 17%;
   }
   .bioTurn {
     gap: 0;
@@ -1053,15 +1029,6 @@
   }
   .bioDial {
     width: min(99%, 18vmin);
-  }
-  .bioFigure canvas {
-    height: 87%;
-  }
-  .bioBase {
-    bottom: 15%;
-  }
-  .bioTurn {
-    bottom: 0;
   }
 }
 
@@ -1231,33 +1198,6 @@
     }
     .emoteHead {
       flex-wrap: wrap;
-    }
-  }
-
-  /* Silhouette */
-  & .bioFigure {
-    /* La silhouette garde ses pieds sur le socle, même dans une carte étroite. */
-    --tall: min(90cqh, 130cqw);
-    --head: calc(44cqh - var(--tall) / 2);
-    & canvas {
-      top: var(--head);
-      height: var(--tall);
-    }
-    & .bioBeam {
-      bottom: calc(100cqh - var(--head) - 0.985 * var(--tall));
-    }
-    & .bioScanner {
-      width: min(104cqw, 88cqh);
-    }
-    & .bioBase {
-      top: calc(var(--head) + 0.985 * var(--tall));
-      bottom: auto;
-      width: min(75cqw, 58cqh);
-      height: min(12cqh, 18cqw);
-      transform: translateY(-50%);
-    }
-    & .bioTurn {
-      bottom: 0;
     }
   }
 }
