@@ -91,7 +91,8 @@ function near(found, wanted, what) {
     console.log('Place des cockpits · retrouvée par le bouton et au lancement, vue immersive gardée OK')
   } finally {
     await app.close().catch(() => {})
-    fs.rmSync(temp, { recursive: true, force: true })
+    // Windows garde parfois un fichier ouvert un instant après la fermeture.
+    fs.rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   }
 })().catch((error) => {
   console.error(error)

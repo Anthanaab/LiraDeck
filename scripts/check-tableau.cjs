@@ -930,7 +930,8 @@ const fleetServer = require('node:http').createServer((request, response) => {
     await app.close()
     fleetServer.close()
     server.forceShutdown()
-    fs.rmSync(temp, { recursive: true, force: true })
+    // Windows garde parfois un fichier ouvert un instant après la fermeture.
+    fs.rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   }
 })().catch((error) => {
   console.error(error)

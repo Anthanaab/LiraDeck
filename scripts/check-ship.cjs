@@ -65,7 +65,8 @@ const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lira-coque-'
     console.log('Coque · même image par la carte graphique et par le processeur')
   } finally {
     await app.close()
-    fs.rmSync(temp, { recursive: true, force: true })
+    // Windows garde parfois un fichier ouvert un instant après la fermeture.
+    fs.rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   }
 })().catch((error) => {
   console.error(error)

@@ -3074,5 +3074,6 @@ server.addService(
     service?.close()
     service?.closeAllConnections()
     server.forceShutdown()
-    fs.rmSync(temp, { recursive: true, force: true })
+    // Windows garde parfois un fichier ouvert un instant après la fermeture.
+    fs.rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   })
