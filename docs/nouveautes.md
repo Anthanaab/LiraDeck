@@ -1,9 +1,9 @@
-## Lira Deck 0.2.10 · au volant et hors du vaisseau
+## Lira Deck 0.2.11 · skins et véhicules terrestres
 
-- **Vue Véhicule terrestre** : le tableau de vol passe tout seul sur cette vue quand tu prends le volant d’un véhicule à roues ou antigravité. Elle montre la vitesse en km/h, la pente, un hologramme de véhicule, les boucliers et des touches pour les phares, la vision nocturne, les portes, les verrous et le contact. Tes tableaux de vol déjà enregistrés la reçoivent sans rien perdre. Les cockpits des constructeurs ne l’ont pas.
-- **À vérifier en jeu** : la vue a été testée avec un jeu simulé. Un tiret signale une mesure que le jeu n’envoie pas, et une touche reste grisée s’il ne propose pas son action.
-- **Écrans à pied et EVA dans Tableaux** : sous **Hors du vaisseau**, **Modifier** les ouvre dans le Studio, comme les autres tableaux. Plus besoin de lancer le jeu ou le mode à pied.
-- **Hologramme à pied** : il tient maintenant dans sa carte et ne recouvre plus les boutons.
+- **Skins** : dans **Tableaux → Design**, habille tout le cockpit ou une seule carte avec des images. Trois skins sont livrés : **Épave**, **Nacre** et **Abysse**. Tu peux aussi en importer un, le créer à partir de tes images PNG, JPEG ou WebP, puis l’exporter pour un autre joueur.
+- **Ce qu’un skin ne change pas** : l’alerte missile reste rouge, et l’hologramme et l’écran à pied gardent leur apparence. Un tableau exporté n’emporte pas son skin : envoie aussi le fichier du skin.
+- **Véhicules terrestres dans Tableaux** : sous **Hors du vaisseau**, la vue **Véhicule terrestre** de chaque tableau de vol se modifie à côté de **À pied** et **EVA**, sans lancer le jeu.
+- **Studio** : sur un tableau de vol, les boutons **Épingler**, **Changer** et **Retirer** ne passent plus derrière la carte choisie.
 
 Le partage réseau et la voix comme entrée de jeu sont expérimentaux et restent à confirmer auprès de CIG.
 
