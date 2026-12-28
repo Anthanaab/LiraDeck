@@ -24,7 +24,8 @@ const button = (parent, text, run) => {
 
 // Déplacer, agrandir, épingler, ajouter et retirer les modules d’une page. Sert dans le
 // cockpit, dans le Studio et sur l’écran à pied : `host` dit quoi modifier et comment
-// l’enregistrer. Les options suivantes ne servent qu’à l’écran à pied.
+// l’enregistrer. Le Studio a ses propres boutons pour enregistrer : `saves` y est faux, et
+// `undo` garde « Annuler » là où il n’en offre pas. Les options suivantes ne servent qu’à l’écran à pied.
 export function moduleEditor({
   board,
   bar,
@@ -91,7 +92,7 @@ export function moduleEditor({
     palette.hidden = !palette.hidden
     draw()
   })
-  const undo = button(tools, 'Annuler', () => {
+  const undo = button(tools, host.saves ? 'Annuler' : '↶ Annuler', () => {
     const before = past.pop()
     if (!before) return
     host.apply({ ...before, view: view() }, true)
@@ -264,7 +265,8 @@ export function moduleEditor({
     pick(picked)
     for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab.dataset.view === view()))
     undo.disabled = !past.length
-    undo.hidden = done.hidden = !host.saves
+    undo.hidden = !host.saves && !host.undo
+    done.hidden = !host.saves
     add.setAttribute('aria-expanded', String(!palette.hidden))
     palette.replaceChildren()
     if (palette.hidden) return

@@ -14,6 +14,7 @@ La page **Tableaux** montre tout ce que tu peux afficher. Un tableau est ce que 
 - **Design** ouvre l’atelier de design, décrit plus bas.
 - **Options** change son nom, sa couleur et ses vaisseaux, ou le supprime.
 - **Copier** crée une copie indépendante, sur le même écran ou sur un autre.
+- **Hors du vaisseau**, plus bas, montre les écrans **À pied** et **EVA** de chaque écran. **Modifier** les ouvre aussi dans le Studio.
 
 Un tableau associé à un vaisseau s’affiche tout seul quand tu prends ses commandes. Un vaisseau n’appelle qu’un tableau par écran. Les profils créés avec une version précédente sont dans la même liste, sans conversion.
 
@@ -395,7 +396,9 @@ En jeu, **Cockpit** ou **Échap** suspend la vue automatique sur ce poste. Appui
 
 La carte **Émotes**, sous la silhouette, joue les émotes de ton personnage. Choisis un thème (**Saluts**, **Réactions**, **Gestes**, **Provocations**), puis touche une émote : chaque appui en envoie une seule et la réponse du jeu s’affiche en haut de la carte. La liste vient du jeu et demande **Game Telemetry Actions**, comme les commandes du vaisseau. Si elles ne s’activent pas seules à la connexion, touche **Activer les émotes**. En démonstration, rien n’est envoyé. Les émotes ne passent ni par les écrans réseau ni par la voix. En EVA, la carte s’ajoute avec **Modifier**, mais le jeu peut refuser l’émote. Si tu avais déjà rangé cet écran, ajoute-la aussi avec **Modifier → Ajouter un module**.
 
-**Modifier**, en haut de cet écran, permet de le ranger à ton goût. Glisse une carte pour la déplacer, tire son coin pour l’agrandir, ou touche-la pour **Retirer** ou **Épingler**. **Ajouter un module** remet une carte retirée. **Vue à pied** et **Vue EVA** ont chacune leur disposition ; une carte épinglée garde la même place dans les deux. **Annuler** revient en arrière et **Tout remettre à zéro** rend l’écran d’origine. Chaque changement est enregistré aussitôt, séparément pour chaque fenêtre, sans changer le tableau de vol. **Terminé** ou **Échap** quitte le rangement. En démonstration, tu peux le faire sans lancer le jeu.
+Pour le ranger à ton goût, même sans le jeu, ouvre **Tableaux → Hors du vaisseau**, puis **Modifier** sous **À pied** ou **EVA**. Les mêmes écrans sont dans la liste en haut du Studio. Rien ne change avant **Enregistrer**. **Modifier**, en haut de l’écran lui-même, fait la même chose sur place et enregistre chaque changement aussitôt.
+
+Glisse une carte pour la déplacer, tire son coin pour l’agrandir, ou touche-la pour **Retirer** ou **Épingler**. **Ajouter un module** remet une carte retirée. **Vue à pied** et **Vue EVA** ont chacune leur disposition ; une carte épinglée garde la même place dans les deux. **Annuler** revient en arrière et **Tout remettre à zéro** rend l’écran d’origine. La disposition est propre à chaque écran et ne change pas le tableau de vol. Sur place, **Terminé** ou **Échap** quitte le rangement.
 
 Le jeu transmet uniquement la fréquence cardiaque. **Tracé simulé** illustre 3,2 secondes au rythme actuel, avec un pic par seconde à 60 BPM et deux à 120. Le cœur et la lueur du torse battent au même rythme. À zéro, le chiffre reste visible et la courbe disparaît. Sans mesure, le pouls affiche un tiret.
 

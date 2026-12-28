@@ -367,6 +367,7 @@ export default function Boards({ onEdit }) {
             )
           })}
         </div>
+        {lib && <FootBoards lib={lib} opened={opened} onEdit={onEdit} />}
       </div>
       {designing && (
         <DesignStudio
@@ -391,6 +392,78 @@ export default function Boards({ onEdit }) {
         />
       )}
     </section>
+  )
+}
+
+// Écrans affichés hors d’un siège. Chaque écran du PC a sa propre disposition.
+function FootBoards({ lib, opened, onEdit }) {
+  const t = useT()
+  const [picked, setPicked] = useState(1)
+  const used = lib.usedScreens(opened)
+  const slot = used.includes(picked) ? picked : 1
+  return (
+    <section className="footBoards">
+      <div className="work-head">
+        <div>
+          <h2>{t('Hors du vaisseau')}</h2>
+          <p className="boardIntro">
+            {t('Ces écrans remplacent le tableau dès que tu quittes ton siège. Tu peux les modifier ici, même sans le jeu.')}
+          </p>
+        </div>
+        {used.length > 1 && (
+          <select
+            className="input"
+            aria-label={t('Écran à modifier')}
+            value={slot}
+            onChange={(e) => setPicked(Number(e.target.value))}
+          >
+            {used.map((n) => (
+              <option key={n} value={n}>
+                {t('Écran {slot}', { slot: n })}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      <div className="boardGrid">
+        {[
+          ['pied', t('À pied')],
+          ['eva', t('EVA')]
+        ].map(([foot, name]) => (
+          <article key={foot} aria-label={name}>
+            <FootPreview slot={slot} view={foot} />
+            <div>
+              <h3>{name}</h3>
+              <p>{t('Écran {slot}', { slot })}</p>
+              <div className="boardActions">
+                <button onClick={() => onEdit({ slot, foot })}>{t('Modifier')}</button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+// Le vrai écran, avec des valeurs d’exemple et sans animation.
+function FootPreview({ slot, view }) {
+  const stage = useRef(null)
+  const [scale, setScale] = useState(0)
+  useEffect(() => {
+    const observer = new ResizeObserver(([{ contentRect }]) => setScale(contentRect.width / 1280))
+    observer.observe(stage.current)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div ref={stage} className="footStage" inert aria-hidden="true">
+      <iframe
+        title={view}
+        tabIndex={-1}
+        style={{ transform: 'scale(' + scale + ')' }}
+        src={'./deck/foot.html?' + new URLSearchParams({ apercu: 1, slot, vue: view })}
+      />
+    </div>
   )
 }
 

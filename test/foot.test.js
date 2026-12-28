@@ -5,10 +5,12 @@ import {
   footGroups,
   footModules,
   footOrigin,
+  footSample,
   footViews,
   readFoot,
   writeFoot
 } from '../src/renderer/public/deck/foot.js'
+import { characterView, demoCharacter } from '../src/main/starcitizen/character.js'
 import { addModule, cellBox, moveModule, pinModule, removeModule, resetModules, resetView } from '../src/renderer/public/deck/modules.js'
 
 const names = Object.keys(footViews)
@@ -72,4 +74,9 @@ test('À pied · une disposition abîmée rend celle d’origine', () => {
   const strange = footOrigin()
   strange.eva['33'] = { x: 0, y: 0, w: 2, h: 2 }
   assert.equal(readFoot(JSON.stringify({ views: strange })), null)
+})
+
+test('À pied · le Studio montre les mêmes valeurs que la démonstration', () => {
+  assert.deepEqual(footSample('pied'), characterView(demoCharacter('À pied')))
+  assert.deepEqual(footSample('eva'), characterView(demoCharacter('EVA')))
 })

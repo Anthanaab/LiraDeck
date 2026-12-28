@@ -36,6 +36,18 @@ export const EN = {
   '▶ Tester': '▶ Test',
   inconnu: 'unknown',
 
+  // — Écrans hors du vaisseau —
+  'EVA': 'EVA',
+  'Hors du vaisseau': 'Outside the ship',
+  'Dans le vaisseau': 'In the ship',
+  'Ces écrans remplacent le tableau dès que tu quittes ton siège. Tu peux les modifier ici, même sans le jeu.':
+    'These screens replace the board as soon as you leave your seat. You can edit them here, even without the game.',
+  'Écran à modifier': 'Screen to edit',
+  'Quitter sans enregistrer les changements de cet écran ?': 'Leave without saving the changes to this screen?',
+  'Changements à enregistrer': 'Changes to save',
+  'Éditeur de l’écran à pied': 'On-foot screen editor',
+  'Disposition enregistrée.': 'Layout saved.',
+
   // — Atelier de design —
   'Design': 'Design',
   'Design du tableau': 'Board design',

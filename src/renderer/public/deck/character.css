@@ -1215,6 +1215,10 @@
   letter-spacing: 0;
   text-transform: none;
 }
+/* Dans le Studio, la fenêtre et l’enregistrement se règlent hors de l’écran. */
+#characterHud.bioAtelier .bioTop button {
+  display: none;
+}
 @media (max-width: 900px) {
   .bioEdit span {
     display: none;
