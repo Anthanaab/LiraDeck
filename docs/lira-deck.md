@@ -14,7 +14,7 @@ La page **Tableaux** montre tout ce que tu peux afficher. Un tableau est ce que 
 - **Design** ouvre l’atelier de design, décrit plus bas.
 - **Options** change son nom, sa couleur et ses vaisseaux, ou le supprime.
 - **Copier** crée une copie indépendante, sur le même écran ou sur un autre.
-- **Hors du vaisseau**, plus bas, montre les écrans **À pied** et **EVA** de chaque écran. **Modifier** les ouvre aussi dans le Studio.
+- **Hors du vaisseau**, plus bas, montre les écrans **À pied** et **EVA** de chaque écran, puis la vue **Véhicule terrestre** de chacun de ses tableaux de vol. **Modifier** les ouvre aussi dans le Studio.
 
 Un tableau associé à un vaisseau s’affiche tout seul quand tu prends ses commandes. Un vaisseau n’appelle qu’un tableau par écran. Les profils créés avec une version précédente sont dans la même liste, sans conversion.
 

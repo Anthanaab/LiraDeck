@@ -643,7 +643,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
               if (resume.current) send('library', { tab: resume.current })
               resume.current = null
               // Demandé depuis « Mes tableaux » : ouvrir ce tableau, même s’il n’est pas affiché.
-              if (target?.board && target.slot === slot) send('board', { id: target.board })
+              if (target?.board && target.slot === slot) send('board', { id: target.board, ...target.ground })
               if (target?.slot === slot && Number.isInteger(target.index)) send('select', target)
               if (clipboard.current) send('pasteReady', { value: clipboard.current })
             }}

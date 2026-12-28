@@ -867,6 +867,42 @@ const fleetServer = require('node:http').createServer((request, response) => {
     await footEditor.locator('body.libraryOpen').waitFor()
     await studio.getByRole('button', { name: 'Fermer', exact: true }).click()
     await p.getByRole('heading', { name: 'Mes tableaux' }).waitFor()
+    // Véhicule terrestre : une carte par tableau de vol, ouverte sur sa vue. « Chasse » n’en a pas.
+    const drive = outside.getByRole('article', { name: /^Véhicule terrestre/ })
+    assert.equal(await drive.count(), 1)
+    await drive.getByText('Dans « Tableau de vol » · Écran 1').waitFor()
+    await drive.locator('img.boardShot').waitFor({ timeout: 20000 })
+    await drive.scrollIntoViewIfNeeded()
+    await page('vehicule-terrestre')
+    const driveViews = () =>
+      p.evaluate(async () => {
+        const { listBoards } = await import(new URL('deck/boards.js', document.baseURI).href)
+        const { layout, page } = listBoards([]).find((b) => b.name === 'Tableau de vol')
+        return layout.details[page].modules
+      })
+    const kept0 = await driveViews()
+    await drive.getByRole('button', { name: 'Modifier' }).click()
+    const tab = footEditor.locator('#modBar .modViews [data-view="sol"]')
+    await footEditor.locator('#modBar .modViews [data-view="sol"][aria-pressed="true"]').waitFor()
+    await p.waitForTimeout(400)
+    assert.equal(await saveFoot.isEnabled(), false)
+    await frameOf('Conduite').click({ position: { x: 20, y: 30 } })
+    // Un clic droit ouvre les options de la carte sous le cadre.
+    await frameOf('Conduite').click({ button: 'right', position: { x: 20, y: 60 } })
+    await footEditor.locator('#panelMenu[open]').getByText('Conduite', { exact: true }).waitFor()
+    await footEditor.getByRole('button', { name: 'Fermer les options' }).click()
+    await frameOf('Conduite').getByRole('button', { name: 'Retirer' }).click()
+    await studio.locator('.studioApply:enabled').click()
+    await studio.getByText(/Disposition enregistrée sur le poste/).waitFor()
+    // Le Studio reste sur cette vue, le tableau garde la sienne et ses autres dispositions.
+    assert.equal(await tab.getAttribute('aria-pressed'), 'true')
+    await page('studio-vehicule')
+    const kept1 = await driveViews()
+    assert.equal(kept1.view, kept0.view)
+    assert(kept0.views.sol[45] && !kept1.views.sol[45])
+    assert.deepEqual({ ...kept1.views, sol: 0 }, { ...kept0.views, sol: 0 })
+    await studio.getByRole('button', { name: 'Fermer', exact: true }).click()
+    await p.getByRole('heading', { name: 'Mes tableaux' }).waitFor()
     // Le Deck déjà ouvert prend la nouvelle disposition, sans être relancé.
     walking = true
     await foot.waitFor()

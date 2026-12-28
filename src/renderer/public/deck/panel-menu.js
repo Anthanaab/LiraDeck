@@ -75,6 +75,12 @@ export function bindPanelMenu(board, dialog, describe) {
     hold = null
   }
   function tileOf(event) {
+    // Les cadres de rangement couvrent les cartes : chercher celle qui est dessous.
+    if (event.target.closest('.modLayer'))
+      return document
+        .elementsFromPoint(event.clientX, event.clientY)
+        .map((el) => el.closest('[data-panel]'))
+        .find(Boolean)
     return event.target.closest('[data-panel]')
   }
   function show(event, tile = tileOf(event)) {

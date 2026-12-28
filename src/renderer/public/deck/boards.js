@@ -5,6 +5,7 @@ import { studioChannel } from './studio.js'
 import { themes, themeChoice } from './themes.js'
 import { checkedDesign } from './design.js'
 import { setCardSkins } from './skin-file.js'
+import { showModules } from './modules.js'
 import { linkShips, sameShip, shipsOf } from './workshop.js'
 
 // « Mes tableaux » présente en une seule liste les profils des huit cockpits.
@@ -41,6 +42,20 @@ export function listBoards(opened) {
       only: book.entries.length === 1,
       readOnly: !!book.readOnly
     }))
+  })
+}
+// La vue « Véhicule terrestre » appartient à chaque tableau de vol : une entrée par tableau
+// de cet écran, avec sa page et une copie de la disposition ouverte sur cette vue.
+export function groundBoards(boards, slot) {
+  return boards.flatMap((board) => {
+    if (board.slot !== slot || board.readOnly) return []
+    const { details } = board.layout
+    const has = (page) => !!details[page]?.modules?.views.sol
+    const page = has(board.page) ? board.page : details.findIndex((_, i) => has(i))
+    if (page < 0) return []
+    const layout = structuredClone(board.layout)
+    showModules(layout.details[page], layout.pages[page].length, 'sol')
+    return [{ slot, id: board.id, name: board.name, page, layout, view: 'sol' }]
   })
 }
 export const boardModels = () => catalog('career').filter(({ name }) => name !== 'Poste pilote')

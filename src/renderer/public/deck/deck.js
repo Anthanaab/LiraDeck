@@ -4382,6 +4382,8 @@ function queuePreview() {
 }
 // Tableau demandé depuis « Mes tableaux », qui n’est pas forcément celui affiché.
 let requestedBoard = 0
+// Vue à ouvrir avec ce tableau, par exemple « Véhicule terrestre » : { page, view, before }.
+let requestedView = null
 let initialActive
 function openStudio() {
   library = bookFor()
@@ -4395,13 +4397,18 @@ function editProfile(index) {
   library.active = index
   page = lastProfilePage(profile())
   config = profile().layout
+  const { modules } = config.details[requestedView?.page] ?? {}
+  if (modules?.views[requestedView.view]) {
+    page = profile().last = requestedView.page
+    requestedView.before = modules.view
+  } else requestedView = null
   // Materialize the legacy center before taking the snapshot: rendering it lazily
   // must not mark an untouched editor dirty.
   config.details.forEach((detail, i) => {
     screenList(detail)
     if (!detail.modules) return
     adoptScreens(detail)
-    showModules(detail, config.pages[i].length)
+    showModules(detail, config.pages[i].length, requestedView?.page === i ? requestedView.view : undefined)
   })
   tools.clear()
   editing = false
@@ -4416,9 +4423,17 @@ function endPreview(type = 'cancel') {
 function completeStudio(save) {
   const previousPage = lastProfilePage(profile())
   $('bench').close()
+  // La page ou la vue a changé pendant la modification : ne pas y revenir.
+  if (requestedView && (page !== requestedView.page || config.details[page].modules?.view !== requestedView.view))
+    requestedView = null
   if (save) {
     if (library.readOnly || localStorage.getItem(bookKey) !== initialBook)
       return state('Le profil a changé ailleurs. Annule pour recharger la dernière version.', lastPreview)
+    // Le tableau garde sa vue habituelle : celle-ci n’a été ouverte que pour la modifier.
+    if (requestedView) {
+      adoptScreens(config.details[page])
+      showModules(config.details[page], count(), requestedView.before)
+    }
     profile().layout = config
     profile().last = page
     if (!persist()) return state('Impossible d’enregistrer. Vérifie le stockage.', lastPreview)
@@ -4883,10 +4898,14 @@ if (studio) {
     if (data.command === 'discard') endPreview()
     if (data.command === 'board') {
       requestedBoard = data.id
+      requestedView = data.view && Number.isInteger(data.page) ? { page: data.page, view: data.view } : null
       openStudio()
       state()
     }
-    if (data.command === 'profile' && Number.isInteger(data.index)) editProfile(data.index)
+    if (data.command === 'profile' && Number.isInteger(data.index)) {
+      requestedView = null
+      editProfile(data.index)
+    }
     if (data.command === 'identify') bus.postMessage({ type: 'identify', slot })
   })
   window.addEventListener('pagehide', () => endPreview())

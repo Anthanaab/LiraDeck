@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import DesignStudio from './DesignStudio.jsx'
 import './Boards.css'
 import { Preview } from './BoardImage.jsx'
@@ -367,7 +367,7 @@ export default function Boards({ onEdit }) {
             )
           })}
         </div>
-        {lib && <FootBoards lib={lib} opened={opened} onEdit={onEdit} />}
+        {lib && <FootBoards lib={lib} boards={boards} opened={opened} onEdit={onEdit} />}
       </div>
       {designing && (
         <DesignStudio
@@ -395,19 +395,21 @@ export default function Boards({ onEdit }) {
   )
 }
 
-// Écrans affichés hors d’un siège. Chaque écran du PC a sa propre disposition.
-function FootBoards({ lib, opened, onEdit }) {
+// Écrans affichés hors d’un siège de vaisseau. À pied et EVA ont une disposition par écran du
+// PC, la vue des véhicules terrestres en a une dans chaque tableau de vol.
+function FootBoards({ lib, boards, opened, onEdit }) {
   const t = useT()
   const [picked, setPicked] = useState(1)
   const used = lib.usedScreens(opened)
   const slot = used.includes(picked) ? picked : 1
+  const ground = useMemo(() => lib.groundBoards(boards, slot), [lib, boards, slot])
   return (
     <section className="footBoards">
       <div className="work-head">
         <div>
           <h2>{t('Hors du vaisseau')}</h2>
           <p className="boardIntro">
-            {t('Ces écrans remplacent le tableau dès que tu quittes ton siège. Tu peux les modifier ici, même sans le jeu.')}
+            {t('Ces écrans prennent la place du vol dès que tu marches, que tu flottes ou que tu prends un volant. Tu peux les modifier ici, même sans le jeu.')}
           </p>
         </div>
         {used.length > 1 && (
@@ -441,7 +443,26 @@ function FootBoards({ lib, opened, onEdit }) {
             </div>
           </article>
         ))}
+        {ground.map((board) => (
+          <article key={board.id} aria-label={t('Véhicule terrestre') + ' · ' + t.deckName(board.name)}>
+            <Preview layout={board.layout} page={board.page} slot={slot} />
+            <div>
+              <h3>{t('Véhicule terrestre')}</h3>
+              <p>
+                {t('Dans « {name} »', { name: t.deckName(board.name) })} · {t('Écran {slot}', { slot })}
+              </p>
+              <div className="boardActions">
+                <button onClick={() => onEdit(board)}>{t('Modifier')}</button>
+              </div>
+            </div>
+          </article>
+        ))}
       </div>
+      {!ground.length && (
+        <p className="boardIntro">
+          {t('Pour les véhicules terrestres, crée d’abord un « Tableau de vol » sur cet écran avec « Nouveau tableau ».')}
+        </p>
+      )}
     </section>
   )
 }

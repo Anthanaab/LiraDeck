@@ -42,6 +42,10 @@
 .editing #board .selected {
   z-index: 202 !important;
 }
+/* Tableau de vol : les cadres des modules et leurs boutons restent devant la carte choisie. */
+.editing #board[data-modules] .selected {
+  z-index: 2 !important;
+}
 .editing main.zoomed {
   overflow: auto;
   grid-template-columns: 100%;

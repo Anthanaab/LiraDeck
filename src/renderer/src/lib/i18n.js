@@ -40,8 +40,12 @@ export const EN = {
   'EVA': 'EVA',
   'Hors du vaisseau': 'Outside the ship',
   'Dans le vaisseau': 'In the ship',
-  'Ces écrans remplacent le tableau dès que tu quittes ton siège. Tu peux les modifier ici, même sans le jeu.':
-    'These screens replace the board as soon as you leave your seat. You can edit them here, even without the game.',
+  'Ces écrans prennent la place du vol dès que tu marches, que tu flottes ou que tu prends un volant. Tu peux les modifier ici, même sans le jeu.':
+    'These screens take over from flight as soon as you walk, float or drive. You can edit them here, even without the game.',
+  'Véhicule terrestre': 'Ground vehicle',
+  'Dans « {name} »': 'In “{name}”',
+  'Pour les véhicules terrestres, crée d’abord un « Tableau de vol » sur cet écran avec « Nouveau tableau ».':
+    'For ground vehicles, first create a “Flight board” on this screen with “New board”.',
   'Écran à modifier': 'Screen to edit',
   'Quitter sans enregistrer les changements de cet écran ?': 'Leave without saving the changes to this screen?',
   'Changements à enregistrer': 'Changes to save',

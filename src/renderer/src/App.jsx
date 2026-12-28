@@ -169,7 +169,13 @@ export default function App() {
         {view === 'boards' && (
           <Boards
             onEdit={(board) => {
-              requestStudio({ slot: board.slot, board: board.id, foot: board.foot, back: 'boards' })
+              requestStudio({
+                slot: board.slot,
+                board: board.id,
+                foot: board.foot,
+                ground: board.view && { page: board.page, view: board.view },
+                back: 'boards'
+              })
               setView('fuel')
             }}
           />
