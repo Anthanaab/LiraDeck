@@ -103,6 +103,9 @@ export const designChoices = {
 export const designRanges = { fill: [0, 80], edge: [0, 100], line: [1, 4], halo: [0, 60] }
 export const designColors = ['accent', 'ship', 'back']
 
+// Skin importé (skins.js) : seul son identifiant est gardé avec le tableau.
+export const validSkin = (id) => typeof id === 'string' && /^[a-z0-9]{4,32}$/.test(id)
+
 export function startDesign(style) {
   return { style, ...designStyles[style] }
 }
@@ -119,6 +122,7 @@ export function checkedDesign(value) {
   for (const [key, [min, max]] of Object.entries(designRanges))
     if (Number.isInteger(value[key]) && value[key] >= min && value[key] <= max) design[key] = value[key]
   if (value.auto === true) design.auto = true
+  if (validSkin(value.skin)) design.skin = value.skin
   return design
 }
 

@@ -24,15 +24,17 @@ export function designCode(value) {
 export function designFile(value, wallpaper) {
   const design = checkedDesign(value)
   const image = design.ground === 'image' && wallpaper
+  // Un skin a son propre fichier (skin-file.js).
+  delete design.skin
   return JSON.stringify({ format, version, design, ...(image ? { image } : {}) })
 }
 
-function fail(reason) {
+export function fail(reason) {
   throw Object.assign(Error('Design invalide'), { reason })
 }
-function checkVersion(value) {
+export function checkVersion(value, latest = version) {
   if (!Number.isInteger(value) || value < 1) fail('invalid')
-  if (value > version) fail('newer')
+  if (value > latest) fail('newer')
 }
 function fromCode(number, body) {
   checkVersion(Number(number))
@@ -61,7 +63,7 @@ function webpSize(bytes) {
     return [1 + (at(24) | (at(25) << 8) | (at(26) << 16)), 1 + (at(27) | (at(28) << 8) | (at(29) << 16))]
   return null
 }
-function checkedImage(value) {
+export function checkedImage(value, sizes) {
   const start = 'data:image/webp;base64,'
   if (typeof value !== 'string' || !value.startsWith(start)) fail('invalid')
   let size
@@ -71,6 +73,7 @@ function checkedImage(value) {
     fail('invalid')
   }
   if (!size || size.some((side) => side < 1 || side > maxSide)) fail('invalid')
+  sizes?.push(...size)
   return value
 }
 
@@ -93,6 +96,7 @@ export function readDesign(text) {
   checkVersion(data.version)
   const design = checkedDesign(data.design)
   if (!design) fail('invalid')
+  delete design.skin
   if (design.ground !== 'image') return { design }
   if (data.image === undefined) return { design: { ...design, ground: 'halo' } }
   return { design, image: checkedImage(data.image) }

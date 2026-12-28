@@ -4,6 +4,7 @@ import { uniqueName } from './cockpit.js'
 import { studioChannel } from './studio.js'
 import { themes, themeChoice } from './themes.js'
 import { checkedDesign } from './design.js'
+import { setCardSkins } from './skin-file.js'
 import { linkShips, sameShip, shipsOf } from './workshop.js'
 
 // « Mes tableaux » présente en une seule liste les profils des huit cockpits.
@@ -86,13 +87,14 @@ export function editBoard({ slot, id }, { name, theme, ships }) {
   })
 }
 // Sans design, le tableau reprend l’apparence de son constructeur.
-export function designBoard({ slot, id }, { design, wallpaper }) {
+export function designBoard({ slot, id }, { design, wallpaper, cards }) {
   change(slot, (book) => {
     const { layout } = book.entries[find(book, id)]
     const checked = checkedDesign(design)
     if (checked) layout.design = checked
     else delete layout.design
     if (wallpaper) layout.wallpaper = wallpaper
+    if (cards) setCardSkins(layout, cards)
   })
 }
 // `fresh` : écran ajouté avec ce tableau, sans garder en plus celui proposé par défaut.
@@ -141,3 +143,5 @@ export { designStyles, designChoices, designRanges, designColors, startDesign } 
 export { fleet, shipName } from './fleet.js'
 export { catalogMap } from './catalog-view.js'
 export { designCode, designFile, readDesign } from './design-share.js'
+export { readSkin, skinFile, skinDesign, skinFormat, cardSkinsOf } from './skin-file.js'
+export { builtinSkins, listSkins, noSkin, saveSkin, removeSkin } from './skins.js'

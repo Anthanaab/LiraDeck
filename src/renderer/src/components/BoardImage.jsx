@@ -18,6 +18,7 @@ function focused() {
 
 // Images déjà faites, gardées tant que le tableau ne change pas.
 const shots = new Map()
+export const forgetShots = () => shots.clear()
 const accentOf = (slot) => (slot && localStorage.getItem('lira-display-' + slot + '-accent')) || ''
 export function shoot({ layout, page = 0, slot }) {
   const accent = accentOf(slot)

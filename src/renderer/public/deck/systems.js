@@ -3,7 +3,8 @@ import { pilotReadings } from './pilot.js'
 import { tableauReadings } from './tableau.js'
 import { checkedModules, showModules } from './modules.js'
 import { appearance } from './studio.js'
-import { checkedDesign } from './design.js'
+import { checkedDesign, validSkin } from './design.js'
+import { checkedCardSkins } from './skin-file.js'
 import { themeChoice } from './themes.js'
 import { validBox, grids, maxCards } from './layout.js'
 import { powerNames } from './measures.js'
@@ -73,6 +74,7 @@ export function portable(layout, symbols, colors) {
         symbol: b.symbol,
         color: color(b.color),
         ...appearance(b),
+        ...(validSkin(b.skin) ? { skin: b.skin } : {}),
         signal:
           typeof b.signal === 'string' && Object.hasOwn(indicatorNames, b.signal)
             ? b.signal
@@ -158,11 +160,13 @@ export function portable(layout, symbols, colors) {
     }
   })
   const design = checkedDesign(layout.design)
+  const cardSkins = checkedCardSkins(layout.cardSkins)
   return {
     pages,
     details,
     theme: themeChoice(layout.theme),
     ...(design ? { design } : {}),
+    ...(cardSkins ? { cardSkins } : {}),
     snap: layout.snap !== false
   }
 }

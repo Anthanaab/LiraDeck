@@ -233,6 +233,175 @@
   color: var(--studio-cyan);
   font-weight: 550;
 }
+.skinSpot {
+  position: absolute;
+  min-height: 0;
+  border: 2px dashed rgb(101 232 248 / 55%);
+  border-radius: 8px;
+}
+.skinSpot:is(:hover, :focus-visible) {
+  background: rgb(101 232 248 / 14%);
+}
+.skinSpot[aria-pressed='true'] {
+  border: 3px solid var(--studio-cyan);
+}
+.skinShelf {
+  display: grid;
+  gap: 10px;
+}
+.skinHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.skinHead h3 {
+  font-weight: 600;
+}
+.skinHead small,
+.designSettings > small,
+.skinMaker small {
+  color: var(--studio-muted);
+  line-height: 1.35;
+}
+.skinHead select,
+.skinMaker input[type='text'] {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+  background: #07101a;
+}
+.skinScope {
+  display: flex;
+  gap: 6px;
+}
+.skinScope button {
+  padding: 6px 12px;
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+}
+.skinScope button[aria-pressed='true'] {
+  color: #06222b;
+  border-color: var(--studio-cyan);
+  background: var(--studio-cyan);
+}
+.skinList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+.skinList button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px;
+  text-align: left;
+  border: 1px solid var(--studio-border);
+  border-radius: 10px;
+}
+.skinList button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.skinList button[aria-pressed='true'] {
+  border-color: var(--studio-cyan);
+  background: #102f40;
+}
+.skinList b {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.skinList .skinAdd {
+  align-items: center;
+  text-align: center;
+  color: var(--studio-cyan);
+  border-style: dashed;
+}
+.skinList .skinAdd b {
+  white-space: normal;
+}
+.skinList .skinAdd small {
+  color: var(--studio-muted);
+}
+.skinThumb {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 4px;
+  align-items: end;
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  padding: 7px;
+  border-radius: 6px;
+  background: #0b2536 center / cover;
+}
+.skinThumb i {
+  height: 26px;
+  border: 0 solid transparent;
+}
+.skinThumb i:first-child {
+  height: 36px;
+}
+.skinTools,
+.skinButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.skinMaker {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--studio-cyan);
+  border-radius: 12px;
+}
+.skinMaker legend {
+  margin: 0;
+  padding: 0 6px;
+}
+.skinMaker > label:first-of-type {
+  display: grid;
+  gap: 4px;
+}
+.skinPart > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+.skinPart :is(img, i) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 42px;
+  object-fit: contain;
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+  background: #16283a;
+  font-style: normal;
+}
+.skinPart :is(b, small) {
+  display: block;
+}
+.skinLit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.skinMaker p {
+  color: #ffc98a;
+}
+.skinMaker .boardMain:disabled,
+.designPanel footer .boardMain:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 @media (max-width: 1000px) {
   .designStudio[open] {
     grid-template-columns: minmax(0, 1fr) 270px;

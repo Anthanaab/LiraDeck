@@ -65,6 +65,9 @@ import {
 import { instruments, flightFrame, fuelScale } from './flight.js'
 import { themes, themeChoice, identify } from './themes.js'
 import { checkedDesign, paintDesign } from './design.js'
+import { dressBoard, prepareSkins, trySkin } from './skins.js'
+import { setCardSkins } from './skin-file.js'
+import { translateText } from '../cockpit/english.js'
 import { directions, sectors, redistribute, targetPath } from './shields.js'
 import {
   crewLayout,
@@ -3032,6 +3035,11 @@ function paintHud(reuse = false) {
       }
     $('hud').append(tile)
   }
+  dress()
+}
+// Skins importés : images posées sur les cartes, sans toucher à leur contenu.
+function dress() {
+  dressBoard($('board'), config, config.pages[page])
 }
 function disarm() {
   $('pads')
@@ -3214,6 +3222,7 @@ function paint() {
     $('pads').append(button)
   })
   updateStatus()
+  dress()
 }
 function row(title, items, value, change) {
   const field = document.createElement('div')
@@ -4899,9 +4908,10 @@ if (studio) {
       page = index
       customAccent = accent
       draft = { layout, page }
+      const skins = await prepareSkins(config)
       render()
       // Polices, images et vaisseau en place avant la capture.
-      const sources = [config.wallpaper, ...[...document.images].map((img) => img.src)].filter(Boolean)
+      const sources = [config.wallpaper, ...skins, ...[...document.images].map((img) => img.src)].filter(Boolean)
       await Promise.all(
         sources.map((src) => Object.assign(new Image(), { src }).decode().catch(() => {}))
       )
@@ -4920,13 +4930,37 @@ if (studio) {
     draft = { layout: config, page }
     render()
   }
+  // Places des cartes affichées, pour choisir celle qui reçoit un skin dans l’atelier.
+  const showCards = () => {
+    const say = (text) => (document.documentElement.lang === 'en' ? translateText(text) : text)
+    const cards = [...$('pads').children, ...$('hud').children].flatMap((tile) => {
+      const { x, y, width: w, height: h } = tile.getBoundingClientRect()
+      if (tile.hidden || !w || !h || tile.classList.contains('ornament') || tile.querySelector('.pilotHolo')) return []
+      const i = Number(tile.dataset.panel)
+      const pad = i < count()
+      return {
+        key: pad ? 'pad:' + page + ':' + i : 'card:' + tile.dataset.source,
+        name: pad ? config.pages[page][i].label : say(readings[tile.dataset.source][0]),
+        box: [x / innerWidth, y / innerHeight, w / innerWidth, h / innerHeight]
+      }
+    })
+    const views = config.details[page].modules
+      ? Object.entries(flightViews).map(([id, name]) => [id, say(name)])
+      : []
+    window.parent.postMessage({ type: 'cards', cards, views }, '*')
+  }
   // L’atelier de design montre chaque retouche dans cet aperçu, sans rien enregistrer.
   window.addEventListener('message', ({ source, data }) => {
     if (!config || source !== window.parent || source === window || data?.type !== 'design') return
     config.design = checkedDesign(data.design)
     config.wallpaper = data.wallpaper
+    if (data.trial) trySkin(data.trial)
+    if (data.cards) setCardSkins(config, data.cards)
+    const { modules } = config.details[page]
+    if (modules && Object.hasOwn(flightViews, data.view)) showModules(config.details[page], count(), data.view)
     missileTest = data.alarm === true
     render()
+    showCards()
   })
 } else if (window.liraProjection) {
   document.body.classList.add('projection', 'immersed')

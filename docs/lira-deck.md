@@ -37,6 +37,20 @@ Ouvre **Tableaux → Design** sur un tableau. L’aperçu montre ce tableau avec
 
 Le partage se fait sans serveur en ligne. Seule l’apparence est partagée : ni le nom du tableau, ni ses boutons, ni ses vaisseaux. Un design reçu ne peut ajouter aucune action.
 
+#### Skins
+
+Un skin habille le cockpit avec des images : le fond, les cartes, le bandeau du haut, les touches et les touches allumées. Trois skins sont livrés : **Épave**, **Nacre** et **Abysse**.
+
+- **Tout le cockpit** ou **Une carte** choisit ce que le skin habille. Avec **Une carte**, clique sur une carte de l’aperçu, puis sur un skin. Une carte garde son skin dans toutes les vues du tableau.
+- **Importer un skin** accepte un fichier de skin reçu d’un autre joueur, ou une simple image PNG, JPEG ou WebP. L’image ouvre la création d’un skin, avec elle comme fond.
+- **Créer un skin** part de tes images, 5 Mo maximum chacune. Toutes les parties sont facultatives. **Bord gardé** protège les coins de l’image : seul le centre s’étire. Les couleurs et la police réglées à côté partent avec le skin.
+- **Exporter le skin** crée un fichier `.json` à envoyer, images comprises. Vérifie d’abord que tu as le droit de partager ces images.
+- **Supprimer le skin** l’enlève de ce PC. Les tableaux qui l’utilisaient gardent leurs couleurs.
+
+Un skin ne contient que des images et des réglages. Un lien web, du code ou une police dans le fichier n’est jamais gardé, et chaque image est redessinée avant d’être enregistrée. L’alerte missile reste rouge. L’hologramme et l’écran à pied ne prennent pas de skin. Les instruments détaillés des tableaux de métier gardent un écran sombre au milieu du cadre.
+
+Les images restent sur ce PC. Un tableau exporté n’emporte pas son skin : envoie aussi le fichier du skin.
+
 Chaque tableau garde son design. Une copie ou un export l’emporte avec lui. Sur les tableaux de métier, les titres gardent leur forme et les leviers, molettes et capots restent en place. Avec un fond clair, les instruments les plus détaillés gardent un écran sombre.
 
 ## Lira Deck Studio

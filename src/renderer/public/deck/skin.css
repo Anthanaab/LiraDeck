@@ -1,0 +1,93 @@
+/* Skins importés (skins.js). Les coins de chaque image gardent leur taille, le centre s’étire. */
+html[data-design][data-skin][data-ground="uni"] {
+  --scene: var(--skin-fond) center / cover, var(--ground);
+}
+#board#board [data-own] {
+  --tone: #fff;
+  --k: var(--txt);
+  --edge: color-mix(in srgb, var(--cyan) 30%, transparent);
+  --fill: transparent;
+  --tab-line: var(--edge);
+  --tab-mute: color-mix(in srgb, var(--txt) 66%, var(--ground));
+}
+#board#board [data-own]:not([data-plate]) {
+  color: var(--txt);
+}
+#board#board :is([data-part="carte"], [data-part="bandeau"]) {
+  --px: var(--skin-margin);
+  --py: var(--skin-margin);
+  --tab-px: var(--skin-margin);
+  --tab-py: var(--skin-margin);
+}
+#board#board#board :is([data-part="carte"], [data-part="touche"].pad),
+#board#board#board [data-part="bandeau"] .tabAlert:not([data-state="major"]),
+#board#board#board [data-part="touche"] .tabWheel {
+  border: 0 solid transparent !important;
+  border-image: var(--skin) !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+}
+#board#board [data-part="carte"] {
+  --skin: var(--skin-carte);
+}
+#board#board [data-part="bandeau"] {
+  --skin: var(--skin-bandeau);
+}
+#board#board [data-part="touche"] {
+  --skin: var(--skin-touche);
+}
+#board#board#board [data-part="carte"]:before,
+#board#board#board [data-part="touche"].pad:is(:before, :after),
+#board#board#board [data-part="touche"] .tabWheel:is(:before, :after) {
+  display: none !important;
+}
+#board#board#board [data-part="bandeau"] .tabPanel.tabAlert {
+  padding: 0 var(--skin-margin) !important;
+}
+#board#board#board [data-part="touche"].pad :is(.icon, .keyname, em),
+#board#board#board [data-part="touche"] .tabWheel {
+  color: var(--k, var(--txt)) !important;
+  text-shadow: none !important;
+}
+#board#board#board [data-part="touche"].pad .icon {
+  stroke: var(--k, var(--txt)) !important;
+}
+#board#board#board [data-part="touche"].pad.on {
+  --skin: var(--skin-allumee, var(--skin-touche));
+  --k: var(--skin-lit) !important;
+}
+#board#board [data-own] :is(.tabPanel, .tabBig, .tabBig b, .tabLine b, .tabTitle) {
+  color: var(--txt) !important;
+}
+#board#board#board [data-own]:not(.ornament) > .panelName {
+  color: var(--tab-mute) !important;
+}
+#board#board [data-own] :is(.tabBar, .pilotTrack) {
+  background: color-mix(in srgb, var(--txt) 13%, transparent) !important;
+}
+/* Instruments détaillés : leurs traits clairs gardent un écran sombre au milieu du cadre. */
+#board#board#board [data-plate] {
+  --cyan: var(--accent-panel);
+  --hud-lit: var(--accent-panel);
+  --txt: #eafaff;
+  --tab-mute: #93adbb;
+  --tab-ok: #6df0b8;
+  --tab-warm: #ffb752;
+  --tab-bad: #ff5a68;
+  --on: #050b10;
+  isolation: isolate;
+}
+#board#board#board [data-plate][data-part]:before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: var(--skin-rim) !important;
+  z-index: -1 !important;
+  width: auto !important;
+  height: auto !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: #0b1620 !important;
+}
