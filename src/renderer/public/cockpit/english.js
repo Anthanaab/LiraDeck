@@ -126,6 +126,18 @@ export const TEXTS = {
   'Inconnu': 'Unknown',
   'Consommation': 'Consumption',
   '{v} faces': '{v} faces',
+  // Vue « Véhicule terrestre »
+  'Véhicule terrestre': 'Ground vehicle',
+  'Véhicule antigravité': 'Grav-lev vehicle',
+  'Conduite': 'Driving',
+  'Commandes du véhicule': 'Vehicle controls',
+  'Au sol': 'On the ground',
+  'Antigravité': 'Grav-lev',
+  'Sur l’eau': 'On water',
+  'Vitesse non transmise': 'Speed not sent',
+  'Contact': 'Ignition',
+  'Ouvertes': 'Open',
+  'Fermées': 'Closed',
   // Carte Star Fleet
   'Star Fleet': 'Star Fleet',
   Flotte: 'Fleet',

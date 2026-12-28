@@ -22,7 +22,8 @@ export function flightMotion() {
       const delta = ((heading - previous.heading + 540) % 360) - 180
       if (Math.abs(delta) < 90) {
         const rate = (delta * 1000) / dt
-        bank = limit(rate * 1.6 * Math.min(1, speed / 60), 32)
+        // Un véhicule à roues ne se penche pas dans les virages.
+        bank = data.kind === 'ground' ? null : limit(rate * 1.6 * Math.min(1, speed / 60), 32)
       }
     }
     previous = valid ? { time, heading, model: data.model } : null

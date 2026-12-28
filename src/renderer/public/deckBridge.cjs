@@ -12,7 +12,7 @@ window.addEventListener(
       event.isTrusted &&
       event.detail === 1 &&
       event.target.closest?.(
-        '#pads .pad:enabled, #wheel[open] .wheelItem.action:enabled, #hud .tabPower button[data-power]:enabled, #hud .tabPips button[data-pip]:enabled, #characterHud[open] .emoteKeys button[data-emote]:enabled'
+        '#pads .pad:enabled, #wheel[open] .wheelItem.action:enabled, #hud .tabPower button[data-power]:enabled, #hud .tabPips button[data-pip]:enabled, #hud .tabDrive button[data-drive]:enabled, #characterHud[open] .emoteKeys button[data-emote]:enabled'
       )
         ? event
         : null

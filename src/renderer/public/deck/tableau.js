@@ -1,8 +1,9 @@
 import { pilotLayout } from './pilot.js'
 import { sectors } from './shields.js'
-import { originalModules, showModules } from './modules.js'
+import { addGroundView, originalModules, showModules } from './modules.js'
 import { bar, cardPanels, decimal, figure, finite, heat, line, node, percent, put, shortFaces, trendText, whole } from './cards.js'
 import { starFleetCard } from './starfleet.js'
+import { driveCard, driveKeysCard } from './drive.js'
 
 // Les identifiants suivent ceux du poste pilote et sont enregistrés dans les profils.
 export const tableauReadings = [
@@ -25,7 +26,9 @@ export const tableauReadings = [
   ['Serveur', 'com'],
   ['Recherche et loi', 'lock'],
   ['Aides au vol', 'pilot'],
-  ['Star Fleet', 'cargo']
+  ['Star Fleet', 'cargo'],
+  ['Conduite', 'turbine'],
+  ['Commandes du véhicule', 'system']
 ]
 
 // Le tableau reprend les mécanismes du poste pilote avec un habillage plus dense.
@@ -88,6 +91,7 @@ const formerBoxes = [
   [92.6, 89, 7.4, 11]
 ]
 export function adoptModules(layout) {
+  for (const page of layout.details) if (page.modules) page.modules = addGroundView(page.modules)
   const detail = layout.details[0]
   const count = layout.pages[0].length
   if (detail.bezel !== 'tableau' || detail.modules || count !== 5) return
@@ -706,7 +710,9 @@ const panels = {
   41: serverPanel,
   42: lawPanel,
   43: assistPanel,
-  44: starFleetCard
+  44: starFleetCard,
+  45: driveCard,
+  46: driveKeysCard
 }
 // Une carte trop petite pour son contenu l’allège par paliers (data-tight dans tableau.css)
 // au lieu de le couper. Vaut pour toute taille, police ou langue.

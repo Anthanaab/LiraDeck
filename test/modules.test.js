@@ -188,3 +188,34 @@ test('Vue du vol · combat immédiat, retour au calme, saut, approche, sans clig
 test('Modules · chaque module proposé a un nom', () => {
   for (const id of Object.keys(originalModules().views.combat)) assert(id === 'cmd' || readings[id])
 })
+
+test('Véhicule terrestre · la vue s’affiche dès l’entrée, même sous le feu, et se quitte aussitôt', () => {
+  let t = 0
+  const watch = flightWatch({ now: () => t })
+  const at = (time, data) => {
+    t = time
+    return watch(data)
+  }
+  assert.equal(at(0, { kind: 'spaceship', indicators: { gear: true } }), 'approche')
+  assert.equal(at(100, { kind: 'ground', radarAltitude: 1 }), 'sol')
+  assert.equal(at(200, { kind: 'ground', systems: { signals: { missile: 'major' } } }), 'sol')
+  assert.equal(at(300, null), 'sol')
+  assert.equal(at(30000, { kind: 'spaceship', indicators: { gear: true } }), 'approche')
+  assert.equal(at(30100, { kind: 'gravlev' }), 'sol')
+})
+
+test('Véhicule terrestre · un tableau enregistré avant cette vue la reçoit sans rien perdre', () => {
+  const layout = board()
+  const before = pinModule(moveModule(layout.details[0].modules, 'vol', '30', { x: 9, y: 0, w: 3, h: 3 }), 'vol', '30')
+  delete before.views.sol
+  layout.details[0].modules = structuredClone(before)
+  const read = portable(layout, symbols, colors).details[0].modules
+  adoptModules(layout)
+  for (const modules of [read, layout.details[0].modules]) {
+    sound(modules)
+    for (const view of ['vol', 'combat', 'saut', 'approche']) assert.deepEqual(modules.views[view], before.views[view])
+    assert.deepEqual(modules.pins, ['30'])
+    assert.deepEqual(modules.views.sol[30], before.views.vol[30])
+    assert(modules.views.sol[45] && modules.views.sol[46])
+  }
+})

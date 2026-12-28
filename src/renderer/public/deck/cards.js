@@ -64,14 +64,14 @@ const drawing = (parent, name, box, content) => {
 }
 const headingText = (v) => (finite(v) ? String(((Math.round(v) % 360) + 360) % 360).padStart(3, '0') + '°' : '—')
 const speedText = (v) => (finite(v) ? whole.format(v) + ' m/s' : '—')
-const signed = (v, unit) =>
+export const signed = (v, unit) =>
   finite(v) ? (v > 0 ? '+' : '') + decimal(v).replace('-', '−') + (unit === '°' ? '' : ' ') + unit : '—'
 const altitudeText = (v) =>
   !finite(v) ? '—' : Math.abs(v) >= 1e5 ? whole.format(v / 1000) + ' km' : whole.format(v) + ' m'
 const gearText = (down) => (down === true ? 'Sorti' : down === false ? 'Rentré' : '—')
 
 // Cadran : la valeur est écrite dans le dessin, elle ne peut donc ni glisser ni le recouvrir.
-function dial(root, unit) {
+export function dial(root, unit) {
   root.classList.add('tabDialCard')
   const at = (angle, radius) => {
     const a = (angle * Math.PI) / 180
@@ -107,7 +107,7 @@ function dial(root, unit) {
   }
   return [show, detail]
 }
-const low = (v) => (!finite(v) ? '' : v <= 0.15 ? 'bad' : v <= 0.4 ? 'warm' : '')
+export const low = (v) => (!finite(v) ? '' : v <= 0.15 ? 'bad' : v <= 0.4 ? 'warm' : '')
 
 function tankCard(key, label, read) {
   return (root) => {

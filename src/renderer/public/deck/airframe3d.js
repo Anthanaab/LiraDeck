@@ -4,6 +4,7 @@ import chasseur from './models/chasseur.js'
 import transport from './models/transport.js'
 import mere from './models/mere.js'
 import industriel from './models/industriel.js'
+import { surfaceShapes } from './models/surface.js'
 
 // Coques génériques de Lira, en unités arbitraires, converties de modèles 3D.
 // L'angle choisi à la souris ou au doigt est celui de la caméra.
@@ -42,8 +43,9 @@ const ships = [
   ]
 ]
 // Une coque n’est décodée qu’au premier affichage.
-const shapes = []
+const shapes = {}
 function shapeOf(variant) {
+  if (Object.hasOwn(surfaceShapes, variant)) return (shapes[variant] ??= surfaceShapes[variant]())
   const at = ships[variant] ? variant : 0
   return (shapes[at] ??= importedShape(...ships[at]))
 }

@@ -1480,6 +1480,48 @@ body.underMissile:before {
     display: none;
   }
 }
+/* Commandes du véhicule : huit touches, sur une, deux ou quatre lignes. */
+#board .tabPower.tabDrive {
+  grid-template: 1fr / repeat(8, minmax(0, 1fr));
+  & button svg {
+    width: clamp(16px, min(5cqw, 24cqh), 54px);
+  }
+  & b {
+    font-size: clamp(11px, min(2.1cqw, 11cqh), 18px);
+    line-height: 1.1;
+    text-align: center;
+    white-space: normal;
+  }
+  & small {
+    font-size: clamp(11px, min(1.8cqw, 9cqh), 14px);
+    &:empty {
+      display: none;
+    }
+  }
+  /* Ces touches n’ont pas d’état transmis par le jeu. */
+  & button:is([data-drive="night"], [data-drive="locks"], [data-drive="ping"]):after,
+  & button:not([data-drive]):after {
+    display: none;
+  }
+}
+@container (width < 700px) {
+  #board .tabPower.tabDrive {
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+  }
+}
+@container (width < 420px) and (height >= 230px) {
+  #board .tabPower.tabDrive {
+    grid-template: repeat(4, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  }
+}
+@container (width < 700px) and (height < 210px) {
+  #board .tabPower.tabDrive button {
+    & svg,
+    &:not([data-armed]) small {
+      display: none;
+    }
+  }
+}
 /* Répartition : visible seulement quand le jeu propose ces commandes. */
 .tabPips {
   display: grid;

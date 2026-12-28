@@ -131,7 +131,7 @@ export function createSession(
     const height = (value, min) => (Math.abs(value) < 1e6 ? valid(value, min, 1e6) : null)
     if (
       walked !== !!person ||
-      (!person && (!panel || fuelView(next, now()).status !== 'Flux actif')) ||
+      (!person && ((!panel && !next.surface) || fuelView(next, now()).status !== 'Flux actif')) ||
       (latest && latest.model !== (frame.vehicle?.model || null)) ||
       (latest && now() - latest.received >= 2000)
     )
@@ -160,6 +160,7 @@ export function createSession(
     } else acceleration = latest?.acceleration ?? null
     latest = {
       ...next,
+      kind: frame.vehicle?.kind ?? null,
       manufacturer: frame.vehicle?.manufacturer || null,
       model: frame.vehicle?.model || null,
       name: frame.vehicle?.name || frame.vehicle?.model || null,
@@ -171,12 +172,12 @@ export function createSession(
       health: ratio(frame.vehicle?.health),
       hit: frame.vehicle?.hit ?? null,
       systems: frame.vehicle?.systems ?? null,
-      stalling: stallWatch(frame.vehicle?.systems?.shaker, now()),
+      stalling: !next.surface && stallWatch(frame.vehicle?.systems?.shaker, now()),
       speed,
       acceleration,
       altitude: height(panel?.altitude, -1e6),
       radarAltitude: height(panel?.radarAltitude, 0),
-      landed: typeof panel?.landed === 'boolean' ? panel.landed : null,
+      landed: !next.surface && typeof panel?.landed === 'boolean' ? panel.landed : null,
       gearState: panel?.gearState ?? null,
       verticalSpeed: valid(panel?.verticalSpeed, -1e10, 1e10),
       heading: valid(panel?.heading, 0, 360),
@@ -311,13 +312,15 @@ export function createSession(
       if (data && character) view.status = character.mode
       return {
         ...view,
-        approach: view.status === 'Flux actif' ? approach(data, log?.limit) : null,
+        // Une descente en voiture n’est pas une approche.
+        approach: view.status === 'Flux actif' && !data.surface ? approach(data, log?.limit) : null,
         rangeMinutes: view.status === 'Flux actif' ? rangeMinutes : null,
         sessionMs: started === null ? null : Math.max(0, time - started),
         movingMs: started === null ? null : moving,
         actionsPending: !!catalog?.pending,
         actionsError: catalog?.error || '',
         manufacturer: data?.manufacturer ?? null,
+        kind: data?.kind ?? null,
         model: data?.model ?? null,
         name: data?.name ?? null,
         indicators: data?.indicators ?? {},

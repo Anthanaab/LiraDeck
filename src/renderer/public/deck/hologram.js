@@ -1,4 +1,5 @@
 import { flightMotion, silhouettes } from './attitude.js'
+import { surfaceShapes } from './models/surface.js'
 import { directions, sectors } from './shields.js'
 import { shipDisplay, projector } from './airframe3d.js'
 
@@ -72,7 +73,17 @@ export function hologram(
     <div class="holoStats"><span>Intégrité <b></b></span><span>Boucliers <b></b></span></div>
     <div class="holoControls"><span></span></div>`
   const view = panel.querySelector('svg')
-  view.querySelector('.holoClass').textContent = silhouettes[variant] || silhouettes[0]
+  // Le type transmis par le jeu prime sur la silhouette choisie pour le vaisseau.
+  let shape
+  const surfaceNames = { ground: 'Véhicule terrestre', gravlev: 'Véhicule antigravité' }
+  function pickShape(kind) {
+    const next = Object.hasOwn(surfaceShapes, kind ?? '') ? kind : variant
+    if (next === shape) return false
+    shape = next
+    view.querySelector('.holoClass').textContent = surfaceNames[shape] || silhouettes[shape] || silhouettes[0]
+    return true
+  }
+  pickShape()
   const ship = view.querySelector('.holoModel')
   const arcs = view.querySelector('.holoFaces')
   const [hp, sh] = panel.querySelectorAll('b')
@@ -109,7 +120,7 @@ export function hologram(
     animation = 0,
     last = 0
   const redraw = () => {
-    display.draw(yaw * rad, elevation * rad, variant, bank * rad, pitch * rad)
+    display.draw(yaw * rad, elevation * rad, shape, bank * rad, pitch * rad)
   }
   function step(now) {
     animation = 0
@@ -356,6 +367,8 @@ export function hologram(
   }
   return (data) => {
     current = data
+    // Sans données, la dernière silhouette reste affichée.
+    if (data && pickShape(data.kind)) redraw()
     follow(data)
     paint(sample || data)
   }

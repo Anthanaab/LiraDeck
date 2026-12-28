@@ -1,4 +1,5 @@
 import { silhouettes } from './attitude.js'
+import { demoDrive } from './drive.js'
 import { cardPanels } from './cards.js'
 import { characterHud } from './character.js'
 import {
@@ -1994,6 +1995,7 @@ function readout(tile, h) {
         systems: demoSystems,
         mission: demoMission,
         ...demoApproach(),
+        ...(config.details[page].modules?.view === 'sol' ? demoDrive : {}),
         ...(pilot &&
           demoHit && {
             health: demoHit.health,
@@ -2210,7 +2212,9 @@ const powerSwitch = {
   },
   can: (action) => !arranging && (!live || !!binding({ gameAction: action })),
   toggle(key) {
-    demoPower[key] = !demoPower[key]
+    const states = [pilotDemo(), demoPower].find((group) => Object.hasOwn(group, key))
+    if (!states) return
+    states[key] = !states[key]
     refreshInstruments()
   },
   press(key, action, button) {

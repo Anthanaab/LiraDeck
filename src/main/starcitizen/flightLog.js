@@ -107,9 +107,10 @@ export function flightLog(path, clock = Date.now) {
       }
     }
     const next = warnings(d)
-    const landing = approach(d, limit)
-    if (landing.near) next.push('Terrain proche')
-    if (landing.rapid) next.push('Descente rapide')
+    // Un véhicule de surface roule toujours près du terrain.
+    const landing = d.surface ? null : approach(d, limit)
+    if (landing?.near) next.push('Terrain proche')
+    if (landing?.rapid) next.push('Descente rapide')
     if (previous?.landed === false && d.landed === true) event(at, 'Posé')
 
     for (const flag of next) if (!flags.includes(flag)) event(at, 'Alerte · ' + flag)

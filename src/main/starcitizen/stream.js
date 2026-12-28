@@ -44,7 +44,7 @@ const { root } = protobuf.parse(`
   message Clock { uint64 index = 1; }
   message Ship { Systems systems = 2; }
   message Systems {
-    string name = 1; string model = 2; string manufacturer = 3; bool lights = 5; Doors doors = 6;
+    string name = 1; string model = 2; string manufacturer = 3; int32 kind = 4; bool lights = 5; Doors doors = 6;
     Warnings warnings = 7; Flight flight = 8; Power power = 9;
     Protection shields = 10; optional float health = 11;
     optional Mode mode = 12; optional Drive drive = 13; }
@@ -84,6 +84,7 @@ const { root } = protobuf.parse(`
   message Booster { bool engaged = 1; float reserve = 3; bool critical = 4; }
 `)
 const packet = root.lookupType('Packet')
+const kinds = [null, 'spaceship', 'ground', 'gravlev', 'boat']
 
 export function decode(bytes) {
   const { clock, ship, arms, actor, feedback, session } = packet.decode(bytes)
@@ -102,6 +103,7 @@ export function decode(bytes) {
     vehicle: ship && {
       systems: systemsView(systems, arms, feedback),
       destination: systems?.drive?.target?.label || null,
+      kind: kinds[systems?.kind] ?? null,
       manufacturer: systems?.manufacturer,
       model: systems?.model || systems?.name,
       name: systems?.name,

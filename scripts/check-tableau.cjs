@@ -22,6 +22,9 @@ const block = (fields) => {
 let pips = false,
   missile = 2,
   walking = false,
+  // Type annoncé par le jeu : 2 pour un véhicule à roues. `bare` : aucun instrument transmis.
+  driving = 0,
+  bare = false,
   vessel = 'Mustang Alpha',
   sequence = 0
 const taps = []
@@ -68,6 +71,30 @@ const frame = () => {
     ],
     [6, 'float', 900]
   ]
+  if (driving) {
+    const drive = [
+      [1, 'float', 15],
+      [7, 'float', 1],
+      [8, 'float', 1.5],
+      [10, 'float', 63]
+    ]
+    const car = [
+      [1, 'string', driving === 2 ? 'Tumbril Cyclone' : 'Aopoa Nox'],
+      [2, 'string', driving === 2 ? 'TMBL_Cyclone' : 'XNAA_Nox'],
+      [4, 'int32', driving],
+      [5, 'bool', true],
+      [6, 'block', [[1, 'int32', 2]]],
+      ...(bare ? [] : [[8, 'block', [[3, 'block', drive]]]]),
+      [9, 'block', [1, 2, 8].map((id) => [id, 'bool', true])],
+      [10, 'block', [[1, 'float', 0.7], [2, 'float', 0.7]]],
+      [11, 'float', 0.9]
+    ]
+    return block([
+      [1, 'block', [[1, 'uint64', ++sequence]]],
+      [3, 'block', [[2, 'block', car]]],
+      [6, 'block', [[1, 'block', [[7, 'float', 80]]], actor]]
+    ])
+  }
   const ship = [
     [1, 'string', vessel],
     [2, 'string', vessel === 'Mustang Alpha' ? 'Mustang' : 'TEST_Nebula'],
@@ -327,6 +354,10 @@ const fleetServer = require('node:http').createServer((request, response) => {
     assert.equal(await chip.innerText(), 'Vue bloquée\nApproche')
     await shot('approche')
     await chip.click()
+    await deck.getByRole('menuitemradio', { name: 'Véhicule terrestre' }).click()
+    await deck.locator('#hud').getByText('Conduite', { exact: true }).waitFor()
+    await shot('vehicule-demo')
+    await chip.click()
     await shot('menu')
     await deck.getByRole('menuitemradio', { name: 'Suivre le vol' }).click()
     await arrange()
@@ -451,6 +482,37 @@ const fleetServer = require('node:http').createServer((request, response) => {
     for (let i = 0; i < 20 && !taps.length; i++) await deck.waitForTimeout(100)
     assert.deepEqual(taps, ['v_lights'])
     await deck.locator('.wheelClose').click()
+    // Véhicule terrestre : la vue suit le type envoyé par le jeu, avec ses propres commandes.
+    taps.length = 0
+    driving = 2
+    await chip.getByText('Véhicule terrestre', { exact: true }).waitFor()
+    await deck.locator('#hud .tabDial text').getByText('54', { exact: true }).waitFor()
+    const driveKey = (name) => deck.locator('#hud .tabDrive button[data-drive="' + name + '"]')
+    await driveKey('lights').and(deck.locator(':enabled')).waitFor()
+    assert.equal(await deck.locator('.holoClass').innerHTML(), 'Véhicule terrestre')
+    assert(await driveKey('doors').isDisabled())
+    await shot('vehicule')
+    await deck.evaluate(() => document.querySelector('#hud .tabDrive [data-drive=lights]').click())
+    await deck.waitForTimeout(300)
+    assert.deepEqual(taps, [])
+    await driveKey('lights').click()
+    await sent(1)
+    assert.deepEqual(taps, ['v_lights'])
+    bare = true
+    await deck.locator('#hud').getByText('Vitesse non transmise', { exact: true }).waitFor()
+    await deck.waitForTimeout(2500)
+    assert(await driveKey('lights').isEnabled())
+    await shot('vehicule-sans-mesure')
+    bare = false
+    driving = 3
+    await deck.locator('.holoClass').getByText('Véhicule antigravité').waitFor()
+    await shot('vehicule-antigravite')
+    driving = 0
+    // Le vaisseau retrouve sa propre vue : combat si l’alerte est récente, sinon le saut en cours.
+    await chip.getByText(/^(Combat|Saut quantique)$/).waitFor()
+    await deck.locator('.holoClass').getByText('Chasseur').waitFor()
+    taps.length = 0
+    taps.push('v_lights')
     walking = true
     await deck.locator('#characterHud .bioMission').getByText('Livraison test', { exact: true }).waitFor()
     // Émotes : la liste du jeu, sans commande de vol, une seule émote par appui réel.

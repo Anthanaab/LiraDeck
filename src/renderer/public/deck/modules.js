@@ -1,11 +1,12 @@
-// Page à modules : quatre vues qui suivent le vol, chacune avec sa disposition libre.
+// Page à modules : cinq vues qui suivent le vol, chacune avec sa disposition libre.
 // `detail.modules` garde les dispositions ; `screens`, `boxes` et `hidden` en découlent
 // pour la vue affichée, ce qui laisse le reste du Deck inchangé.
 export const flightViews = {
   vol: 'Vol normal',
   combat: 'Combat',
   saut: 'Saut quantique',
-  approche: 'Approche'
+  approche: 'Approche',
+  sol: 'Véhicule terrestre'
 }
 export const cols = 12
 export const rows = 8
@@ -32,6 +33,8 @@ const sizes = {
   43: [3, 3, 2, 3],
   41: [3, 3, 2, 2],
   44: [3, 4, 3, 2],
+  45: [3, 4, 2, 2],
+  46: [9, 2, 3, 2],
   29: [3, 3, 2, 2],
   5: [3, 3, 2, 2],
   6: [3, 3, 2, 2],
@@ -59,6 +62,7 @@ export const moduleGroups = {
   Vol: [30, 22, 35, 36, 38, 34, 3, 31, 43, 10, 11],
   'Vaisseau et boucliers': [19, 6, 33, 2, 24, 7, 15, 20, 21],
   Combat: [27],
+  'Véhicule terrestre': [45, 46],
   'Voyage et atterrissage': [26, 39, 28, 37, 14, 42],
   Outils: [44, 29, 9, 12, 13, 41]
 }
@@ -75,7 +79,17 @@ export function originalViews() {
     vol: { ...base, 40: box(0, 3, 3, 3), 35: box(0, 6, 3, 2), 28: box(9, 0, 3, 3), 39: box(9, 3, 3, 3) },
     combat: { ...base, 5: box(0, 3, 3, 3), 35: box(0, 6, 3, 2), 33: box(9, 0, 3, 3), 27: box(9, 3, 3, 3) },
     saut: { ...base, 40: box(0, 3, 3, 3), 36: box(0, 6, 3, 2), 26: box(9, 0, 3, 4), 28: box(9, 4, 3, 2) },
-    approche: { ...base, 38: box(0, 3, 3, 3), 35: box(0, 6, 3, 2), 37: box(9, 0, 3, 4), 39: box(9, 4, 3, 2) }
+    approche: { ...base, 38: box(0, 3, 3, 3), 35: box(0, 6, 3, 2), 37: box(9, 0, 3, 4), 39: box(9, 4, 3, 2) },
+    // Au volant, les commandes de vol de la page laissent la place à celles du véhicule.
+    sol: {
+      19: box(3, 0, 6, 6),
+      45: box(0, 0, 3, 4),
+      36: box(0, 4, 3, 2),
+      39: box(0, 6, 3, 2),
+      46: box(3, 6, 9, 2),
+      33: box(9, 0, 3, 3),
+      27: box(9, 3, 3, 3)
+    }
   })
 }
 export const originalModules = () => ({ view: 'vol', lock: null, pins: [], looks: {}, views: originalViews() })
@@ -199,6 +213,13 @@ export function resetView(modules, view, origin = originalViews()) {
   }
   next.views[view] = fresh
   return next
+}
+// Un tableau enregistré avant la vue « Véhicule terrestre » la reçoit, modules épinglés compris.
+export function addGroundView(modules) {
+  if (modules.views.sol) return modules
+  const sol = {}
+  for (const pin of modules.pins) if (modules.views.vol[pin]) sol[pin] = modules.views.vol[pin]
+  return resetView({ ...modules, views: { ...modules.views, sol } }, 'sol')
 }
 export const resetModules = (modules, views = originalViews()) => ({ ...modules, pins: [], views })
 
@@ -327,13 +348,14 @@ export function checkedViews(value, names, ids) {
 export function checkedModules(value, known, cleanLook) {
   const ids = new Set([commands])
   for (let source = 0; source < known; source++) if (isModule(source)) ids.add(String(source))
-  const views = checkedViews(value.views, Object.keys(flightViews), ids)
+  const names = Object.keys(flightViews).filter((name) => name !== 'sol' || value.views?.sol)
+  const views = checkedViews(value.views, names, ids)
   const looks = {}
   for (const [id, screen] of Object.entries(value.looks ?? {})) {
     if (String(screen?.source) !== id) fail()
     looks[id] = cleanLook(screen)
   }
-  return {
+  return addGroundView({
     view: Object.hasOwn(flightViews, value.view) ? value.view : 'vol',
     lock: typeof value.lock === 'string' && Object.hasOwn(flightViews, value.lock) ? value.lock : null,
     pins: [...new Set(Array.isArray(value.pins) ? value.pins : [])].filter(
@@ -341,9 +363,10 @@ export function checkedModules(value, known, cleanLook) {
     ),
     looks,
     views
-  }
+  })
 }
 
+export const onSurface = (kind) => ['ground', 'gravlev', 'boat'].includes(kind)
 const alarm = (state) => state === 'minor' || state === 'major'
 // Moment du vol, d’après les mesures. Change seulement ce qui est affiché.
 export function flightWatch({ now = () => performance.now(), calm = 20000, dwell = 4000 } = {}) {
@@ -362,7 +385,9 @@ export function flightWatch({ now = () => performance.now(), calm = 20000, dwell
     const height = data?.approach?.radar ?? data?.radarAltitude
     const wanted = !data
       ? view
-      : t - danger < calm
+      : onSurface(data.kind)
+        ? 'sol'
+          : t - danger < calm
         ? 'combat'
         : drive === 'align' || drive === 'travel'
           ? 'saut'
@@ -370,7 +395,8 @@ export function flightWatch({ now = () => performance.now(), calm = 20000, dwell
             ? 'approche'
             : 'vol'
     // Une mesure qui hésite ne doit pas faire clignoter le tableau. Un tir passe tout de suite.
-    if (wanted !== view && (wanted === 'combat' || t - since >= dwell)) {
+    // Monter dans un véhicule terrestre ou en descendre est sans ambiguïté.
+    if (wanted !== view && ([wanted, view].includes('sol') || wanted === 'combat' || t - since >= dwell)) {
       view = wanted
       since = t
     }
