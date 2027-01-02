@@ -6,6 +6,20 @@
   visibility: hidden;
 }
 
+/* Le tunnel du saut s’éteint sur les bords et laisse lire les textes. */
+.holoJump {
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 46%, #000 62%, transparent);
+}
+.holoJump[hidden] {
+  display: none;
+}
+.holoJump canvas {
+  display: block;
+  width: 634px;
+  height: 364px;
+}
+
 .holoModel {
   pointer-events: none;
   filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 32%, transparent))

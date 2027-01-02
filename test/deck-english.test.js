@@ -47,6 +47,7 @@ const fragments = new Set([
   '· associé à',
   'modèles',
   'terminés',
+  'ARRIVÉE',
   'modèle',
   'Aperçu de',
   'Déjà installé ·',

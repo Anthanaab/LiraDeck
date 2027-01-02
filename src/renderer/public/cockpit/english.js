@@ -473,6 +473,7 @@ export const TEXTS = {
   // Hologramme
   'Vue 3D manuelle du vaisseau générique': 'Manual 3D view of the generic ship',
   'INCL. ESTIMÉE': 'EST. TILT',
+  'ARRIVÉE {v}': 'ARRIVAL {v}',
   'Glisse pour faire pivoter le vaisseau ou utilise les flèches. Début rétablit la vue 3D.':
     'Drag to rotate the ship or use the arrow keys. Home restores the 3D view.',
   Dessus: 'Top',

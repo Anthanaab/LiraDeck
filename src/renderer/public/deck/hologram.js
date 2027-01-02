@@ -2,6 +2,8 @@ import { flightMotion, silhouettes } from './attitude.js'
 import { surfaceShapes } from './models/surface.js'
 import { directions, sectors } from './shields.js'
 import { shipDisplay, projector } from './airframe3d.js'
+import { createJump, jumpOf, paintTunnel } from './jump.js'
+import { countdown } from './tableau.js'
 
 const pct = (n) => (Number.isFinite(n) ? Math.round(100 * n) + '%' : '—')
 const rad = Math.PI / 180
@@ -52,16 +54,17 @@ export function markImpact(root, event, animate) {
 
 export function hologram(
   panel,
-  { interactive, demo, animate, onImpact, pilot = false, variant = 0, fixed = false }
+  { interactive, demo, animate, onImpact, pilot = false, variant = 0, fixed = false, jumps = () => true }
 ) {
   panel.classList.add('hologram')
   const stage = projector()
   panel.innerHTML = `
     <svg viewBox="-317 -182 634 364" class="shipView" role="img" aria-label="Vue 3D manuelle du vaisseau générique">
-      <g fill="none" stroke="currentColor" opacity=".29">
+      <g class="holoReticle"><g fill="none" stroke="currentColor" opacity=".29">
         <ellipse rx="196" ry="122" stroke-dasharray="2 7" stroke-width="4"/>
         <path d="M-225 0H225 M0 -172V172 M-266 -114h32m-16 -9v18M234 -114h32m-16 -9v18M-266 114h32m-16 -9v18M234 114h32m-16 -9v18" stroke-dasharray="5 6"/>
-      </g>
+      </g></g>
+      <foreignObject class="holoJump" x="-317" y="-182" width="634" height="364" hidden><canvas xmlns="http://www.w3.org/1999/xhtml" aria-hidden="true"></canvas></foreignObject>
       ${stage.base}
       <text class="holoClass" x="-306" y="-144" fill="currentColor" stroke="none" font-size="16"></text>
       <text class="holoEstimate" x="306" y="156" text-anchor="end" fill="currentColor" stroke="none" font-size="16"></text>
@@ -136,10 +139,76 @@ export function hologram(
     }
     if (bank !== target.bank || pitch !== target.pitch) animation = requestAnimationFrame(step)
   }
+  // Saut quantique. Une vue tournée à la main ou des animations coupées gardent l’hologramme habituel.
+  const jump = createJump()
+  const tunnel = view.querySelector('.holoJump')
+  const scene = tunnel.firstElementChild
+  const fading = view.querySelectorAll('.holoReticle, .holoBase, .holoFront, .holoFaces')
+  let brush = null
+  let flight = 0
+  let flightTime = 0
+  let travelled = 0
+  let inks
+  function stageJump(pose) {
+    const size = (pilot ? 1.05 : 1) * pose.ship
+    const place = 'translate(0 ' + round(pose.lift) + ') scale(' + size.toFixed(3) + ')'
+    if (ship.getAttribute('transform') !== place) ship.setAttribute('transform', place)
+    for (const part of fading) part.style.opacity = pose.stage < 1 ? pose.stage.toFixed(2) : ''
+    tunnel.toggleAttribute('hidden', !pose.moving)
+  }
+  // Une carte préparée hors du document n’a pas encore de couleur.
+  function readInks() {
+    const style = getComputedStyle(view)
+    inks = style.color
+      ? { color: style.color, bright: style.getPropertyValue('--hud-digits') || '#eaffff' }
+      : null
+  }
+  function fly(now) {
+    flight = 0
+    if (!panel.isConnected || panel.closest('[hidden]')) return
+    const dt = now - flightTime
+    if (dt >= 30) {
+      flightTime = now
+      const pose = jump.pose(now)
+      stageJump(pose)
+      if (!pose.moving) return
+      travelled += (Math.min(dt, 100) / 1000) * (0.12 + 0.75 * pose.speed)
+      const width = Math.min(1100, Math.round(scene.clientWidth * (view.getBoundingClientRect().width / 634) || 634))
+      if (scene.width !== width) {
+        scene.width = width
+        scene.height = Math.round((width * 364) / 634)
+      }
+      brush ??= scene.getContext('2d')
+      if (!inks) readInks()
+      if (inks) paintTunnel(brush, { width, height: scene.height, travelled, pose, ...inks })
+    }
+    flight = requestAnimationFrame(fly)
+  }
+  function followJump(data) {
+    const active = !fixed && !manual && !reduced.matches && animate() && jumps()
+    const next = data && active ? jumpOf(data) : null
+    jump.update(next, performance.now())
+    view.dataset.jump = jump.phase
+    if (jump.pose(performance.now()).moving) {
+      readInks()
+      flight ||= requestAnimationFrame(fly)
+    } else if (!flight) stageJump(jump.pose(performance.now()))
+    return next
+  }
   function follow(data) {
     const entering = !target
+    const leap = followJump(data)
+    const away = leap && jump.phase === 'travel'
     target = motion(!fixed && !manual && !reduced.matches ? data : null, performance.now())
-    hint.textContent = target ? 'INCL. ESTIMÉE' : ''
+    hint.textContent = away
+      ? leap.eta === null
+        ? ''
+        : 'ARRIVÉE ' + countdown(leap.eta)
+      : target
+        ? 'INCL. ESTIMÉE'
+        : ''
+    // Dans le tunnel, le vaisseau vole droit : aucune inclinaison à estimer.
+    if (away && target) target = { bank: 0, pitch: 0 }
     if (!target) {
       cancelAnimationFrame(animation)
       animation = last = 0

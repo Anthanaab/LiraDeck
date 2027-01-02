@@ -30,6 +30,8 @@ let pips = false,
 // Le contrat expire dans moins de cinq minutes : de quoi entendre son annonce.
 const contractEnd = Date.now() + 290000
 const taps = []
+// État du moteur quantique envoyé par le faux jeu : 2 prêt, 3 alignement, 4 en route.
+let quantum = 4
 const label = (text) => [2, 'string', text]
 const frame = () => {
   const place = [
@@ -110,7 +112,7 @@ const frame = () => {
       13,
       'block',
       [
-        [1, 'int32', 4],
+        [1, 'int32', quantum],
         [2, 'float', 1],
         [3, 'float', 1],
         [4, 'block', [label('Port Tressler')]],
@@ -360,6 +362,17 @@ const fleetServer = require('node:http').createServer((request, response) => {
     await deck.getByRole('menuitemradio', { name: 'Véhicule terrestre' }).click()
     await deck.locator('#hud').getByText('Conduite', { exact: true }).waitFor()
     await shot('vehicule-demo')
+    // Hors jeu, le tunnel ne s’ouvre que dans la vue du saut, et l’impact simulé le quitte.
+    const jumping = (phase) => deck.locator('#hud .shipView[data-jump="' + phase + '"]').waitFor()
+    await jumping('rest')
+    await chip.click()
+    await deck.getByRole('menuitemradio', { name: 'Saut quantique' }).click()
+    await jumping('travel')
+    await deck.waitForTimeout(1800)
+    await shot('saut-demo')
+    await deck.locator('#hud .holoControls').getByText('Impact', { exact: true }).click()
+    await deck.waitForTimeout(150)
+    await shot('saut-impact')
     await chip.click()
     await shot('menu')
     await deck.getByRole('menuitemradio', { name: 'Suivre le vol' }).click()
@@ -486,6 +499,51 @@ const fleetServer = require('node:http').createServer((request, response) => {
     assert.equal(await deck.locator('.tabTest').count(), 0)
     assert.equal(await chip.innerText(), 'Auto\nSaut quantique')
     await shot('tableau')
+    // Saut quantique : l’hologramme part dans le tunnel, revient à l’arrivée et rend la main.
+    const holo = deck.locator('#hud .hologram .shipView')
+    const scene = () =>
+      holo.evaluate((view) => ({
+        phase: view.dataset.jump,
+        tunnel: !view.querySelector('.holoJump').hasAttribute('hidden'),
+        ship: Number(/scale\(([\d.]+)/.exec(view.querySelector('.holoModel').getAttribute('transform'))[1]),
+        base: view.querySelector('.holoBase').style.opacity
+      }))
+    const settled = async (phase, ship) => {
+      let seen
+      for (let i = 0; i < 60; i++) {
+        seen = await scene()
+        if (seen.phase === phase && Math.abs(seen.ship - ship) < 0.002 && seen.tunnel === (phase !== 'rest')) return seen
+        await deck.waitForTimeout(100)
+      }
+      assert.fail('Saut ' + phase + ' : ' + JSON.stringify(seen))
+    }
+    const film = async (name, count) => {
+      if (!process.env.LIRA_FILM) return
+      const clip = await deck.locator('#hud .instrument:has(.hologram)').boundingBox()
+      const start = Date.now()
+      for (let i = 0; i < count; i++)
+        await deck.screenshot({
+          clip,
+          path: path.join(process.env.LIRA_FILM, name + '-' + String(Date.now() - start).padStart(5, '0') + '.png')
+        })
+    }
+    assert.deepEqual(await settled('travel', 0.42), { phase: 'travel', tunnel: true, ship: 0.42, base: '0' })
+    await holo.getByText('ARRIVÉE 01:30', { exact: true }).waitFor()
+    quantum = 2
+    await film('retour', 24)
+    assert.deepEqual(await settled('rest', 1.05), { phase: 'rest', tunnel: false, ship: 1.05, base: '' })
+    quantum = 3
+    await settled('align', 1.05)
+    await film('alignement', 12)
+    assert((await scene()).tunnel)
+    quantum = 4
+    await film('depart', 36)
+    await settled('travel', 0.42)
+    // Une vue choisie à la main reste celle du pilote.
+    await deck.locator('.holoControls').getByText('Dessus', { exact: true }).click()
+    assert.equal((await settled('rest', 1.05)).tunnel, false)
+    await deck.locator('.holoControls').getByText('Recentrer', { exact: true }).click()
+    await settled('travel', 0.42)
     // Un verrouillage ennemi passe en vue Combat, sans alerte missile.
     missile = 4
     await chip.getByText('Combat', { exact: true }).waitFor()
@@ -495,6 +553,7 @@ const fleetServer = require('node:http').createServer((request, response) => {
     await alarm.waitFor()
     await chip.getByText('Combat', { exact: true }).waitFor()
     await deck.locator('#hud').getByText('Canon test', { exact: true }).waitFor()
+    assert.equal((await settled('rest', 1.05)).tunnel, false)
     await shot('alerte')
     assert.deepEqual(taps, [])
     // Carte Énergie : un appui pour les armes, deux pour couper les moteurs.

@@ -2102,6 +2102,8 @@ function readout(tile, h) {
             pilot,
             variant: h.silhouette,
             fixed: h.fixed,
+            // La démonstration est toujours en saut : le tunnel y suit la vue affichée.
+            jumps: () => live || config.details[page]?.modules?.view === 'saut',
             interactive: !editing && !window.liraProjection,
             demo: !live,
             onImpact: previewImpact,
@@ -2956,6 +2958,8 @@ function paintHud(reuse = false) {
       same.dataset.screen = i
       positionTile(same, count() + i)
       $('hud').append(same)
+      // Hors jeu, rien d’autre ne redessine l’hologramme dans la vue choisie.
+      if (!live && !editing && !draft && h.source === 19) readout(same, h)
       continue
     }
     const tile = document.createElement(editing ? 'button' : 'div')
