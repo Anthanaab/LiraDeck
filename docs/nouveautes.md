@@ -1,9 +1,8 @@
-## Lira Deck 0.2.11 · skins et véhicules terrestres
+## Lira Deck 0.2.12 · saut quantique animé, annonces et minuteurs
 
-- **Skins** : dans **Tableaux → Design**, habille tout le cockpit ou une seule carte avec des images. Trois skins sont livrés : **Épave**, **Nacre** et **Abysse**. Tu peux aussi en importer un, le créer à partir de tes images PNG, JPEG ou WebP, puis l’exporter pour un autre joueur.
-- **Ce qu’un skin ne change pas** : l’alerte missile reste rouge, et l’hologramme et l’écran à pied gardent leur apparence. Un tableau exporté n’emporte pas son skin : envoie aussi le fichier du skin.
-- **Véhicules terrestres dans Tableaux** : sous **Hors du vaisseau**, la vue **Véhicule terrestre** de chaque tableau de vol se modifie à côté de **À pied** et **EVA**, sans lancer le jeu.
-- **Studio** : sur un tableau de vol, les boutons **Épingler**, **Changer** et **Retirer** ne passent plus derrière la carte choisie.
+- **Saut quantique animé** : un tunnel se forme pendant l’alignement, l’hologramme de ton vaisseau s’y élance, puis revient à l’arrivée. Le temps restant s’affiche à côté. Un impact ou un missile rétablit aussitôt la vue des boucliers. Pour le voir sans le jeu, touche **Auto** en haut du cockpit, puis **Saut quantique**.
+- **Nouvelles annonces vocales** : l’arrivée du saut dans une minute, un contrat qui expire bientôt et la fin d’un minuteur s’annoncent d’office si tu as activé les annonces de vol. L’entrée et la sortie d’une zone d’armistice sont à cocher. Tout se règle dans **Vols → Annonces de vol**.
+- **Carte En attente** : le temps restant de ton contrat et jusqu’à six minuteurs, par exemple pour une raffinerie. Ajoute-la à un tableau de vol depuis le thème **Outils**. Les minuteurs se règlent à la main et continuent quand Lira Deck est fermé.
 
 Le partage réseau et la voix comme entrée de jeu sont expérimentaux et restent à confirmer auprès de CIG.
 
