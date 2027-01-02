@@ -423,7 +423,7 @@ export function attachCockpit(owner, { starFleet } = {}) {
       studioUntil = slot ? performance.now() + 4500 : 0
       if (slot) voice.disable()
     },
-    instruments: () => session.snapshot(),
+    instruments: () => ({ ...session.snapshot(), cues: session.cues() }),
     micStatus: (value) => {
       mic = value === true
     },

@@ -1,8 +1,10 @@
 """Enregistre les voix livrées avec Lira Deck dans resources/voices.
 
-À relancer seulement si une phrase ou un effet change (test/voix-vaisseau.test.js le signale) :
+À relancer seulement si une phrase ou un effet change (test/tts.test.js le signale) :
   pip install sherpa-onnx==1.12.26 numpy
-  python3 scripts/make-voices.py <dossier kokoro-int8-multi-lang-v1_0> <dossier de cache>
+  python3 scripts/make-voices.py <dossier kokoro-int8-multi-lang-v1_0> <dossier de cache> [--tout]
+
+Les extraits déjà livrés sont repris tels quels. --tout refait tout, après un changement d'effet.
 
 Kokoro 82M v1.0 est sous licence Apache 2.0. Le modèle et ffmpeg servent uniquement ici,
 ils ne sont pas livrés avec l'application.
@@ -82,13 +84,22 @@ def encode(job):
     return subprocess.run(cmd, check=True, capture_output=True).stdout
 
 
-def main(model, cache):
+def shipped(name):
+    with open(name + '.mp3s', 'rb') as f:
+        sound = f.read()
+    with open(name + '.json') as f:
+        return {key: sound[start : start + size] for key, (start, size) in json.load(f).items()}
+
+
+def main(model, cache, everything=False):
     os.makedirs(cache, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
     lines = json.loads(subprocess.check_output(['node', 'scripts/voice-lines.mjs']))
+    names = {(voice, lang): f'{OUT}/{voice}-{lang}' for voice in SPEAKERS for lang in lines}
+    kept = {} if everything else {pair: shipped(name) for pair, name in names.items()}
     jobs = []
     for lang, rows in lines.items():
-        texts = [text for _, text in rows]
+        texts = [text for key, text in rows if any(key not in kept.get((voice, lang), {}) for voice in SPEAKERS)]
         for sid in sorted({by[lang] for by in SPEAKERS.values()}):
             jobs += [(model, cache, lang, sid, texts[i::2]) for i in range(2)]
     with cf.ProcessPoolExecutor(3) as pool:
@@ -96,13 +107,16 @@ def main(model, cache):
     with cf.ThreadPoolExecutor(4) as pool:
         for voice, speakers in SPEAKERS.items():
             for lang, rows in lines.items():
-                paths = [(source(cache, lang, speakers[lang], text), voice) for _, text in rows]
-                clips = list(pool.map(encode, paths))
+                old = kept.get((voice, lang), {})
+                new = [(key, text) for key, text in rows if key not in old]
+                paths = [(source(cache, lang, speakers[lang], text), voice) for _, text in new]
+                old.update(zip([key for key, _ in new], pool.map(encode, paths)))
+                clips = [old[key] for key, _ in rows]
                 index, offset = {}, 0
                 for (key, _), clip in zip(rows, clips):
                     index[key] = [offset, len(clip)]
                     offset += len(clip)
-                name = f'{OUT}/{voice}-{lang}'
+                name = names[voice, lang]
                 with open(name + '.mp3s', 'wb') as f:
                     f.write(b''.join(clips))
                 with open(name + '.json', 'w') as f:
@@ -111,4 +125,4 @@ def main(model, cache):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:3], '--tout' in sys.argv)

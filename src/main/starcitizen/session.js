@@ -268,6 +268,11 @@ export function createSession(
       // Émotes : fenêtres de ce PC seulement, jamais le réseau ni la voix.
       return { ...view, controls: null, ...(source === 'desktop' && access ? { emotes: access } : {}) }
     },
+    // Pour les annonces de la fenêtre principale : ni lieu, ni titre de contrat.
+    cues() {
+      const view = simulation || !latest ? null : mission.read()
+      return view && { endsAt: view.contract?.endsAt ?? null, armistice: view.armistice }
+    },
     disconnect: () => reset(),
     start(phrase, accepted, autoActions = true) {
       reset()

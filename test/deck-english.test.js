@@ -46,6 +46,7 @@ const fragments = new Set([
   'STUDIO · APERÇU 0',
   '· associé à',
   'modèles',
+  'terminés',
   'modèle',
   'Aperçu de',
   'Déjà installé ·',
@@ -176,6 +177,7 @@ test('Les textes composés sont traduits en entier', () => {
     ['STUDIO · APERÇU 02 · LECTURE SEULE', 'STUDIO · PREVIEW 02 · READ-ONLY'],
     ['Confirme l’écran ab12 sur le PC de jeu dans les deux minutes.', 'Confirm screen ab12 on the gaming PC within two minutes.'],
     ['Remplacer le profil associé à Prospector', 'Replace the profile linked to Prospector'],
+    ['2 terminés', '2 done'],
     ['Combat · installé et actif sur le cockpit 1', 'Combat · installed and active on cockpit 1'],
     ['Simulation  ·  SIMULATION    /    12 m/s    CAP 40°', 'Simulation  ·  SIMULATION    /    12 m/s    HDG 40°']
   ])

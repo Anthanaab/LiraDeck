@@ -2024,6 +2024,8 @@ function readout(tile, h) {
       power: editing || draft || window.liraProjection ? null : powerSwitch,
       journal: () => (live ? journal.entries : demoJournal),
       starFleet: readStarFleet,
+      // Un écran réseau ne voit pas les minuteurs, un aperçu en montre d’exemple.
+      timers: window.liraProjection ? 'hidden' : still || editing || draft ? 'demo' : 'own',
       flags: () => shownFlags,
       onWheel: editing || draft || window.liraProjection ? null : openWheel,
       onTest: live || still || editing || window.liraProjection ? null : testMissile
@@ -5095,7 +5097,7 @@ if (studio) {
     for (const tile of $('hud').querySelectorAll('.instrument')) {
       if (tile.hidden || (focusIndex !== null && focusIndex !== +tile.dataset.screen)) continue
       const h = screenList(config.details[page])[Number(tile.dataset.screen)]
-      if (h?.source === 12 || h?.source === 14 || h?.source === 9 || h?.source === 44) readout(tile, h)
+      if (h?.source === 12 || h?.source === 14 || h?.source === 9 || h?.source === 44 || h?.source === 47) readout(tile, h)
     }
   }, 1000)
   window.liraDeck?.onRestore(restoreDeck)

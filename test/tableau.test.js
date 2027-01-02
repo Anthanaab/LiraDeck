@@ -270,6 +270,8 @@ test('Lieu et contrat · retenus entre deux révisions, jamais sortis du PC', ()
     total: 3,
     endsAt: 1800000000000
   })
+  // Les annonces vocales ne reçoivent que l’heure de fin et la zone.
+  assert.deepEqual(session.cues(), { endsAt: 1800000000000, armistice: true })
   const text = (value) => JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? String(v) : v))
   for (const view of [session.snapshot(), session.deck('lan'), session.deck()])
     assert.doesNotMatch(text(view), /secr|Hurston|987654321|PiloteSecret/i)
@@ -280,6 +282,7 @@ test('Lieu et contrat · retenus entre deux révisions, jamais sortis du PC', ()
   assert.equal(session.deck('desktop').mission.contract, null)
   session.disconnect()
   assert.equal(session.deck('desktop').mission, undefined)
+  assert.equal(session.cues(), null)
 })
 
 test('Journal · transitions observées seulement, rien d’inventé après une coupure', () => {

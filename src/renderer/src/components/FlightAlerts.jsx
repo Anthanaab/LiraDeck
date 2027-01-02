@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { contextAlerts, alertTypes, alertSettings, flightAlerts, shieldFaces } from '../../../shared/flightAlerts.js'
+import { contextAlerts, alertTypes, alertSettings, flightAlerts, missionAlerts, shieldFaces } from '../../../shared/flightAlerts.js'
 import { localVoice, shipSpeech, speaking, speechEvents, voiceChoice } from '../lib/speech.js'
 import { keepOwnLines } from '../../../shared/oldAlertLines.js'
+import { readTimers } from '../../public/deck/timers.js'
 import VoiceEntry from './VoiceEntry.jsx'
 import { forgetOldClips, playAlert } from '../lib/flightAudio.js'
 import { micBusy } from '../lib/mic.js'
@@ -70,7 +71,12 @@ export function useFlightAlerts(settings) {
     updateShips(next)
   }
   const [status, show] = useState('')
-  const [engine] = useState(() => ({ process: flightAlerts(), current: null }))
+  const [engine] = useState(() => ({
+    process: flightAlerts(),
+    mission: missionAlerts(),
+    waiting: [],
+    current: null
+  }))
   function cancel() {
     engine.current?.abort()
     engine.current = null
@@ -90,6 +96,7 @@ export function useFlightAlerts(settings) {
     const { signal } = job
     engine.current = job
     engine.manual = test
+    engine.timer = notices.every((n) => n.key === 'timer')
     engine.approach = null
     // Voix du vaisseau pour les phrases livrées, Windows pour les textes du joueur.
     async function read(lines) {
@@ -152,6 +159,8 @@ export function useFlightAlerts(settings) {
     if (!voice) {
       cancel()
       engine.process = flightAlerts()
+      engine.mission = missionAlerts()
+      engine.waiting = []
       return
     }
     let disposed = false,
@@ -166,7 +175,18 @@ export function useFlightAlerts(settings) {
           engine.model = ship
           selectModel(ship)
         }
-        const notices = engine.process(data, localized(t, ships.get(ship) ?? defaults), performance.now())
+        const time = performance.now()
+        const options = localized(t, ships.get(ship) ?? defaults)
+        const fresh = !data.simulation && data.frameAge < 2000
+        const aboard = fresh && data.status === 'Flux actif'
+        const present = aboard || (fresh && ['À pied', 'EVA'].includes(data.status))
+        const notices = engine.process(data, options, time)
+        // Ces annonces n’arrivent qu’une fois : elles attendent la fin de la voix en cours.
+        const late = engine.mission({ present, cues: data.cues, timers: readTimers() }, options, Date.now())
+        engine.waiting.push(...late.map((notice) => ({ notice, until: time + 20000 })))
+        engine.waiting = engine.waiting.filter(
+          ({ notice, until }) => time < until && (present || notice.key === 'timer')
+        )
         if (
           !engine.manual &&
           engine.approach?.some((key) =>
@@ -176,9 +196,15 @@ export function useFlightAlerts(settings) {
           )
         )
           cancel()
-        if (data.status !== 'Flux actif' || data.simulation || data.frameAge >= 2000) {
-          if (!engine.manual) cancel()
-        } else if (notices.length) void say(notices)
+        // Un minuteur se dit même sans le jeu.
+        if (!present && !engine.manual && !engine.timer) cancel()
+        const ready = aboard ? notices : []
+        const busy = (engine.current || occupied()) && !ready.some((n) => n.key === 'missile')
+        if (ready.length || (engine.waiting.length && !busy)) {
+          const rows = busy ? ready : [...ready, ...engine.waiting.map(({ notice }) => notice)]
+          if (!busy) engine.waiting = []
+          void say(rows)
+        }
       } catch {
         if (!disposed) cancel()
       } finally {

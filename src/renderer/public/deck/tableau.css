@@ -1859,3 +1859,108 @@ html[data-theme] #board .instrument .tabPanel.tabSplit:is([data-tight="2"], [dat
 .tabFleet .tabGoal[hidden] {
   display: none;
 }
+
+/* En attente : contrat suivi et minuteurs (timers.js) */
+.tabWait {
+  & [hidden] {
+    display: none;
+  }
+}
+.waitRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 30px;
+  padding: 0.2em 0;
+  border-bottom: 1px solid var(--tab-line);
+  & :is(span, small) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & b {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  & small {
+    grid-column: 1 / -1;
+    color: var(--tab-mute);
+  }
+  &[data-soon="true"] b {
+    color: var(--tab-warm);
+  }
+  &[data-done="true"] b {
+    color: var(--tab-warm);
+    animation: waitDone 1.2s steps(2, jump-none) 8;
+  }
+}
+@keyframes waitDone {
+  to {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waitRow[data-done="true"] b {
+    animation: none;
+  }
+}
+#board .tabPanel.tabWait button {
+  display: block;
+  text-align: center;
+  flex: none;
+  min-height: 30px;
+  padding: 2px 8px;
+  border: 1px solid var(--tab-line);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+#board .tabPanel.tabWait .waitRow button {
+  width: 30px;
+  padding: 0;
+  color: var(--tab-mute);
+}
+#board .tabPanel.tabWait :is(.waitAdd, .waitStart) {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.waitForm {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  gap: 6px;
+  min-height: 0;
+  & strong {
+    font-size: 1.5em;
+    line-height: 1.1;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  & input {
+    width: 100%;
+    min-width: 0;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--tab-line);
+    border-radius: 6px;
+    color: inherit;
+    background: rgb(0 0 0 / 25%);
+    font: inherit;
+  }
+}
+.waitKeys {
+  display: flex;
+  gap: 5px;
+  & button {
+    flex: 1 1 0 !important;
+    padding-inline: 2px !important;
+    white-space: nowrap;
+  }
+}
+#board .tabPanel.tabWait[data-done="true"] > .tabState {
+  color: var(--tab-warm);
+}

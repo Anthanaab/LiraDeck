@@ -27,6 +27,8 @@ let pips = false,
   bare = false,
   vessel = 'Mustang Alpha',
   sequence = 0
+// Le contrat expire dans moins de cinq minutes : de quoi entendre son annonce.
+const contractEnd = Date.now() + 290000
 const taps = []
 const label = (text) => [2, 'string', text]
 const frame = () => {
@@ -50,7 +52,8 @@ const frame = () => {
           [2, 'string', 'Livraison test'],
           [4, 'block', [[1, 'string', 'Rejoindre le quai']]],
           [5, 'uint32', 1],
-          [6, 'uint32', 4]
+          [6, 'uint32', 4],
+          [7, 'int64', contractEnd]
         ]
       ]
     ]
@@ -402,6 +405,33 @@ const fleetServer = require('node:http').createServer((request, response) => {
     await fleet.getByText('Départ test → Arrivée test', { exact: true }).waitFor()
     await fleet.getByText(/^\+4\s800 aUEC$/).waitFor()
     await shot('star-fleet-routes')
+    // Carte En attente : minuteur réglé au doigt, commun à tous les cockpits, retiré d’un appui.
+    await arrange()
+    await frame('Star Fleet').click({ position: { x: 20, y: 60 } })
+    await frame('Star Fleet').getByRole('button', { name: 'Retirer' }).click()
+    await press('+ Ajouter un module')
+    await press('En attente')
+    await press('Terminé')
+    const wait = deck.locator('#hud .tabWait')
+    const waitPress = (name) => wait.getByRole('button', { name, exact: true }).click()
+    const timers = () => deck.evaluate(() => JSON.parse(localStorage.getItem('lira-timers-v1') ?? '[]'))
+    await wait.getByText('Livraison prioritaire', { exact: true }).waitFor()
+    await waitPress('+ Minuteur')
+    assert(await wait.getByRole('button', { name: 'Démarrer' }).isDisabled())
+    await wait.getByLabel('Nom du minuteur').fill('Raffinerie test')
+    for (const key of ['+1 h', '+10 min', '+10 min', '+1 min']) await waitPress(key)
+    await wait.getByText('1 h 21', { exact: true }).waitFor()
+    assert.equal(await deck.locator('#board .focusTile').count(), 0)
+    await shot('en-attente-saisie')
+    await waitPress('Démarrer')
+    await wait.getByText(/^1:(21:00|20:5\d)$/).waitFor()
+    await waitPress('+ Minuteur')
+    await waitPress('+10 min')
+    await waitPress('Démarrer')
+    assert.deepEqual((await timers()).map((row) => row.name), ['Raffinerie test', ''])
+    await shot('en-attente')
+    await wait.getByRole('button', { name: 'Retirer le minuteur' }).first().click()
+    assert.deepEqual((await timers()).map((row) => row.name), ['Raffinerie test'])
     // Lecture seule, sans mot de passe ni jeton lisible par l’interface.
     assert.deepEqual([...new Set(fleetCalls.filter(([method]) => method !== 'GET').map((call) => call[2]))], ['login'])
     assert.equal(JSON.parse(fleetCalls[0][3]).scopes, 'read')
@@ -410,6 +440,32 @@ const fleetServer = require('node:http').createServer((request, response) => {
       await p.evaluate(() => Promise.all([window.api.starFleet.status(), window.api.settings.get()]))
     ])
     assert.doesNotMatch(seen, /jeton-|secret-test|note privée/)
+    // Annonces : rien sans le jeu, sauf un minuteur qui se termine.
+    await click('Vols')
+    await p.evaluate(() => {
+      window.heard = 0
+      const play = HTMLMediaElement.prototype.play
+      HTMLMediaElement.prototype.play = function () {
+        window.heard++
+        return play.call(this)
+      }
+    })
+    const heard = async (count) => {
+      for (let i = 0; i < 40 && (await p.evaluate(() => window.heard)) < count; i++) await p.waitForTimeout(100)
+      await p.waitForTimeout(900)
+      assert.equal(await p.evaluate(() => window.heard), count)
+    }
+    await p.locator('.flight-announcements > summary').click()
+    await p.getByLabel('Activer les annonces de vol').check()
+    if (process.env.LIRA_SHOTS) await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'annonces.png') })
+    await heard(0)
+    await p.evaluate(() => {
+      const rows = JSON.parse(localStorage.getItem('lira-timers-v1'))
+      localStorage.setItem('lira-timers-v1', JSON.stringify([...rows, { id: 'fin', name: 'Pause', endsAt: Date.now() + 1500 }]))
+    })
+    await wait.locator('.waitRow[data-done="true"]').getByText('Terminé', { exact: true }).waitFor()
+    await heard(1)
+    await shot('en-attente-fini')
     await click('Accueil')
     await arrange()
     await press('Tout remettre à zéro')
@@ -420,6 +476,12 @@ const fleetServer = require('node:http').createServer((request, response) => {
     await p.locator('.deck-banner').getByText('Commandes actives', { exact: true }).waitFor()
     for (const text of ['Port Tressler', 'Livraison test', 'À surveiller', 'Boucliers', '01:30', '1 / 4'])
       await deck.locator('#hud').getByText(text, { exact: true }).waitFor()
+    // Le contrat suivi expire bientôt : dit une fois, une fois le jeu connecté.
+    await heard(2)
+    await p.evaluate(() => {
+      localStorage.removeItem('lira-timers-v1')
+      localStorage.removeItem('lira-flight-alerts-v1')
+    })
     assert.equal(await deck.locator('#place').innerText(), 'Stanton › Hurston')
     assert.equal(await deck.locator('.tabTest').count(), 0)
     assert.equal(await chip.innerText(), 'Auto\nSaut quantique')
