@@ -372,7 +372,10 @@ const fleetServer = require('node:http').createServer((request, response) => {
     await shot('saut-demo')
     await deck.locator('#hud .holoControls').getByText('Impact', { exact: true }).click()
     await deck.waitForTimeout(150)
+    await jumping('rest')
     await shot('saut-impact')
+    // L’impact simulé garde la vue Combat un instant : attendre sa fin avant la suite.
+    await jumping('travel')
     await chip.click()
     await shot('menu')
     await deck.getByRole('menuitemradio', { name: 'Suivre le vol' }).click()
