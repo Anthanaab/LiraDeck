@@ -48,6 +48,8 @@ const fragments = new Set([
   'modèles',
   'terminés',
   'ARRIVÉE',
+  'Passe avec',
+  'Passe à',
   'modèle',
   'Aperçu de',
   'Déjà installé ·',

@@ -5101,7 +5101,7 @@ if (studio) {
     for (const tile of $('hud').querySelectorAll('.instrument')) {
       if (tile.hidden || (focusIndex !== null && focusIndex !== +tile.dataset.screen)) continue
       const h = screenList(config.details[page])[Number(tile.dataset.screen)]
-      if (h?.source === 12 || h?.source === 14 || h?.source === 9 || h?.source === 44 || h?.source === 47) readout(tile, h)
+      if (h?.source === 12 || h?.source === 14 || h?.source === 9 || h?.source === 44 || h?.source === 47 || h?.source === 48) readout(tile, h)
     }
   }, 1000)
   window.liraDeck?.onRestore(restoreDeck)

@@ -1964,3 +1964,121 @@ html[data-theme] #board .instrument .tabPanel.tabSplit:is([data-tight="2"], [dat
 #board .tabPanel.tabWait[data-done="true"] > .tabState {
   color: var(--tab-warm);
 }
+
+/* Minage : verdict, pavé à l’écran et équipement (mining.js) */
+.tabMine {
+  & [hidden] {
+    display: none !important;
+  }
+  & > div {
+    display: grid;
+    flex: 1;
+    align-content: space-evenly;
+    gap: 6px;
+    min-height: 0;
+  }
+}
+.mineVerdict {
+  font-size: 1.9em;
+  line-height: 1.05;
+}
+.tabMine[data-verdict="ok"] .mineVerdict {
+  color: #7df0b2;
+}
+.tabMine[data-verdict="tight"] .mineVerdict {
+  color: var(--tab-warm);
+}
+.tabMine[data-verdict="no"] .mineVerdict {
+  color: var(--tab-bad);
+}
+.mineScan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#board .tabPanel.tabMine :is(button, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 2px 8px;
+  border: 1px solid var(--tab-line);
+  border-radius: 6px;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+#board .tabPanel.tabMine button:disabled {
+  cursor: default;
+}
+#board .tabPanel.tabMine :is(.minePad, .mineSetup) button:disabled {
+  opacity: 0.4;
+}
+#board .tabPanel.tabMine .mineScan button {
+  text-align: left;
+  & :is(b, small) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+#board .tabPanel.tabMine .mineGear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  & b {
+    flex: none;
+    color: var(--cyan);
+  }
+  & small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+#board .tabPanel.tabMine .mineAccept {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.tabMine > .minePad {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  & .mineKeys,
+  & .waitKeys {
+    grid-column: 1 / -1;
+  }
+}
+.minePad strong {
+  font-size: 1.7em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.mineKeys {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+#board .tabPanel.tabMine .mineKeys button {
+  padding: 0;
+  font-size: 1.15em;
+}
+.tabMine > .mineSetup {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mineWide {
+  grid-column: span 2;
+}
+#board .tabPanel.tabMine select {
+  appearance: none;
+  padding-inline: 5px;
+  text-align: left;
+  text-overflow: ellipsis;
+  & :is(option, optgroup) {
+    color: #eafaff;
+    background: #0b1822;
+  }
+}

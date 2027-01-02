@@ -426,6 +426,57 @@ const fleetServer = require('node:http').createServer((request, response) => {
     await frame('Star Fleet').click({ position: { x: 20, y: 60 } })
     await frame('Star Fleet').getByRole('button', { name: 'Retirer' }).click()
     await press('+ Ajouter un module')
+    await press('Minage')
+    await press('Terminé')
+    // Carte Minage : rocher tapé au pavé, verdict, conseil, puis équipement gardé sur ce PC.
+    const mine = deck.locator('#hud .tabMine')
+    const minePress = (name) => mine.getByRole('button', { name, exact: true }).click()
+    const mineText = (text) => mine.getByText(text, { exact: true }).waitFor()
+    const mineFits = async (view) => {
+      await deck.waitForTimeout(250)
+      const room = await mine.evaluate((el) => {
+        const { bottom, right } = el.getBoundingClientRect()
+        const ends = [...el.querySelectorAll('*')].map((child) => child.getBoundingClientRect())
+        return [Math.max(...ends.map((b) => b.bottom)) - bottom, Math.max(...ends.map((b) => b.right)) - right]
+      })
+      assert(room.every((n) => n <= 1), 'Minage ' + view + ' déborde : ' + room)
+    }
+    await mineText('Aucun rocher')
+    await mineFits('vide')
+    await shot('minage-vide')
+    await mine.getByRole('button', { name: /^Masse/ }).click()
+    assert(await mine.getByRole('button', { name: 'Valider' }).isDisabled())
+    for (const key of '12000') await minePress(key)
+    await minePress('Effacer un chiffre')
+    await minePress('0')
+    await mineFits('pavé')
+    await shot('minage-pave')
+    await minePress('Valider')
+    for (const key of ['2', '5']) await minePress(key)
+    await minePress('Valider')
+    await mineText('Trop gros')
+    await mineText('Passe à 2 lasers')
+    await shot('minage-trop-gros')
+    await mine.locator('.mineGear').click()
+    await mine.getByLabel('Laser', { exact: true }).selectOption('helix-2')
+    await mine.getByLabel('Module 1').selectOption('rieger-3')
+    await mineFits('équipement')
+    await shot('minage-equipement')
+    await minePress('OK')
+    await mineText('Ça passe')
+    await mineFits('verdict')
+    await shot('minage')
+    assert.deepEqual(await deck.evaluate(() => JSON.parse(localStorage.getItem('lira-mining-v1'))), {
+      laser: 'helix-2',
+      count: 1,
+      modules: ['rieger-3', '', ''],
+      gadget: ''
+    })
+    assert.equal(await deck.locator('#board .focusTile').count(), 0)
+    await arrange()
+    await frame('Minage').click({ position: { x: 20, y: 60 } })
+    await frame('Minage').getByRole('button', { name: 'Retirer' }).click()
+    await press('+ Ajouter un module')
     await press('En attente')
     await press('Terminé')
     const wait = deck.locator('#hud .tabWait')
